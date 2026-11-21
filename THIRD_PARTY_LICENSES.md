@@ -1,6 +1,14 @@
 # Kolmannen osapuolen lisenssit
 
-Tämä tiedosto kattaa sovellukseen (`index.html`) upotetut kolmannen
+**Sovelluksessa näkyvä luettelo (2026-11-22, Julkaisutarkistus 2 kohta 4.15):** Tietoja ja lähteet ->
+"Avoimen lähdekoodin lisenssit" näyttää kaikki sovellukseen paketoitavat osat lisenssiteksteineen
+tiedostosta `lib/oss-licenses.json`. Se kootaan riippuvuuksista skriptillä `scripts/build-licenses.mjs`
+(package.jsonin `dependencies` = Capacitor ja lisäosat, `maplibre-gl` ajonaikaisine riippuvuuksineen,
+sekä käsin: Sora, Lucide, Feather, Capacitor Swift Package, Firebase Apple / Android SDK, AndroidX).
+**Riippuvuus muuttuu -> aja `node scripts/build-licenses.mjs`** (testi `tests/licenses.test.mjs`
+tarkistaa, kun node_modules on asennettu).
+
+Tämä tiedosto kattaa lisäksi sovellukseen (`index.html`) upotetut kolmannen
 osapuolen kuvakkeet. Samat tekijänoikeus- ja lisenssitekstit ovat myös
 `index.html`:n alussa kommenttina, joten ne kulkevat julkaistun sivun
 mukana (lisenssiehto: "appear in all copies").
@@ -83,10 +91,10 @@ sijaan (latausnopeus, ks. MUISTIO-lataus.md). Lisenssiteksti:
 ## Sora-fontti (SIL Open Font License 1.1)
 
 Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font).
-Käytössä vain Suni-ilmeessä (`?ilme=suni`, 2026-10-27). Tiedostot `fonts/sora-latin-wght-normal.woff2`
-ja `fonts/sora-latin-ext-wght-normal.woff2` (muuttuva fontti 100-800, paketista
-`@fontsource-variable/sora` 5.3.0, ei muutoksia). Lisenssiteksti: `fonts/OFL.txt`
-(julkaistaan fonttien mukana).
+Sovelluksen ainoa fontti (päätös 31, suni-ui). Tiedostot `vendor/suni-ui/fonts/sora-latin-wght-normal.woff2`
+ja `vendor/suni-ui/fonts/sora-latin-ext-wght-normal.woff2` (muuttuva fontti 100-800, paketista
+`@fontsource-variable/sora` 5.3.0, ei muutoksia). Lisenssiteksti: `vendor/suni-ui/fonts/OFL.txt`
+(julkaistaan fonttien mukana) ja sovelluksen lisenssiluettelo.
 
 ## Kuntarajat (omien paikkojen nimiehdotus, päätös 59, 2026-11-16)
 
@@ -103,3 +111,17 @@ paikan koordinaateista, eikä koordinaatteja lähetetä millekään palvelulle.
 | Norja | Kartverket, Administrative enheter kommuner (Geonorge), https://www.kartverket.no/api-og-data/vilkar-for-bruk | CC BY 4.0 | "© Kartverket, muokattu" |
 
 Maininnat näkyvät sovelluksen Tietoja ja lähteet -luettelossa (`ABOUT_SOURCES`).
+
+## Sääaineistojen ja kameroiden vaaditut maininnat (2026-11-22, kohta 4.15)
+
+Näkyvät Tietoja ja lähteet -luettelossa (`ABOUT_SOURCES`, i18n `about.ecmwfNote`, `about.dwdNote`; kamerat
+cameras.json `credit`).
+
+| Lähde | Vaatimus | Sovelluksessa |
+|---|---|---|
+| ECMWF Open Data (CC BY 4.0) | ©-lause, linkki lisenssiin, maininta muutoksista; vastuuvapauslauseke (ECMWF:n ehdot, apps.ecmwf.int/datasets/licences/general) | "© <vuosi> European Centre for Medium-Range Weather Forecasts (ECMWF) · CC BY 4.0" + muutokset (alue rajattu, hila harvennettu, pakattu kuvaksi) + "ECMWF ei vastaa ..." |
+| Deutscher Wetterdienst (GeoNutzV § 3) | Lähdemerkintä; muokatussa datassa muutosmaininta (dwd.de/copyright) | "Datenbasis: Deutscher Wetterdienst · GeoNutzV" + "Muokattu: hila rajattu ja harvennettu, esitetty kartalla" |
+| IRF Kiruna, KAGO (CC BY 4.0) | Esimerkkimaininta irf.se/en/forskning/kago/license | "Data from Kiruna allsky camera provided by Kiruna Atmospheric and Geophysical Observatory at Swedish Institute of Space Physics under CC BY 4.0." |
+
+Lähdesivuja ei voitu avata kehitysympäristöstä (verkko estetty); vaatimukset tarkistettu hakutuloksista
+22.11.2026. Pekka tarkistaa sanamuodot lähteiden sivuilta ennen julkaisua.

@@ -1567,6 +1567,20 @@ const STATES = {
   // Oman sijainnin ikoni (2026-10-31): pois (sijainti ei tiedossa) ja päällä (simuloitu sijainti).
   'sijainti-ikoni':  async page => { await page.evaluate(() => { state.ownLoc = {lat: 66.5, lon: 25.7}; setOwnLocState('ok'); drawOwnMarker(); }); await page.waitForTimeout(400); },
   'logo-pro':        async page => { await glassMap(page); await page.evaluate(() => { Features.setTestMode('pro'); renderProChip(); }); await page.waitForTimeout(300); },
+  // 4.15 (22.11.2026): lähdemaininnat (ECMWF ©, muutos ja vastuuvapaus, DWD, IRF) ja avoimen lähdekoodin lisenssit.
+  'lisenssit': async page => {
+    const fail = m => { throw new Error('lisenssit: ' + m); };
+    await page.evaluate(() => openAboutView()); await page.waitForTimeout(900);
+    const notes = await page.evaluate(() => [...document.querySelectorAll('#aboutList .about-note')].map(e => e.textContent));
+    if(!notes.some(n => /ECMWF/.test(n)) || notes.length < 2) fail('maininnat ' + JSON.stringify(notes));
+    if(!(await page.evaluate(() => /European Centre for Medium-Range Weather Forecasts/.test($('aboutList').textContent)))) fail('ECMWF ©');
+    await page.click('#ossDetails > summary');
+    await page.waitForFunction(() => document.querySelectorAll('#ossList .oss-item').length > 50, null, {timeout: 5000}).catch(() => fail('luettelo ei latautunut'));
+    await page.evaluate(() => { const d = document.querySelector('#ossList .oss-item'); d.open = true; $('ossDetails').scrollIntoView({block: 'start'}); });
+    const n = await page.evaluate(() => document.querySelectorAll('#ossList .oss-item').length);
+    await page.waitForTimeout(300);
+    console.log('lisenssit OK:', n, 'osaa,', notes.length, 'mainintaa');
+  },
   'logo-tietoja':    async page => { await glassMap(page); await page.evaluate(() => openAboutView()); await page.waitForTimeout(900); },
   // Aika-akseli 12 h -muodossa (2026-10-30): merkinnät eivät saa mennä päällekkäin 360 px:ssä.
   'lasi-yo-12h': async page => { await page.evaluate(() => setUnit('clock', '12')); await glassMap(page); await page.click('#infoBar'); await page.waitForTimeout(500);

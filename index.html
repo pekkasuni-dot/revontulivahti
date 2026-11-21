@@ -568,6 +568,17 @@
   .about-list li{padding:7px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.4;color:var(--dim)}
   .about-list a{color:var(--ink);font-weight:600;text-decoration:none}
   .about-list a:hover{text-decoration:underline}
+  .about-note{display:block;margin-top:2px}
+  .oss{margin-top:8px;border-top:1px solid var(--line)}
+  .oss summary{min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer;list-style:none}
+  .oss summary::-webkit-details-marker{display:none}
+  .oss summary::after{content:'›';margin-left:auto;font-size:18px;color:var(--dim);transition:transform .2s}
+  .oss[open] > summary::after{transform:rotate(90deg)}
+  .oss-item{border-top:1px solid var(--line)}
+  .oss-item summary{font-size:12px;font-weight:400;color:var(--dim)}
+  .oss-item summary b{color:var(--ink);font-weight:600;margin-right:6px}
+  .oss-item pre{white-space:pre-wrap;word-break:break-word;font:11px/1.4 ui-monospace,Menlo,monospace;color:var(--dim);margin:0 0 10px;max-height:40vh;overflow:auto}
+  .oss-item a{color:var(--ink);font-size:12px}
   .set-credits{border-top:1px solid var(--line);padding-top:10px;font-size:12px;line-height:1.5;color:var(--dim)}
   .set-credits a{color:var(--ink);text-decoration:none}
   .set-credits a:hover{text-decoration:underline}
@@ -1556,6 +1567,8 @@
       <div id="devUnlockMsg" hidden></div>
     </div>
     <ul class="about-list" id="aboutList"></ul>
+    <!-- 4.15 (22.11.2026): avoimen lähdekoodin lisenssit lib/oss-licenses.json:sta (scripts/build-licenses.mjs), ladataan avattaessa. -->
+    <details class="oss" id="ossDetails"><summary data-i18n="about.oss">Avoimen lähdekoodin lisenssit</summary><div id="ossList"></div></details>
   </div>
   <!-- Tietoa tasoista (2026-10-25): yksi tietonäkymä otsikon i-napista, väliotsikot tasojen järjestyksessä. -->
   <div class="lm-view" id="lmInfoView" role="group" aria-labelledby="lmInfoTitle" hidden>
@@ -2043,7 +2056,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.406';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.407';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2701,8 +2714,10 @@ const ABOUT_SOURCES = [
   ['OpenMapTiles', 'about.schema', 'BSD-3-Clause / CC BY 4.0', 'https://openmaptiles.org'],
   ['Natural Earth', 'about.coast', 'Public domain', 'https://www.naturalearthdata.com'],
   ['Mapzen Terrain Tiles (AWS)', 'about.terrain', '© Kartverket, Copernicus EU-DEM, ArcticDEM, USGS, NOAA', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],
-  ['ECMWF Open Data', 'about.ecmwf', 'CC BY 4.0', 'https://www.ecmwf.int/en/forecasts/datasets/open-data'],
-  ['Deutscher Wetterdienst', 'about.dwd', '© DWD, GeoNutzV', 'https://opendata.dwd.de'],
+  // 4.15 (22.11.2026): ECMWF (CC BY 4.0): ©-lause, muutosmaininta ja vastuuvapaus; DWD (GeoNutzV § 3): lähde + muutos.
+  ['ECMWF Open Data', 'about.ecmwf', '© ' + new Date().getFullYear() + ' European Centre for Medium-Range Weather Forecasts (ECMWF) · CC BY 4.0',
+    'https://www.ecmwf.int/en/forecasts/datasets/open-data', 'about.ecmwfNote'],
+  ['Deutscher Wetterdienst', 'about.dwd', 'Datenbasis: Deutscher Wetterdienst · GeoNutzV', 'https://opendata.dwd.de', 'about.dwdNote'],
   ['Ilmatieteenlaitos (FMI)', 'about.fmi', 'CC BY 4.0', 'https://www.ilmatieteenlaitos.fi/avoin-data'],
   // Kuntarajat omien paikkojen nimiehdotukseen (päätös 59, data/kunnat.json, scripts/build-kunnat.py).
   ['Tilastokeskus', 'about.kunnatFi', 'CC BY 4.0 (pohja: Maanmittauslaitos)', 'https://stat.fi/org/avoindata/paikkatietoaineistot.html'],
@@ -2719,11 +2734,12 @@ function renderAbout(){
   const ul = $('aboutList');
   if(!ul) return;
   ul.textContent = '';
-  for(const [name, key, lic, url] of ABOUT_SOURCES){
+  for(const [name, key, lic, url, note] of ABOUT_SOURCES){
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = name;
     li.append(a, document.createElement('br'), t(key) + ' · ' + lic);
+    if(note){ const n = document.createElement('span'); n.className = 'about-note'; n.textContent = t(note); li.append(n); }
     ul.appendChild(li);
   }
   // Still-kameroiden omistajat (cameras.json).
@@ -2742,11 +2758,37 @@ function renderAbout(){
         l.href = c.licenseUrl || c.page; l.target = '_blank'; l.rel = 'noopener'; l.textContent = c.license;
         li.append(' · ', l);
       }
+      // Lähteen vaatima maininta sellaisenaan (cameras.json "credit", esim. IRF KAGO, 4.15).
+      if(c.credit){ const n = document.createElement('span'); n.className = 'about-note'; n.textContent = c.credit; li.append(n); }
       ul.appendChild(li);
     }
   });
   $('setVersion').textContent = t('app.name') + ' ' + APP_VERSION;
 }
+// Avoimen lähdekoodin lisenssit (4.15): lib/oss-licenses.json paketista (sovelluksessa paikallinen tiedosto), vasta avattaessa.
+let ossLoaded = null;
+function loadOss(){
+  if(ossLoaded) return ossLoaded;
+  const box = $('ossList');
+  ossLoaded = fetch(new URL('lib/oss-licenses.json', document.baseURI)).then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(j => {
+    box.textContent = '';
+    for(const p of j.packages){
+      const d = document.createElement('details'); d.className = 'oss-item';
+      const s = document.createElement('summary'), b = document.createElement('b');
+      b.textContent = p.name + (p.version ? ' ' + p.version : '');
+      s.append(b, p.license);
+      d.append(s);
+      if(p.url){ const a = document.createElement('a'); a.href = p.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = p.url; d.append(a); }
+      // Rivinvaihdot kappaleiden sisällä pois (kapea näyttö), kappalejako säilyy.
+      const pre = document.createElement('pre');
+      pre.textContent = (j.texts[p.text] || '').split(/\n\s*\n/).map(x => x.replace(/\s+/g, ' ').trim()).join('\n\n');
+      d.append(pre);
+      box.append(d);
+    }
+  }).catch(e => { ossLoaded = null; box.textContent = NO_DATA(); console.warn('Lisenssit', e); });
+  return ossLoaded;
+}
+$('ossDetails').addEventListener('toggle', () => { if($('ossDetails').open) loadOss(); });
 // Karttapohja (2026-11-11, päätös 44): VAIN Yleiskartta (avaimeton OSM-vektoripohja, ks. BASEMAP_GENERAL
 // ja MUISTIO-kartta.md). Esrin ilmakuvapohja poistettu: avaimeton palvelu ei todennäköisesti sallittu
 // kaupallisessa sovelluksessa. Tuntematon avain (myös vanha 'satellite') = Yleiskartta (mapStyleKeyOf).

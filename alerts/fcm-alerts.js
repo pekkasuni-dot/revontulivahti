@@ -350,7 +350,18 @@ function runNeed(C, cells, prev, now){
 // Hälytyksen tunniste (palaute): tyyppi, ruutu, yö. Ei käyttäjä- eikä sijaintitietoa.
 const alertId = a => a.type + '-' + a.cell.key + '-' + a.night;
 
-const FcmAlerts = {FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
+/* Hälytysajon vahti (Julkaisutarkistus 2 kohta 4.14, 22.11.2026): pimeään aikaan (jossakin alueen ruudussa pimeää)
+   ajo merkitään epäonnistuneeksi, jos KAIKKI pilvimallit tai OVATION puuttuvat / ovat vanhempia kuin raja
+   (FCM_ALERT_CFG.maxAgeH, AuroraCore.OVATION_MAX_AGE_MIN). Silloin hälytyksiä ei voi lähteä, eikä sitä huomaisi muuten.
+   grids = {malli: hila | null} gridFresh-karsinnan jälkeen; ovation = tuore OVATION tai null. Palauttaa syyn tai ''. */
+function dataWatch({dark, grids, ovation}){
+  if(!dark) return '';
+  const why = [];
+  if(!Object.values(grids || {}).some(Boolean)) why.push('kaikki pilvimallit puuttuvat tai ovat vanhoja');
+  if(!ovation) why.push('OVATION puuttuu tai on vanha');
+  return why.join('; ');
+}
+const FcmAlerts = {dataWatch, FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
 root.FcmAlerts = FcmAlerts;
 if(typeof module !== 'undefined' && module.exports) module.exports = FcmAlerts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

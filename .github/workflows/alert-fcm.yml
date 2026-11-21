@@ -111,6 +111,7 @@ jobs:
         run: node scripts/alert-fcm.mjs --out "$DIR" --gate
 
       - name: Laske
+        id: laske
         if: steps.gate.outputs.run == 'true'
         env:
           PALAUTE_AVAIN_FCM: ${{ secrets.PALAUTE_AVAIN_FCM }}
@@ -158,3 +159,13 @@ jobs:
         env:
           FCM_SERVICE_ACCOUNT: ${{ secrets.FCM_SERVICE_ACCOUNT }}
         run: node scripts/alert-fcm.mjs --send-outbox "$RUNNER_TEMP/outbox.json"
+
+      # Julkaisutarkistus 2 kohta 4.14 (22.11.2026): pimeällä kaikki pilvimallit tai OVATION vanhoja -> ajo punaiseksi
+      # (GitHub ilmoittaa epäonnistuneesta ajosta). Viimeisenä, jotta tila tallentuu ja mahdolliset hälytykset lähtevät.
+      - name: Vahti (vanha data pimeällä)
+        if: always() && steps.laske.outputs.vahti != ''
+        env:
+          VAHTI: ${{ steps.laske.outputs.vahti }}
+        run: |
+          echo "::error::Hälytysajon vahti: $VAHTI"
+          exit 1

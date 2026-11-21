@@ -500,3 +500,13 @@ test('päätös 74: Bz-hälytys mediaanilla; raportin pilvisyys = ehdon mediaani
   const n = F.evaluateCells(C, data(now, {kp: 1, grids: {harmonie: g(0), icon_eu: g(0), ecmwf: g(100), edited: g(100)}}), [cell], {}, new Date(now)).alerts;
   assert.equal(n.length, 1); assert.equal(n[0].trig, 'now'); assert.equal(n[0].report.cloud, 50); assert.equal(n[0].clouds, undefined);
 });
+
+// Julkaisutarkistus 2 kohta 4.14 (22.11.2026): hälytysajon vahti.
+test('vahti: pimeällä kaikki mallit tai OVATION vanhoja -> virhe, valoisalla ei', () => {
+  const g = {harmonie: null, icon_eu: null, ecmwf: {}, edited: null}, none = {harmonie: null, icon_eu: null, ecmwf: null, edited: null};
+  assert.equal(F.dataWatch({dark: 12, grids: g, ovation: {}}), '');
+  assert.match(F.dataWatch({dark: 12, grids: none, ovation: {}}), /pilvimallit/);
+  assert.match(F.dataWatch({dark: 12, grids: g, ovation: null}), /OVATION/);
+  assert.match(F.dataWatch({dark: 1, grids: none, ovation: null}), /pilvimallit.*OVATION/);
+  assert.equal(F.dataWatch({dark: 0, grids: none, ovation: null}), '');
+});

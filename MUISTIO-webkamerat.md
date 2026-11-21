@@ -1352,3 +1352,73 @@ developers.google.com estetty). Raakatekstit orpohaarassa `selvitys-youtube` (`e
       localStoragen asetukset (`rv-*`). Kaksi eri ratkaisua olisi raskaampi ylläpitää.
     - Natiivimuutos, joka vaatii uudet iOS- ja Android-käännökset. Testit: iOS-simulaattorityönkulku (video ja kuvat) ja Android-APK
       puhelimella. Työmäärä noin 150 riviä Swiftiä, 150 riviä Javaa ja 40 riviä JS:ää.
+
+### Tunnisteen korjaus: 2. arvio (21.11., ei toteutettu)
+Pekka: tunnin väli ja Made for Kids -linjaus hyväksytty. Välisivu `embed/youtube.html` poistetaan vasta, kun uusi ratkaisu on
+testattu puhelimella molemmilla alustoilla.
+
+**Android: `server.hostname: "fi.suni.auroraweather"` (sovelluksen osoite `https://localhost` -> `https://fi.suni.auroraweather`)**
+- *Mitä säilyy (tarkistettu koodista):* Capacitor Preferences (Androidilla SharedPreferences) ei riipu osoitteesta. Sinne
+  tallennetaan omat paikat (`rv-places`), hälytysasetukset (`rv-alerts`), tilatut aiheet (`rv-alert-topics`), viimeksi tunnettu
+  sijainti (`rv-alert-lastcell`), ilmoitusten nimitaulu (`rv-alert-names`, jota natiivi `AlertMessagingService` lukee), hälytysten
+  postilaatikko ja Androidin kanavan otsikot. FCM-aiheet ovat Firebasen natiivissa SDK:ssa. Nämä kaikki säilyvät sellaisinaan.
+- *Mitä nollautuu:* WebViewn localStorage on osoitekohtainen. Sinne tallennetaan kieli (`rv-lang`), kello ja etäisyysyksikkö,
+  haptiikka, reittisovellus, tähtien näkyvyys, pikapalkki, opastus näytetty (`rv-intro`), säämalli, tuulen korkeus, Pro-testitila
+  ja kehittäjätyökalut. Lisäksi Dev-lataimen lähde ja debug-tila sekä Cache API / IndexedDB, jotka ovat pelkkää välimuistia ja
+  haetaan uudelleen.
+- *Siirto on mahdollinen ilman natiivikoodia:* verkkopuolen pieni lisäys (index.html ja Dev-latain) kopioi sovelluksessa sallitut
+  `rv-*`-avaimet Preferencesiin aina, kun ne muuttuvat (avain esim. `rv-ls-copy`). Kun localStorage on käynnistyksessä tyhjä ja
+  kopio on olemassa, avaimet palautetaan ja sivu ladataan kerran uudelleen (lippu estää silmukan). Verkkopuoli on ensin mainissa
+  ja Dev-testaajat avaavat sovelluksen kerran, jolloin kopio syntyy. Sen jälkeen hostname-muutos voi tulla uudessa käännöksessä.
+  Kauppaversiossa tällä ei ole merkitystä, koska sitä ei ole julkaistu.
+- *Muut palvelut:*
+  - CORS: kaikki haut ovat jo nyt toiselle alkuperälle osoitteesta `https://localhost`. Omat Workerit (satelliitti, palaute) ja
+    GitHub Pages vastaavat `*`. Koodissa ei ole `localhost`-ehtoja (vain kommentteja), joten muutos ei vaikuta.
+  - Ilmoitukset: FCM-tunnus, aiheet ja napautukset ovat natiivia, eivätkä ne riipu WebViewn osoitteesta.
+  - Sijainti: Androidin lupa on sovelluskohtainen, ja Capacitorin WebChromeClient myöntää WebViewn kyselyn joka osoitteelle.
+  - Service worker on pois sovelluksesta (`data-native`). Dev-latain säilyttää `document.write`n ja `<base>`n, joten alkuperä
+    on uusi hostname ja lisäosat toimivat.
+- *Viittaus YouTubelle:* nykyinen iframe (`referrerpolicy` strict-origin-when-cross-origin) lähettää `https://fi.suni.auroraweather/`.
+  Tämä vastaa ehtojen muotoa `https://<bundle id>`. Androidilla iframe voi siis osoittaa suoraan youtube-nocookie.comiin ilman välisivua.
+- *Huomiot:* (1) `server.hostname` on Capacitorissa yhteinen asetus. iOS:n osoite (`capacitor://localhost`) halutaan pitää
+  ennallaan, joten hostname asetetaan vain Androidin käännöksessä: android-aab.yml kirjoittaa sen `cap sync`in jälkeen
+  `android/app/src/main/assets/capacitor.config.json`iin. Tarkistetaan toteutuksessa, tukeeko Capacitor 8.5 Android-kohtaista
+  asetusta suoraan. (2) Dev-versio (`.dev`) lähettäisi saman tunnisteen kuin tuotanto. Tunnisteen voi erottaa samalla build-vaiheella
+  (`fi.suni.auroraweather.dev`). (3) Testattava puhelimella: video soi kortissa eikä avaudu YouTube-sovellukseen (OHJE-kaupat.md),
+  asetukset palautuvat ja ilmoitukset tulevat.
+- **Arvio: suositeltava Androidille.** Ratkaisu on kevyempi kuin natiivinäkymä, kamerakortti pysyy HTML:nä (ei kerrosongelmia),
+  ja nollauksen voi estää kopioinnilla.
+
+**iOS: natiivinäkymä kamerakortin päällä (WKWebView, `loadHTMLString` + baseURL `https://<bundle id>`)**
+- *Raahaus:* kamerakortissa ei ole kahvaa eikä vetoa (2026-10-31), ja se sulkeutuu vain X:stä, joten raahausta ei tarvitse seurata.
+  Kortti on sisällön korkuinen. Jos pienellä näytöllä `.rv-modal-body` vierii, JS lähettää vierityksessä uuden paikan (`move`).
+  Natiivinäkymän siirtäminen JS-viesteillä jää jälkeen vierityksestä (viive 1–2 kehystä).
+- *Animaatiot:* kortti liukuu alhaalta 0,26 s. Natiivinäkymä tuodaan näkyviin vasta animaation päätyttyä (`transitionend`).
+  Animaation aikana kortissa näkyy jo nyt käytössä oleva pikkukuva tai kansikuva, joten video "syttyy" sen paikalle. Sulkiessa
+  natiivinäkymä piilotetaan heti X:n napautuksesta ennen liukumaa, jolloin liukuva kortti näyttää taas pikkukuvan. Siirtymä ei ole
+  täysin saumaton (video vaihtuu kuvaan), mutta hyppyä ei synny.
+- *Kulmat:* videoalueen pyöristys `layer.cornerRadius` + `masksToBounds` samalla säteellä kuin CSS:ssä. Kortin omat yläkulmat
+  eivät koske videota, koska se on kortin sisällä.
+- *Toinen ikkuna kortin päälle:* natiivinäkymä on aina kaiken HTML:n yläpuolella. Kortin alle jäävät infoikkuna (z 32),
+  tasovalikko (35) ja säämallivalikko (37), joten ne eivät ole ongelma. Kortin päälle nousevat ilmoitus `#msg` (45),
+  paikkadialogi (55), yhteyspalkki (60, ei osu videoon), Pro-ikkuna (71), opastus (72/90), hälytysraportti ja Kaikki kamerat
+  (sama z 40, myöhemmin DOMissa). Ratkaisu: yksi JS-funktio `ytNativeSync()` tarkistaa jokaisen näiden avauksen ja sulkemisen
+  yhteydessä, peittääkö jokin videoaluetta (suorakulmioiden leikkaus). Jos peittää, natiivinäkymä piilotetaan ja sen tilalle
+  tulee pikkukuva. Toisto voi jatkua mykistettynä taustalla tai pysähtyä (`hide` vs. `pause`). Uusi kortin päälle avautuva
+  ikkuna pitää lisätä tähän listaan, mikä on ylläpitoriski. Varmistukseksi sama tarkistus voidaan ajaa myös
+  `MutationObserver`illa `body`n luokka- ja tyylimuutoksista.
+- *Saumattomuus:* ei täysin saumaton. Video vaihtuu pikkukuvaksi animaatioiden ja päälle avautuvien ikkunoiden ajaksi. Lasisumennus
+  (`backdrop-filter`) ei sumenna natiivinäkymää, mutta mikään ei ole videon päällä silloin, kun se näkyy.
+- **Vaihtoehdot iOS:lle**
+  - **A. Natiivinäkymä yllä kuvatulla tavalla (suositus).** Video toistuu kortissa automaattisesti kuten päätöksessä 66, ja tunniste
+    on ehtojen mukainen. Haittana pikkukuvavaihdot ja kerroslista.
+  - **B. Natiivi soitinikkuna napautuksesta.** Kortissa on kuva ja toistonappi. Napautus avaa natiivin alaikkunan
+    (UISheetPresentationController, kuten `LayerSheetPlugin`), jossa WKWebView soittaa videota. Ikkuna on itsenäinen, joten
+    kerros- ja animaatio-ongelmia ei ole ja kulmat ja raahaus tulevat järjestelmältä. Haittana automaattinen toisto kortissa
+    (päätös 66) poistuu iOS:llä ja vaatii yhden napautuksen lisää.
+  - **C. Video YouTube-sovellukseen tai Safariin** ("Katso YouTubessa", jo olemassa) ilman upotusta iOS:llä. Ratkaisu on
+    yksinkertaisin ja täysin ehtojen mukainen, mutta käyttäjä poistuu sovelluksesta.
+  - Ei mahdollista: https-osoite koko iOS-sovellukselle (WKWebView ei salli https-skeeman omaa käsittelijää) tai Referer-otsakkeen
+    lisääminen iframen pyyntöön (WKWebView ei tarjoa siihen rajapintaa).
+- Kaikki vaihtoehdot ovat natiivimuutoksia, jotka vaativat uuden TestFlight-käännöksen. Androidin hostname-ratkaisu vaatii uuden APK:n
+  ja verkkopuolen kopioinnin ensin.

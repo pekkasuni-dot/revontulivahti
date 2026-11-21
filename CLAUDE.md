@@ -2214,7 +2214,7 @@ Ennen kauppaversion julkaisua TÄYTYY tarkistaa:
 - Kauppaversio = ei `data-dev` (ei `APP_DEV=1`) -> Pro-testikytkin ja kehittäjätyökalut eivät näy (päätös 53; `APP_TEST_BUILD=1` ei enää vaikuta niihin, vain satelliitin suoraan hakuun `SAT_DIRECT`).
 - Käyttöehdot ja tietosuojaseloste: luonnokset `docs/luonnokset/` (LUONNOS, ei voimassa,
   ei sovelluksessa näkyvissä) täydennetään ja julkaistaan. YouTube Data API jätetty pois
-  (2026-10-24, käyttäjän päätös; vanha kokeilu tagissa `arkisto/youtube-api`).
+  (2026-10-24, käyttäjän päätös; vanha kokeilu tagissa `arkisto/youtube-api`). **2026-11-21:** kameroiden lähetystila Data API:lla `scripts/youtube_api.py` (salaisuus `YOUTUBE_API_KEY`; ilman avainta vanha /streams-tapa), ks. MUISTIO-webkamerat.md osa 19. YouTube-kamerat aina ilmaisversiossa, vain virallinen upotus (päätös 76).
 
 ## Reunaehdot
 - **Kolmannen osapuolen kuvakkeet (2026-10):** Lucide (ISC) / Feather (MIT).

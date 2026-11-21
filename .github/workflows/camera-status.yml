@@ -69,6 +69,10 @@ jobs:
             || { echo "Ei edellista tilaa gh-pages:ssa - ensimmainen ajo."; rm -f data/camera-status.json; }
 
       - name: Tarkista kameroiden pikkukuvat (ei riippuvuuksia - pelkka stdlib)
+        # Lahetystila YouTube Data API:lla (2026-11-21, youtube_api.py). Avain vain
+        # salaisuutena; puuttuu -> vanha /streams-tapa ja varoitus (ei kaada ajoa).
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 scripts/check-camera-thumbnails.py
 
       - name: Tallenna data artifactiksi (julkaistaan alla)

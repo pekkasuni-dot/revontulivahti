@@ -1216,3 +1216,91 @@ max-age 300, kuva vaihtui 5,5 min välein (lightsoverlaplandlive ei vaihtunut sa
 Lähetyksen ollessa poikki Twitch ohjaa yleiseen 404_preview-kuvaan -> `offlineUrlMatch`.
 `lupa: "ei pyydetty"` (testivaihe). Sijainti 68,3617 N 18,7234 E (Nuolja).
 Myöhemmin harkittavissa: Twitch-soitin videona (`player.twitch.tv/?channel=...&parent=<oma domain>`).
+
+## Osa 19: YouTube-kamerat – ehdot, Data API ja utsjoki-2 (2026-11-21, haara `claude/optimistic-galileo-pwy5we`, päätös 76)
+
+Ehtosivut haettiin GitHubin palvelimelta väliaikaisella työnkululla 21.11.2026 (Claude-ympäristöstä
+developers.google.com estetty). Raakatekstit orpohaarassa `selvitys-youtube` (`ehdot/*.txt`, poistettava).
+
+### 1. Soittimen ohjaimet (`controls=0`) – EI MUUTETTU, odottaa Pekan päätöstä
+- **Player parameters** (developers.google.com/youtube/player_parameters): "controls=0 – Player controls do not display
+  in the player." Parametri on virallisesti dokumentoitu. Samalla sivulla: "Embedded players must have a viewport that is
+  at least 200px by 200px. If the player displays controls, it must be large enough to fully display the controls ..."
+- **Required Minimum Functionality**, "YouTube Player attributes": "You must not make changes to the YouTube player that are
+  not explicitly described by the API documentation." -> `controls=0` on dokumentaatiossa kuvattu, ei kielletty muutos.
+- RMF "Overlays and frames": "You must not display overlays, frames, or other visual elements in front of any part of a
+  YouTube embedded player, including player controls." -> koskee päälle piirtämistä, ei parametria (soitinta ei peitetä,
+  päätös 66).
+- RMF "Autoplay and scripted playbacks": autoplay sallittu, kun "more than half of the player is visible", ja "A page or
+  screen must not have more than one YouTube player that automatically plays content simultaneously." -> yksi kortti kerrallaan
+  täyttää ehdon.
+- **Developer Policies** III.I: kiellettyä "modify, build upon, or block any portion or functionality of a YouTube player"
+  ja "remove, obscure, alter, or disable any links that appear in YouTube players". Branding: "must not ... interfere with or
+  obscure any attribution provided by YouTube, including attribution provided via or shown in embedded YouTube players".
+- **Johtopäätös:** `controls=0` on sallittu, koska se on dokumentoitu parametri eikä mikään sivu kiellä sitä. Ehdot kieltävät
+  peittämisen ja YouTuben brändin tai linkkien poistamisen. Parametri ei tee niitä (otsikko, logo ja "Katso YouTubessa" -linkki jäävät).
+- **Uusia havaintoja, ei korjattu:**
+  (a) RMF "API Client Identity and Credentials": mobiilisovelluksen tulee kertoa oma tunnisteensa Referer-otsakkeella
+  (esim. `https://<bundle id>`). `embed/youtube.html` lähettää GitHub Pagesin alkuperän. Developer Policies kieltää lisäksi
+  "situate the YouTube player in a nested or hierarchical iframe lineage to circumvent YouTube policies or otherwise obfuscate
+  the source of use". Päätöksen 24 välisivu on sisäkkäinen iframe, joka ei kerro sovelluksen tunnistetta. Tämä on riski.
+  Ehtojen mukainen tapa olisi asettaa Referer sovelluksen tunnisteesta natiivisti (RMF:n "Set the Referer" -ohje).
+  (b) Developer Policies: "API Clients must look up the Made For Kids status of each YouTube video that it embeds". Tieto tulee
+  Data API:sta (`status.madeForKids`), ja uusi tarkistus kirjaa sen camera-status.jsoniin.
+  (c) Yksityisyys: API Clientin tietosuojaselosteen pitää viitata YouTuben ehtoihin ja Googlen tietosuojakäytäntöön
+  (Developer Policies III.A.2). Lisää tämä luonnokseen `docs/luonnokset/`.
+
+### 2. Lähetystilan haku
+- **Koodi (ennen tätä haaraa):** `check-camera-thumbnails.py` -> `youtube_live.channel_streams()` lukee kanavien
+  `/streams`-sivut (ytInitialData) ja hakee oEmbedillä jokaisen listatun videon otsikon (enintään 20 / kanava) kerran tunnissa.
+  YouTube Data API:a ei käytetä missään, eikä Workeria tähän ole (ajastin-Worker vain käynnistää `camera-status.yml`:n).
+  Julkaisutarkistus 2 (3.11) pitää paikkansa. Päätöstä "19.10.: Worker + Data API" ei löytynyt reposta (ARCHITECTURE, CLAUDE.md,
+  muistiot, git-historia). CLAUDE.md:ssä on päinvastainen kirjaus: "YouTube Data API jätetty pois (2026-10-24, käyttäjän päätös)".
+  Syy: avainta ei ollut luotu (MUISTIO-kameratarkistus.md).
+- **Ehdot:** Developer Policies "Scraping": "You and your API Clients must not ... directly or indirectly, scrape YouTube
+  Applications" ja III.I "use any technology other than YouTube API Services to access or retrieve API Data". /streams-sivujen
+  luku rikkoo näitä.
+- **Kiintiö** (Quota Calculator 21.11.): "default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000
+  units per day". `videos.list` ja `playlistItems.list` maksavat 1 yksikön. **`search.list` on nyt oma 100 kutsun vuorokausikiintiö**
+  (ennen 100 yksikköä / kutsu).
+- **Mittaus 21.11.:** onko käynnissä oleva lähetys kanavan latauslistan (UU…, jota `playlistItems.list` lukee) 100 uusimman
+  joukossa? Kyllä 21/24 kanavalla (yleensä kärjessä). **Ei** Starlaplandilla (Levi, Kilpisjärvi, Sodankylä, Kalajoki: 7 käynnissä
+  olevaa, 0 listassa) ja Hólarilla (2/4). Apukka sijalla 71. Pelkkä latauslista ei siis riitä, ja kanavakohtainen
+  `search.list` tunnin välein (24 × 24 = 576/vrk) ylittää 100 kutsun rajan.
+- **Toteutus (`scripts/youtube_api.py`, avain salaisuutena `YOUTUBE_API_KEY`):** joka ajo `videos.list` kaikille nykyisille ID:ille
+  (31 kameraa = 1 kutsu), josta saadaan live/none, otsikko, `embeddable` ja `madeForKids`. Jos kameran lähetys ei ole käynnissä,
+  luetaan kanavan latauslistan 25 uusinta (kerran tunnissa, heti lähetyksen päätyttyä) ja tarvittaessa `search.list eventType=live`
+  (heti päättymisen jälkeen, muuten enintään 3 h välein / kanava, vuorokausibudjetti 90 / 100). Samalla kanavalla olevat kamerat
+  jakavat yhden haun.
+  **Yksiköt/vrk (96 ajoa, päätös 55):** tavallisesti noin 100 (96 videos.list + muutama latauslista). Pahin tapaus, jossa kaikki
+  24 kanavaa ovat poissa koko vuorokauden: 96 + 24 × 24 × 2 = 1 248 yksikköä, eli alle 13 % kiintiöstä. Hakuja enintään 90.
+- **Tahti paranee:** lähetyksen tila tarkistetaan joka ajossa (15 min), ennen kerran tunnissa. Uusi lähetys löytyy seuraavassa
+  ajossa sen jälkeen, kun vanha on päättynyt (ennen enintään 1 h). Pitkään poissa olleen kanavan haku tehdään 3 h välein. Ennen
+  välinä oli 1 h, mutta latauslista tarkistetaan yhä tunnin välein, joten ero koskee vain Starlaplandia ja Hólaria.
+  oEmbed-kutsuja ei enää tarvita (ennen jopa noin 480 tunnissa).
+- **Ilman avainta** skripti toimii kuten ennen ja kirjoittaa lokiin varoituksen. API-virheessä tila on tuntematon
+  (`broadcast: null`), jolloin sovellus ei himmennä kameraa, eikä ajo kaadu. `embeddable=false` -> lokiin `::warning::`
+  "poista kamera (päätös 76)".
+- **Ei muutettu:** pikkukuvien tiivistevertailu (i.ytimg.com, tuoreus) ennallaan. Huom: Developer Policies kieltää myös "access or
+  use API Data to create new or derived data or metrics". "Kuva muuttui X min sitten" on tällainen johdettu tieto, eli rajatapaus,
+  joka kannattaa arvioida erikseen.
+- **Käyttöönotto (Pekka):** Google Cloud Console -> uusi projekti -> ota käyttöön "YouTube Data API v3" -> Credentials -> API key
+  -> rajaa avain vain YouTube Data API v3:een -> GitHub: Settings > Secrets and variables > Actions > `YOUTUBE_API_KEY`.
+  Aja sitten `camera-status.yml` käsin ja tarkista lokista rivi "YouTube Data API: N yks". Poista vanha /streams-polku
+  (`youtube_live.channel_streams`) vasta, kun API-polku on toiminut viikon.
+
+### 3. utsjoki-2 (kanava "Aurora Borealis (LIVE!)", @AuroraBorealisLive)
+- Kanavan kuvaus: "We launched Finland's very first Aurora Borealis LIVE VIDEO Stream in 2017! Broadcasting the Northern Lights
+  live from a remote wilderness area in Lapland 24/7. Powered by Aurora Service Tours ... utsjokitours.fi". Kanava on matkailuyrityksen
+  oma.
+- /streams 21.11.: käynnissä `Iw5VhekzbxE` "Aurora Borealis / Northern Lights LIVE! in Utsjoki". Aiemmat lähetykset: Utsjoki
+  (useita), "Northern Lights LIVE! (Kaamanen, Finland)", "Arctic Bus Driver" (ajolähetyksiä), "Lapland Ruska Drive". Kaikki ovat
+  kanavan omia lähetyksiä eri paikoista. Merkkejä muiden kameroiden uudelleenlähettämisestä ei löytynyt (ei kanavien nimiä, ei
+  "compilation"/"multi-cam"). Kanavan videot (/videos) ovat omia koosteita revontuliöistä.
+- Pikkukuva on kiinteä kansikuva: revontulikuva Utsjoen sillasta ja Aurora Service Toursin logo. Varsinaista videokuvaa ei voitu
+  katsoa (katselusivu 429 Actionsista). Utsjoki (Aurora Holidays) on eri yritys samassa kylässä.
+- **Ehdotus:** pidä kamera, mutta (1) tiukenna `titleMatch` muotoon `Northern Lights LIVE!.*Utsjoki`, jotta saman kanavan muut paikat
+  (Kaamanen, bussi) eivät tule Utsjoen kameraksi. Nykyinen "Utsjoki" toimii jo, koska muissa otsikoissa ei ole sanaa. (2) Pekka katsoo
+  lähetystä puhelimella pari minuuttia ja vahvistaa, että kuva on kiinteä taivaskamera eikä esimerkiksi kooste. (3) Kahden Utsjoen
+  kameran merkit ovat lähes päällekkäin (69,908/27,027 ja arvio 69,87/27,02). Tarkista sijainti omistajalta tai pidä vain toinen.
+  Jos lähetys osoittautuu koosteeksi tai muiden kuvaksi -> `devOnly` tai poisto (päätös 65).

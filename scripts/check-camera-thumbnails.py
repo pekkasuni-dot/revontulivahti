@@ -51,6 +51,12 @@ ajan yli (ei yhden hetken tarkistusta):
    tarkistushetkea.
 Jompikumpi PYSYVA signaali riittaa merkitsemaan `isCustomThumbnail:true`.
 
+LAHETYSTILA (2026-11-21): jos ymparistomuuttuja YOUTUBE_API_KEY on asetettu
+(GitHub-salaisuus), lahetyksen tila ja uusi video-ID haetaan YouTube Data
+API:lla (youtube_api.py) JOKA AJOLLA, eika kanavien /streams-sivuja lueta
+(Developer Policies kieltaa kaapimisen). Ilman avainta vanha tapa
+(youtube_live.py, kerran tunnissa) ja varoitus lokiin.
+
 Kaytto: python3 scripts/check-camera-thumbnails.py
 Ajetaan saannollisesti GitHub Actionsilla (ks. .github/workflows/
 camera-status.yml) - EI vaadi API-avainta, kayttaa vain julkisia
@@ -62,6 +68,7 @@ import urllib.request, urllib.error
 from email.utils import parsedate_to_datetime
 
 import youtube_live as yl
+import youtube_api as ya
 
 CAMERAS_FILE = "data/cameras.json"
 STATUS_FILE = "data/camera-status.json"
@@ -216,6 +223,20 @@ def main():
 
     now_ms = int(time.time() * 1000)
     new_status = {}
+    api_res, api_budget, api_client = None, {}, None
+    key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    if key:
+        try:
+            with open(STATUS_FILE, encoding="utf-8") as f:
+                api_budget = json.load(f).get("ytApi") or {}
+        except Exception:
+            api_budget = {}
+        api_client = ya.Client(key)
+        api_res = ya.resolve_all(cameras, prev_status, now_ms, api_client, api_budget)
+        print(f"YouTube Data API: {api_client.units} yks, {api_client.searches} hakua "
+              f"(vrk {api_budget.get('day')}: hakuja {api_budget.get('search')}/{ya.SEARCH_DAILY_MAX})")
+    else:
+        print("::warning::YOUTUBE_API_KEY puuttuu - lahetystila kanavien /streams-sivuilta (vanha tapa)")
     channel_cache = {}  # kanava -> [(videoId, otsikko)], haetaan kerran per ajo
 
     for cam in cameras:
@@ -245,7 +266,16 @@ def main():
         resolve_note = prev.get("resolveNote") if resolved_at else None
         broadcast = prev.get("broadcast") if resolved_at else None
         broadcast_at = prev.get("broadcastCheckedAt") if resolved_at else None
-        if yt.get("channelId") and yt.get("titleMatch") and \
+        api = api_res.get(cid) if api_res is not None else None
+        if api is not None:
+            if api["videoId"] and api["videoId"] != vid:
+                print(f"  {cid}: video-ID {vid} -> {api['videoId']} ({api['resolveNote']}: {api.get('title')})")
+                vid = api["videoId"]
+            resolve_note, resolved_at = api["resolveNote"], now_ms
+            broadcast, broadcast_at = api["broadcast"], now_ms
+            if api.get("embeddable") is False:
+                print(f"::warning::{cid}: omistaja on estanyt upotuksen (embeddable=false) - poista kamera (paatos 76)")
+        elif yt.get("channelId") and yt.get("titleMatch") and \
                 (resolved_at is None or now_ms - resolved_at >= RESOLVE_INTERVAL_MS):
             ch = yt["channelId"]
             if ch not in channel_cache:
@@ -307,11 +337,16 @@ def main():
             "liveEqualsNonLiveSinceMs": live_equals_nonlive_since,
             "isCustomThumbnail": is_custom_thumbnail,
         }
+        if api is not None:
+            new_status[cid].update({k: api.get(k) for k in ("embeddable", "madeForKids", "playlistAt", "searchAt")})
+            new_status[cid]["source"] = "api"
         age_min = (now_ms - last_changed) / 60000
         print(f"  lahetys={broadcast} live={live} muuttui={changed} ika_min={age_min:.1f} koko={size} "
               f"live==nonlive={live_equals_nonlive} mukautettu_kuva={is_custom_thumbnail}")
 
     result = {"generated": now_ms, "staleThresholdMs": STALE_THRESHOLD_MS, "cameras": new_status}
+    if api_client is not None:
+        result["ytApi"] = api_budget
     os.makedirs("data", exist_ok=True)
     with open(STATUS_FILE, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=0)

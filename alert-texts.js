@@ -51,8 +51,6 @@ const TEXTS = {
     'report.vis': 'Mahdollisuus',
     'report.at': 'Arvioitu aika',
     'report.cloud': 'Pilvisyys',
-    'report.models': 'Säämallit',
-    'report.modelsVal': '{ok}/{avail} ennustaa riittävän selkeää',
   },
   en: {
     'type.now': 'Aurora now',
@@ -82,8 +80,6 @@ const TEXTS = {
     'report.vis': 'Chance',
     'report.at': 'Estimated time',
     'report.cloud': 'Cloud cover',
-    'report.models': 'Weather models',
-    'report.modelsVal': '{ok}/{avail} expect clear enough skies',
   },
   zh: {   // TARKISTAMATON (natiivilukija ennen kauppaversiota)
     'type.now': '现在有极光',
@@ -113,8 +109,6 @@ const TEXTS = {
     'report.vis': '机会',
     'report.at': '预计时间',
     'report.cloud': '云量',
-    'report.models': '天气模型',
-    'report.modelsVal': '{ok}/{avail} 预报天空足够晴朗',
   },
 };
 

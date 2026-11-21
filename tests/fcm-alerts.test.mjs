@@ -454,3 +454,49 @@ test('21.11.2026: Bz etelässä Nyt-hälytyksessäkin; Bz ei etelässä -> 0; Bz
   const r = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT)).alerts;
   for(const x of r) assert.equal(x.report.south, C.bzTrend(d.mag).southMin);
 });
+
+// ── Päätös 74 (22.11.2026): Bz-hälytyksen pilvisääntö = mallien parhaiden hetkien pilvisyyksien mediaani ──
+
+test('päätös 74: cloudMedianRule - 4/3/2/1 mallia, raja 61,25 %', () => {
+  const R = x => F.cloudMedianRule(C, x);
+  // 21.11. Kilpisjärvi: kaksi selkeää, kaksi pilvistä -> mediaani 70 % > 61,25 -> ei läpäise (2/4 olisi läpäissyt)
+  let r = R({harmonie: 58, icon_eu: 35, ecmwf: 82, edited: 84});
+  assert.equal(r.ok, false); assert.equal(r.value, 70); assert.equal(r.avail, 4); assert.equal(r.count, 2);
+  assert.equal(F.majority({a: C.cloudTransmit(58) * 100, b: C.cloudTransmit(35) * 100, c: 6, d: 4}).ok, true, 'vanha 2/4 läpäisi');
+  assert.equal(R({a: 20, b: 50, c: 70, d: 90}).ok, true, 'mediaani 60');
+  // 3 mallia: keskimmäinen = sama tulos kuin 2/3
+  assert.deepEqual([R({a: 10, b: 61, c: 100}).ok, R({a: 10, b: 62, c: 100}).ok], [true, false]);
+  // 2 mallia: keskiarvo (1/2 ei enää riitä)
+  r = R({a: 20, b: 100}); assert.equal(r.value, 60); assert.equal(r.ok, true);
+  assert.equal(R({a: 30, b: 100}).ok, false, 'keskiarvo 65');
+  // 1 malli: ei hälytystä vaikka selkeää; null/NaN ei ole malli
+  assert.equal(R({a: 0, b: null, c: NaN}).ok, false); assert.equal(R({a: 0, b: null}).avail, 1);
+  assert.equal(R({}).ok, false);
+  // tasan raja
+  assert.equal(R({a: 61.25, b: 61.25}).ok, true);
+});
+
+test('päätös 74: Bz-hälytys mediaanilla; raportin pilvisyys = ehdon mediaani; loki; Nyt ennallaan', () => {
+  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3 - 3600e3;
+  const g = pct => grid(t0, 24, () => pct);
+  const prev = () => ({[cell.key]: {night: C.alertNightKey(new Date(now), cell.tz), coming: {on: false, armed: null}}});
+  const run = grids => F.evaluateCells(C, data(now, {p: 5, bz: -8, bt: 10, kp: 0, grids}), [cell], prev(), new Date(now)).alerts.filter(a => a.trig === 'bz');   // p 5: Nyt ei lähde
+  // Kilpisjärven kaltainen: 35, 58, 82, 84 -> 70 % -> ei Bz-hälytystä
+  assert.equal(run({harmonie: g(58), icon_eu: g(35), ecmwf: g(82), edited: g(84)}).length, 0);
+  // 35, 58, 60, 84 -> 59 % -> hälytys, raportin pilvisyys 59 = sama kuin ehdossa
+  const [a] = run({harmonie: g(58), icon_eu: g(35), ecmwf: g(60), edited: g(84)});
+  assert.ok(a); assert.equal(a.report.cloud, 59); assert.equal(a.clouds.med, 59);
+  assert.deepEqual(a.clouds.cl, {harmonie: 58, icon_eu: 35, ecmwf: 60, edited: 84});
+  assert.deepEqual(Object.keys(a.clouds).sort(), ['at', 'cf', 'cl', 'med']);
+  assert.equal(a.clouds.at.harmonie, 30); assert.equal(a.avail, 4); assert.equal(a.ok, 3);
+  assert.ok(a.report.at, 'arvioitu aika (lead-malli) yhä olemassa');
+  // Paras hetki mallikohtaisesti: nyt pilvessä, +60 min selkeää -> mediaani parhailta hetkiltä
+  const later = grid(t0, 24, i => i <= 1 ? 100 : 0);
+  const [b] = run({harmonie: later, icon_eu: later, ecmwf: g(100), edited: g(100)});
+  assert.equal(b.clouds.at.harmonie, 60); assert.equal(b.report.cloud, 50);
+  // Yksi malli saatavilla -> ei hälytystä
+  assert.equal(run({harmonie: g(0), icon_eu: null, ecmwf: null, edited: null}).length, 0);
+  // Nyt-hälytys ei muutu: ei pilvisääntöä, raportin pilvisyys = lähetyshetken mediaani, ei clouds-kenttää
+  const n = F.evaluateCells(C, data(now, {kp: 1, grids: {harmonie: g(0), icon_eu: g(0), ecmwf: g(100), edited: g(100)}}), [cell], {}, new Date(now)).alerts;
+  assert.equal(n.length, 1); assert.equal(n[0].trig, 'now'); assert.equal(n[0].report.cloud, 50); assert.equal(n[0].clouds, undefined);
+});

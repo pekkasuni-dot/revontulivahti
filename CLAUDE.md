@@ -232,6 +232,10 @@ piirroksesta pyöristetyin kulmin (rx 230).
   puuttuu -> "–". Selitykset `GLOSSARY` `bz10` (kaavion `bz` ennallaan), raportin i-napista sama KOKO Selitykset-näkymä (`#alertInfoBtn` -> `#alertGl`, `fbGlShow`: kaikki `GLOSSARY`-kohdat `glSectionHTML`:llä, otsikko `gl.title`, `.sc-back` `#alertGlBack`, vieritys `bz10`-kohtaan, `#alertSurvey.gl-open` täysi korkeus). Takaisin-nuoli vain Selityksissä (`#alertSurvey:not(.gl-open) #alertGlBack{display:none}`).
   **Rivit aina samat (21.11.):** `fbRenderReport` näyttää kaikki arvorivit aina, puuttuva "–" (Kohde vain jos nimi); palvelimen `sw.south`
   (bzTrend.southMin) kaikkiin hälytyksiin -> `r_south` myös Nyt-hälytyksessä (Bz ei etelässä = 0).
+  **Bz-pilvisääntö mediaaniksi (2026-11-22, päätös 74, KORVAA päätöksen 49 Bz-pilvisäännön 2/4):** `cloudMedianRule` (alerts/fcm-alerts.js):
+  mallien parhaiden hetkien (+30/+45/+60) pilvisyyksien mediaani <= 61,25 %, vähintään 2 mallia (`CLOUD_MIN_MODELS`); Nyt-ehto ennallaan.
+  Raportin Pilvisyys = sama mediaani (Bz) / lähetyshetken mediaani (Nyt); Säämallit-rivi poistettu (ok/avail jäävät viestiin); selite
+  `gl.cloudsMedian` (`GLOSSARY` clouds `extra`); loki Bz-riville `clouds` {cl, cf, at, med}. Testit `tests/fcm-alerts.test.mjs` "päätös 74".
   **Palautenapit raportissa (2026-11-16, päätös 58, KORVAA alla olevan ilmoituksen painikkeet):** ilmoituksessa EI painikkeita
   (palvelin ei lähetä iOS-kategoriaa, Android `AlertMessagingService` ei lisää toimintoja); napit vain Revontuliraportissa 90 min – 15 h
   hälytyksestä, joka kerta raportin avautuessa ikkunassa kunnes vastattu (`AuroraCore.alertAnswered`); X = ohitus laitteessa, Workerille

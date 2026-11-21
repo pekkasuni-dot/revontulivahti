@@ -1567,6 +1567,13 @@ const STATES = {
   // Oman sijainnin ikoni (2026-10-31): pois (sijainti ei tiedossa) ja päällä (simuloitu sijainti).
   'sijainti-ikoni':  async page => { await page.evaluate(() => { state.ownLoc = {lat: 66.5, lon: 25.7}; setOwnLocState('ok'); drawOwnMarker(); }); await page.waitForTimeout(400); },
   'logo-pro':        async page => { await glassMap(page); await page.evaluate(() => { Features.setTestMode('pro'); renderProChip(); }); await page.waitForTimeout(300); },
+  // 4.18 / päätös 74 (22.11.2026): Androidin järjestelmän tekstikoko 130 % ja 200 %. Simulaatio: jokaisen elementin
+  // fonttikoko kerrotaan (laskettu koko talteen ennen muutosta -> ei kertaantumista; uudet elementit MutationObserverilla),
+  // kuten WebView'n textZoom (vain teksti kasvaa, px-asettelu ei). Mittari: leikkautuvat tekstit (scrollWidth/Height >
+  // client + 1 ja overflow piilossa) ja yli 44 px:n kiinteät rivit, jotka eivät mahdu. Kuvat jokaisesta näkymästä.
+  'tekstikoko-100': page => textZoomCheck(page, 1),
+  'tekstikoko-130': page => textZoomCheck(page, 1.3),
+  'tekstikoko-200': page => textZoomCheck(page, 2),
   // 4.15 (22.11.2026): lähdemaininnat (ECMWF ©, muutos ja vastuuvapaus, DWD, IRF) ja avoimen lähdekoodin lisenssit.
   'lisenssit': async page => {
     const fail = m => { throw new Error('lisenssit: ' + m); };
@@ -2314,6 +2321,55 @@ async function seedPlaces(page){
     savePlaces(l);
   });
   await page.waitForTimeout(400);
+}
+async function textZoomCheck(page, f){
+  await page.evaluate(f => {
+    const scale = el => {
+      if(el.nodeType !== 1 || el.dataset.tz) return;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      el.dataset.tz = '1';
+      if(fs) el.style.setProperty('font-size', (fs * f) + 'px', 'important');
+    };
+    const all = root => { const list = [root, ...root.querySelectorAll('*')]; const sizes = list.map(e => e.nodeType === 1 && !e.dataset.tz ? parseFloat(getComputedStyle(e).fontSize) : 0);
+      list.forEach((e, i) => { if(e.nodeType === 1 && !e.dataset.tz){ e.dataset.tz = '1'; if(sizes[i]) e.style.setProperty('font-size', (sizes[i] * f) + 'px', 'important'); } }); };
+    all(document.body);
+    new MutationObserver(ms => { for(const m of ms) for(const n of m.addedNodes) if(n.nodeType === 1) all(n); }).observe(document.body, {childList: true, subtree: true});
+    window.__tzIssues = () => {
+      const out = [];
+      for(const el of document.querySelectorAll('body *')){
+        const r = el.getBoundingClientRect();
+        if(!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+        if(el.closest('[hidden], .maplibregl-map canvas')) continue;
+        const cs = getComputedStyle(el);
+        if(cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+        if(!own) continue;
+        const clipX = el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(cs.overflowX + cs.textOverflow);
+        const clipY = el.scrollHeight > el.clientHeight + 1 && /hidden|clip/.test(cs.overflowY);
+        const outX = r.right > innerWidth + 1 || r.left < -1;
+        if(clipX || clipY || outX) out.push((el.id ? '#' + el.id : el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : el.tagName)
+          + ' "' + el.textContent.trim().slice(0, 24) + '"' + (clipX ? ' leikkautuu vaaka' : '') + (clipY ? ' leikkautuu pysty' : '') + (outX ? ' yli reunan' : ''));
+      }
+      return [...new Set(out)];
+    };
+  }, f);
+  const report = {};
+  const shot = async name => {
+    await page.waitForTimeout(500);
+    report[name] = await page.evaluate(() => window.__tzIssues());
+    await page.screenshot({path: page.__shot ? page.__shot(name) : undefined}).catch(() => {});
+  };
+  await page.waitForTimeout(800); await shot('kartta');
+  await page.click('#infoBar'); await page.waitForTimeout(700); await shot('nyt');
+  await page.click('#tabBtnNight'); await page.waitForTimeout(700); await shot('yo');
+  await page.click('#tabBtn7d').catch(() => {}); await page.waitForTimeout(700); await shot('viikko');
+  await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(400);
+  await page.click('#menuBtn'); await page.waitForTimeout(700); await shot('tasot');
+  await page.evaluate(() => setLmView('settingsPanel')); await page.waitForTimeout(500); await shot('asetukset');
+  await page.evaluate(() => setLmView('alertsView')); await page.waitForTimeout(500); await shot('halytykset');
+  const n = Object.values(report).reduce((a, b) => a + b.length, 0);
+  console.log('tekstikoko ' + Math.round(f * 100) + ' %: ongelmia ' + n);
+  for(const [k, v] of Object.entries(report)) if(v.length) console.log('  ' + k + ': ' + v.slice(0, 12).join(' | ') + (v.length > 12 ? ' (+' + (v.length - 12) + ')' : ''));
 }
 async function glassMap(page){
   await cloudsOn(page);

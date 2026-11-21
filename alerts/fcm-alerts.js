@@ -195,7 +195,8 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     if(!ptsCache.has(k)) ptsCache.set(k, C.cellGridPoints(data.grids[m], cell));
     return ptsCache.get(k);
   };
-  const kpNow = data.kp ? C.kpNowInfo(data.kp, now.getTime()) : null;
+  // Raportin ja lokin Kp (päätös 42): vain tuore oikea Kp (kpNowFresh, 22.11.2026), ei vanhaa mitattua jaksoa eikä oletusta.
+  const kpNow = data.kp ? C.kpNowFresh(data.kp, now.getTime()) : null;
   const hint = data.mag ? C.bzHint(data.mag, now.getTime()) : null;
   const r1 = x => x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10;
   // Päätös 63 täydennys (20.11.2026): bzm = Bz:n 10 min liukuva keskiarvo (sama luku, jota Bz-ehto käyttää, bzTrend.mean);

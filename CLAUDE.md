@@ -109,7 +109,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   (`AuroraCore.NET_NOTICE`: spacewx/ovation 30 min, Kp-minuuttiarvio 60 min, Kp 3 h -tiedostot 3 h, pilvet/tuuli 3 h; ajastin
   `netNoticeTimer`); alapalkin Bz yli 15 min vanhana himmeä ilman korostusta. Uusi lähde -> raja `NET_NOTICE.src`:iin.
   **OVATIONin tuoreus (2026-11-21, Julkaisutarkistus 2):** nykyhetken revontuliarvot vain `ovNow()`:sta (`AuroraCore.ovationFresh`,
-  `OVATION_MAX_AGE_MIN` 60 min havaintoajasta); vanha, tyhjä tai ilman aikaa = "Ei dataa", ei Kp-varapolkua. Hälytysajo samoin.
+  `OVATION_MAX_AGE_MIN` 60 min havaintoajasta); vanha, tyhjä tai ilman aikaa -> Kp-arvio tähdellä VAIN tuoreesta oikeasta Kp:stä (`AuroraCore.kpNowFresh`, ei oletusta), muuten "Ei dataa". Hälytysajo samoin.
   Uusi datalähde -> käytä samoja funktioita, ÄLÄ suoraa `fetch()`:ia.
   **WebGL-konteksti ja SW (2026-10-25, KATSELMOINTI 2.3 + 2.6):** `webglcontextrestored` ->
   `recoverGLContext()` (CWG/WPG:n kuolleet oliot unohdetaan, tyyli uudelleen `switchMapStyle(..., true)`;

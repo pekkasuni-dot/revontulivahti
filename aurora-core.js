@@ -539,6 +539,21 @@ function kpNowInfo(kp, now = Date.now()){
   return o ? {kp: o.kp, kind: 'observed', t: o.t, src: 'obs'} : null;
 }
 
+// Tuore oikea Kp nyt (Julkaisutarkistus 2, kohta 4.5, korjaus 22.11.2026): reaaliaikainen arvio (kpNowInfo, enintään
+// KP_RT.staleMin vanha), mitattu jakso vain jos se on kuluva tai edellinen 3 h jakso, muuten ennusteen kuluva jakso.
+// Ei oletusarvoa: vanha tai puuttuva Kp-data -> null ("Ei dataa"). Palauttaa {kp, src: 'rt'|'obs'|'forecast'} | null.
+function kpNowFresh(kp, now = Date.now()){
+  if(!kp) return null;
+  const k = kpNowInfo(kp, now);
+  if(k && k.src === 'rt') return {kp: k.kp, src: 'rt'};
+  const b0 = kpBlockStart(now);
+  if(k && k.src === 'obs' && k.t instanceof Date && k.t.getTime() >= b0 - 3*3600e3 && k.t.getTime() <= now) return {kp: k.kp, src: 'obs'};
+  for(const r of kp.forecast || []){
+    const s = r.t.getTime();
+    if(now >= s && now < s + 3*3600e3 && Number.isFinite(r.kp)) return {kp: r.kp, src: 'forecast'};
+  }
+  return null;
+}
 // 3 h Kp-jakso, johon hetki osuu (NOAA:n time_tag = jakson alku).
 // Kuluva jakso (sisältää nykyhetken) = Kp nyt (reaaliaikainen arvio tai
 // viimeisin mitattu), EI ennuste; muut jaksot ennustetiedostosta.
@@ -1261,7 +1276,7 @@ function netNoticeStale(entries, now, limits){
 root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
-  ovationBilinear, parseOvation, ovationFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
+  ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,

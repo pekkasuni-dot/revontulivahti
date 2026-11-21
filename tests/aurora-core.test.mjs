@@ -280,3 +280,21 @@ test('OVATION: tyhjä = virhe, ilman havaintoaikaa tai yli 60 min vanha = ei tuo
   assert.ok(!C.ovationFresh(noTime, now), 'ei havaintoaikaa = ei tuore (ennen Date.now())');
   assert.ok(!C.ovationFresh(null, now));
 });
+
+// Korjaus 22.11.2026: Nyt-välilehden Kp-arvio vain tuoreesta oikeasta Kp-datasta, ei oletusta (ennen Kp 2).
+test('kpNowFresh: reaaliaikainen, tuore mitattu, ennusteen kuluva jakso; vanha tai puuttuva = null', () => {
+  const C = AuroraCore, now = Date.parse('2026-11-21T20:10:00Z'), d = s => new Date(s);
+  assert.equal(C.kpNowFresh(null, now), null);
+  assert.equal(C.kpNowFresh({rt: [], obsRows: [], obs: null, forecast: []}, now), null, 'ei dataa = null, ei oletusta');
+  const rt = [{t: d('2026-11-21T20:05:00Z'), kp: 3.33}];
+  assert.deepEqual(C.kpNowFresh({rt, obs: null, forecast: []}, now), {kp: 3.33, src: 'rt'});
+  // Reaaliaikainen vanha (40 min) -> mitattu edellinen jakso 15-18 UTC kelpaa
+  const old = [{t: d('2026-11-21T19:30:00Z'), kp: 5}];
+  assert.deepEqual(C.kpNowFresh({rt: old, obs: {t: d('2026-11-21T15:00:00Z'), kp: 2.67}, forecast: []}, now), {kp: 2.67, src: 'obs'});
+  // Mitattu jakso kuuden tunnin takaa ei kelpaa; ennusteen kuluva jakso (18-21 UTC) kelpaa
+  const obsOld = {t: d('2026-11-21T09:00:00Z'), kp: 2};
+  assert.equal(C.kpNowFresh({rt: old, obs: obsOld, forecast: []}, now), null);
+  assert.deepEqual(C.kpNowFresh({rt: old, obs: obsOld, forecast: [{t: d('2026-11-21T18:00:00Z'), kp: 4}]}, now), {kp: 4, src: 'forecast'});
+  // Ennuste, joka ei kata nykyhetkeä, ei kelpaa
+  assert.equal(C.kpNowFresh({rt: [], obs: null, forecast: [{t: d('2026-11-20T18:00:00Z'), kp: 4}]}, now), null);
+});

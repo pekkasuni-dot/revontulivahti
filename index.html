@@ -2043,7 +2043,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.404';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.405';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -7262,7 +7262,7 @@ const NIGHT = {
 // Kp-tiedot laskentafunktioille (aurora-core.js): reaaliaikainen, mitattu, ennuste.
 const kpData = () => ({rt: state.kpRt, obsRows: state.kpObsRows, obs: state.kpObs, forecast: state.kpForecast});
 // kpAt() ja auroraEstimateFromKp() poistettu 21.11.2026 (Julkaisutarkistus 2, kohta 4.5): Nyt-välilehden Kp-varapolku
-// käytti oletusarvoa Kp 2, kun Kp-dataa ei ollut -> keksitty "84 %". Ilman OVATIONia nyt "Ei dataa".
+// käytti oletusarvoa Kp 2, kun Kp-dataa ei ollut -> keksitty "84 %". Nyt varapolku vain tuoreesta Kp:stä (auroraProbAt).
 
 
 // Raaka kokonaispilvisyys-% klikkausmerkkiin.
@@ -7410,12 +7410,15 @@ function clearGridDebugOverlay(){
   });
 }
 
-// Nykyhetken revontulitodennäköisyys pisteessä: tuore OVATION (ovNow) tai null = "Ei dataa" (kohdat 4.5 ja 4.8).
-// Ei Kp-varapolkua: puuttuva data ei ole luku (periaate "puuttuva data ≠ nolla").
+// Nykyhetken revontulitodennäköisyys pisteessä (kohdat 4.5 ja 4.8, korjaus 22.11.2026): tuore OVATION (ovNow); sen
+// puuttuessa arvio tuoreesta OIKEASTA Kp-datasta (AuroraCore.kpNowFresh: reaaliaikainen, kuluva/edellinen mitattu jakso
+// tai ennusteen kuluva jakso), est = true -> tähti. Ei oletus-Kp:tä: kumpikaan ei saatavilla -> p null = "Ei dataa".
 function auroraProbAt(lat, lon){
   const ov = ovNow();
   // Aina nykyhetken OVATION myös tulevaisuuden tunneilla (jäädytetty), ovaali voi näkyä horisontissa (ovationProbAt).
-  return {p: ov ? AuroraCore.ovationProbAt(ov.grid, lat, lon) : null};
+  if(ov) return {p: AuroraCore.ovationProbAt(ov.grid, lat, lon), est: false};
+  const k = AuroraCore.kpNowFresh(kpData());
+  return k ? {p: kpVisibility(k.kp, magLat(lat, lon)).p, est: true} : {p: null, est: false};
 }
 
 // Pyöristää nykyhetken täyteen tuntiin (alas) ja lisää slider-offsetin
@@ -9690,7 +9693,8 @@ function renderNow(){
   const aCls = aOk ? auroraClassFor(a.p) : null;
   // Alarivi = lähde, ei luokkasanaa (2026-11-11, käyttäjän päätös; päätös 47 lykätty): OVATIONin % ei ole Tänä yönä
   // -välilehden asteikolla, eikä Heikko/Kohtalainen/Hyvä-raja sovi sille.
-  $('fAurora').innerHTML = aOk ? Math.round(a.p) + ' %<span class="cls src">' + escHtml(t('chip.auroraSrc')) + '</span>'
+  // Kp-arviossa (a.est, OVATION puuttuu) tähti ja selitys alla (nowSrc), kuten ennen 21.11.2026.
+  $('fAurora').innerHTML = aOk ? Math.round(a.p) + ' %' + (a.est ? ' *' : '') + '<span class="cls src">' + (a.est ? '&nbsp;' : escHtml(t('chip.auroraSrc'))) + '</span>'
     : noDataHTML() + '<span class="cls">&nbsp;</span>';
   $('fAurora').style.color = aCls && aCls.rgb ? 'rgb(' + aCls.rgb.join(',') + ')' : '';
   $('bAurora').style.width = (aOk ? a.p : 0) + '%';
@@ -9698,8 +9702,8 @@ function renderNow(){
     '<span class="cls">' + (outside ? escHtml(t('chip.outsideArea')) : '&nbsp;') + '</span>';
   $('bCloud').style.width = (cloudPct ?? 0) + '%';
   renderDark(lat, lon, now);
-  // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); Kp-arvion tähtiselitys 21.11.2026 (kohta 4.5).
-  $('nowSrc').textContent = '';
+  // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); vain Kp-arvion tähtiselitys jää.
+  $('nowSrc').textContent = aOk && a.est ? t('note.kpEstimate') : '';
 }
 /* ══════════════════════════════════════════════════════════════
    YHTEINEN KAAVIOKOMPONENTTI (2026-10)

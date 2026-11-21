@@ -597,29 +597,33 @@ const STATES = {
   // Julkaisutarkistus 2, kohdat 4.5, 4.8 ja 4.7 (21.11.2026): vanha tai puuttuva OVATION = "Ei dataa" Nyt-välilehdellä,
   // alapalkissa ja lipussa (ei Kp-arviota), karttataso piiloon; escHtml suojaa lainausmerkit.
   'nyt-ovation': async page => {
+    // Korjaus 22.11.2026: vanha OVATION + tuore Kp -> Kp-arvio tähdellä; ei OVATIONia eikä Kp:tä -> "Ei dataa" (ei oletus-Kp:tä).
     const fail = m => { throw new Error('nyt-ovation: ' + m); };
     await page.click('#infoBar'); await page.waitForTimeout(600);
     await page.waitForFunction(() => state.ovation && $('fAurora').textContent.includes('%'));
     const ok = await page.evaluate(() => ({a: $('fAurora').textContent, fresh: !!ovNow()}));
-    if(!ok.fresh || !/\d+\s?%/.test(ok.a)) fail('tuore OVATION ei näy ' + JSON.stringify(ok));
+    if(!ok.fresh || !/\d+\s?%/.test(ok.a) || /\*/.test(ok.a)) fail('tuore OVATION ei näy ' + JSON.stringify(ok));
     const r = await page.evaluate(() => {
       const out = {};
+      // Fixtuurin Kp-ajat ovat simuloidun kellon mukaan; tuore minuuttiarvio varmuuden vuoksi nykyhetkeen.
+      state.kpRt = [{t: new Date(Date.now() - 2*60e3), kp: 3}];
       state.ovation.time = new Date(Date.now() - 2*3600e3); renderInfo(); drawOvalOverlay();
-      out.stale = {a: $('fAurora').textContent, idx: $('idxNum').textContent, bar: state.nowIdx, flag: ovationAt(69, 20),
+      out.est = {a: $('fAurora').textContent, src: $('nowSrc').textContent, bar: state.nowIdx, flag: ovationAt(69, 20),
         layer: map.getLayer('ovation') ? map.getLayoutProperty('ovation', 'visibility') : 'ei tasoa'};
-      state.ovation = null; renderInfo();
-      out.none = {a: $('fAurora').textContent, idx: $('idxNum').textContent, verdict: $('nowVerdict').textContent};
+      state.kpRt = []; state.kpObs = null; state.kpObsRows = []; state.kpForecast = []; renderInfo();
+      out.none = {a: $('fAurora').textContent, idx: $('idxNum').textContent, src: $('nowSrc').textContent};
       out.esc = escHtml('" onfocus=x \'<b>');
       return out;
     });
     const nd = (await page.evaluate(() => t('noData')));
-    if(!r.stale.a.includes(nd) || !r.stale.idx.includes(nd) || r.stale.bar != null || r.stale.flag != null) fail('vanha OVATION ' + JSON.stringify(r.stale));
-    if(r.stale.layer !== 'none' && r.stale.layer !== 'ei tasoa') fail('karttataso näkyy vanhalla OVATIONilla ' + r.stale.layer);
-    if(!r.none.a.includes(nd) || !r.none.idx.includes(nd) || /\*/.test(r.none.a)) fail('puuttuva OVATION ' + JSON.stringify(r.none));
+    if(!/\d+\s?%\s?\*/.test(r.est.a) || !r.est.src || r.est.flag != null) fail('Kp-arvio vanhalla OVATIONilla ' + JSON.stringify(r.est));
+    if(r.est.layer !== 'none' && r.est.layer !== 'ei tasoa') fail('karttataso näkyy vanhalla OVATIONilla ' + r.est.layer);
+    if(!r.none.a.includes(nd) || !r.none.idx.includes(nd) || /\*/.test(r.none.a) || r.none.src) fail('ei OVATIONia eikä Kp:tä ' + JSON.stringify(r.none));
     if(/["'<>]/.test(r.esc)) fail('escHtml ' + r.esc);
-    await page.screenshot({path: page.__shot ? page.__shot('vanha') : undefined}).catch(() => {});
+    await page.screenshot({path: page.__shot ? page.__shot('eidataa') : undefined}).catch(() => {});
     console.log('nyt-ovation OK:', JSON.stringify(r));
   },
+
   // Mittauskatko (fixtuurin aukko) ja vanhentunut data: viimeiset 40 min poistettu.
   'kaavio-vanha': async page => {
     await page.click('#infoBar');

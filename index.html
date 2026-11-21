@@ -2056,7 +2056,30 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.407';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.408';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+// ── JS-virheraportointi (päätös 78, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
+// omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
+// Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
+// ERR_API tyhjä = pois (kirjoitetaan tähän vasta, kun deploy-virheet.yml on julkaissut Workerin).
+const ERR_API = '';
+(function errReporting(){
+  const native = document.documentElement.hasAttribute('data-native');
+  if(!ERR_API || !native || typeof AuroraCore === 'undefined') return;
+  const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
+  const ver = APP_VERSION + (document.documentElement.hasAttribute('data-dev') ? '-dev' : '');
+  const sent = new Set();
+  const send = (msg, stack) => {
+    let st = null;
+    try{ st = JSON.parse(localStorage.getItem('rv-err-day') || 'null'); }catch(e){}
+    const d = AuroraCore.errReportDecide(msg, stack, ver, plat, st, sent, Date.now());
+    if(!d.send) return;
+    sent.add(d.key);
+    try{ localStorage.setItem('rv-err-day', JSON.stringify(d.st)); }catch(e){}
+    try{ fetch(ERR_API + '/v1/virhe', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(d.body), keepalive: true}).catch(() => {}); }catch(e){}
+  };
+  addEventListener('error', e => { if(e && e.message) send(e.message, e.error && e.error.stack); });
+  addEventListener('unhandledrejection', e => { const r = e && e.reason; send(r && r.message || String(r), r && r.stack); });
+})();
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));

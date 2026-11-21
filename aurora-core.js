@@ -1265,6 +1265,31 @@ function alertReportHighlight(rep, sens){
    lähteiden tallennettu data piilotettiin. Nyt offline vasta, kun selain ilmoittaa yhteyden puuttuvan TAI vähintään
    NET_OFFLINE.minHosts ERI palvelinta on antanut verkkovirheen viimeisimmän onnistuneen vastauksen (mikä tahansa
    palvelin) jälkeen. errAt = Map palvelin -> viimeisin verkkovirhe (ms), lastOk = viimeisin vastaus (ms). */
+/* JS-virheraportointi (päätös 78, 22.11.2026). Sovellus lähettää omalle Workerille (workers/virheet) VAIN virhetekstin, pinon,
+   sovelluksen version ja alustan; ei laitetunnistetta eikä sijaintia. errSanitize = SAMA kuin workers/virheet/src/virhe.js
+   sanitize (testi tests/virheet-worker.test.mjs vertaa): osoitteista tiedostonimi, desimaaliluvut ja pitkät numerot -> #.
+   Laitekohtaiset rajat ERR_REPORT (istunto, vuorokausi, sama virhe kerran istunnossa). */
+const ERR_REPORT = {sessionMax: 3, dayMax: 10, msgMax: 300, stackMax: 2000};
+const ERR_URL_RE = /\b(?:https?|capacitor|file|blob):\/\/[^\s)'"]+/g;
+function errSanitize(s, max){
+  let t = String(s == null ? '' : s);
+  t = t.replace(ERR_URL_RE, u => { const m = /([^/?#]+)(?:[?#].*)?$/.exec(u); return m ? m[1] : 'url'; });
+  t = t.replace(/-?\d+\.\d{3,}/g, '#').replace(/\d{6,}/g, '#');
+  t = t.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, '');
+  return t.length > max ? t.slice(0, max) : t;
+}
+// Lähetetäänkö: st = {day, n} (laitteen vuorokausilaskuri), sent = istunnossa lähetetyt avaimet (Set).
+// Palauttaa {send, body, st} -> kutsuja tallentaa st:n ja lisää avaimen sent-joukkoon.
+function errReportDecide(msg, stack, ver, platform, st, sent, now, cfg = ERR_REPORT){
+  const m = errSanitize(msg, cfg.msgMax).trim();
+  if(!m || m === 'Script error.') return {send: false};
+  const day = new Date(now).toISOString().slice(0, 10);
+  const cur = st && st.day === day ? st : {day, n: 0};
+  const key = m + '|' + String(stack || '').split('\n')[0];
+  if(sent.has(key) || sent.size >= cfg.sessionMax || cur.n >= cfg.dayMax) return {send: false};
+  return {send: true, key, st: {day, n: cur.n + 1},
+    body: {msg: m, stack: errSanitize(stack, cfg.stackMax), ver: String(ver), platform: ['ios', 'android'].includes(platform) ? platform : 'web'}};
+}
 const NET_OFFLINE = {minHosts: 2};
 function netOfflineFrom(errAt, lastOk, onLine, cfg = NET_OFFLINE){
   if(onLine === false) return true;
@@ -1314,7 +1339,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom,
+  NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -594,6 +594,32 @@ const STATES = {
     if(r.bzHi || !r.bzStale) fail('Bz: ' + JSON.stringify(r));
     console.log('yhteys-raja OK:', r.over);
   },
+  // Julkaisutarkistus 2 kohta 4.10 (22.11.2026): yksi palvelin vastaa 503 ilman CORS-otsaketta (selaimelle verkkovirhe).
+  // Ennen: koko laite offline-tilaan (yhteyspalkki, tallennettu data piiloon). Nyt: offline vasta kahdesta eri palvelimesta.
+  'yhteys-cors': async page => {
+    const fail = m => { throw new Error('yhteys-cors: ' + m); };
+    // Playwrightin fulfill() ohittaa CORS-tarkistuksen (vastaus luettiin: "→ 503") -> selaimen näkemä tulos toistetaan
+    // verkkovirheenä (abort = TypeError: Failed to fetch, sama kuin 503 ilman Access-Control-Allow-Origin -otsaketta).
+    const no503 = r => r.abort('failed');
+    await page.route('https://services.swpc.noaa.gov/json/cors-testi.json', no503);
+    await page.route('https://opendata.fmi.fi/cors-testi.json', no503);
+    await page.waitForFunction(() => state.ovation);
+    const r = await page.evaluate(async () => {
+      const out = {};
+      const tryF = async u => { try{ await netFetchText(u, {attempts: 1}); return 'ok'; }catch(e){ return String(e && e.message || e); } };
+      out.first = await tryF('https://services.swpc.noaa.gov/json/cors-testi.json');
+      out.afterOne = netLooksOffline(); renderNetNotice(); out.barOne = document.body.classList.contains('net-off') || !!document.querySelector('#netBar.off, #netBar.show');
+      out.second = await tryF('https://opendata.fmi.fi/cors-testi.json');
+      out.afterTwo = netLooksOffline();
+      out.ok = await tryF('data/cameras.json');
+      out.afterOk = netLooksOffline();
+      return out;
+    });
+    if(r.afterOne) fail('yksi palvelin merkitsi offline-tilaan ' + JSON.stringify(r));
+    if(!r.afterTwo) fail('kaksi palvelinta ei merkinnyt offline-tilaan ' + JSON.stringify(r));
+    if(r.ok !== 'ok' || r.afterOk) fail('onnistunut haku ei nollannut ' + JSON.stringify(r));
+    console.log('yhteys-cors OK:', JSON.stringify(r));
+  },
   // Julkaisutarkistus 2, kohdat 4.5, 4.8 ja 4.7 (21.11.2026): vanha tai puuttuva OVATION = "Ei dataa" Nyt-välilehdellä,
   // alapalkissa ja lipussa (ei Kp-arviota), karttataso piiloon; escHtml suojaa lainausmerkit.
   'nyt-ovation': async page => {
@@ -1541,6 +1567,27 @@ const STATES = {
   // Oman sijainnin ikoni (2026-10-31): pois (sijainti ei tiedossa) ja päällä (simuloitu sijainti).
   'sijainti-ikoni':  async page => { await page.evaluate(() => { state.ownLoc = {lat: 66.5, lon: 25.7}; setOwnLocState('ok'); drawOwnMarker(); }); await page.waitForTimeout(400); },
   'logo-pro':        async page => { await glassMap(page); await page.evaluate(() => { Features.setTestMode('pro'); renderProChip(); }); await page.waitForTimeout(300); },
+  // 4.18 / päätös 74 (22.11.2026): Androidin järjestelmän tekstikoko 130 % ja 200 %. Simulaatio: jokaisen elementin
+  // fonttikoko kerrotaan (laskettu koko talteen ennen muutosta -> ei kertaantumista; uudet elementit MutationObserverilla),
+  // kuten WebView'n textZoom (vain teksti kasvaa, px-asettelu ei). Mittari: leikkautuvat tekstit (scrollWidth/Height >
+  // client + 1 ja overflow piilossa) ja yli 44 px:n kiinteät rivit, jotka eivät mahdu. Kuvat jokaisesta näkymästä.
+  'tekstikoko-100': page => textZoomCheck(page, 1),
+  'tekstikoko-130': page => textZoomCheck(page, 1.3),
+  'tekstikoko-200': page => textZoomCheck(page, 2),
+  // 4.15 (22.11.2026): lähdemaininnat (ECMWF ©, muutos ja vastuuvapaus, DWD, IRF) ja avoimen lähdekoodin lisenssit.
+  'lisenssit': async page => {
+    const fail = m => { throw new Error('lisenssit: ' + m); };
+    await page.evaluate(() => openAboutView()); await page.waitForTimeout(900);
+    const notes = await page.evaluate(() => [...document.querySelectorAll('#aboutList .about-note')].map(e => e.textContent));
+    if(!notes.some(n => /ECMWF/.test(n)) || notes.length < 2) fail('maininnat ' + JSON.stringify(notes));
+    if(!(await page.evaluate(() => /European Centre for Medium-Range Weather Forecasts/.test($('aboutList').textContent)))) fail('ECMWF ©');
+    await page.click('#ossDetails > summary');
+    await page.waitForFunction(() => document.querySelectorAll('#ossList .oss-item').length > 50, null, {timeout: 5000}).catch(() => fail('luettelo ei latautunut'));
+    await page.evaluate(() => { const d = document.querySelector('#ossList .oss-item'); d.open = true; $('ossDetails').scrollIntoView({block: 'start'}); });
+    const n = await page.evaluate(() => document.querySelectorAll('#ossList .oss-item').length);
+    await page.waitForTimeout(300);
+    console.log('lisenssit OK:', n, 'osaa,', notes.length, 'mainintaa');
+  },
   'logo-tietoja':    async page => { await glassMap(page); await page.evaluate(() => openAboutView()); await page.waitForTimeout(900); },
   // Aika-akseli 12 h -muodossa (2026-10-30): merkinnät eivät saa mennä päällekkäin 360 px:ssä.
   'lasi-yo-12h': async page => { await page.evaluate(() => setUnit('clock', '12')); await glassMap(page); await page.click('#infoBar'); await page.waitForTimeout(500);
@@ -1718,6 +1765,21 @@ const STATES = {
   // Hälytysasetukset omana näkymänä (päätös 39, 2026-11-10): simuloitu iOS (FirebaseMessaging + AppLauncher).
   // Rivi + yhteenveto, takaisin = Asetukset, X = kiinni, alaosiot piiloon kytkin pois, lupa evätty -> viesti +
   // Avaa asetukset (app-settings:), sijainti puuttuu, kehitystiedot vain testitilassa, rivit >= 44 px.
+  // 4.9 (22.11.2026): paikka hälytysalueen ulkopuolella (Reykjavík) -> kytkimen alla ilmoitus, selitys, ei aiheita.
+  'halytysalue': async page => {
+    const fail = m => { throw new Error('halytysalue: ' + m); };
+    await page.waitForFunction(() => typeof alerts !== 'undefined' && alerts.loaded, null, {timeout: 10000});
+    await page.evaluate(() => {
+      places.list.push({id: 'p-rvk', name: 'Reykjavík', lat: 64.15, lon: -21.94, createdAt: 2, updatedAt: 2});
+      alerts.places = [...alerts.places, 'p-rvk']; openMenu('layerMenu'); setLmView('alertsView'); renderAlerts();
+    });
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => ({rvk: document.querySelector('[data-alert="p-rvk"]').textContent, kil: document.querySelector('[data-alert="p-kilpis"]').textContent,
+      note: !!document.querySelector('#alertsBody .al-region'), topics: Object.values(alertsWanted()).flatMap(e => e.ids), sum: $('alertsSum').textContent}));
+    if(!/ulkopuolella/.test(r.rvk) || /ulkopuolella/.test(r.kil) || !r.note) fail('näkymä ' + JSON.stringify(r));
+    if(r.topics.includes('p-rvk') || !r.topics.includes('p-kilpis')) fail('aiheet ' + JSON.stringify(r.topics));
+    console.log('halytysalue OK:', r.rvk, '|', r.sum);
+  },
   'halytysasetukset': async page => {
     const fail = m => { throw new Error('halytysasetukset: ' + m); };
     const sum = () => page.evaluate(() => $('alertsSum').textContent);
@@ -2275,6 +2337,55 @@ async function seedPlaces(page){
   });
   await page.waitForTimeout(400);
 }
+async function textZoomCheck(page, f){
+  await page.evaluate(f => {
+    const scale = el => {
+      if(el.nodeType !== 1 || el.dataset.tz) return;
+      const fs = parseFloat(getComputedStyle(el).fontSize);
+      el.dataset.tz = '1';
+      if(fs) el.style.setProperty('font-size', (fs * f) + 'px', 'important');
+    };
+    const all = root => { const list = [root, ...root.querySelectorAll('*')]; const sizes = list.map(e => e.nodeType === 1 && !e.dataset.tz ? parseFloat(getComputedStyle(e).fontSize) : 0);
+      list.forEach((e, i) => { if(e.nodeType === 1 && !e.dataset.tz){ e.dataset.tz = '1'; if(sizes[i]) e.style.setProperty('font-size', (sizes[i] * f) + 'px', 'important'); } }); };
+    all(document.body);
+    new MutationObserver(ms => { for(const m of ms) for(const n of m.addedNodes) if(n.nodeType === 1) all(n); }).observe(document.body, {childList: true, subtree: true});
+    window.__tzIssues = () => {
+      const out = [];
+      for(const el of document.querySelectorAll('body *')){
+        const r = el.getBoundingClientRect();
+        if(!r.width || !r.height || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) continue;
+        if(el.closest('[hidden], .maplibregl-map canvas')) continue;
+        const cs = getComputedStyle(el);
+        if(cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+        if(!own) continue;
+        const clipX = el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(cs.overflowX + cs.textOverflow);
+        const clipY = el.scrollHeight > el.clientHeight + 1 && /hidden|clip/.test(cs.overflowY);
+        const outX = r.right > innerWidth + 1 || r.left < -1;
+        if(clipX || clipY || outX) out.push((el.id ? '#' + el.id : el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : el.tagName)
+          + ' "' + el.textContent.trim().slice(0, 24) + '"' + (clipX ? ' leikkautuu vaaka' : '') + (clipY ? ' leikkautuu pysty' : '') + (outX ? ' yli reunan' : ''));
+      }
+      return [...new Set(out)];
+    };
+  }, f);
+  const report = {};
+  const shot = async name => {
+    await page.waitForTimeout(500);
+    report[name] = await page.evaluate(() => window.__tzIssues());
+    await page.screenshot({path: page.__shot ? page.__shot(name) : undefined}).catch(() => {});
+  };
+  await page.waitForTimeout(800); await shot('kartta');
+  await page.click('#infoBar'); await page.waitForTimeout(700); await shot('nyt');
+  await page.click('#tabBtnNight'); await page.waitForTimeout(700); await shot('yo');
+  await page.click('#tabBtn7d').catch(() => {}); await page.waitForTimeout(700); await shot('viikko');
+  await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(400);
+  await page.click('#menuBtn'); await page.waitForTimeout(700); await shot('tasot');
+  await page.evaluate(() => setLmView('settingsPanel')); await page.waitForTimeout(500); await shot('asetukset');
+  await page.evaluate(() => setLmView('alertsView')); await page.waitForTimeout(500); await shot('halytykset');
+  const n = Object.values(report).reduce((a, b) => a + b.length, 0);
+  console.log('tekstikoko ' + Math.round(f * 100) + ' %: ongelmia ' + n);
+  for(const [k, v] of Object.entries(report)) if(v.length) console.log('  ' + k + ': ' + v.slice(0, 12).join(' | ') + (v.length > 12 ? ' (+' + (v.length - 12) + ')' : ''));
+}
 async function glassMap(page){
   await cloudsOn(page);
   await page.evaluate(() => { if(!state.auroraOn) toggleAurora(); map.jumpTo({center: [25, 67.5], zoom: map.getContainer().clientWidth < 700 ? 4.2 : 5}); });
@@ -2667,7 +2778,7 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
-    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys') await ctx.addInitScript(plat => {
+    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys' || state === 'halytysalue') await ctx.addInitScript(plat => {
       window.__al = []; window.__hap = []; window.__perm = 'granted'; const lis = {};
       const push = {checkPermissions: async () => ({receive: window.__perm}), requestPermissions: async () => ({receive: window.__perm}),
         getToken: async () => ({token: 'testi'}), subscribeToTopic: async () => {}, unsubscribeFromTopic: async () => {},

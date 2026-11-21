@@ -1019,6 +1019,17 @@ function nearestRoadPoint(features, lat, lon, maxKm = 50, classes = ROAD_SNAP.cl
 // Kielet (päätös 36, 7.11.): fi, en, zh(-Hans); sovelluksen es ja fr -> en-aihe (defLang). Sama lista: alert-texts.js LANGS.
 // Päätös 56 (15.11.2026): ver 2 = aiheessa myös laukaisin ja herkkyysluokka (al2_<kieli>_<i>_<j>_<now|bz>_<h|n|v>).
 const ALERT_CELL = {ver: 2, dLat: 0.5, dLon: 1, langs: ['fi', 'en', 'zh'], defLang: 'en'};
+/* Hälytysalue (Julkaisutarkistus 2 kohta 4.9, 22.11.2026): ruudut, joille hälytysajo laskee (HARMONIEn alue,
+   revontulivyöhyke). YKSI vakio sovellukselle ja hälytysajolle (alerts/fcm-alerts.js FCM_ALERT_CFG.region).
+   Ruutu kuuluu alueeseen, kun sen eteläreuna on [lat0, lat1) ja länsireuna [lon0, lon1) -> samat ruudut kuin
+   regionCells(). Alueen ulkopuolelle ei tilata aiheita (palvelin ei lähettäisi niihin mitään). */
+const ALERT_REGION = {lat0: 58, lat1: 72, lon0: -1, lon1: 35};
+function alertCellInRegion(c, region = ALERT_REGION){
+  if(!c) return false;
+  const e = 1e-9;
+  return c.lat0 >= region.lat0 - e && c.lat0 < region.lat1 - e && c.lon0 >= region.lon0 - e && c.lon0 < region.lon1 - e;
+}
+const alertInRegion = (lat, lon, region = ALERT_REGION) => alertCellInRegion(alertCell(lat, lon), region);
 /* Hälytysherkkyys (päätös 56, 15.11.2026, Pro). Kolme luokkaa: h = Herkkä, n = Normaali, v = Varma. Käyttäjä valitsee
    laitteessa erikseen Nyt- ja Bz-luokan; puhelin tilaa oman luokkansa JA sitä tiukemmat aiheet (Herkkä h+n+v, Normaali
    n+v, Varma v). Palvelin lähettää vain tiukimman ylittyneen luokan aiheeseen -> viestimäärä ei kasva. Rajat:
@@ -1073,7 +1084,7 @@ function alertTopicsFor(points, lang, sens, cfg = ALERT_CELL){
   const out = {}, sv = sens || {};
   for(const p of points || []){
     const c = p && alertCell(p.lat, p.lon, cfg);
-    if(!c) continue;
+    if(!c || !alertCellInRegion(c)) continue;   // 4.9: alueen ulkopuolelle ei tilata
     for(const trig of ALERT_SENS.trigs) for(const lv of alertLevelsFrom(sv[trig])){
       const tp = alertTopic(c, lang, trig, lv, cfg);
       const e = out[tp] || (out[tp] = {cell: c, trig, lv, names: [], ids: []});
@@ -1249,6 +1260,18 @@ function alertReportHighlight(rep, sens){
 // entries = [{id, key, at}] (at = näkyvän datan hakuaika ms, null/0 = ei näkyvää dataa -> ei mukana: netErr hoitaa).
 // Palauttaa {ids: ilmoitettavat lähteet (järjestys säilyy), oldest: vanhin ilmoitettava hakuaika (0 = ei mitään),
 //            next: seuraava hetki, jolloin jokin raja ylittyy (0 = ei odottavia)}.
+/* Yhteyden tila omista hauista (Julkaisutarkistus 2 kohta 4.10, 22.11.2026). Vika: yhden palvelimen virhe ilman
+   CORS-otsaketta (esim. NOAA 503) näkyy selaimelle verkkovirheenä -> koko laite merkittiin offline-tilaan ja kaikkien
+   lähteiden tallennettu data piilotettiin. Nyt offline vasta, kun selain ilmoittaa yhteyden puuttuvan TAI vähintään
+   NET_OFFLINE.minHosts ERI palvelinta on antanut verkkovirheen viimeisimmän onnistuneen vastauksen (mikä tahansa
+   palvelin) jälkeen. errAt = Map palvelin -> viimeisin verkkovirhe (ms), lastOk = viimeisin vastaus (ms). */
+const NET_OFFLINE = {minHosts: 2};
+function netOfflineFrom(errAt, lastOk, onLine, cfg = NET_OFFLINE){
+  if(onLine === false) return true;
+  let n = 0;
+  for(const at of (errAt && errAt.values ? errAt.values() : [])) if(at > (lastOk || 0)) n++;
+  return n >= cfg.minHosts;
+}
 const NET_NOTICE = {
   src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180},
   key: [[/noaa-planetary-k-index(-forecast)?\.json/, 180]],   // Kp:n 3 h jaksot ja ennuste: päivittyvät 3 h välein
@@ -1285,13 +1308,13 @@ root.AuroraCore = {
   PLACES_CFG, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesRename, placesRemove,
   placeNear, distKm, mvtLayerPoints, mvtLayerFeatures, nearestPlaceName, tilesAround, tilesInRadius,
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
-  ALERT_CELL, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
+  ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
   ALERT_SENS, alertLevel, alertLevelsFrom, nowLevel, bzLevel, levelAtLeast,
   VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, KP_SAT, kpSatMargin, kpSaturation,
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  NET_NOTICE, netNoticeLimitMin, netNoticeStale,
+  NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

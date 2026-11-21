@@ -50,9 +50,7 @@ const TEXTS = {
     'report.ownLast': 'Oma sijainti (viimeisin tunnettu)',   // 17.11.2026 käyttäjän päätös
     'report.vis': 'Mahdollisuus',
     'report.at': 'Arvioitu aika',
-    'report.cloud': 'Pilvisyys',
-    'report.models': 'Säämallit',
-    'report.modelsVal': '{ok}/{avail} ennustaa riittävän selkeää',
+    'report.cloud': 'Pilvisyys (mediaani)',   // päätös 74: mallien mediaani
   },
   en: {
     'type.now': 'Aurora now',
@@ -81,9 +79,7 @@ const TEXTS = {
     'report.ownLast': 'Your location (last known)',
     'report.vis': 'Chance',
     'report.at': 'Estimated time',
-    'report.cloud': 'Cloud cover',
-    'report.models': 'Weather models',
-    'report.modelsVal': '{ok}/{avail} expect clear enough skies',
+    'report.cloud': 'Cloud cover (median)',
   },
   zh: {   // TARKISTAMATON (natiivilukija ennen kauppaversiota)
     'type.now': '现在有极光',
@@ -112,9 +108,7 @@ const TEXTS = {
     'report.ownLast': '你的位置（最后已知）',   // TARKISTAMATON
     'report.vis': '机会',
     'report.at': '预计时间',
-    'report.cloud': '云量',
-    'report.models': '天气模型',
-    'report.modelsVal': '{ok}/{avail} 预报天空足够晴朗',
+    'report.cloud': '云量（中位数）',
   },
 };
 
@@ -148,8 +142,8 @@ function modelsKey(ok, avail){
 // Sovellus: liitä avaimet 'alert.<avain>' I18N-olioon kaikille sovelluksen kielille.
 // Päätös 52: sovelluksen es/fr-kielille oma raportin nimi (ilmoitukset yhä fi/en/zh). TARKISTA käännökset
 // (myös report.place / report.own / report.ownLast, 15.11.).
-const APP_EXTRA = {es: {'report.title': 'Informe de auroras', 'report.place': 'Lugar', 'report.own': 'Tu ubicación', 'report.ownLast': 'Tu ubicación (última conocida)', 'report.south': 'Bz hacia el sur'},
-  fr: {'report.title': 'Rapport d’aurores', 'report.place': 'Lieu', 'report.own': 'Votre position', 'report.ownLast': 'Votre position (dernière connue)', 'report.south': 'Bz vers le sud'}};
+const APP_EXTRA = {es: {'report.title': 'Informe de auroras', 'report.place': 'Lugar', 'report.own': 'Tu ubicación', 'report.ownLast': 'Tu ubicación (última conocida)', 'report.south': 'Bz hacia el sur', 'report.cloud': 'Nubosidad (mediana)'},
+  fr: {'report.title': 'Rapport d’aurores', 'report.place': 'Lieu', 'report.own': 'Votre position', 'report.ownLast': 'Votre position (dernière connue)', 'report.south': 'Bz vers le sud', 'report.cloud': 'Nébulosité (médiane)'}};
 function mergeInto(I18N){
   for(const appLang of Object.keys(I18N)){
     const src = TEXTS[alertLangOf(appLang)] || TEXTS[DEF_LANG];

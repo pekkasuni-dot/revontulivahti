@@ -138,11 +138,12 @@ async function napautusKysely(page, mode){
   if(!await open() || await openAid() !== 'now-313_205-a') fail('raportti ei avautunut napautuksesta: ' + await openAid());
   if(await ask()) fail('kysely avautui ennen aikaikkunaa');
   const list = await rep();
-  for(const want of ['62', '20', '2/3', 'Bz (10 min)−6,4 nT', '8,2 nT', '3,7']) if(!list.includes(want)) fail('raportista puuttuu ' + want + ': ' + list);
+  for(const want of ['62', '20', 'Bz (10 min)−6,4 nT', '8,2 nT', '3,7']) if(!list.includes(want)) fail('raportista puuttuu ' + want + ': ' + list);
+  if(/Säämallit|2\/3/.test(list)) fail('Säämallit-rivi yhä raportissa (päätös 74): ' + list);
   if(list.includes('0,6')) fail('minuuttiarvo näkyy raportissa: ' + list);
   // 21.11.2026: kaikki arvorivit aina samassa järjestyksessä; puuttuva arvo "–" (tässä r_south puuttuu viestistä).
   const labels = await page.evaluate(() => [...document.querySelectorAll('#alertReportList dt')].map(x => x.textContent).join('|'));
-  if(labels !== 'Kohde|Mahdollisuus|Arvioitu aika|Pilvisyys|Säämallit|Bz (10 min)|Bz etelässä|Bt|Kp') fail('raportin rivit ' + labels);
+  if(labels !== 'Kohde|Mahdollisuus|Arvioitu aika|Pilvisyys (mediaani)|Bz (10 min)|Bz etelässä|Bt|Kp') fail('raportin rivit ' + labels);
   if(!list.includes('Bz etelässä–')) fail('puuttuva Bz etelässä ei viivana: ' + list);
   // Päätös 63: korostus vain Mahdollisuus- ja Bz-rivillä käyttäjän luokan mukaan, yhtenäinen palkki, ei lihavointia.
   const hlOf = () => page.evaluate(() => [...document.querySelectorAll('#alertReportList dt.as-hi')].map(x => x.textContent).join('|'));

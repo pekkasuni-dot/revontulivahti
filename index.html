@@ -2059,7 +2059,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.401';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.403';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -9188,7 +9188,7 @@ function fbRenderReport(r, pg){
     ['alert.report.vis', or(pct(r.pct)), hl.pct],
     ['alert.report.at', r.at ? fmtClock(new Date(r.at)) : D],
     ['alert.report.cloud', or(pct(r.cloud))],
-    ['alert.report.models', r.ok != null && r.avail ? t('alert.report.modelsVal', {ok: r.ok, avail: r.avail}) : D],
+    // Päätös 74: Säämallit-rivi (2/4) poistettu; ok/avail jäävät viestiin vanhojen versioiden takia.
     ['alert.report.bz10', r.bzm == null ? D : num(r.bzm, 1) + ' nT', hl.bz],
     ['alert.report.south', r.south == null ? D : t('alert.report.southVal', {min: Math.round(r.south)})],
     ['Bt', r.bt == null ? D : num(r.bt, 1) + ' nT'],
@@ -10706,7 +10706,7 @@ const GLOSSARY = [
   {id: 'speed',   title: 'swc.name.speed',  body: 'swc.desc.speed'},
   {id: 'density', title: 'swc.name.density', body: 'swc.desc.density'},
   {id: 'power',   title: 'swc.name.power',  body: 'swc.desc.power'},
-  {id: 'clouds',  title: 'swc.name.clouds', body: 'gl.clouds'},
+  {id: 'clouds',  title: 'swc.name.clouds', body: 'gl.clouds', extra: 'gl.cloudsMedian'},   // päätös 74
   {id: 'dark',    title: 'gl.dark.t',       body: 'gl.dark'},
   {id: 'moon',    title: 'night.fact.moon', body: 'gl.moon'},
 ];

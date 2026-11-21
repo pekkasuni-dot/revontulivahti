@@ -172,6 +172,17 @@ function cellCloudFactor(C, grids, ptsOf, cell, t, models){
   for(const m of models){ const f = C.cloudTransmit(cl[m]); out[m] = f == null ? null : f * 100; }
   return out;
 }
+// Päätös 74 (22.11.2026): Bz-hälytyksen pilvisääntö = mallikohtaisten pilvisyyksien (%) MEDIAANI (4 mallia: kahden
+// keskimmäisen keskiarvo, 3: keskimmäinen, 2: keskiarvo), ehto läpäisykerroin(mediaani) × 100 >= goodMin (40) <=>
+// mediaani <= 61,25 %. Alle 2 mallia -> ei läpäise. count = rajan alittavat mallit (vain lokiin ja raportin vanhaan kenttään).
+// Korvaa päätöksen 49 säännön "vähintään puolet malleista" (majority). Nyt-ehto ei käytä tätä.
+const CLOUD_MIN_MODELS = 2;
+function cloudMedianRule(C, clouds, goodMin = FCM_ALERT_CFG.goodMin){
+  const v = Object.values(clouds || {}).filter(x => x != null && Number.isFinite(x));
+  const avail = v.length, value = median(v);
+  const pass = x => C.cloudTransmit(x) * 100 >= goodMin;
+  return {ok: avail >= CLOUD_MIN_MODELS && pass(value), avail, value, count: v.filter(pass).length};
+}
 
 // Yhden ajon arvio. data = {ovation, mag, kp, grids: {malli: hila}}, prev = tila (ruutu -> {...}).
 // Palauttaa {alerts: [...], state, ilDiff: [...], diag}. alert.trig = 'now' | 'bz' | 'kp' (päätös 49).
@@ -257,8 +268,9 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       }
     }
     // Pilvisääntö nyt (Kp-ehto ja diagnostiikka): 4 mallia kuten Nyt.
+    const clNow = dark ? cellClouds(C, data.grids, ptsOf, cell, now, cfg.models.now) : null;
     const cfNow = dark ? cellCloudFactor(C, data.grids, ptsOf, cell, now, cfg.models.now) : null;
-    const cloudNow = cfNow ? majority(cfNow, cfg.goodMin) : null;
+    const cloudNow = clNow ? cloudMedianRule(C, clNow, cfg.goodMin) : null;   // päätös 74: sama sääntö kuin Bz (vain loki)
     if(dark){ dg.dark++; if(cloudNow.ok) dg.cloudPass++; }
     // Bz / Tulossa (siirtymä; tila säilyy tuntemattomassa). Lähetys kuluttaa siirtymän (armed = null).
     // Päätös 56: siirtymä luokittain (s.coming[l] = {on, armed}); luokka l on päällä, kun Bz-luokka on vähintään l.
@@ -276,25 +288,29 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     if(dark && !sent && bzSendLv && p != null){
       // Päätös 49: ehtona pimeys + pilvisääntö (läpäisykerroin), ei näkyvyys-% >= 40. Malli kohden paras hetki
       // +30/+45/+60 min = suurin läpäisykerroin; ilmoitettu luku = näkyvyys-% (OVATION × läpäisy × pimeys) samalta hetkeltä,
-      // mallisäännön arvo (majority.value) kuten Nyt.
-      const per = {}, cf = {}, at = {};
+      // mallisäännön arvo (majority.value) kuten Nyt. Päätös 74: pilvisääntö = parhaiden hetkien pilvisyyksien mediaani.
+      const per = {}, cf = {}, at = {}, cl = {};
       for(const m of comingModels){
-        let best = null, bv = null, bl = null;
+        let best = null, bv = null, bl = null, bc = null;
         for(const lm of cfg.coming.leadMin){
           const t = new Date(now.getTime() + lm * 60e3);
-          const f = cellCloudFactor(C, data.grids, ptsOf, cell, t, [m])[m];
-          if(f != null && (best == null || f > best)){ best = f; bl = lm; bv = cellVis(C, data.grids, ptsOf, cell, p, t, [m])[m]; }
+          const c = cellClouds(C, data.grids, ptsOf, cell, t, [m])[m], tf = C.cloudTransmit(c), f = tf == null ? null : tf * 100;
+          if(f != null && (best == null || f > best)){ best = f; bl = lm; bc = c; bv = cellVis(C, data.grids, ptsOf, cell, p, t, [m])[m]; }
         }
-        cf[m] = best; per[m] = bv; if(bl != null) at[m] = bl;
+        cf[m] = best; per[m] = bv; cl[m] = bc; if(bl != null) at[m] = bl;
       }
-      const cj = majority(cf, cfg.goodMin), mj = majority(per, cfg.goodMin);
+      const cj = cloudMedianRule(C, cl, cfg.goodMin), mj = majority(per, cfg.goodMin);
       if(cj.ok && !(p >= cfg.coming.ovationMin)) dg.bzOvationMin.blocked++;   // päätös 57: ei lähetystä, siirtymä ei kulu
       else if(cj.ok){
         markSent(C, s, bzSendLv, now); sent = true; dg.sent.bz++; dg.sentLv[bzSendLv]++;
         const lead = Object.keys(per).find(m => per[m] === mj.value) || comingModels[0];
-        alerts.push({type: 'coming', trig: 'bz', lv: bzSendLv, cell, night, pct: mj.value, ok: cj.count, avail: cj.avail, ov: r0(p), models: per, clouds: rObj(cf),
+        // Päätös 74: loki = mallikohtaiset pilvisyydet (cl), läpäisykertoimet (cf), valittu hetki (at, min) ja mediaani.
+        const r1c = v => v == null ? null : Math.round(v * 10) / 10;
+        alerts.push({type: 'coming', trig: 'bz', lv: bzSendLv, cell, night, pct: mj.value, ok: cj.count, avail: cj.avail, ov: r0(p), models: per,
+          clouds: {cl: rObj(cl), cf: rObj(cf), at, med: r1c(cj.value)},
           kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null,
           report: {...report(cell, mj, new Date(now.getTime() + (at[lead] || cfg.coming.leadMin[0]) * 60e3), comingModels, 'bz'),
+            cloud: cj.value == null ? null : Math.round(cj.value),   // päätös 74: sama mediaani kuin ehdossa
             ok: cj.count, avail: cj.avail, lv: bzSendLv, south: hint && hint.trend ? hint.trend.southMin : null}});
       }
     }
@@ -303,7 +319,8 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       dg.watch[cell.key] = {dark, df: Math.round(C.darknessFactor(sun) * 100) / 100, ovation: r0(p), quiet: !!quiet,
         vis: rObj(vals), cloud: dark ? rObj(cellClouds(C, data.grids, ptsOf, cell, now, cfg.models.now)) : null, cf: rObj(cfNow),
         now: mjN ? {ok: mjN.ok, count: mjN.count, avail: mjN.avail, value: mjN.value} : null,
-        cloudRule: cloudNow ? {ok: cloudNow.ok, count: cloudNow.count, avail: cloudNow.avail} : null,
+        cloudRule: cloudNow ? {ok: cloudNow.ok, count: cloudNow.count, avail: cloudNow.avail,
+          med: cloudNow.value == null ? null : Math.round(cloudNow.value * 10) / 10} : null,
         bzArmed: C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed).join('') || null,
         sent: sent ? alerts[alerts.length - 1].trig + ':' + alerts[alerts.length - 1].lv : null};
     }
@@ -332,7 +349,7 @@ function runNeed(C, cells, prev, now){
 // Hälytyksen tunniste (palaute): tyyppi, ruutu, yö. Ei käyttäjä- eikä sijaintitietoa.
 const alertId = a => a.type + '-' + a.cell.key + '-' + a.night;
 
-const FcmAlerts = {FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, evaluateCells, alertTexts, alertId, runNeed};
+const FcmAlerts = {FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
 root.FcmAlerts = FcmAlerts;
 if(typeof module !== 'undefined' && module.exports) module.exports = FcmAlerts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -136,9 +136,10 @@ for(const a of res.alerts){
 }
 // Lähetys erillisessä vaiheessa VASTA kun tila on tallennettu ja pushattu (ei tuplia; push epäonnistuu -> ei lähetetä).
 if(args.outbox) fs.writeFileSync(args.outbox, JSON.stringify(msgs));
+// Päätös 74: Bz-hälytysriville clouds = {cl: pilvisyys %, cf: läpäisykerroin × 100, at: valittu hetki min, med: mediaani}.
 const record = {run: sentAt, models: modelState, errors, dark: need.dark, messages: msgs.length,
   alerts: res.alerts.map(a => ({type: a.type, trig: a.trig, lv: a.lv, cell: a.cell.key, sentAt, night: a.night, pct: a.pct, ok: a.ok, avail: a.avail,
-    ov: a.ov, models: a.models, report: a.report})), diag: res.diag, ilDiff: res.ilDiff, mode: args.outbox ? 'lähetysjono' : 'kuivaharjoitus'};
+    ov: a.ov, models: a.models, ...(a.clouds ? {clouds: a.clouds} : {}), report: a.report})), diag: res.diag, ilDiff: res.ilDiff, mode: args.outbox ? 'lähetysjono' : 'kuivaharjoitus'};
 fs.appendFileSync(path.join(OUT, 'logs', sentAt.slice(0, 10) + '.jsonl'), JSON.stringify(record) + '\n');
 fs.writeFileSync(statePath, JSON.stringify(res.state));
 // Vanhat lokit pois (tilahaara korvataan joka ajolla, joten se ei kasva).

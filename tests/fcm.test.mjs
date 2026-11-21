@@ -98,7 +98,7 @@ test('testiviesti: otsikossa merkintä, palautepainikkeiden kentät, vastaus kel
     // Koko: FCM data ja APNs-kuorma reilusti alle 4 kt
     assert.ok(Buffer.byteLength(JSON.stringify(d)) < 1500);
     assert.ok(Buffer.byteLength(JSON.stringify({aps: m.message.apns.payload.aps, ...d})) < 2000);
-    // Androidin AlertActionReceiver / iOS fbAnswer lähettää nämä kentät -> Worker hyväksyy
+    // Palaute-Workerin sopimus (päätös 73: sovellus ei enää lähetä, Worker jää vanhoja Dev-vastauksia varten)
     const body = {type: d.kind, cell: d.cell, sentAt: d.sentAt, answer: 'seen', channel: 'button', aid: d.aid, sig: d.sig, dev: 'testilaite1'};
     const p = parseFeedback(body);
     assert.ok(p.ok, JSON.stringify(p));

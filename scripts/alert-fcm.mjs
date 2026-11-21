@@ -119,7 +119,13 @@ for(const k of Object.keys(grids)){
 }
 const kpRows = kpObs ? C.kpRows(kpObs) : [];
 const data = {
-  ovation: ovRaw ? (() => { try{ return C.parseOvation(ovRaw); }catch(e){ errors.push('OVATION: ' + e.message); return null; } })() : null,
+  // Julkaisutarkistus 2, kohta 4.8 (21.11.2026): yli C.OVATION_MAX_AGE_MIN vanha tai ilman havaintoaikaa = puuttuva
+  // (jumittunut NOAA-tiedosto ei laukaise hälytystä vanhalla nowcastilla; puuttuva OVATION estää molemmat tyypit).
+  ovation: ovRaw ? (() => { try{
+    const ov = C.parseOvation(ovRaw);
+    if(C.ovationFresh(ov, now)) return ov;
+    errors.push('OVATION: vanha (' + (ov.time ? ov.time.toISOString() : 'ei havaintoaikaa') + ')'); return null;
+  }catch(e){ errors.push('OVATION: ' + e.message); return null; } })() : null,
   mag: magRaw ? C.swRows(magRaw, C.SW_FIELDS.mag) : null,
   kp: {rt: kpRt ? C.kpRtRows(kpRt) : [], obsRows: kpRows, obs: kpRows[kpRows.length - 1] || null, forecast: kpForecast ? C.kpRows(kpForecast) : []},
   grids,

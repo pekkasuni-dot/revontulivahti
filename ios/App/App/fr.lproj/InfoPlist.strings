@@ -1,0 +1,3 @@
+/* Sijaintiluvan selitys (Julkaisutarkistus 2, kohta 4.1, 21.11.2026). Sama sisältö kuin Info.plist (en). */
+/* TARKISTA: käännös tarkistamatta (päätös 69) */
+"NSLocationWhenInUseUsageDescription" = "Votre position est utilisée sur le téléphone pour afficher les chances d’aurores, la couverture nuageuse et l’obscurité là où vous êtes. Si vous activez les alertes d’aurores, seule une zone approximative (environ 50 km) est transmise au service de notifications de Google pour les envoyer.";

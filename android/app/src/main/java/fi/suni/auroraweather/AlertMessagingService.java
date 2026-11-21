@@ -5,7 +5,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Build;
 import androidx.annotation.NonNull;
 import androidx.core.app.NotificationCompat;
@@ -23,12 +22,12 @@ import org.json.JSONObject;
  * kielellä (JS tallentaa ne avaimeen rv-alert-native, Capacitor Preferences = SharedPreferences "CapacitorStorage").
  * Saapunut hälytys talteen avaimeen rv-alert-inbox-native, josta sovellus lukee sen varakyselyä varten - VAIN jos
  * ilmoitukset ovat sallittuja (7.11.: muuten varakysely kysyisi hälytyksestä, jota käyttäjä ei nähnyt).
- * Vanhan käännöksen painikkeet: AlertActionReceiver (vastaus avaamatta sovellusta). Manifestissa korvaa lisäosan oman palvelun.
+ * Päätös 73 (21.11.2026): palautepainikkeet ja AlertActionReceiver poistettu (revontulikysymys pois); vanhan käännöksen
+ * painikkeet eivät enää tee mitään. Manifestissa korvaa lisäosan oman palvelun.
  */
 public class AlertMessagingService extends MessagingService {
     static final String PREFS = "CapacitorStorage";
     static final String KEY_NATIVE = "rv-alert-native";
-    static final String KEY_INBOX = "rv-alert-inbox-native";
     static final String KEY_PENDING = "rv-alert-pending-native";
     static final String CHANNEL = "aurora";
     // Päätös 60 (17.11.2026): kaikki hälytykset yhteen ryhmään (sama kuin iOS:n thread-id rv-alerts, alerts/fcm.js) +
@@ -145,8 +144,7 @@ public class AlertMessagingService extends MessagingService {
         android.os.Bundle extras = new android.os.Bundle();
         for (Map.Entry<String, String> e : data.entrySet()) extras.putString(e.getKey(), e.getValue());
         b.addExtras(extras);
-        // Päätös 58 (16.11.2026): ei palautepainikkeita ilmoituksessa (vastaus vain sääraportissa 90 min – 15 h).
-        // AlertActionReceiver jää vastaanottamaan vanhan käännöksen jo näyttämien ilmoitusten painikkeet.
+        // Päätös 58 (16.11.2026): ei palautepainikkeita ilmoituksessa; päätös 73 (21.11.2026): ei palautetta lainkaan.
         NotificationManagerCompat.from(ctx).notify(tag, id, b.build());
         // Yhteenveto ryhmälle (päätös 60): napautus avaa sovelluksen ilman hälytyksen dataa (ei raporttia).
         String groupTitle = labels != null ? labels.optString("group", "Aurora alerts") : "Aurora alerts";
@@ -164,22 +162,5 @@ public class AlertMessagingService extends MessagingService {
         // Päätös 62: yhteenveto tunnisteella (sovellus poistaa sen, kun viimeinen hälytys on nähty); vanha tunnisteeton pois.
         NotificationManagerCompat.from(ctx).cancel(SUMMARY_ID);
         NotificationManagerCompat.from(ctx).notify(GROUP, SUMMARY_ID, sum.build());
-        // Postilaatikko sovellukselle (varakysely), enintään 20 viimeisintä.
-        SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        JSONArray inbox;
-        try {
-            inbox = new JSONArray(sp.getString(KEY_INBOX, "[]"));
-        } catch (Exception e) {
-            inbox = new JSONArray();
-        }
-        JSONObject item = new JSONObject();
-        for (String k : new String[] {"aid", "kind", "cell", "sentAt", "sig"}) item.put(k, data.get(k));
-        JSONArray out = new JSONArray();
-        out.put(item);
-        for (int i = 0; i < inbox.length() && out.length() < 20; i++) {
-            JSONObject o = inbox.optJSONObject(i);
-            if (o != null && !aid.equals(o.optString("aid"))) out.put(o);
-        }
-        sp.edit().putString(KEY_INBOX, out.toString()).apply();
     }
 }

@@ -559,14 +559,27 @@ function kpBlockAt(kp, date, now = Date.now()){
 // OVATION-JSON -> {grid: Float32Array(181*360), time, forecast}.
 // coordinates: [lon 0..359, lat -90..90, aurora prob 0..100]; time = mittaus
 // (Observation Time), forecast = ennusteen voimassaoloraja (Forecast Time).
+// Julkaisutarkistus 2, kohta 4.8 (21.11.2026): tyhjä coordinates = virhe (ennen nollahila "tuoreena 0 %:na"), puuttuva
+// Observation Time -> time null (ennen Date.now() = aina tuore). Käyttökelpoisuus: ovationFresh().
 function parseOvation(d){
   if(!d || !Array.isArray(d.coordinates)) throw new Error('OVATION: tuntematon muoto');
+  if(!d.coordinates.length) throw new Error('OVATION: tyhjä coordinates');
   const grid = new Float32Array(181*360);
   for(const [lon,lat,p] of d.coordinates){
     grid[(lat+90)*360 + lon] = p;
   }
-  const obs = new Date(d['Observation Time'] || d['Forecast Time'] || Date.now());
-  return {grid, time: obs, forecast: new Date(d['Forecast Time'] || obs)};
+  const t = d['Observation Time'] ? new Date(d['Observation Time']) : null;
+  const obs = t && !isNaN(t) ? t : null;
+  const f = d['Forecast Time'] ? new Date(d['Forecast Time']) : null;
+  return {grid, time: obs, forecast: f && !isNaN(f) ? f : obs};
+}
+// OVATION kelpaa nykyhetken arvoksi vain, jos sen havaintoaika on enintään OVATION_MAX_AGE_MIN vanha (NOAA päivittää ~5 min
+// välein; jumittunut tiedosto palautetaan silti). Vanhempi tai ilman aikaa = puuttuva (sovellus "Ei dataa", hälytys ei lähde).
+const OVATION_MAX_AGE_MIN = 60;
+function ovationFresh(ov, now = new Date(), maxAgeMin = OVATION_MAX_AGE_MIN){
+  if(!ov || !ov.grid || !(ov.time instanceof Date) || isNaN(ov.time)) return false;
+  const age = (now instanceof Date ? now.getTime() : now) - ov.time.getTime();
+  return age <= maxAgeMin * 60e3 && age >= -60 * 60e3;   // tulevaisuus (kello väärin) yli tunnin = epäilyttävä
 }
 // Revontulien todennäköisyys pisteessä (Nyt-välilehti, näkyvyysindeksi):
 // lähin OVATION-ruutu, ja ovaali voi näkyä horisontissa -> 3° pohjoisempi
@@ -1248,7 +1261,7 @@ function netNoticeStale(entries, now, limits){
 root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
-  ovationBilinear, parseOvation, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
+  ovationBilinear, parseOvation, ovationFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,

@@ -263,3 +263,20 @@ test('napautus: kysely vain sääntöjen mukaan, pakotuslippu ohittaa aikaikkuna
   assert.equal(C.alertSurveyOnTap(co, s + 30 * 60e3), false);
   assert.equal(C.alertSurveyOnTap(co, s + 30 * 60e3, true), true);
 });
+
+// Julkaisutarkistus 2, kohta 4.8 (21.11.2026): OVATIONin oma havaintoaika ratkaisee, kelpaako data nykyhetkeksi.
+test('OVATION: tyhjä = virhe, ilman havaintoaikaa tai yli 60 min vanha = ei tuore', () => {
+  const C = AuroraCore;
+  assert.throws(() => C.parseOvation({coordinates: []}), /tyhjä/);
+  const raw = t => ({'Observation Time': t, 'Forecast Time': '2026-11-21T20:40:00Z', coordinates: [[20, 69, 30]]});
+  const now = new Date('2026-11-21T20:00:00Z');
+  const ok = C.parseOvation(raw('2026-11-21T19:55:00Z'));
+  assert.equal(ok.grid[(69 + 90) * 360 + 20], 30);
+  assert.ok(C.ovationFresh(ok, now));
+  assert.ok(C.ovationFresh(C.parseOvation(raw('2026-11-21T19:00:00Z')), now), 'tasan 60 min kelpaa');
+  assert.ok(!C.ovationFresh(C.parseOvation(raw('2026-11-21T18:59:00Z')), now), 'yli 60 min ei');
+  const noTime = C.parseOvation({coordinates: [[20, 69, 30]]});
+  assert.equal(noTime.time, null);
+  assert.ok(!C.ovationFresh(noTime, now), 'ei havaintoaikaa = ei tuore (ennen Date.now())');
+  assert.ok(!C.ovationFresh(null, now));
+});

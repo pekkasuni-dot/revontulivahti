@@ -218,7 +218,6 @@
   .as-rep dt.as-hi{border-radius:10px 0 0 10px;padding-left:10px;margin-left:-10px}
   .as-rep dd.as-hi{border-radius:0 10px 10px 0;padding-right:10px;margin-right:-10px}
   .as-q{margin:4px 0 6px;font:600 16px/1.3 var(--font-sans);color:var(--ink)}
-  #alertReport:not([hidden]) + #alertAsk:not([hidden]){border-top:1px solid var(--line);padding-top:12px}
   /* Päätös 63 täydennys: selite raportin sisällä (sama GLOSSARY-teksti kuin infoikkunan Selityksissä). */
   #alertSurvey .sheet-head .panel-info{margin:0 auto 0 -4px}
   /* 21.11.2026: takaisin-nuoli VAIN Selitykset-näkymässä (.sc-back:n display:flex ohitti hidden-määreen -> näkyi raportissa
@@ -236,11 +235,6 @@
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   /* Päätös 62: sivuindikaattori "2 / 5" (ei pisteitä: sivuja yhtä monta kuin avaamattomia hälytyksiä). */
   .as-pos{font-size:13px;font-weight:400;color:var(--dim);font-variant-numeric:tabular-nums}
-  .as-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding-bottom:4px}
-  .as-grid button{min-height:48px;padding:10px 8px;border-radius:14px;border:1px solid var(--line);background:var(--surface-raised);
-    color:var(--ink);font:600 15px/1.2 var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
-  /* 11.11.: painallus hillitty (ennen täysi vihreä --accent-dim -> vihreä suorakulmio ikkunan liukuessa pois) */
-  .as-grid button:active{background:color-mix(in srgb,var(--ink) 10%,var(--surface-raised));border-color:var(--accent-dim)}
   .rv-modal-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px calc(var(--sab) + 14px)}
   /* YHTEINEN OTSIKKORIVI JA RUKSI (2026-10) kaikille ikkunoille (Asetukset,
      revontulien info, kamerakortti, Kaikki kamerat) ja alapaneelin ruksille.
@@ -1610,10 +1604,9 @@
   </div>
 </div>
 
-<!-- Hälytyksen sääraportti ja varakysely (päätökset 36, 41 ja 42): matala alaikkuna (sisällön korkuinen, ei kahvaa
-     eikä vetoa, vain X; päätökset 8 ja 28). Napautus avaa Nyt-välilehden ja tämän päälle: raportti (lähetyshetken
-     arvot + lähetysaika, ei ilmoituksen tekstiä) ja kysely samassa ikkunassa, kun sen säännöt täyttyvät.
-     Kolme vastausta (päätös 41), X = ohitettu (jos kysely näkyi). Avaa fbShowSheet(). -->
+<!-- Hälytyksen revontuliraportti (päätökset 42, 60, 62): matala alaikkuna (sisällön korkuinen, ei kahvaa eikä vetoa,
+     vain X; päätökset 8 ja 28) kartan päälle hälytyksen napautuksesta: lähetyshetken arvot + lähetysaika.
+     Revontulikysymys poistettu 21.11.2026 (päätös 73). Avaa fbShowSheet(). -->
 <div class="rv-modal-backdrop" id="alertSurveyBackdrop">
   <div class="rv-modal sheet" id="alertSurvey" role="dialog" aria-modal="false" aria-labelledby="alertSurveyTitle">
     <div class="panel-head sheet-head">
@@ -1637,15 +1630,6 @@
         </div>
         <p class="as-sent" id="alertReportSent"></p>
         <dl class="as-rep" id="alertReportList"></dl>
-      </div>
-      <div id="alertAsk" hidden>
-      <h4 class="as-q" id="alertAskTitle" data-i18n="alert.survey.now">Näkyikö revontulet?</h4>
-      <p class="as-hint" data-i18n="alert.survey.hint">Vastaa vain, jos katsoit taivasta; muuten valitse En katsonut.</p>
-      <div class="as-grid" role="group" aria-labelledby="alertAskTitle">
-        <button type="button" data-ans="seen" data-i18n="alert.answer.seen">Näkyi</button>
-        <button type="button" data-ans="notSeen" data-i18n="alert.answer.notSeen">Ei näkynyt</button>
-        <button type="button" data-ans="ei_katsonut" data-i18n="alert.answer.notLooked">En katsonut</button>
-      </div>
       </div>
     </div>
   </div>
@@ -2059,7 +2043,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.403';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.404';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2677,7 +2661,10 @@ function loadOne(tag, attrs){
 // ERR_BLOCKED_BY_ORB) ja vasta unpkg toimi - turha kierros. CDN jää varalle.
 async function loadMapLib(){
   const v = '3.6.2';
-  const srcs = ['lib/maplibre-gl.js',
+  // Julkaisutarkistus 2, kohta 4.20 (21.11.2026): sovelluksessa (data-native) VAIN paketin oma tiedosto - CDN-varapolku olisi
+  // natiivisovelluksessa verkosta ladattavaa koodia ilman tarkistetta (Apple 2.5.2). Verkkoversio (kehitys) säilyttää varapolun.
+  const native = document.documentElement.hasAttribute('data-native');
+  const srcs = native ? ['lib/maplibre-gl.js'] : ['lib/maplibre-gl.js',
     'https://unpkg.com/maplibre-gl@' + v + '/dist/maplibre-gl.js',
     'https://cdn.jsdelivr.net/npm/maplibre-gl@' + v + '/dist/maplibre-gl.min.js'];
   for(const js of srcs){
@@ -3900,7 +3887,11 @@ function setAuroraField(params){
 // OVATIONin aikaleimat (2026-10): "Observation Time" = mittaus/päivitys,
 // "Forecast Time" = hetki johon lyhyt ennuste (~30-90 min) ulottuu. Ennen
 // näytettiin Forecast Timea "päivitettynä" -> kello näytti tulevaisuutta.
+// Tuore OVATION tai null (Julkaisutarkistus 2, kohta 4.8): yli AuroraCore.OVATION_MAX_AGE_MIN vanha tai ilman havaintoaikaa
+// = puuttuva. Kaikki nykyhetken revontuliarvot (Nyt, alapalkki, lippu, karttataso) lukevat tämän, eivät state.ovationia suoraan.
+function ovNow(){ return state.ovation && AuroraCore.ovationFresh(state.ovation) ? state.ovation : null; }
 function ovationTimesText(o = state.ovation){
+  if(!o || !o.time) return '';
   const f = d => d.toLocaleTimeString(langLocale(), timeOpts({minute:'2-digit'}));
   return t('aurora.times', {until: f(o.forecast), time: f(o.time)});
 }
@@ -3922,7 +3913,7 @@ function renderAuroraInfo(){
   const st = AURORA_FIELD.steps;
   $('auroraInfoBody').innerHTML = auroraLegendBar() +
     '<p>' + t('aurora.info.p1', {min: st[0][0], n: st.length}) + '</p>' +
-    '<p>' + t('aurora.info.p2', {updated: state.ovation ? ovationTimesText() : ''}) + '</p>';
+    '<p>' + t('aurora.info.p2', {updated: ovNow() ? ovationTimesText() : ''}) + '</p>';
 }
 // Tuulen infoikkuna (2026-10-22): mitä viivat näyttävät + korkeudet (korkeus
 // valitussa yksikössä windLevelHeight()), kuvaajan vinkki.
@@ -3933,7 +3924,8 @@ function renderWindInfo(){
     + '<p>' + escHtml(t('wind.info.tip', {h: windLevelHeight('850')})) + '</p>';
 }
 function ovationAt(lat, lon){
-  return state.ovation ? clamp(ovationBilinear(state.ovation.grid, lat, lon), 0, 100) : null;
+  const ov = ovNow();
+  return ov ? clamp(ovationBilinear(ov.grid, lat, lon), 0, 100) : null;
 }
 // Ruudukon geometria: ncols x nrows ruutua, kuva lat latTop..latBot.
 function auroraGridGeometry(f = AURORA_FIELD){
@@ -3952,7 +3944,9 @@ function auroraCellValues(geo, g){
   return v;
 }
 function drawOvalOverlay(){
-  if(!map || !state.ovation) return;  // OVATION ei latautunut vielä
+  if(!map) return;
+  // OVATION ei latautunut tai on vanhentunut (kohta 4.8) -> taso piiloon, ei vanhaa kenttää nykyhetkenä.
+  if(!ovNow()){ try{ if(map.getLayer('ovation')) map.setLayoutProperty('ovation','visibility','none'); }catch(e){} return; }
 
   // Piilota taso jos aurora on pois päältä
   if(!state.auroraOn){
@@ -7267,18 +7261,8 @@ const NIGHT = {
 };
 // Kp-tiedot laskentafunktioille (aurora-core.js): reaaliaikainen, mitattu, ennuste.
 const kpData = () => ({rt: state.kpRt, obsRows: state.kpObsRows, obs: state.kpObs, forecast: state.kpForecast});
-function auroraEstimateFromKp(kp, mlat){ return kpVisibility(kp, mlat).p; }
-
-function kpAt(date){
-  const blk = kpBlockAt(date);
-  if(blk) return blk.kp;
-  if(!state.kpForecast.length){ const v = kpNowVal(); return v != null ? v : 2; }
-  let best = state.kpForecast[0];
-  for(const f of state.kpForecast){
-    if(Math.abs(f.t-date) < Math.abs(best.t-date)) best=f;
-  }
-  return best.kp;
-}
+// kpAt() ja auroraEstimateFromKp() poistettu 21.11.2026 (Julkaisutarkistus 2, kohta 4.5): Nyt-välilehden Kp-varapolku
+// käytti oletusarvoa Kp 2, kun Kp-dataa ei ollut -> keksitty "84 %". Ilman OVATIONia nyt "Ei dataa".
 
 
 // Raaka kokonaispilvisyys-% klikkausmerkkiin.
@@ -7426,14 +7410,12 @@ function clearGridDebugOverlay(){
   });
 }
 
-function auroraProbAt(lat,lon,date,hourOffset){
-  if(state.ovation){
-    // Aina nykyhetken OVATION myös tulevaisuuden tunneilla (jäädytetty),
-    // ovaali voi näkyä horisontissa (aurora-core.js ovationProbAt)
-    return {p: AuroraCore.ovationProbAt(state.ovation.grid, lat, lon), est:false};
-  }
-  // Varapolku: OVATION ei vielä latautunut
-  return {p: auroraEstimateFromKp(kpAt(date), magLat(lat,lon)), est:true};
+// Nykyhetken revontulitodennäköisyys pisteessä: tuore OVATION (ovNow) tai null = "Ei dataa" (kohdat 4.5 ja 4.8).
+// Ei Kp-varapolkua: puuttuva data ei ole luku (periaate "puuttuva data ≠ nolla").
+function auroraProbAt(lat, lon){
+  const ov = ovNow();
+  // Aina nykyhetken OVATION myös tulevaisuuden tunneilla (jäädytetty), ovaali voi näkyä horisontissa (ovationProbAt).
+  return {p: ov ? AuroraCore.ovationProbAt(ov.grid, lat, lon) : null};
 }
 
 // Pyöristää nykyhetken täyteen tuntiin (alas) ja lisää slider-offsetin
@@ -8202,11 +8184,11 @@ const PLACES_STORE = (() => {
     const P = cap.registerPlugin('Preferences');
     return {native: true,
       get: async k => { const r = await P.get({key: k}); return r ? r.value : null; },
-      set: (k, v) => P.set({key: k, value: v})};
+      set: (k, v) => P.set({key: k, value: v}), remove: k => P.remove({key: k})};
   }
   return {native: false,
     get: k => { try{ return localStorage.getItem(k); }catch(e){ return null; } },
-    set: (k, v) => localStorage.setItem(k, v)};
+    set: (k, v) => localStorage.setItem(k, v), remove: k => { try{ localStorage.removeItem(k); }catch(e){} }};
 })();
 function applyLoadedPlaces(raw){
   const r = AuroraCore.placesParse(raw);
@@ -8800,9 +8782,7 @@ function renderAlerts(){
     rows += places.list.length ? places.list.map(p => swHTML(p.id, p.name, alerts.places.includes(p.id), false)).join('')
       : '<p class="al-note">' + escHtml(t('alerts.addPlace')) + '</p>';
     if(Features.canUse('alertThresholds')) rows += alertsSensHTML();
-    // Palaute (päätös 36): varakysely päälle/pois
-    rows += '<div class="set-label">' + escHtml(t('alerts.feedback')) + '</div>' + swHTML('__survey', t('alert.settings.survey'), fb.survey, false)
-      + '<p class="al-note">' + escHtml(t('alerts.feedbackSub')) + '</p>';
+    // Palaute-osio (varakysely päälle/pois, päätös 36) poistettu 21.11.2026 (päätös 73: revontulikysymys pois).
   }
   const notes = [];
   if(!PUSH) notes.push(t('alerts.appOnly'));
@@ -8872,11 +8852,6 @@ $('alertsBody').addEventListener('click', e => {
     alerts.sens = {now: AuroraCore.ALERT_SENS.def, bz: AuroraCore.ALERT_SENS.def};
     alertsSave(); alertsSync(); renderAlerts(); return;
   }
-  if(b.dataset.alert === '__survey'){
-    fb.survey = !fb.survey;
-    try{ Promise.resolve(PLACES_STORE.set(ALERT_FB.SURVEY, fb.survey ? '1' : '0')).catch(() => {}); }catch(e){}
-    renderAlerts(); return;
-  }
   alertsTogglePlace(b.dataset.alert);
 });
 // Natiivi: Android-kanava, napautus ja ilmoitus sovelluksen ollessa auki (iOS näyttää sen itse, Android ei).
@@ -8884,16 +8859,15 @@ function alertsInitNative(){
   try{
     if(window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android' && PUSH.createChannel)
       PUSH.createChannel({id: 'aurora', name: t('alerts.title'), importance: 4, visibility: 1}).catch(() => {});
-    // Päätös 58 (16.11.2026): ilmoituksessa ei enää painikkeita (palvelin ei lähetä iOS-kategoriaa). actionId seen/notSeen/
-    // ei_katsonut voi tulla vain vanhan version jo näyttämästä ilmoituksesta -> palaute kuten ennen. Muu napautus ->
-    // revontuliraportti kartan päälle (päätös 60: ei infoikkunaa; päätös 62: sivut ilmoituskeskuksen hälytyksistä), kysely samaan ikkunaan vain 90 min – 15 h hälytyksestä tai testilipulla
-    // survey = '1' (päätös 42 täsmennetty 11.11.2026). Raportti ja kysely VAIN napautuksesta, ei sovelluksen avauksesta.
+    // Päätös 58 (16.11.2026): ilmoituksessa ei painikkeita; päätös 73 (21.11.2026): revontulikysymys poistettu kokonaan.
+    // Vanhan version ilmoituksen painike (actionId seen/notSeen/ei_katsonut) = tavallinen napautus. Napautus ->
+    // revontuliraportti kartan päälle (päätös 60: ei infoikkunaa; päätös 62: sivut ilmoituskeskuksen hälytyksistä).
+    // Raportti VAIN napautuksesta, ei sovelluksen avauksesta.
     PUSH.addListener('notificationActionPerformed', ev => {
       const data = (ev && ev.notification && ev.notification.data) || {};
       fb.ready.then(() => {
-        const it = fbAdd(data, true);   // napautettu = näytetty
-        if(it && FB_BUTTONS.includes(ev.actionId)){ fbAnswer(it, ev.actionId, 'button'); return; }
-        alertsTap(data, () => fbSheetOnTap(it, data, String(data.survey) === '1'));
+        const it = fbAdd(data);
+        alertsTap(data, () => fbSheetOnTap(it, data));
       });
     });
     // 11.11.2026: ei viestilaatikkoa ilmoituksen tekstillä eikä postilaatikkoa saapuneista (päätös 42 täsmennetty:
@@ -8901,45 +8875,27 @@ function alertsInitNative(){
   }catch(e){ console.warn('Hälytykset: kuuntelijat', e); }
 }
 
-/* ── Hälytysten palaute (päätös 36, vaihe 3, 7.11.2026; päätös 58, 16.11.2026) ─────────────────────────────────
-   Päätös 58: painikkeet POISTETTU ilmoituksesta (iOS-kategoriaa ei lähetetä eikä rekisteröidä, Androidin
-   AlertMessagingService ei lisää toimintoja). Vastaus VAIN sääraportissa: Näkyi / Ei näkynyt / En katsonut, kun
-   hälytyksestä 90 min – 15 h, joka kerta kun raportti avataan ikkunan sisällä, kunnes käyttäjä vastaa. X = ohitettu
-   (paikallisesti), lähetetään vasta ikkunan jälkeen (AuroraCore.alertSkipSendable), jotta myöhempi vastaus kelpaa.
-   Vanhan version jo näyttämien ilmoitusten painikkeet toimivat yhä (iOS actionId, Android AlertActionReceiver);
-   kanavan nimi ja palauteosoite natiiville 'rv-alert-native'.
-   Sääraportti + kysely: matala alaikkuna #alertSurvey VAIN ilmoituksen napautuksesta (päätös 42 täsmennetty 11.11.2026:
-   ei sovelluksen avauksesta, ei iOS:n toimitettuja eikä Androidin natiivia postilaatikkoa luettavaksi); kysely kun
-   AuroraCore.alertSurveyOnTap (90 min – 15 h, kerran) tai testilippu, X = ohitettu. 'rv-alert-inbox' = napautetut ja
-   painikkeilla vastatut hälytykset (vastaus, uudelleenyritys, kerran-sääntö). Workerille vain tyyppi, ruutu,
-   lähetysaika, vastaus, kanava + tunniste, allekirjoitus ja laitteen satunnainen tunniste (kaksoisvastausten esto).
-   ALERT_FB.url: vastaanotto-Workerin osoite (workers/palaute; tyhjä = ei lähetetä, vastaus jää vain laitteeseen).
-   Vastaus merkitään
-   lähetetyksi (it.sent) vasta Workerin hyväksyttyä (2xx) tai hylättyä pysyvästi (4xx paitsi 429); muuten
-   uusi yritys fbRetry() avautuessa ja näkyviin palatessa, enintään ALERT_FB.retryH tuntia lähetyksestä. Androidin
-   painikkeen epäonnistunut vastaus tulee natiivista avaimesta 'rv-alert-pending-native'. */
-const ALERT_FB = {url: 'https://aurora-palaute.pekka-suni.workers.dev/v1/palaute', inboxMax: 30, retryH: 36, NATIVE_PENDING: 'rv-alert-pending-native', INBOX: 'rv-alert-inbox', DEV: 'rv-alert-dev', SURVEY: 'rv-alert-survey',
-  NATIVE: 'rv-alert-native', NATIVE_ANSWERED: 'rv-alert-answered-native'};
-// Päätös 41 (11.11.2026): Näkyi / Ei näkynyt / En katsonut kaikkialla (Pilvessä poistettu). En katsonut = ei katsonut
-// taivasta -> ei kuulu tarkkuuslaskentaan, vain vastausasteeseen. Worker hyväksyy yhä vanhan 'cloudy'-koodin.
-const FB_BUTTONS = ['seen', 'notSeen', 'ei_katsonut'];
-const fb = {inbox: [], dev: null, survey: true, loaded: false, open: null, retrying: false, tabs: [], tabIdx: 0};
-// Napautus ja ilmoitus odottavat postilaatikon latausta (kylmäkäynnistys: muuten lataus korvaisi juuri lisätyn rivin).
+/* ── Revontuliraportti hälytyksen napautuksesta (päätökset 42, 60, 62) ───────────────────────────────────────
+   Päätös 73 (21.11.2026): revontulikysymys (Näkyi / Ei näkynyt / En katsonut, päätökset 36, 41 ja 58) ja varakysely
+   POISTETTU. Sovellus ei lähetä palautetta (palaute-Worker jää palvelimelle vanhoja Dev-vastauksia varten) eikä luo
+   asennustunnistetta; vanhat avaimet (rv-alert-dev, rv-alert-survey, rv-alert-pending-native, rv-alert-answered-native)
+   poistetaan laitteesta. Raportti avautuu VAIN ilmoituksen napautuksesta: matala alaikkuna #alertSurvey, sivu
+   hälytysilmoitusta kohti (päätös 62). 'rv-alert-inbox' = napautetut hälytykset (raportin luvut, kun viestissä ei ole
+   niitä). 'rv-alert-native' = Androidin kanavan ja ryhmän otsikot sovelluksen kielellä (AlertMessagingService). */
+const ALERT_FB = {inboxMax: 30, INBOX: 'rv-alert-inbox', NATIVE: 'rv-alert-native',
+  OLD_KEYS: ['rv-alert-dev', 'rv-alert-survey', 'rv-alert-pending-native', 'rv-alert-answered-native']};
+const fb = {inbox: [], loaded: false, open: null, tabs: [], tabIdx: 0};
+// Napautus odottaa postilaatikon latausta (kylmäkäynnistys: muuten lataus korvaisi juuri lisätyn rivin).
 fb.ready = new Promise(res => { fb.readyRes = res; });
 const fbSaveInbox = () => { try{ Promise.resolve(PLACES_STORE.set(ALERT_FB.INBOX, JSON.stringify(fb.inbox))).catch(() => {}); }catch(e){} };
 async function fbGetJSON(k){ try{ const r = await PLACES_STORE.get(k); return r ? JSON.parse(r) : null; }catch(e){ return null; } }
 (async function fbLoad(){
   const inbox = await fbGetJSON(ALERT_FB.INBOX);
-  fb.inbox = Array.isArray(inbox) ? inbox : [];
-  try{ fb.dev = await PLACES_STORE.get(ALERT_FB.DEV); }catch(e){}
-  if(!fb.dev || !/^[A-Za-z0-9_-]{8,64}$/.test(fb.dev)){
-    const a = new Uint8Array(12); crypto.getRandomValues(a);
-    fb.dev = btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    try{ Promise.resolve(PLACES_STORE.set(ALERT_FB.DEV, fb.dev)).catch(() => {}); }catch(e){}
-  }
-  try{ fb.survey = (await PLACES_STORE.get(ALERT_FB.SURVEY)) !== '0'; }catch(e){}
+  // Vanhat rivit saattavat sisältää palautteen kenttiä (answer, sent, asked, channel): ne eivät haittaa, mutta riisutaan.
+  fb.inbox = (Array.isArray(inbox) ? inbox : []).map(({aid, type, cell, sentAt, sig, rep}) => ({aid, type, cell, sentAt, sig, ...(rep ? {rep} : {})}));
+  for(const k of ALERT_FB.OLD_KEYS){ try{ Promise.resolve(PLACES_STORE.remove(k)).catch(() => {}); }catch(e){} }
   fb.loaded = true; fb.readyRes();
-  await fbSyncNative();   // päätös 42 täsmennetty: ei kyselyä sovelluksen avauksesta
+  await fbSyncNative();
 })();
 // Sääraportin arvot FCM-datasta (r_*, alerts/fcm.js reportData) -> {pct, at, cloud, ok, avail, bz, bt, kp, sentAt} | null.
 function fbReport(d){
@@ -8949,89 +8905,38 @@ function fbReport(d){
     south: n('south'), lv: AuroraCore.ALERT_SENS.levels.includes(d.r_lv) ? d.r_lv : null, sentAt: d.sentAt || null};
 }
 // Hälytyksen data (FCM data: kind, cell, sentAt, aid, sig, r_*) postilaatikkoon. Palauttaa rivin tai null.
-function fbAdd(d, shown){
+function fbAdd(d){
   if(!d || !d.aid || !AuroraCore.TYPES_ALERT.includes(d.kind) || !d.cell || !d.sentAt) return null;
   let it = fb.inbox.find(x => x.aid === d.aid);
   const rep = fbReport(d);
   if(!it){
-    it = {aid: d.aid, type: d.kind, cell: d.cell, sentAt: d.sentAt, sig: d.sig || '', answer: null, asked: false, ...(rep ? {rep} : {})};
+    it = {aid: d.aid, type: d.kind, cell: d.cell, sentAt: d.sentAt, sig: d.sig || '', ...(rep ? {rep} : {})};
     fb.inbox.unshift(it); fb.inbox = fb.inbox.slice(0, ALERT_FB.inboxMax); fbSaveInbox();
-  }else if(!AuroraCore.alertAnswered(it) && Date.parse(d.sentAt) > Date.parse(it.sentAt)){
-    // Päätös 42: sama tunniste (tyyppi-ruutu-yö) voi tulla uudelleen 2 h välein -> kysely ja raportti uusimmasta.
+  }else if(Date.parse(d.sentAt) > Date.parse(it.sentAt)){
+    // Päätös 42: sama tunniste (tyyppi-ruutu-yö) voi tulla uudelleen 2 h välein -> raportti uusimmasta.
     Object.assign(it, {sentAt: d.sentAt, sig: d.sig || it.sig}, rep ? {rep} : {}); fbSaveInbox();
   }
   return it;
 }
-async function fbAnswer(it, answer, channel){
-  if(answer === 'skipped' && AuroraCore.alertAnswered(it)) return;   // X ei korvaa annettua vastausta
-  it.answer = answer; it.channel = channel; it.sent = false; if(channel === 'sheet') it.asked = true; fbSaveInbox();
-  if(answer !== 'skipped') note(t('alert.thanks'));
-  await fbSend(it);
-}
-// Yksi lähetys. true = valmis (hyväksytty tai pysyvästi hylätty), false = yritetään myöhemmin.
-async function fbSend(it){
-  if(!ALERT_FB.url || it.sent || !it.answer) return false;
-  if(it.answer === 'skipped' && !AuroraCore.alertSkipSendable(it)) return false;   // päätös 58: vasta ikkunan jälkeen
-  try{
-    const r = await fetch(ALERT_FB.url, {method: 'POST', headers: {'content-type': 'application/json'},
-      body: JSON.stringify({type: it.type, cell: it.cell, sentAt: it.sentAt, answer: it.answer, channel: it.channel || 'sheet',
-        aid: it.aid, sig: it.sig, dev: fb.dev})});
-    if(r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429)){
-      if(!r.ok) console.warn('Palaute: hylätty HTTP', r.status);
-      it.sent = true; fbSaveInbox(); return true;
-    }
-  }catch(e){ console.warn('Palaute: lähetys epäonnistui', e); }
-  return false;
-}
-async function fbRetry(){
-  if(fb.retrying || !ALERT_FB.url) return;
-  fb.retrying = true;
-  try{
-    const cut = Date.now() - ALERT_FB.retryH * 3600e3;
-    for(const it of fb.inbox) if(it.answer && it.sent === false && Date.parse(it.sentAt) > cut) await fbSend(it);
-  }finally{ fb.retrying = false; }
-}
-// Natiivi: otsikot ja asetukset laitteeseen (kielistys laitteessa) + Androidin natiivisti vastatut ja lähettämättömät.
-// Kutsutaan käynnistyksessä, kielen vaihdossa ja näkyviin palatessa. Päätös 42 täsmennetty (11.11.2026): ei kyselyä avauksesta;
-// ilmoituskeskus luetaan VAIN napautuksesta raportin sivuiksi (päätös 62, fbDelivered), ei Androidin natiivia postilaatikkoa.
+// Natiivi: Androidin kanavan ja ryhmän yhteenvedon otsikot sovelluksen kielellä (AlertMessagingService lukee ne).
+// Kutsutaan käynnistyksessä ja kielen vaihdossa. Päätös 73: ei palauteosoitetta eikä laitteen tunnistetta.
 async function fbSyncNative(){
   if(!PUSH) return;
-  const labels = {seen: t('alert.answer.seen'), notSeen: t('alert.answer.notSeen'), ei_katsonut: t('alert.answer.notLooked'), channel: t('alert.channel'),
-    group: t('alerts.title')};   // päätös 60: Androidin ryhmän yhteenvedon otsikko
-  try{ await PLACES_STORE.set(ALERT_FB.NATIVE, JSON.stringify({url: ALERT_FB.url, dev: fb.dev, labels})); }catch(e){}
-  const ans = await fbGetJSON(ALERT_FB.NATIVE_ANSWERED);
-  if(ans && typeof ans === 'object') for(const [aid, a] of Object.entries(ans)){
-    const it = fb.inbox.find(x => x.aid === aid);
-    if(it && (!it.answer || it.sent === false)){ it.answer = a; it.channel = 'button'; it.sent = true; fbSaveInbox(); }
-  }
-  // Androidin painike, jonka lähetys epäonnistui: sovellus lähettää sen. Natiivi avain tyhjennetään heti (vastaus on nyt
-  // sovelluksen postilaatikossa, it.sent = false), jotta sitä ei lähetetä kahdesti.
-  const pend = await fbGetJSON(ALERT_FB.NATIVE_PENDING);
-  if(pend && typeof pend === 'object' && Object.keys(pend).length){
-    for(const [aid, b] of Object.entries(pend)){
-      if(!b || typeof b !== 'object') continue;
-      const it = fbAdd({aid, kind: b.type, cell: b.cell, sentAt: b.sentAt, sig: b.sig}, true);
-      if(it && !it.sent){ it.answer = b.answer; it.channel = 'button'; it.sent = false; }
-    }
-    fbSaveInbox();
-    try{ await PLACES_STORE.set(ALERT_FB.NATIVE_PENDING, '{}'); }catch(e){}
-  }
-  fbRetry();
+  const labels = {channel: t('alert.channel'), group: t('alerts.title')};   // päätös 60: Androidin ryhmän yhteenvedon otsikko
+  try{ await PLACES_STORE.set(ALERT_FB.NATIVE, JSON.stringify({labels})); }catch(e){}
 }
 // Napautus (päätös 42; päätös 62, 19.11.2026): revontuliraportti, jonka sivut ovat napautettu hälytys + muut avaamattomat
-// hälytysilmoitukset ilmoituskeskuksessa (fbDelivered). Kysely sivukohtaisesti sääntöjen mukaan (AuroraCore.alertSurveyOnTap)
-// tai testilipulla (vain napautettu sivu). Ei raporttia eikä kyselyä -> ei ikkunaa.
-async function fbSheetOnTap(it, data, force){
+// hälytysilmoitukset ilmoituskeskuksessa (fbDelivered). Ei raportin lukuja -> ei ikkunaa (päätös 73: ei kyselyä).
+async function fbSheetOnTap(it, data){
   if(fb.open) return;
   const pages = AuroraCore.alertPages(AuroraCore.isAlertData(data) ? data : null, await fbDelivered());
   if(fb.open) return;
   if(!pages.length || !pages[0].tapped){   // napautettu ei ole hälytys (esim. testiviesti ilman tunnistetta): vain se
     const rep = fbReport(data) || (it && it.rep) || null;
-    const ask = !!it && (force || (fb.survey && alerts.on)) && AuroraCore.alertSurveyOnTap(it, Date.now(), force);
-    if(!rep && !ask) return;
+    if(!rep) return;
     pages.unshift({key: 'tap', data, notifs: [], tapped: true, it, rep});
   }
-  pages[0].it = pages[0].it || it; pages[0].force = !!force;
+  pages[0].it = pages[0].it || it;
   fbShowSheet(pages);
 }
 // Päätös 62: ilmoituskeskuksen hälytysilmoitukset ([{id, tag, data}]). iOS: UNUserNotificationCenter (data = userInfo),
@@ -9060,12 +8965,8 @@ async function fbRemoveDelivered(notifs){
 }
 // Yksi matala ikkuna, sivu hälytysilmoitusta kohti (päätös 62). Ei koskaan kahta päällekkäin (fb.open).
 function fbShowSheet(pages){
-  // Sivu ilman lukuja ja ilman kyselyä (esim. jo vastattu) jätetään pois; ei sivuja -> ei ikkunaa.
-  const tabs = pages.map(fbPage).filter(tb => {
-    if(tb.rep) return true;
-    const it = tb.it || fb.inbox.find(x => x.aid === tb.data.aid) || {type: tb.data.kind, sentAt: tb.data.sentAt};
-    return (tb.force || (fb.survey && alerts.on)) && AuroraCore.alertSurveyOnTap(it, Date.now(), !!tb.force);
-  });
+  // Sivu ilman lukuja jätetään pois; ei sivuja -> ei ikkunaa.
+  const tabs = pages.map(fbPage).filter(tb => !!tb.rep);
   if(!tabs.length) return;
   fb.open = {pages};
   fb.tabs = tabs; fb.tabIdx = 0;
@@ -9128,20 +9029,15 @@ function fbMapPadReset(){
   const c = map.getCanvas(), ctr = map.unproject([c.clientWidth / 2, c.clientHeight / 2]);
   map.jumpTo({center: ctr, padding: {top: 0, bottom: 0, left: 0, right: 0}});
 }
-// Päätös 62: sivu näytetään -> nähty: hälytys postilaatikkoon (fbAdd, palaute) ja ilmoitus pois ilmoituskeskuksesta.
-// Kysely sivukohtaisesti 90 min – 15 h (päätös 58) tai testilipulla (napautettu sivu).
+// Päätös 62: sivu näytetään -> nähty: hälytys postilaatikkoon (fbAdd) ja ilmoitus pois ilmoituskeskuksesta.
 function fbRenderTab(){
   const n = fb.tabs.length, i = Math.max(0, Math.min(n - 1, fb.tabIdx || 0)), tab = fb.tabs[i];
   fb.tabIdx = i;
   if(!tab.seen){
     tab.seen = true;
-    if(!tab.it && AuroraCore.isAlertData(tab.data)) tab.it = fbAdd(tab.data, true);
+    if(!tab.it && AuroraCore.isAlertData(tab.data)) tab.it = fbAdd(tab.data);
     fbRemoveDelivered(tab.notifs);
   }
-  const it = tab.it, answered = AuroraCore.alertAnswered(it);
-  const ask = !!it && !answered && (tab.force || (fb.survey && alerts.on)) && AuroraCore.alertSurveyOnTap(it, Date.now(), !!tab.force);
-  if(ask && !tab.asked){ tab.asked = true; it.asked = true; fbSaveInbox(); }
-  tab.ask = ask;
   $('alertReportTabs').hidden = n < 2;
   if(n > 1){
     $('asTabName').textContent = tab.name || '';
@@ -9149,11 +9045,9 @@ function fbRenderTab(){
     $('asPrev').disabled = i === 0; $('asNext').disabled = i === n - 1;
   }
   fbGlShow(false);
-  $('alertReport').hidden = !tab.rep;
-  if(tab.rep) fbRenderReport(tab.rep, tab);
-  $('alertAsk').hidden = !ask;
-  $('alertSurveyTitle').textContent = t(tab.rep ? 'alert.report.title' : 'alert.survey.now');
-  $('alertAskTitle').hidden = !tab.rep;   // ilman raporttia kysymys on ikkunan otsikkona
+  $('alertReport').hidden = false;
+  fbRenderReport(tab.rep, tab);
+  $('alertSurveyTitle').textContent = t('alert.report.title');
   requestAnimationFrame(() => fbFocusPage(fb.tabs[fb.tabIdx]));   // päätös 60: kartta seuraa sivua (korkeus piirron jälkeen)
 }
 function fbTabGo(d){
@@ -9198,20 +9092,12 @@ function fbRenderReport(r, pg){
   $('alertReportList').innerHTML = rows.map(([k, v, h]) => '<dt' + hc(h) + '>' + escHtml(/^alert\./.test(k) ? t(k) : k) + '</dt><dd' + hc(h) + '>' +
     escHtml(v) + sr(h) + '</dd>').join('');
 }
-// X: ikkuna kiinni; jokainen sivu, jolla kysely näkyi eikä vastattu, ohitetaan (päätös 58). Pelkkä raportti: X vain sulkee.
+// X: ikkuna kiinni (päätös 73: ei ohitettuja vastauksia).
 function fbCloseSurvey(){
-  const tabs = fb.tabs || []; fb.open = null;
+  fb.open = null;
   $('alertSurveyBackdrop').classList.remove('open');
   fbMapPadReset();
-  for(const tb of tabs) if(tb.asked && tb.it && !AuroraCore.alertAnswered(tb.it)) fbAnswer(tb.it, 'skipped', 'sheet');
 }
-// Vastaus koskee näkyvää sivua. Yksi sivu -> ikkuna kiinni (kuten ennen); useampi -> sivu jää, kysely piiloon.
-$('alertSurvey').querySelector('.as-grid').addEventListener('click', e => {
-  const b = e.target.closest('[data-ans]'), tab = fb.tabs[fb.tabIdx];
-  if(!b || !fb.open || !tab || !tab.it) return;
-  fbAnswer(tab.it, b.dataset.ans, 'sheet');
-  if(fb.tabs.length < 2) fbCloseSurvey(); else fbRenderTab();
-});
 $('alertSurveyClose').addEventListener('click', () => fbCloseSurvey());
 // i-nappi: Selitysten Bz (10 min) -kohta raportin sisään; takaisin palauttaa saman sivun (raportti ei sulkeudu).
 // 21.11.2026 (Pekan päätös): sama Selitykset-näkymä ja samat kohdat kuin infoikkunassa (koko GLOSSARY), vieritettynä
@@ -9225,8 +9111,7 @@ function fbGlShow(on){
   if(on) $('alertGlBody').innerHTML = GLOSSARY.map(glSectionHTML).join('');
   $('alertReportTabs').hidden = on || !tab || fb.tabs.length < 2;
   $('alertReport').hidden = on || !(tab && tab.rep);
-  $('alertAsk').hidden = on || !(tab && tab.ask);
-  $('alertSurveyTitle').textContent = on ? t('gl.title') : t(tab && tab.rep ? 'alert.report.title' : 'alert.survey.now');
+  $('alertSurveyTitle').textContent = on ? t('gl.title') : t('alert.report.title');
   const box = $('alertSurvey').querySelector('.rv-modal-body');
   box.scrollTop = 0;
   if(on){
@@ -9237,7 +9122,6 @@ function fbGlShow(on){
 }
 $('alertInfoBtn').addEventListener('click', () => { if(fb.open) fbGlShow($('alertGl').hidden); });
 $('alertGlBack').addEventListener('click', () => fbGlShow(false));
-document.addEventListener('visibilitychange', () => { if(!document.hidden && fb.loaded) fbSyncNative(); });
 
 // Ilmoituksen napautus: data {view: now|night|week, cell: "<i>_<j>", ver}. Kohde: oma sijainti, jos se on ruudussa,
 // muuten ensimmäinen ruudun hälytyspaikka, muuten ruudun keskipiste. Kylmäkäynnistyksessä odotetaan karttaa.
@@ -9758,7 +9642,9 @@ function renderDark(lat, lon, now){
   $('fDark').innerHTML = '<span class="nw">' + escHtml(v) + '</span><wbr><span class="nw">' + escHtml(w) + '</span>'
     + '<span class="cls">' + (p.now ? '&nbsp;' : escHtml(t('info.dark.light'))) + '</span>';
 }
-const escHtml = x => String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+// Julkaisutarkistus 2, kohta 4.7 (21.11.2026): myös lainausmerkit ja >, koska tulosta käytetään attribuuteissa
+// (esim. paikan nimi aria-labelissa): nimi, jossa on ", katkaisi attribuutin (XSS).
+const escHtml = x => String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 
 // Nyt-välilehti: näkyvyysindeksi, revontulet, pilvisyys ja pimeys
 // NYKYHETKELLE. Indeksin kaava ennallaan (ks. MUISTIO-infoikkuna.md):
@@ -9781,12 +9667,12 @@ function renderNow(){
     return;
   }
   const {lat, lon} = sub;
-  const a = auroraProbAt(lat, lon, now, 0);
-  if(!Number.isFinite(a.p)) a.p = 0;
+  const a = auroraProbAt(lat, lon);
+  const aOk = Number.isFinite(a.p);   // false = OVATION puuttuu tai vanhentunut -> "Ei dataa" (kohta 4.5)
   const cloudPct = cloudGridPctAt(lat, lon, now);
   const cf = cloudVisibilityFactorAt(lat, lon, now);
   const df = darknessFactor(sunAltitude(now, lat, lon));
-  const idx = AuroraCore.visibilityIndex(a.p, cf, df);   // null = ei pilvidataa
+  const idx = aOk ? AuroraCore.visibilityIndex(a.p, cf, df) : null;   // null = ei pilvi- tai revontulidataa
   state.nowIdx = idx;
   const outside = cloudOutsideArea(lat, lon);
   if(idx == null) $('idxNum').innerHTML = noDataHTML(); else $('idxNum').textContent = idx + ' %';
@@ -9797,22 +9683,23 @@ function renderNow(){
   const VC = AuroraCore.VIS_CLASSES, vc = AuroraCore.visClass(idx);
   const vk = idx == null ? null : df===0 ? 'bright' : vc === 'good' ? 'good' : vc === 'mid' ? 'mid'
     : (a.p>=VC.mid && clear!=null && clear<40) ? 'cloudy' : 'weak';
-  $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : t('night.loading');
+  // OVATION vanhentunut tai sen haku epäonnistunut -> "Ei dataa" (ei "Ladataan…" loputtomiin, kohta 4.5).
+  const ovMissing = !aOk && (!!state.ovation || !!(NET_SRC.ovation && NET_SRC.ovation.fails.size));
+  $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
   $('nowVerdict').classList.toggle('warn', outside);
-  const aCls = auroraClassFor(a.p);
-  $('fAurora').innerHTML = Math.round(a.p) + ' %' + (a.est?' *':'') +
-    // Alarivi = lähde, ei luokkasanaa (2026-11-11, käyttäjän päätös; päätös 47 lykätty): OVATIONin % ei ole Tänä yönä
-    // -välilehden asteikolla, eikä Heikko/Kohtalainen/Hyvä-raja sovi sille. Kp-arviossa (a.est) tähti selittää.
-    '<span class="cls src">' + (a.est ? '&nbsp;' : escHtml(t('chip.auroraSrc'))) + '</span>';
+  const aCls = aOk ? auroraClassFor(a.p) : null;
+  // Alarivi = lähde, ei luokkasanaa (2026-11-11, käyttäjän päätös; päätös 47 lykätty): OVATIONin % ei ole Tänä yönä
+  // -välilehden asteikolla, eikä Heikko/Kohtalainen/Hyvä-raja sovi sille.
+  $('fAurora').innerHTML = aOk ? Math.round(a.p) + ' %<span class="cls src">' + escHtml(t('chip.auroraSrc')) + '</span>'
+    : noDataHTML() + '<span class="cls">&nbsp;</span>';
   $('fAurora').style.color = aCls && aCls.rgb ? 'rgb(' + aCls.rgb.join(',') + ')' : '';
-  $('bAurora').style.width = a.p + '%';
+  $('bAurora').style.width = (aOk ? a.p : 0) + '%';
   $('fCloud').innerHTML = (cloudPct==null ? noDataHTML() : cloudPct + ' %') +
     '<span class="cls">' + (outside ? escHtml(t('chip.outsideArea')) : '&nbsp;') + '</span>';
   $('bCloud').style.width = (cloudPct ?? 0) + '%';
   renderDark(lat, lon, now);
-  const m = CLOUD_MODELS[state.cloudModel];
-  // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); vain arvion tähtiselitys jää.
-  $('nowSrc').textContent = a.est ? t('note.kpEstimate') : '';
+  // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); Kp-arvion tähtiselitys 21.11.2026 (kohta 4.5).
+  $('nowSrc').textContent = '';
 }
 /* ══════════════════════════════════════════════════════════════
    YHTEINEN KAAVIOKOMPONENTTI (2026-10)

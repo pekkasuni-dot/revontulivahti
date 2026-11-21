@@ -9,9 +9,11 @@
 
 ## 1. Rekisterinpitäjä
 
-[Toiminimi], Y-tunnus [Y-tunnus], [osoite], [sähköposti] – rekisterinpitäjä on Pekan toiminimi; tiedot Pekka täydentää.
+Pekka Suni (toiminimi), Y-tunnus 3560478-7
+Siipipeilintie 9 B 11, 90420 Oulu
+pekka.suni@gmail.com
 
-Tietosuoja-asiat: [sähköposti – Pekka täydentää]
+Tietosuoja-asiat: pekka.suni@gmail.com
 
 ## 2. Yleistä
 
@@ -133,9 +135,8 @@ IP-osoitteita yksittäiseen käyttäjään.
 
 ## 9. Lapset
 
-Sovellusta ei ole suunnattu alle [ikäraja – Pekka päättää: esim. 13]-vuotiaille, eikä siinä kerätä tietoa
-lapsista tietoisesti. Ehdotus: 13 vuotta (Suomessa tietoyhteiskuntapalveluiden suostumusikä 13 v). Sama ikä
-kauppojen ikäluokitukseen ja Play Consolen kohdeyleisöön.
+Sovellusta ei ole suunnattu alle 13-vuotiaille, eikä siinä kerätä tietoa lapsista tietoisesti
+(Suomessa tietoyhteiskuntapalveluiden suostumusikä on 13 vuotta).
 
 ## 10. Muutokset
 
@@ -145,11 +146,11 @@ muutoksista kerrotaan sovelluksen päivitystiedoissa.
 
 ## Avoimet kohdat (ennen julkaisua)
 
-- Rekisterinpitäjän tiedot ja julkaisuosoite (suniapps.com, päätös 54; `PRO_LINKS`).
+- Julkaisuosoite (suniapps.com, päätös 54; `PRO_LINKS`).
 - RevenueCatin ja maksujen kohdat tarkennetaan, kun toteutus on valmis (päätös 68).
 - EUMETView-varapolku: `SAT_DIRECT` on päällä myös `data-testbuild`-käännöksessä. Jos
   TestFlight-binääri = kauppabinääri (päätös 53), varapolku voi olla käytössä kauppaversiossa
   -> mainitaan yllä varmuuden vuoksi. TARKISTA.
 - Karttakirjaston CDN-varapolku (unpkg / jsDelivr) on poistettu sovelluksesta 21.11.2026 (Julkaisutarkistus 2,
   kohta 4.20); kirjasto ladataan vain sovelluspaketista.
-- Ikäraja (luku 9) ja rekisterinpitäjän tiedot (luku 1): Pekka täydentää.
+- Google LLC:n ja Cloudflare, Inc.:n tila Data Privacy Framework -listalla: Pekka tarkistaa ennen julkaisua.

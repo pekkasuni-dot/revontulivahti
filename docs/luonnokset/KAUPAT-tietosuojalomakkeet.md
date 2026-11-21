@@ -75,7 +75,7 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (kaikki yhteydet HTTPS/TLS; FCM TLS) |
 | Do you provide a way for users to request that their data is deleted? | **Yes** – hälytysten kytkeminen pois peruu aiheet, sovelluksen poisto poistaa kaiken laitteesta; pyyntö sähköpostilla (selosteen kohta 1). TARKISTA: Play vaatii tilin luovissa sovelluksissa poistolinkin; tilejä ei ole, joten verkkolinkkiä ei vaadita |
 | Has your app been independently validated (MASA)? | No |
-| Families / Target audience | Kohderyhmä 13+ (tai 18+), **ei** lapsille suunnattu -> ei Families-ohjelmaa. TARKISTA ikäryhmävalinta |
+| Families / Target audience | Kohderyhmä 13+ (Pekan päätös 22.11.2026), **ei** lapsille suunnattu -> ei Families-ohjelmaa |
 | Account creation | Sovellus ei luo tilejä |
 
 "Shared" = Play-määritelmän mukaan **ei** silloin, kun palveluntarjoaja (Google FCM, RevenueCat)

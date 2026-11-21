@@ -11,7 +11,7 @@ Haara `claude/vigilant-archimedes-uftifj`. Päätettävät asiat on merkitty **P
   ei hälytyksiä" ja alla selitys "Hälytykset toimivat toistaiseksi alueella 58–72° N, 1° W – 35° E". Asetusten yhteenveto
   laskee vain alueen paikat.
 
-### PÄÄTETTÄVÄ: laajennus ECMWF:n alueeseen
+### Laajennus ECMWF:n alueeseen – PÄÄTETTY 22.11.: ei laajenneta ensimmäisessä julkaisussa (päätös 77)
 
 Mitattu nykyinen ajo (19.35 UTC 21.11., run 44941725062): laskenta 2 s (1 008 ruutua, mallien haku mukana), lähetys
 414 viestiä 19 s (25/s). Viestit = ruudut, joissa ehto täyttyy × kielet (3) × luokat.
@@ -50,7 +50,7 @@ data näkyy ja lähdekohtainen ilmoitus toimii päätöksen 67 mukaan.
 `alert-fcm.yml`:n viimeinen vaihe "Vahti (vanha data pimeällä)" päättyy virheeseen (GitHub ilmoittaa epäonnistuneesta
 ajosta). Tila ja loki tallentuvat silti. **Tarkistettava mainissa ensimmäisen ajon jälkeen** (vaihe ohitetaan normaalisti).
 
-### PÄÄTETTÄVÄ: laitteen virheraportointi
+### Laitteen virheraportointi – PÄÄTETTY 22.11.: oma Worker pelkille JS-virheille (päätös 78, oma PR)
 
 | Vaihtoehto | Mitä lähtisi | Tietosuojaseloste / kaupat | Arvio |
 |---|---|---|---|

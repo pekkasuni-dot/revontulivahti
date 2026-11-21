@@ -9,7 +9,7 @@
 
 ## 1. Rekisterinpitäjä
 
-[Nimi, Y-tunnus, osoite, sähköposti – Pekka täydentää]
+[Toiminimi], Y-tunnus [Y-tunnus], [osoite], [sähköposti] – rekisterinpitäjä on Pekan toiminimi; tiedot Pekka täydentää.
 
 Tietosuoja-asiat: [sähköposti – Pekka täydentää]
 
@@ -72,9 +72,30 @@ ellei taulukossa toisin sanota.
 Sovellus ei käytä YouTube-tiliä, ei pyydä kirjautumista eikä käsittele käyttäjän YouTube-tietoja.
 Linkki "Katso YouTubessa" avaa YouTuben.
 
-Tietoja siirtyy EU:n ulkopuolelle (Yhdysvallat: Google, Apple, GitHub, Cloudflare, Amazon,
-NOAA, RevenueCat). Siirrot perustuvat palveluiden omiin järjestelyihin (EU–USA-tietosuojakehys
-ja/tai vakiosopimuslausekkeet). TARKISTA ennen julkaisua.
+Tietoja siirtyy EU:n ulkopuolelle, pääasiassa Yhdysvaltoihin. Henkilötietoja (ilmoitustunnus,
+karkea alue, IP-osoite) käsittelevät palvelut ja niiden siirtoperusteet palveluiden omien ehtojen mukaan:
+
+- **Google (Firebase Cloud Messaging).** Google LLC on sitoutunut EU–USA-tietosuojakehykseen
+  (EU–U.S. Data Privacy Framework, myös Sveitsin kehys ja Ison-Britannian laajennus). Firebasen
+  tietojenkäsittelyehdot (Firebase Data Processing and Security Terms) hyväksyvät siirtoperusteeksi
+  tietosuojakehyksen ja sisältävät lisäksi Euroopan komission vakiosopimuslausekkeet (SCC)
+  GDPR:n 46 artiklan mukaisina suojatoimina.
+  Lähteet: [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms),
+  [Firebase SCC (processor-to-processor)](https://firebase.google.com/terms/firebase-sccs-eu-p2p.md.txt),
+  [Google: Legal frameworks for data transfers](https://policies.google.com/privacy/frameworks).
+- **Cloudflare (satelliittikuvan Worker, palvelin).** Cloudflare, Inc. on sitoutunut EU–USA-tietosuojakehykseen.
+  Cloudflaren tietojenkäsittelyliitteen (Customer DPA) mukaan siirrot Yhdysvaltoihin tehdään tietosuojakehyksen
+  perusteella. Jos sertifiointi raukeaa, käytetään komission vakiosopimuslausekkeita (päätös 2021/914) ja
+  tarvittaessa lisäsuojatoimia. Lähteet: [Cloudflare Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/),
+  [Cloudflare Customer SCC](https://www.cloudflare.com/cloudflare-customer-scc),
+  [Cloudflare Trust Hub: GDPR](https://www.cloudflare.com/trust-hub/gdpr/).
+- **Muut palvelut** (Apple, GitHub Pages, OpenFreeMap, AWS-maastotiilet, NOAA, YouTube, RevenueCat kun
+  maksut tulevat käyttöön) näkevät IP-osoitteen tavallisessa verkkoliikenteessä. TARKISTA niiden
+  siirtoperusteet erikseen, jos ne halutaan luetella.
+
+TARKISTA: lähteet haettu 22.11.2026 hakupalvelun kautta (sivuja ei voitu avata suoraan työympäristöstä).
+Varmista ennen julkaisua, että Google LLC ja Cloudflare, Inc. ovat aktiivisina
+[Data Privacy Framework -listalla](https://www.dataprivacyframework.gov/list).
 
 ## 5. Laitteeseen tallennettavat tiedot
 
@@ -112,8 +133,9 @@ IP-osoitteita yksittäiseen käyttäjään.
 
 ## 9. Lapset
 
-Sovellusta ei ole suunnattu alle 13-vuotiaille, eikä siinä kerätä tietoa lapsista tietoisesti.
-TARKISTA ikäraja (Suomessa tietoyhteiskuntapalveluiden suostumusikä 13 v).
+Sovellusta ei ole suunnattu alle [ikäraja – Pekka päättää: esim. 13]-vuotiaille, eikä siinä kerätä tietoa
+lapsista tietoisesti. Ehdotus: 13 vuotta (Suomessa tietoyhteiskuntapalveluiden suostumusikä 13 v). Sama ikä
+kauppojen ikäluokitukseen ja Play Consolen kohdeyleisöön.
 
 ## 10. Muutokset
 
@@ -128,5 +150,6 @@ muutoksista kerrotaan sovelluksen päivitystiedoissa.
 - EUMETView-varapolku: `SAT_DIRECT` on päällä myös `data-testbuild`-käännöksessä. Jos
   TestFlight-binääri = kauppabinääri (päätös 53), varapolku voi olla käytössä kauppaversiossa
   -> mainitaan yllä varmuuden vuoksi. TARKISTA.
-- Karttakirjaston CDN-varapolku (unpkg / jsDelivr) on koodissa; sovelluspaketissa kirjasto
-  on mukana (`lib/`), joten varapolkua ei normaalisti käytetä. Ei mainittu taulukossa.
+- Karttakirjaston CDN-varapolku (unpkg / jsDelivr) on poistettu sovelluksesta 21.11.2026 (Julkaisutarkistus 2,
+  kohta 4.20); kirjasto ladataan vain sovelluspaketista.
+- Ikäraja (luku 9) ja rekisterinpitäjän tiedot (luku 1): Pekka täydentää.

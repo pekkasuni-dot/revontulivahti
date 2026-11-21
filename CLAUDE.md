@@ -60,7 +60,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   publish-pages-, sync-pages- ja esikatselulistoissa; sw.js ohittaa `/embed/`. **Lippu (2026-10-27):**
   `fitFlagClear()` siirtää karttaa pisteen valinnassa, jos lippu osuu nappisarakkeeseen tai nimipalkkiin.
 - **Pro-rajaus (2026-10-28, SUUNNITELMA, maksut EIVÄT käytössä):** `features.js` (juuritaso) = ainoa paikka,
-  jossa ilmainen/Pro määritellään: `FEATURES` (taso free|pro, tila live|planned|fieldtest), `LIMITS` (paikat 3/50),
+  jossa ilmainen/Pro määritellään: `FEATURES` (taso free|pro, tila live|planned|fieldtest), `LIMITS` (paikat 2/50, päätös 45),
   `isPro()`, `canUse(id)`, `canUseModel(malli)`, `limit(id)`, `setEntitlement()`. `PAYWALL_ENABLED = false` -> kaikki
   auki, ei näkyvää muutosta. index.html: `proGate(id)` mallinvaihdossa, pilvikerroksissa/sumussa ja tuulikorkeuksissa,
   `placesMax()`. Uusi rajattava ominaisuus -> rekisteriin + `proGate`, ÄLÄ kirjoita omia "if pro" -ehtoja.
@@ -108,6 +108,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
   **Ilmoitusraja (2026-11-21, päätös 67):** `net.partial` vasta kun näkyvä data on lähdekohtaista rajaa vanhempaa
   (`AuroraCore.NET_NOTICE`: spacewx/ovation 30 min, Kp-minuuttiarvio 60 min, Kp 3 h -tiedostot 3 h, pilvet/tuuli 3 h; ajastin
   `netNoticeTimer`); alapalkin Bz yli 15 min vanhana himmeä ilman korostusta. Uusi lähde -> raja `NET_NOTICE.src`:iin.
+  **OVATIONin tuoreus (2026-11-21, Julkaisutarkistus 2):** nykyhetken revontuliarvot vain `ovNow()`:sta (`AuroraCore.ovationFresh`,
+  `OVATION_MAX_AGE_MIN` 60 min havaintoajasta); vanha, tyhjä tai ilman aikaa -> Kp-arvio tähdellä VAIN tuoreesta oikeasta Kp:stä (`AuroraCore.kpNowFresh`, ei oletusta), muuten "Ei dataa". Hälytysajo samoin.
   Uusi datalähde -> käytä samoja funktioita, ÄLÄ suoraa `fetch()`:ia.
   **WebGL-konteksti ja SW (2026-10-25, KATSELMOINTI 2.3 + 2.6):** `webglcontextrestored` ->
   `recoverGLContext()` (CWG/WPG:n kuolleet oliot unohdetaan, tyyli uudelleen `switchMapStyle(..., true)`;
@@ -236,6 +238,10 @@ piirroksesta pyöristetyin kulmin (rx 230).
   mallien parhaiden hetkien (+30/+45/+60) pilvisyyksien mediaani <= 61,25 %, vähintään 2 mallia (`CLOUD_MIN_MODELS`); Nyt-ehto ennallaan.
   Raportin "Pilvisyys (mediaani)" = sama mediaani (Bz) / lähetyshetken mediaani (Nyt) (Mahdollisuus = need:nneksi paras malli, EI mediaani -> ei merkintää); Säämallit-rivi poistettu (ok/avail jäävät viestiin); selite
   `gl.cloudsMedian` (`GLOSSARY` clouds `extra`); loki Bz-riville `clouds` {cl, cf, at, med}. Testit `tests/fcm-alerts.test.mjs` "päätös 74".
+  **REVONTULIKYSYMYS POISTETTU (2026-11-21, päätös 73, KORVAA alla olevat palautenappi-, varakysely- ja palautekuvaukset):** raportissa
+  ei nappeja eikä kyselyä, Hälytykset-asetuksissa ei Palaute-osiota, sovellus ei lähetä palautetta eikä luo asennustunnistetta
+  (vanhat avaimet `ALERT_FB.OLD_KEYS` poistetaan), iOS `setCategory`/RV_FEEDBACK ja Android `AlertActionReceiver` poistettu;
+  `rv-alert-native` = vain Androidin kanavan ja ryhmän otsikot. Palaute-Worker jää palvelimelle vanhoja Dev-vastauksia varten.
   **Palautenapit raportissa (2026-11-16, päätös 58, KORVAA alla olevan ilmoituksen painikkeet):** ilmoituksessa EI painikkeita
   (palvelin ei lähetä iOS-kategoriaa, Android `AlertMessagingService` ei lisää toimintoja); napit vain Revontuliraportissa 90 min – 15 h
   hälytyksestä, joka kerta raportin avautuessa ikkunassa kunnes vastattu (`AuroraCore.alertAnswered`); X = ohitus laitteessa, Workerille

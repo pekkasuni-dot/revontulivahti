@@ -197,7 +197,7 @@ const I18N = {
     'alerts.denied': 'Ilmoitukset on estetty puhelimen asetuksissa. Salli ilmoitukset Aurora-sovellukselle, niin hälytykset toimivat.',
     'alerts.notAllowed': 'Ilmoituksia ei sallittu, joten hälytykset jäivät pois päältä.',
     'alerts.permTitle': 'Salli ilmoitukset',
-    'alerts.permText': 'Aurora ilmoittaa, kun revontulia voi nähdä omassa sijainnissasi tai valitsemissasi paikoissa. Sijaintia ja paikkoja ei tallenneta palvelimelle: puhelin tilaa vain alueensa (noin 50 km) hälytykset.',
+    'alerts.permText': 'Aurora ilmoittaa, kun revontulia voi nähdä omassa sijainnissasi tai valitsemissasi paikoissa. Sijaintia ja paikkoja ei tallenneta palvelimelle. Hälytysten toimittamiseksi puhelin tilaa alueensa (noin 50 km) hälytykset Googlen ilmoituspalvelusta, joten Google näkee tämän karkean alueen.',
     'alerts.permOk': 'Jatka',
     'alerts.ok': 'OK',
     'alerts.status': 'Tilattuja alueita {n}',
@@ -212,7 +212,6 @@ const I18N = {
     'alerts.openSettings': 'Avaa asetukset',
     'alerts.openSettingsAndroid': 'Avaa puhelimen Asetukset > Sovellukset > Aurora.',
     'alerts.addPlace': 'Lisää paikka tähdestä',
-    'alerts.feedback': 'Palaute',
     'alerts.sens.title': 'Herkkyys',
     'alerts.sens.now': 'Mahdollisuus nyt',
     'alerts.sens.bz': 'Aurinkotuuli (Bz)',
@@ -228,7 +227,6 @@ const I18N = {
     'alert.report.overSens': ' (ylittää herkkyysrajasi)',
     'alert.report.prev': 'Edellinen hälytys',
     'alert.report.next': 'Seuraava hälytys',
-    'alerts.feedbackSub': 'Hälytyksen jälkeen kysytään lyhyesti, näkyikö revontulia. Vastaukset auttavat tarkentamaan hälytyksiä.',
     'pro.f.alerts.name': 'Revontulihälytykset',
     'pro.f.alerts.desc': 'Ilmoitus puhelimeen, kun revontulia voi nähdä omassa sijainnissasi tai omissa paikoissasi.',
     'pro.restore': 'Palauta ostot',
@@ -759,7 +757,7 @@ const I18N = {
     'alerts.denied': 'Notifications are blocked in your phone settings. Allow notifications for Aurora to receive alerts.',
     'alerts.notAllowed': 'Notifications were not allowed, so alerts stay off.',
     'alerts.permTitle': 'Allow notifications',
-    'alerts.permText': 'Aurora tells you when auroras may be visible at your location or at places you choose. Your location and places are not stored on any server: the phone only subscribes to alerts for its area (about 50 km).',
+    'alerts.permText': 'Aurora tells you when auroras may be visible at your location or at places you choose. Your location and places are not stored on any server. To deliver alerts, the phone subscribes to alerts for its area (about 50 km) through Google\'s notification service, so Google sees this rough area.',
     'alerts.permOk': 'Continue',
     'alerts.ok': 'OK',
     'alerts.status': 'Subscribed areas: {n}',
@@ -774,7 +772,6 @@ const I18N = {
     'alerts.openSettings': 'Open settings',
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',
     'alerts.addPlace': 'Add a place with the star',
-    'alerts.feedback': 'Feedback',
     'alerts.sens.title': 'Sensitivity',
     'alerts.sens.now': 'Chance now',
     'alerts.sens.bz': 'Solar wind (Bz)',
@@ -790,7 +787,6 @@ const I18N = {
     'alert.report.overSens': ' (above your sensitivity limit)',
     'alert.report.prev': 'Previous alert',
     'alert.report.next': 'Next alert',
-    'alerts.feedbackSub': 'After an alert, we briefly ask whether you saw the aurora. Your answers help refine the alerts.',
     'pro.f.alerts.name': 'Aurora alerts',
     'pro.f.alerts.desc': 'A notification when auroras may be visible at your location or at your places.',
     'pro.restore': 'Restore purchases',
@@ -1324,7 +1320,7 @@ const I18N = {
     'alerts.denied': '通知已在手机设置中被阻止。请允许 Aurora 发送通知以接收提醒。',   // TARKISTAMATON
     'alerts.notAllowed': '未允许通知，提醒保持关闭。',   // TARKISTAMATON
     'alerts.permTitle': '允许通知',   // TARKISTAMATON
-    'alerts.permText': '当你所在位置或你选择的地点可能看到极光时，Aurora 会通知你。位置和地点不会保存在服务器上：手机只订阅所在区域（约 50 公里）的提醒。',   // TARKISTAMATON
+    'alerts.permText': '当你所在位置或你选择的地点可能看到极光时，Aurora 会通知你。位置和地点不会保存在服务器上。为发送提醒，手机会通过 Google 的通知服务订阅所在区域（约 50 公里）的提醒，因此 Google 能看到这个大致区域。',   // TARKISTAMATON
     'alerts.permOk': '继续',   // TARKISTAMATON
     'alerts.ok': '确定',   // TARKISTAMATON
     'alerts.status': '已订阅区域：{n}',   // TARKISTAMATON
@@ -1339,7 +1335,6 @@ const I18N = {
     'alerts.openSettings': '打开设置',   // TARKISTAMATON
     'alerts.openSettingsAndroid': '请打开手机的“设置 > 应用 > Aurora”。',   // TARKISTAMATON
     'alerts.addPlace': '点击星标添加地点',   // TARKISTAMATON
-    'alerts.feedback': '反馈',   // TARKISTAMATON
     'alerts.sens.title': '灵敏度',   // TARKISTAMATON
     'alerts.sens.now': '当前机会',   // TARKISTAMATON
     'alerts.sens.bz': '太阳风（Bz）',   // TARKISTAMATON
@@ -1355,7 +1350,6 @@ const I18N = {
     'alert.report.overSens': ' （超过你的灵敏度阈值）',   // TARKISTAMATON
     'alert.report.prev': '上一条提醒',   // TARKISTAMATON
     'alert.report.next': '下一条提醒',   // TARKISTAMATON
-    'alerts.feedbackSub': '提醒发出后，我们会简短询问你是否看到了极光。你的回答有助于改进提醒。',   // TARKISTAMATON
     'pro.f.alerts.name': '极光提醒',   // TARKISTAMATON
     'pro.f.alerts.desc': '当你的位置或你的地点可能看到极光时发送通知。',   // TARKISTAMATON
     'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -1887,7 +1881,7 @@ const I18N = {
     'alerts.denied': 'Las notificaciones están bloqueadas en los ajustes del teléfono. Permite las notificaciones de Aurora para recibir alertas.',   // TARKISTA
     'alerts.notAllowed': 'No se permitieron las notificaciones, así que las alertas siguen desactivadas.',   // TARKISTA
     'alerts.permTitle': 'Permitir notificaciones',   // TARKISTA
-    'alerts.permText': 'Aurora te avisa cuando puedan verse auroras en tu ubicación o en los lugares que elijas. Tu ubicación y tus lugares no se guardan en ningún servidor: el teléfono solo se suscribe a las alertas de su zona (unos 50 km).',   // TARKISTA
+    'alerts.permText': 'Aurora te avisa cuando puedan verse auroras en tu ubicación o en los lugares que elijas. Tu ubicación y tus lugares no se guardan en ningún servidor. Para enviarte las alertas, el teléfono se suscribe a las alertas de su zona (unos 50 km) mediante el servicio de notificaciones de Google, por lo que Google ve esa zona aproximada.',   // TARKISTA
     'alerts.permOk': 'Continuar',   // TARKISTA
     'alerts.ok': 'OK',   // TARKISTA
     'alerts.status': 'Zonas suscritas: {n}',   // TARKISTA
@@ -1902,7 +1896,6 @@ const I18N = {
     'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.addPlace': 'Add a place with the star',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.feedback': 'Feedback',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.sens.title': 'Sensibilidad',   // TARKISTA
     'alerts.sens.now': 'Posibilidad ahora',   // TARKISTA
     'alerts.sens.bz': 'Viento solar (Bz)',   // TARKISTA
@@ -1918,7 +1911,6 @@ const I18N = {
     'alert.report.overSens': ' (supera tu límite de sensibilidad)',   // TARKISTA
     'alert.report.prev': 'Alerta anterior',   // TARKISTA
     'alert.report.next': 'Alerta siguiente',   // TARKISTA
-    'alerts.feedbackSub': 'After an alert, we briefly ask whether you saw the aurora. Your answers help refine the alerts.',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.f.alerts.name': 'Alertas de auroras',   // TARKISTA
     'pro.f.alerts.desc': 'Una notificación cuando puedan verse auroras en tu ubicación o en tus lugares.',   // TARKISTA
     'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -2450,7 +2442,7 @@ const I18N = {
     'alerts.denied': 'Les notifications sont bloquées dans les réglages du téléphone. Autorisez les notifications d’Aurora pour recevoir les alertes.',   // TARKISTA
     'alerts.notAllowed': 'Les notifications n’ont pas été autorisées, les alertes restent désactivées.',   // TARKISTA
     'alerts.permTitle': 'Autoriser les notifications',   // TARKISTA
-    'alerts.permText': 'Aurora vous avertit quand des aurores peuvent être visibles à votre position ou dans les lieux choisis. Votre position et vos lieux ne sont enregistrés sur aucun serveur : le téléphone s’abonne seulement aux alertes de sa zone (environ 50 km).',   // TARKISTA
+    'alerts.permText': 'Aurora vous avertit quand des aurores peuvent être visibles à votre position ou dans les lieux choisis. Votre position et vos lieux ne sont enregistrés sur aucun serveur. Pour envoyer les alertes, le téléphone s’abonne aux alertes de sa zone (environ 50 km) via le service de notifications de Google, qui voit donc cette zone approximative.',   // TARKISTA
     'alerts.permOk': 'Continuer',   // TARKISTA
     'alerts.ok': 'OK',   // TARKISTA
     'alerts.status': 'Zones abonnées : {n}',   // TARKISTA
@@ -2465,7 +2457,6 @@ const I18N = {
     'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.addPlace': 'Add a place with the star',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.feedback': 'Feedback',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.sens.title': 'Sensibilité',   // TARKISTA
     'alerts.sens.now': 'Chances maintenant',   // TARKISTA
     'alerts.sens.bz': 'Vent solaire (Bz)',   // TARKISTA
@@ -2481,7 +2472,6 @@ const I18N = {
     'alert.report.overSens': ' (au-dessus de ta limite de sensibilité)',   // TARKISTA
     'alert.report.prev': 'Alerte précédente',   // TARKISTA
     'alert.report.next': 'Alerte suivante',   // TARKISTA
-    'alerts.feedbackSub': 'After an alert, we briefly ask whether you saw the aurora. Your answers help refine the alerts.',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.f.alerts.name': 'Alertes aurores',   // TARKISTA
     'pro.f.alerts.desc': 'Une notification quand des aurores peuvent être visibles à votre position ou dans vos lieux.',   // TARKISTA
     'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)

@@ -28,21 +28,19 @@ test('prosentti, Kp-haarukka ja mallisanat', () => {
 test('i18n-liitos: alert.*-avaimet kaikille sovelluksen kielille, es/fr englanniksi', () => {
   const I = {fi: {}, en: {}, 'zh-Hans': {}, es: {}, fr: {}};
   T.mergeInto(I);
-  assert.equal(I.fi['alert.answer.seen'], 'Näkyi'); assert.equal(I['zh-Hans']['alert.answer.seen'], '看到了');
+  assert.equal(I.fi['alert.report.title'], 'Revontuliraportti'); assert.ok(I['zh-Hans']['alert.report.title']);
   assert.equal(I.es['alert.title'], I.en['alert.title']); assert.equal(I.fi['alert.survey.tonight'], undefined);
+  assert.equal(I.fi['alert.answer.seen'], undefined); assert.equal(I.fi['alert.survey.now'], undefined);   // päätös 73
 });
-// Päätös 41: Näkyi / Ei näkynyt / En katsonut kaikkialla (sovellus, Android, iOS), Pilvessä poistettu napeista ja
-// kyselystä; jokainen koodi on Workerin sallintalistalla.
-test('palautenapit: samat kolme koodia sovelluksessa, Androidissa ja iOS:ssä, Worker sallii ne', async () => {
+// Päätös 73 (21.11.2026): revontulikysymys poistettu sovelluksesta ja natiivista. Palvelin ei lähetä iOS-kategoriaa
+// (päätös 58), Androidin ilmoituksessa ei painikkeita, palaute-Worker jää palvelimelle vanhoja Dev-vastauksia varten.
+test('päätös 73: ei palautetta sovelluksessa, Androidissa eikä iOS:ssä; ryhmä ennallaan', async () => {
   const fs = await import('node:fs');
-  const {ANSWERS} = await import('../workers/palaute/src/feedback.js');
   const read = p => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-  const want = ['seen', 'notSeen', 'ei_katsonut'];
   const html = read('index.html');
-  assert.deepEqual(JSON.parse(html.match(/const FB_BUTTONS = (\[[^\]]*\])/)[1].replace(/'/g, '"')), want);
-  const survey = [...html.match(/<div class="as-grid"[\s\S]*?<\/div>/)[0].matchAll(/data-ans="([^"]+)"/g)].map(m => m[1]);
-  assert.deepEqual(survey, want);
-  // Päätös 58: Androidin ilmoituksessa ei enää painikkeita; iOS-kategoria jää vanhojen ilmoitusten vuoksi, palvelin ei lähetä sitä.
+  assert.ok(!/FB_BUTTONS|data-ans=|aurora-palaute|fbAnswer|fbSend\b/.test(html), 'sovellus: ei palautenappeja eikä lähetystä');
+  assert.ok(!fs.existsSync(new URL('../android/app/src/main/java/fi/suni/auroraweather/AlertActionReceiver.java', import.meta.url)), 'Android: AlertActionReceiver poistettu');
+  assert.ok(!/AlertActionReceiver/.test(read('android/app/src/main/AndroidManifest.xml')), 'Android: ei vastaanotinta manifestissa');
   const java = read('android/app/src/main/java/fi/suni/auroraweather/AlertMessagingService.java');
   assert.ok(!/addAction\(/.test(java), 'Android: ei painikkeita ilmoituksessa');
   // Päätös 60: Androidin ryhmäavain = iOS:n thread-id, yhteenvetoilmoitus
@@ -51,12 +49,6 @@ test('palautenapit: samat kolme koodia sovelluksessa, Androidissa ja iOS:ssä, W
   assert.ok(/\.setGroup\(GROUP\)/.test(java) && /\.setGroupSummary\(true\)/.test(java), 'ryhmä + yhteenveto');
   assert.ok(!/category/.test(read('alerts/fcm.js').replace(/\/\/.*$/gm, '')), 'palvelin ei lähetä iOS-kategoriaa');
   const swift = read('ios/App/App/AlertActionsPlugin.swift');
-  assert.deepEqual([...swift.matchAll(/UNNotificationAction\(identifier: "([^"]+)"/g)].map(m => m[1]), want);
-  for(const a of [...want, 'skipped', 'cloudy']) assert.ok(ANSWERS.includes(a), a);
-  for(const l of ['fi', 'en', 'zh']){
-    assert.ok(T.TEXTS[l]['answer.notLooked'] && T.TEXTS[l]['survey.hint'], l);
-    assert.equal(T.TEXTS[l]['answer.cloudy'], undefined, l);
-  }
-  assert.equal(T.TEXTS.fi['answer.notLooked'], 'En katsonut');
-  assert.ok(T.TEXTS.fi['survey.hint'].includes('En katsonut'));
+  assert.ok(!/UNNotificationAction|RV_FEEDBACK"|setCategory"/.test(swift), 'iOS: ei palautekategoriaa');
+  for(const l of ['fi', 'en', 'zh']) assert.equal(T.TEXTS[l]['answer.seen'], undefined, l);
 });

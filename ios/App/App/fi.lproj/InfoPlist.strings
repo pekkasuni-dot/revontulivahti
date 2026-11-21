@@ -1,0 +1,2 @@
+/* Sijaintiluvan selitys (Julkaisutarkistus 2, kohta 4.1, 21.11.2026). Sama sisältö kuin Info.plist (en). */
+"NSLocationWhenInUseUsageDescription" = "Sijaintia käytetään puhelimessa, jotta näet revontulien mahdollisuuden, pilvisyyden ja pimeän ajan siellä, missä olet. Jos kytket revontulihälytykset päälle, vain karkea alue (noin 50 km) välitetään Googlen ilmoituspalvelulle hälytysten toimittamiseksi.";

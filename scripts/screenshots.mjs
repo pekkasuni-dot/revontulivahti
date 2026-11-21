@@ -1765,6 +1765,21 @@ const STATES = {
   // Hälytysasetukset omana näkymänä (päätös 39, 2026-11-10): simuloitu iOS (FirebaseMessaging + AppLauncher).
   // Rivi + yhteenveto, takaisin = Asetukset, X = kiinni, alaosiot piiloon kytkin pois, lupa evätty -> viesti +
   // Avaa asetukset (app-settings:), sijainti puuttuu, kehitystiedot vain testitilassa, rivit >= 44 px.
+  // 4.9 (22.11.2026): paikka hälytysalueen ulkopuolella (Reykjavík) -> kytkimen alla ilmoitus, selitys, ei aiheita.
+  'halytysalue': async page => {
+    const fail = m => { throw new Error('halytysalue: ' + m); };
+    await page.waitForFunction(() => typeof alerts !== 'undefined' && alerts.loaded, null, {timeout: 10000});
+    await page.evaluate(() => {
+      places.list.push({id: 'p-rvk', name: 'Reykjavík', lat: 64.15, lon: -21.94, createdAt: 2, updatedAt: 2});
+      alerts.places = [...alerts.places, 'p-rvk']; openMenu('layerMenu'); setLmView('alertsView'); renderAlerts();
+    });
+    await page.waitForTimeout(600);
+    const r = await page.evaluate(() => ({rvk: document.querySelector('[data-alert="p-rvk"]').textContent, kil: document.querySelector('[data-alert="p-kilpis"]').textContent,
+      note: !!document.querySelector('#alertsBody .al-region'), topics: Object.values(alertsWanted()).flatMap(e => e.ids), sum: $('alertsSum').textContent}));
+    if(!/ulkopuolella/.test(r.rvk) || /ulkopuolella/.test(r.kil) || !r.note) fail('näkymä ' + JSON.stringify(r));
+    if(r.topics.includes('p-rvk') || !r.topics.includes('p-kilpis')) fail('aiheet ' + JSON.stringify(r.topics));
+    console.log('halytysalue OK:', r.rvk, '|', r.sum);
+  },
   'halytysasetukset': async page => {
     const fail = m => { throw new Error('halytysasetukset: ' + m); };
     const sum = () => page.evaluate(() => $('alertsSum').textContent);
@@ -2763,7 +2778,7 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
-    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys') await ctx.addInitScript(plat => {
+    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys' || state === 'halytysalue') await ctx.addInitScript(plat => {
       window.__al = []; window.__hap = []; window.__perm = 'granted'; const lis = {};
       const push = {checkPermissions: async () => ({receive: window.__perm}), requestPermissions: async () => ({receive: window.__perm}),
         getToken: async () => ({token: 'testi'}), subscribeToTopic: async () => {}, unsubscribeFromTopic: async () => {},

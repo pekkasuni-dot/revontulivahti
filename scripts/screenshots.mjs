@@ -66,12 +66,15 @@ const QUICK = ['pieni-puhelin', 'iso-iphone', 'tyopoyta'];
 // Tilat: mitä avataan ennen kuvaa. Oletuksena DEFAULT_STATES; lisäksi
 // karttapohja (valikko auki), kamera (ensimmäisen kameran kortti) ja
 // kaynnistys (OSM-maininta logon alla, kuvataan 1,5 s latauksen alusta).
-// Napautuksen ja varakyselyn toimintatesti (tilat napautus-kysely*).
+// Napautuksen ja revontuliraportin toimintatesti (tilat napautus-kysely*; nimi säilytetty).
 async function napautusKysely(page, mode){
-  // Päätös 42: napautus avaa Nyt-välilehden ja sen päälle sääraportin; kysely samaan ikkunaan vain sääntöjen mukaan.
+  // Päätös 60/62: napautus avaa revontuliraportin kartan päälle. Päätös 73 (21.11.2026): revontulikysymys poistettu ->
+  // vastausnappeja (#alertAsk, .as-grid, data-ans) ei saa olla DOM:ssa.
   const fail = m => { throw new Error('napautus-kysely ' + mode + ': ' + m); };
   const open = () => page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'));
-  const ask = () => page.evaluate(() => !$('alertAsk').hidden);
+  const noAsk = async () => { const n = await page.evaluate(() => [document.getElementById('alertAsk') ? 'alertAsk' : '',
+    document.querySelectorAll('.as-grid, [data-ans]').length ? '.as-grid/data-ans' : ''].filter(Boolean).join(','));
+    if(n) fail('kyselyn elementit yhä DOM:ssa: ' + n); };
   const rep = () => page.evaluate(() => !$('alertReport').hidden && $('alertReportList').textContent);
   const openAid = () => page.evaluate(() => fb.open && fb.tabs[fb.tabIdx] && fb.tabs[fb.tabIdx].data && fb.tabs[fb.tabIdx].data.aid);
   // Päätös 60: napautus EI avaa infoikkunaa (ennen päätös 42: Nyt-välilehti).
@@ -82,32 +85,37 @@ async function napautusKysely(page, mode){
     r_pct: '62', r_at: new Date(Date.now() - (o.ageMin || 0) * 60e3 + 45 * 60e3).toISOString(), r_cloud: '20', r_ok: '2', r_avail: '3',
     r_bz: '-0.6', r_bzm: '-6.4', r_bt: '8.2', r_kp: '3.7',   // päätös 63: bzm (10 min) näytetään, bz (minuutti) ei
     title: 'Revontulia nyt (testi)', body: 'Pitkä ilmoitusteksti, jota ei saa näyttää ikkunassa.', ...(o.survey ? {survey: '1'} : {})});
+  const noAnswer = aid => page.evaluate(aid => { const x = fb.inbox.find(y => y.aid === aid); return !x || !('answer' in x || 'sent' in x || 'asked' in x); }, aid);
   const tap = d => page.evaluate(d => window.__pushEmit('notificationActionPerformed', {actionId: 'tap', notification: {data: d}}), d);
   const noNotifText = async () => { const b = await page.evaluate(() => $('alertSurvey').querySelector('.rv-modal-body').textContent.replace(/\s+/g, ' ').trim());
     if(/Pitkä ilmoitusteksti|Revontulia nyt/.test(b)) fail('ilmoituksen teksti ikkunassa: ' + b); return b; };
   await page.waitForFunction(() => typeof fb !== 'undefined' && fb.loaded, null, {timeout: 10000});
   if(mode === 'kylma'){
-    // Kylmäkäynnistys pakotuslipulla: raportti + kysely napautetun hälytyksen päälle, ei yleistä kyselyä (coming-…-old)
+    // Kylmäkäynnistys: raportti napautetun hälytyksen päälle (vanha testilippu survey = '1' ei enää vaikuta)
     await page.waitForTimeout(4000);
     if(!await open()) fail('ikkuna ei avautunut kylmäkäynnistyksessä');
     if(await openAid() !== 'now-313_205-2000-01-01') fail('väärä hälytys ikkunassa');
     if(!await noInfo()) fail('infoikkuna avautui (päätös 60)');
-    if(!await rep() || !await ask()) fail('raportti tai kysely puuttuu');
+    const lk = await rep();
+    if(!lk || !lk.includes('62') || !lk.includes('3,7')) fail('raportin luvut puuttuvat: ' + lk);
+    await noAsk();
     const foc = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body && a.matches(':focus-visible') ? a.id || a.className : ''; });
     if(foc) fail('kohdistuskehys näkyy: ' + foc);
     await noNotifText();
-    await page.screenshot({path: page.__shot ? page.__shot('kysely') : undefined}).catch(() => {});
+    await page.screenshot({path: page.__shot ? page.__shot('raportti') : undefined}).catch(() => {});
     await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
-    if(await page.evaluate(() => fb.inbox.find(x => x.aid === 'now-313_205-2000-01-01').answer) !== 'skipped') fail('X ei ohittanut');
+    if(await open()) fail('X ei sulkenut');
+    if(!await noAnswer('now-313_205-2000-01-01')) fail('X kirjasi vastauksen/ohituksen');
     console.log('napautus-kysely-kylma: OK');
     return;
   }
-  // Päätös 42 täsmennetty: sovelluksen avaus ei avaa kyselyä (natiivissa postilaatikossa erääntynyt coming-…-old)
+  // Päätös 42 täsmennetty: sovelluksen avaus ei avaa raporttia (natiivissa postilaatikossa erääntynyt coming-…-old)
   await page.waitForTimeout(3500);
-  if(await open()) fail('kysely avautui sovelluksen avauksesta');
+  if(await open()) fail('raportti avautui sovelluksen avauksesta');
+  await noAsk();
   // Näkyviin palaaminen (visibilitychange) ei myöskään avaa
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(800);
-  if(await open()) fail('kysely avautui näkyviin palatessa');
+  if(await open()) fail('raportti avautui näkyviin palatessa');
   // Raportin kohde (2026-11-15): oma sijainti (viimeksi tunnettu ruutu) + hälytykselle valittu paikka samassa ruudussa
   await page.evaluate(() => {
     const c = AuroraCore.parseAlertTopic('al' + AuroraCore.ALERT_CELL.ver + '_en_313_205').center;
@@ -130,13 +138,13 @@ async function napautusKysely(page, mode){
   await page.evaluate(L => { window.__delivered = L; window.__removed = []; }, [
     {id: 'n-k', tag: '', data: dK}, {id: 'n-a', tag: '', data: dA}, {id: 'n-k2', tag: '', data: dK2}, {id: 'n-o', tag: '', data: dO},
     {id: '1381302273', tag: 'rv-alerts', data: {'android.title': 'Revontulihälytykset'}}]);
-  // Tuore hälytys (ennen aikaikkunaa): Nyt-välilehti + pelkkä raportti, EI kyselyä
+  // Tuore hälytys: pelkkä raportti (ei kyselyä, päätös 73)
   await tap(dA); await page.waitForTimeout(3500);
   if(!await noInfo()) fail('napautus avasi infoikkunan (päätös 60)');
   const foc = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body && a.matches(':focus-visible') ? a.id || a.className : ''; });
   if(foc) fail('kohdistuskehys näkyy napautuksen jälkeen: ' + foc);
   if(!await open() || await openAid() !== 'now-313_205-a') fail('raportti ei avautunut napautuksesta: ' + await openAid());
-  if(await ask()) fail('kysely avautui ennen aikaikkunaa');
+  await noAsk();
   const list = await rep();
   for(const want of ['62', '20', 'Bz (10 min)−6,4 nT', '8,2 nT', '3,7']) if(!list.includes(want)) fail('raportista puuttuu ' + want + ': ' + list);
   if(/Säämallit|2\/3/.test(list)) fail('Säämallit-rivi yhä raportissa (päätös 74): ' + list);
@@ -219,7 +227,7 @@ async function napautusKysely(page, mode){
   // Päätös 62: sivu hälytysilmoitusta kohti (saman ruudun paikat samalla sivulla), nimet + "1 / 4" yläreunassa, nuolet ja pyyhkäisy.
   // Kartta seuraa (päätös 60): kohde näkyvän osan (raportin yläpuolen) keskellä, padding.bottom = raportin korkeus.
   const tabs = () => page.evaluate(() => ({shown: !$('alertReportTabs').hidden, name: $('asTabName').textContent,
-    pos: $('asTabPos').textContent, list: $('alertReportList').textContent, idx: fb.tabIdx, ask: !$('alertAsk').hidden,
+    pos: $('asTabPos').textContent, list: $('alertReportList').textContent, idx: fb.tabIdx, ask: !!document.getElementById('alertAsk'),
     prev: $('asPrev').disabled, next: $('asNext').disabled}));
   const mapFit = () => page.evaluate(() => {
     const pg = fb.tabs[fb.tabIdx], p = map.project([pg.lon, pg.lat]), s = $('alertSurvey').getBoundingClientRect(), pad = map.getPadding();
@@ -258,16 +266,12 @@ async function napautusKysely(page, mode){
   if(await removed() !== 'n-a,n-k') fail('sivu 2 ei poistanut: ' + await removed());
   await next('#asNext'); await page.waitForTimeout(150);
   tb = await tabs();
-  // Vanha hälytys (150 min, ehdot eivät enää päde): sivu näkyy lähetyshetken luvuilla ja kysely on auki (90 min – 15 h).
-  if(tb.idx !== 2 || tb.pos !== '3 / 4' || !tb.ask || !tb.list.includes('62')) fail('sivu 3 (vanha, kysely) ' + JSON.stringify(tb));
-  // Pieni näyttö (360 x 640): raportti + kysely peittää lähes koko kartan -> keskitystä ei voi mitata, vain että siirto tehtiin.
+  // Vanha hälytys (150 min, ehdot eivät enää päde): sivu näkyy lähetyshetken luvuilla, ei kyselyä (päätös 73).
+  if(tb.idx !== 2 || tb.pos !== '3 / 4' || tb.ask || !tb.list.includes('62')) fail('sivu 3 (vanha) ' + JSON.stringify(tb));
+  // Pieni näyttö (360 x 640): raportti peittää lähes koko kartan -> keskitystä ei voi mitata, vain että siirto tehtiin.
   if(await page.evaluate(() => innerHeight - $('alertSurvey').offsetHeight >= 200)) await checkFit('sivu 3');
   else await page.waitForFunction(n => (fb.focusN || 0) >= n, focusWant, {timeout: 5000}).catch(() => fail('sivu 3: kartta ei siirtynyt'));
   await page.screenshot({path: page.__shot ? page.__shot('valilehti') : undefined}).catch(() => {});
-  await page.click('#alertSurvey [data-ans="seen"]'); await page.waitForTimeout(300);
-  tb = await tabs();
-  if(!await open() || tb.idx !== 2 || tb.ask) fail('vastaus useamman sivun raportissa: ikkuna kiinni tai kysely näkyy ' + JSON.stringify(tb));
-  if(await page.evaluate(() => fb.inbox.find(x => x.aid === 'coming-313_205-o').answer) !== 'seen') fail('sivun 3 vastaus ei kirjautunut');
   // Vähennetty liike: sivun vaihto hyppää ilman animaatiota (kartta ei liiku heti vaihdon jälkeen, kohde jo paikallaan)
   await page.emulateMedia({reducedMotion: 'reduce'});
   await next('#asNext');
@@ -296,7 +300,8 @@ async function napautusKysely(page, mode){
   await page.screenshot({path: page.__shot ? page.__shot('raportti') : undefined}).catch(() => {});
   if(await page.evaluate(() => document.querySelectorAll('.rv-modal-backdrop.open').length) !== 1) fail('useampi ikkuna auki');
   await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
-  if(await page.evaluate(() => fb.inbox.find(x => x.aid === 'now-313_205-a').answer)) fail('pelkän raportin X kirjasi vastauksen');
+  if(await open()) fail('X ei sulkenut raporttia');
+  if(!await noAnswer('now-313_205-a') || !await noAnswer('coming-313_205-o')) fail('X kirjasi vastauksen/ohituksen');
   // Päätös 60: sulkeminen poistaa täytteen liikuttamatta karttaa ruudulla
   const pz = await page.evaluate(() => { const p = map.getPadding(); return p.top + p.bottom + p.left + p.right; });
   if(pz !== 0) fail('täyte jäi sulkemisen jälkeen ' + pz);
@@ -311,25 +316,30 @@ async function napautusKysely(page, mode){
   await page.evaluate(d => window.__pushEmit('notificationReceived', {notification: {title: d.title, body: d.body, data: d}}), data({id: 'r'}));
   await page.waitForTimeout(300);
   if(await msgShown()) fail('ilmoituksen teksti viestilaatikossa');
-  // Aikaikkunassa (Tulossa, 2 h) -> raportti + kysely samassa ikkunassa
+  // Entinen kyselyn aikaikkuna (Tulossa, 2 h) -> pelkkä raportti
   await tap(data({id: 'b', kind: 'coming', ageMin: 120})); await page.waitForTimeout(1500);
-  if(!await open() || await openAid() !== 'coming-313_205-b' || !await ask() || !await rep()) fail('raportti + kysely ei avautunut aikaikkunassa');
-  await noNotifText();
-  await page.click('#alertSurvey [data-ans="seen"]'); await page.waitForTimeout(300);
-  // Pakotuslippu: heti lähetetty hälytys -> kysely
+  if(!await open() || await openAid() !== 'coming-313_205-b' || !await rep()) fail('raportti ei avautunut (2 h vanha)');
+  await noAsk(); await noNotifText();
+  await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
+  // Napautus ilman raportin lukuja (r_pct puuttuu) -> ei ikkunaa (ennen pelkkä kysely)
+  await tap((d => { for(const k of Object.keys(d)) if(k.startsWith('r_')) delete d[k]; return d; })(data({id: 'e', ageMin: 120})));
+  await page.waitForTimeout(1500);
+  if(await open()) fail('ikkuna avautui ilman raportin lukuja');
+  // Vanha testilippu survey = '1': raportti kuten ennenkin, ei kyselyä
   await tap(data({id: 'c', survey: true})); await page.waitForTimeout(1500);
-  if(!await open() || await openAid() !== 'now-313_205-c' || !await ask()) fail('pakotuslippu ei avannut kyselyä');
+  if(!await open() || await openAid() !== 'now-313_205-c' || !await rep()) fail('testilipun hälytys ei avannut raporttia');
+  await noAsk();
   if(mode === 'android'){
-    // Androidin navigointipalkki (SystemBars antaa --safe-area-inset-bottom, env() = 0): napit palkin yläpuolella
+    // Androidin navigointipalkki (SystemBars antaa --safe-area-inset-bottom, env() = 0): raportin viimeinen rivi palkin yläpuolella
     await page.evaluate(() => document.documentElement.style.setProperty('--safe-area-inset-bottom', '48px'));
     await page.waitForTimeout(500);
-    const r = await page.evaluate(() => ({b: Math.max(...[...document.querySelectorAll('#alertSurvey .as-grid button')].map(x => x.getBoundingClientRect().bottom)),
+    const r = await page.evaluate(() => ({b: Math.max(...[...document.querySelectorAll('#alertReportList dd')].map(x => x.getBoundingClientRect().bottom)),
       h: innerHeight, bar: $('infoBar').getBoundingClientRect().bottom}));
-    if(r.b > r.h - 48) fail('napit navigointipalkin alla ' + JSON.stringify(r));
+    if(r.b > r.h - 48) fail('raportti navigointipalkin alla ' + JSON.stringify(r));
     await page.screenshot({path: page.__shot ? page.__shot('navpalkki') : undefined}).catch(() => {});
     // 2. korjaus (11.11.): muuttuja ON olemassa mutta arvo 0px (Dev-latain siirsi nollan) ja env() = 0 -> varakorkeus 48 px,
-    // koska WebView kattaa koko näytön. Ennen: "muuttuja olemassa" -> --sab 0 -> napit palkin alla.
-    const btnBottom = () => page.evaluate(() => ({b: Math.max(...[...document.querySelectorAll('#alertSurvey .as-grid button')].map(x => x.getBoundingClientRect().bottom)),
+    // koska WebView kattaa koko näytön. Ennen: "muuttuja olemassa" -> --sab 0 -> sisältö palkin alla.
+    const btnBottom = () => page.evaluate(() => ({b: Math.max(...[...document.querySelectorAll('#alertReportList dd')].map(x => x.getBoundingClientRect().bottom)),
       h: innerHeight, scr: screen.height, bar: $('infoBar').getBoundingClientRect().bottom, sab: getComputedStyle($('edgeGuard')).height, src: SAB_FIX.src, px: SAB_FIX.px}));
     await page.evaluate(() => { document.documentElement.style.setProperty('--safe-area-inset-bottom', '0px'); sabFix(); });
     await page.waitForTimeout(500);
@@ -338,7 +348,7 @@ async function napautusKysely(page, mode){
     const envB = await page.evaluate(() => sabMeasure());
     const want = envB >= 1 ? envB : 48;
     if(r0.src !== (envB >= 1 ? 'muuttuja' : 'vara') || r0.px !== (envB >= 1 ? 0 : 48) || r0.b > r0.h - want || r0.bar > r0.h - want)
-      fail('0px-muuttuja: napit/alapalkki palkin alla ' + JSON.stringify({...r0, envB}));
+      fail('0px-muuttuja: raportti/alapalkki palkin alla ' + JSON.stringify({...r0, envB}));
     // Uusi käännös: natiivi mittaus voittaa (eleviiva 24 px)
     await page.evaluate(() => { appSettingsPlugin.p = {insets: async () => ({overlap: 24, navBottom: 24, sysBottom: 24})}; sabFix(); });
     await page.waitForTimeout(500);
@@ -355,11 +365,10 @@ async function napautusKysely(page, mode){
     await page.evaluate(() => { delete screen.height; document.documentElement.style.setProperty('--safe-area-inset-bottom', '48px'); sabFix(); });
     await page.waitForTimeout(300);
   }
-  const bg = await page.evaluate(() => getComputedStyle(document.querySelector('#alertSurvey .as-grid button')).backgroundColor);
-  await page.screenshot({path: page.__shot ? page.__shot('kysely') : undefined}).catch(() => {});
-  await page.click('#alertSurvey [data-ans="ei_katsonut"]'); await page.waitForTimeout(300);
+  await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
+  if(await open()) fail('X ei sulkenut lopussa');
   if(await msgShown()) fail('ilmoituksen teksti viestilaatikossa lopussa');
-  console.log('napautus-kysely-' + mode + ': OK (napin tausta ' + bg + ')');
+  console.log('napautus-kysely-' + mode + ': OK');
 }
 // Opastus (päätös 50, 2026-11-13): tervetuloa-alaikkuna avautuu itsestään (ei rv-intro), kuva joka vaiheesta,
 // tarkistukset: teksti enintään 2 riviä, kupla ruudulla eikä peitä aukkoa, aukko kohteen kohdalla, viimeisessä
@@ -584,6 +593,32 @@ const STATES = {
     if(!/Kp/.test(r.over)) fail('ilmoitus puuttuu yli rajan: ' + JSON.stringify(r.over));
     if(r.bzHi || !r.bzStale) fail('Bz: ' + JSON.stringify(r));
     console.log('yhteys-raja OK:', r.over);
+  },
+  // Julkaisutarkistus 2, kohdat 4.5, 4.8 ja 4.7 (21.11.2026): vanha tai puuttuva OVATION = "Ei dataa" Nyt-välilehdellä,
+  // alapalkissa ja lipussa (ei Kp-arviota), karttataso piiloon; escHtml suojaa lainausmerkit.
+  'nyt-ovation': async page => {
+    const fail = m => { throw new Error('nyt-ovation: ' + m); };
+    await page.click('#infoBar'); await page.waitForTimeout(600);
+    await page.waitForFunction(() => state.ovation && $('fAurora').textContent.includes('%'));
+    const ok = await page.evaluate(() => ({a: $('fAurora').textContent, fresh: !!ovNow()}));
+    if(!ok.fresh || !/\d+\s?%/.test(ok.a)) fail('tuore OVATION ei näy ' + JSON.stringify(ok));
+    const r = await page.evaluate(() => {
+      const out = {};
+      state.ovation.time = new Date(Date.now() - 2*3600e3); renderInfo(); drawOvalOverlay();
+      out.stale = {a: $('fAurora').textContent, idx: $('idxNum').textContent, bar: state.nowIdx, flag: ovationAt(69, 20),
+        layer: map.getLayer('ovation') ? map.getLayoutProperty('ovation', 'visibility') : 'ei tasoa'};
+      state.ovation = null; renderInfo();
+      out.none = {a: $('fAurora').textContent, idx: $('idxNum').textContent, verdict: $('nowVerdict').textContent};
+      out.esc = escHtml('" onfocus=x \'<b>');
+      return out;
+    });
+    const nd = (await page.evaluate(() => t('noData')));
+    if(!r.stale.a.includes(nd) || !r.stale.idx.includes(nd) || r.stale.bar != null || r.stale.flag != null) fail('vanha OVATION ' + JSON.stringify(r.stale));
+    if(r.stale.layer !== 'none' && r.stale.layer !== 'ei tasoa') fail('karttataso näkyy vanhalla OVATIONilla ' + r.stale.layer);
+    if(!r.none.a.includes(nd) || !r.none.idx.includes(nd) || /\*/.test(r.none.a)) fail('puuttuva OVATION ' + JSON.stringify(r.none));
+    if(/["'<>]/.test(r.esc)) fail('escHtml ' + r.esc);
+    await page.screenshot({path: page.__shot ? page.__shot('vanha') : undefined}).catch(() => {});
+    console.log('nyt-ovation OK:', JSON.stringify(r));
   },
   // Mittauskatko (fixtuurin aukko) ja vanhentunut data: viimeiset 40 min poistettu.
   'kaavio-vanha': async page => {
@@ -1833,90 +1868,85 @@ const STATES = {
     await page.screenshot({path: page.__shot ? page.__shot('napit') : undefined}).catch(() => {});
     console.log('halytysasetukset-android: OK');
   },
-  // Hälytysten palaute, vaihe 3 (päätökset 35 ja 36, 7.11.2026): simuloitu iOS (FirebaseMessaging + AlertActions,
-  // window.__push / window.__aa). Varakysely 3 vastausta (päätös 41: Näkyi / Ei näkynyt / En katsonut, >= 44 px) + ohjerivi, painike ilmoituksessa, X = ohitettu, kerran,
-  // painikkeiden otsikot sovelluksen kielellä, asetusten kytkin, Nyt-selitysrivi poistettu + aikajanan kellonaika.
-  // Napautus ja varakysely (11.11.2026, päätös 36 täsmennetty): napautus avaa näkymän; kysely vain napautetun hälytyksen
-  // säännöillä tai testilipulla survey = '1'; ei ilmoituksen tekstiä (#msg) eikä yleistä kyselyä napautuksen yhteydessä.
+  // Hälytysten palaute (päätökset 35 ja 36) poistettu 21.11.2026 (päätös 73): simuloitu iOS (FirebaseMessaging + AlertActions,
+  // window.__push / window.__aa). halytykset-palaute tarkistaa, ettei kyselyä, Palaute-osiota eikä palautepyyntöjä ole.
+  // Napautus (päätökset 42, 60, 62): raportti vain napautuksesta ja vain luvuilla; ei ilmoituksen tekstiä (#msg).
   // Tilat: napautus-kysely (iOS, sovellus käynnissä/taustalta), -kylma (iOS kylmäkäynnistys), -android.
   'napautus-kysely': async page => napautusKysely(page, 'ios'),
   'napautus-kysely-kylma': async page => napautusKysely(page, 'kylma'),
   'napautus-kysely-android': async page => napautusKysely(page, 'android'),
   'halytykset-palaute': async page => {
+    // Päätös 73 (21.11.2026): revontulikysymys ja palautteen lähetys poistettu. Tarkistetaan: ei Palaute-osiota eikä
+    // __survey-kytkintä, ei pyyntöjä palaute-Workerille, vanhat avaimet poistuvat laitteesta, raportti vain luvuilla.
     const fail = m => { throw new Error('halytykset-palaute: ' + m); };
-    const inbox = () => page.evaluate(() => Object.fromEntries(fb.inbox.map(x => [x.aid, x.answer])));
+    const isOpen = () => page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'));
+    const FB_HOST = 'aurora-palaute.pekka-suni.workers.dev';
+    const fbReqs = async () => [...(page.__requests || []), ...await page.evaluate(() => performance.getEntriesByType('resource').map(e => e.name))]
+      .filter(u => u.includes(FB_HOST));
+    const tapData = (aid, kind, h, extra, act) => page.evaluate(([aid, kind, h, extra, act]) => window.__pushEmit('notificationActionPerformed', {actionId: act,
+      notification: {data: {aid, kind, cell: '313_205', view: 'now', sentAt: new Date(Date.now() - h * 3600e3).toISOString(), sig: 'x', ...extra}}}),
+      [aid, kind, h, extra || {}, act || 'tap']);
     await page.waitForFunction(() => typeof fb !== 'undefined' && fb.loaded, null, {timeout: 10000});
     await page.waitForTimeout(3200);
-    // Päätös 42 täsmennetty: sovelluksen avaus EI avaa kyselyä (Androidin natiivissa postilaatikossa 2 h vanha hälytys)
-    if(await page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'))) fail('kysely avautui sovelluksen avauksesta');
+    // Päätös 42 täsmennetty: sovelluksen avaus EI avaa raporttia (Androidin natiivissa postilaatikossa 2 h vanha hälytys)
+    if(await isOpen()) fail('raportti avautui sovelluksen avauksesta');
     if(await page.evaluate(() => fb.inbox.some(x => x.aid === 'now-313_205-a'))) fail('natiivi postilaatikko luettiin');
-    // Napautus 2 h vanhasta hälytyksestä (ilman raportin arvoja) -> pelkkä kysely
-    await page.evaluate(() => window.__pushEmit('notificationActionPerformed', {actionId: 'tap', notification: {data: {aid: 'now-313_205-a', kind: 'now',
-      cell: '313_205', view: 'now', sentAt: new Date(Date.now() - 2 * 3600e3).toISOString(), sig: 'x'}}}));
+    // Vanhat avaimet poistettu laitteesta (simuloitu Preferences = localStorage 'cap-pref:<avain>')
+    const left = await page.evaluate(() => ['rv-alert-dev', 'rv-alert-survey', 'rv-alert-pending-native', 'rv-alert-answered-native']
+      .filter(k => localStorage.getItem('cap-pref:' + k) !== null));
+    if(left.length) fail('vanhat avaimet jäivät: ' + left.join(','));
+    // Vanhan postilaatikon palautekentät riisuttu, eikä vastattua lähetetä
+    const old = await page.evaluate(() => fb.inbox.find(x => x.aid === 'now-313_205-vanha'));
+    if(!old || 'answer' in old || 'sent' in old || 'asked' in old) fail('vanha postilaatikon rivi ' + JSON.stringify(old));
+    // Napautus 2 h vanhasta hälytyksestä ilman raportin arvoja -> EI ikkunaa (ennen pelkkä kysely)
+    await tapData('now-313_205-a', 'now', 2);
     await page.waitForTimeout(2500);
-    if(!await page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'))) fail('kysely ei auennut napautuksesta (2 h vanha)');
-    const g = await page.evaluate(() => [...document.querySelectorAll('#alertSurvey .as-grid button')].map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), b.textContent]; }));
-    if(g.length !== 3 || g.some(([w, h]) => w < 44 || h < 44) || g.map(x => x[2]).join('|') !== 'Näkyi|Ei näkynyt|En katsonut') fail('painikkeet ' + JSON.stringify(g));
-    // Painikkeet yhdellä rivillä, teksti ei katkea eikä ylitä painiketta
-    const row = await page.evaluate(() => [...document.querySelectorAll('#alertSurvey .as-grid button')].map(b => [Math.round(b.getBoundingClientRect().top), b.scrollWidth <= b.clientWidth]));
-    if(new Set(row.map(x => x[0])).size !== 1 || row.some(x => !x[1])) fail('rivi ' + JSON.stringify(row));
-    const hint = await page.evaluate(() => document.querySelector('#alertSurvey .as-hint').textContent);
-    if(hint !== 'Vastaa vain, jos katsoit taivasta; muuten valitse En katsonut.') fail('ohje ' + hint);
+    if(await isOpen()) fail('ikkuna avautui ilman raportin lukuja');
+    if(await page.evaluate(() => !!document.getElementById('alertAsk') || document.querySelectorAll('.as-grid, [data-ans]').length)) fail('kyselyn elementit DOM:ssa');
+    // Vanhan ilmoituksen painike (iOS actionId) = tavallinen napautus: ilman lukuja ei ikkunaa eikä vastausta
+    await tapData('coming-313_205-b', 'coming', 0, null, 'ei_katsonut');
+    await page.waitForTimeout(1500);
+    if(await isOpen()) fail('vanha painike avasi ikkunan ilman lukuja');
+    if(await page.evaluate(() => { const x = fb.inbox.find(y => y.aid === 'coming-313_205-b'); return x && 'answer' in x; })) fail('painike kirjasi vastauksen');
+    // Napautus luvuilla -> raportti. Päätös 42: vanha Tänä yönä -tyyppi ei kelpaa postilaatikkoon.
+    await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(16, 5, 0, 0);
+      fbAdd({aid: 'tonight-313_205-old', kind: 'tonight', cell: '313_205', sentAt: d.toISOString(), sig: 'x'}); });
+    await tapData('now-313_205-c', 'now', 3, {r_pct: '55', r_kp: '4'});
+    await page.waitForTimeout(2500);
+    const t2 = await page.evaluate(() => [$('alertSurveyTitle').textContent, fb.open && fb.tabs[fb.tabIdx].data.aid, !$('alertReport').hidden,
+      /55/.test($('alertReportList').textContent)]);
+    if(JSON.stringify(t2) !== JSON.stringify(['Revontuliraportti', 'now-313_205-c', true, true])) fail('raportti ' + JSON.stringify(t2));
     const xr = await page.evaluate(() => { const r = $('alertSurveyClose').getBoundingClientRect(), s = $('alertSurvey').getBoundingClientRect();
       return [Math.round(r.right - s.right), Math.round(r.top - s.top), Math.round(r.width)]; });
     if(Math.abs(xr[0] + 12) > 1 || Math.abs(xr[1] - 12) > 1 || xr[2] < 44) fail('X ' + JSON.stringify(xr));   // 12 px reunasta (päätös 8), ±1 reunaviiva
-    const title = await page.evaluate(() => $('alertSurveyTitle').textContent);
-    if(title !== 'Näkyikö revontulet?') fail('otsikko ' + title);
-    await page.screenshot({path: page.__shot ? page.__shot('kysely') : undefined}).catch(() => {});
-    await page.click('#alertSurvey [data-ans="seen"]'); await page.waitForTimeout(300);
-    let ib = await inbox();
-    if(ib['now-313_205-a'] !== 'seen') fail('vastaus ' + JSON.stringify(ib));
-    if(await page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'))) fail('ei sulkeutunut');
-    // Kerran: uusi napautus samaan hälytykseen ei avaa kyselyä (ei raporttiarvoja -> ei ikkunaa)
-    await page.evaluate(() => window.__pushEmit('notificationActionPerformed', {actionId: 'tap', notification: {data: {aid: 'now-313_205-a', kind: 'now',
-      cell: '313_205', view: 'now', sentAt: new Date(Date.now() - 2 * 3600e3).toISOString(), sig: 'x'}}}));
-    await page.waitForTimeout(2500);
-    if(await page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open'))) fail('kysyttiin uudestaan');
-    // Ilmoituksen painike (iOS actionId)
-    await page.evaluate(() => window.__pushEmit('notificationActionPerformed', {actionId: 'ei_katsonut', notification: {data: {aid: 'coming-313_205-b', kind: 'coming', cell: '313_205', sentAt: new Date().toISOString(), sig: 'x'}}}));
-    await page.waitForTimeout(200);
-    ib = await inbox(); if(ib['coming-313_205-b'] !== 'ei_katsonut') fail('painike ' + JSON.stringify(ib));
-    // X = ohitettu: napautus Nyt-hälytyksestä 3 h sitten -> raportti + kysely samassa ikkunassa. Päätös 42: vanha
-    // Tänä yönä -tyyppi ei kelpaa (ei postilaatikkoon).
-    await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(16, 5, 0, 0);
-      fbAdd({aid: 'tonight-313_205-old', kind: 'tonight', cell: '313_205', sentAt: d.toISOString(), sig: 'x'});
-      window.__pushEmit('notificationActionPerformed', {actionId: 'tap', notification: {data: {aid: 'now-313_205-c', kind: 'now', cell: '313_205',
-        view: 'now', sentAt: new Date(Date.now() - 3 * 3600e3).toISOString(), sig: 'x', r_pct: '55', r_kp: '4'}}}); });
-    await page.waitForTimeout(2500);
-    const t2 = await page.evaluate(() => [$('alertSurveyTitle').textContent, fb.open && fb.tabs[fb.tabIdx].data.aid, !$('alertReport').hidden, !$('alertAsk').hidden]);
-    if(JSON.stringify(t2) !== JSON.stringify(['Revontuliraportti', 'now-313_205-c', true, true])) fail('raportti + kysely ' + JSON.stringify(t2));
+    await page.screenshot({path: page.__shot ? page.__shot('raportti') : undefined}).catch(() => {});
     await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
-    ib = await inbox(); if(ib['now-313_205-c'] !== 'skipped') fail('ohitettu ' + JSON.stringify(ib));
-    // Päätös 58: ohitus ei lähde heti (ikkunan sisällä) ja napit näkyvät uudelleen, kun raporttiin palataan
-    if(await page.evaluate(() => fb.inbox.find(x => x.aid === 'now-313_205-c').sent) !== false) fail('ohitus lähti heti');
-    await page.evaluate(() => window.__pushEmit('notificationActionPerformed', {actionId: 'tap', notification: {data: {aid: 'now-313_205-c', kind: 'now', cell: '313_205',
-      view: 'now', sentAt: new Date(Date.now() - 3 * 3600e3).toISOString(), sig: 'x', r_pct: '55', r_kp: '4'}}}));
-    await page.waitForTimeout(2500);
-    if(!await page.evaluate(() => $('alertSurveyBackdrop').classList.contains('open') && !$('alertAsk').hidden)) fail('napit eivät näkyneet palatessa');
-    await page.click('#alertSurvey [data-ans="notSeen"]'); await page.waitForTimeout(300);
-    ib = await inbox(); if(ib['now-313_205-c'] !== 'notSeen') fail('vastaus palatessa ' + JSON.stringify(ib));
-    if(ib['tonight-313_205-old'] != null || await page.evaluate(() => fb.inbox.some(x => x.aid === 'tonight-313_205-old'))) fail('vanha Tänä yönä -rivi postilaatikossa');
+    if(await isOpen()) fail('X ei sulkenut');
+    if(await page.evaluate(() => { const x = fb.inbox.find(y => y.aid === 'now-313_205-c'); return !x || 'answer' in x; })) fail('X kirjasi ohituksen');
+    if(await page.evaluate(() => fb.inbox.some(x => x.aid === 'tonight-313_205-old'))) fail('vanha Tänä yönä -rivi postilaatikossa');
     // Päätös 58: iOS-kategoriaa (ilmoituksen painikkeet) ei enää rekisteröidä
     if(await page.evaluate(() => (window.__aa || []).length)) fail('iOS-kategoria rekisteröitiin');
+    // Natiiville vain kanavan ja ryhmän otsikot, ei palauteosoitetta, tunnistetta eikä vastausnappien otsikoita
     await page.evaluate(() => setLanguage('zh-Hans')); await page.waitForTimeout(400);
     const nat = await page.evaluate(() => JSON.parse(localStorage.getItem('cap-pref:rv-alert-native')));
-    if(nat.labels.ei_katsonut !== '没看天空' || nat.labels.seen !== '看到了' || nat.labels.notSeen !== '没看到' || 'cloudy' in nat.labels || !nat.dev) fail('natiivi ' + JSON.stringify(nat));
+    if(!nat || !nat.labels || !nat.labels.channel || !nat.labels.group || 'url' in nat || 'dev' in nat || 'seen' in nat.labels) fail('natiivi ' + JSON.stringify(nat));
     await page.evaluate(() => setLanguage('fi')); await page.waitForTimeout(300);
-    // Asetusten kytkin
+    // Asetukset: ei Palaute-osiota eikä __survey-kytkintä
     await page.evaluate(() => { openMenu('layerMenu'); setLmView('alertsView'); }); await page.waitForTimeout(400);
-    await page.click('#alertsBody [data-alert="__survey"]'); await page.waitForTimeout(200);
-    if(await page.evaluate(() => localStorage.getItem('cap-pref:rv-alert-survey')) !== '0') fail('kytkin');
+    const st = await page.evaluate(() => ({sw: !!document.querySelector('#alertsBody [data-alert="__survey"]'),
+      labels: [...document.querySelectorAll('#alertsBody .set-label')].map(x => x.textContent.trim())}));
+    if(st.sw || st.labels.some(x => /^Palaute/i.test(x))) fail('Palaute-osio asetuksissa ' + JSON.stringify(st));
     await page.screenshot({path: page.__shot ? page.__shot('asetukset') : undefined}).catch(() => {});
     // Päätös 35: Nyt-selitysrivi poistettu, aikajana näyttää valitun ajan
     await page.evaluate(() => { closeMenu(); setHour(3); }); await page.waitForTimeout(300);
     if(await page.evaluate(() => !!document.getElementById('nowNotice'))) fail('selitysrivi yhä');
     const tl = await page.evaluate(() => $('timeLbl').textContent);
     if(!/\d[.:]\d\d/.test(tl) || !/\+3/.test(tl)) fail('aikajana ' + tl);
+    // Näkyviin palaaminen ei avaa raporttia eikä lähetä mitään
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await page.waitForTimeout(800);
+    if(await isOpen()) fail('raportti avautui näkyviin palatessa');
+    const rq = await fbReqs();
+    if(rq.length) fail('pyyntö palaute-Workerille: ' + rq.join(', '));
     console.log('halytykset-palaute: OK (aikajana "' + tl.trim() + '")');
   },
   'haptiikka': async page => {
@@ -2560,13 +2590,13 @@ for(const size of sizes){
         set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
     if(state.startsWith('napautus-kysely')) await ctx.addInitScript(st => {
-      // Napautus + varakysely (11.11.2026): simuloitu FirebaseMessaging. Kylmäkäynnistys: lisäosa säilyttää napautuksen ja
+      // Napautus + revontuliraportti (11.11.2026; kysely poistettu 21.11.2026, päätös 73): simuloitu FirebaseMessaging. Kylmäkäynnistys: lisäosa säilyttää napautuksen ja
       // antaa sen heti, kun JS rekisteröi kuuntelijan (kuten @capacitor-firebase/messaging).
       const plat = st.endsWith('android') ? 'android' : 'ios', lis = {};
       window.__push = []; window.__aa = [];
       window.__pushEmit = (ev, data) => (lis[ev] || []).forEach(f => f(data));
       const cold = st.endsWith('kylma') ? {actionId: 'tap', notification: {data: {aid: 'now-313_205-2000-01-01', kind: 'now', cell: '313_205',
-        view: 'now', sentAt: new Date().toISOString(), sig: 'x', survey: '1', r_pct: '62', r_cloud: '20', r_ok: '2', r_avail: '3', r_kp: '3.7'}}} : null;
+        view: 'now', sentAt: new Date().toISOString(), sig: 'x', r_pct: '62', r_cloud: '20', r_ok: '2', r_avail: '3', r_kp: '3.7'}}} : null;
       const push = {checkPermissions: async () => ({receive: 'granted'}), requestPermissions: async () => ({receive: 'granted'}),
         getToken: async () => ({token: 'testi'}), subscribeToTopic: async () => {}, unsubscribeFromTopic: async () => {},
         // Päätös 62: ilmoituskeskus = window.__delivered; poisto kirjataan window.__removed (id, tunniste täsmättävä).
@@ -2579,14 +2609,15 @@ for(const size of sizes){
           if(ev === 'notificationActionPerformed' && cold) setTimeout(() => f(cold), 0);
           return {remove(){}}; }};
       localStorage.setItem('cap-pref:rv-alerts', JSON.stringify({v: 1, on: true, own: true, places: []}));
-      // Erääntynyt hälytys postilaatikossa: yleinen kysely EI saa avautua napautuksen yhteydessä.
+      // Erääntynyt hälytys natiivissa postilaatikossa: raportti EI saa avautua sovelluksen avauksesta.
       localStorage.setItem('cap-pref:rv-alert-inbox-native', JSON.stringify([{aid: 'coming-313_205-old', kind: 'coming', cell: '313_205',
         sentAt: new Date(Date.now() - 2 * 3600e3).toISOString(), sig: 'x'}]));
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => plat, isPluginAvailable: n => n === 'AlertActions',
         registerPlugin: name => name === 'FirebaseMessaging' ? push : name === 'AlertActions' && plat === 'ios' ? {setCategory: async a => { window.__aa.push(a); }}
           : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
-          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); },
+          remove: async ({key}) => { localStorage.removeItem('cap-pref:' + key); }}};
     }, state);
     if(state === 'halytykset-palaute') await ctx.addInitScript(() => {
       window.__push = []; window.__aa = []; const lis = {};
@@ -2599,10 +2630,18 @@ for(const size of sizes){
       localStorage.setItem('cap-pref:rv-alerts', JSON.stringify({v: 1, on: true, own: true, places: []}));
       localStorage.setItem('cap-pref:rv-alert-inbox-native', JSON.stringify([{aid: 'now-313_205-a', kind: 'now', cell: '313_205',
         sentAt: new Date(Date.now() - 2 * 3600e3).toISOString(), sig: 'x'}]));
+      // Päätös 73: vanhan version avaimet + vastattu, lähettämätön rivi postilaatikossa -> avaimet poistuvat, mitään ei lähetetä.
+      localStorage.setItem('cap-pref:rv-alert-dev', 'vanhaTunniste123');
+      localStorage.setItem('cap-pref:rv-alert-survey', '1');
+      localStorage.setItem('cap-pref:rv-alert-pending-native', JSON.stringify({x: {type: 'now', cell: '313_205', sentAt: new Date().toISOString(), answer: 'seen'}}));
+      localStorage.setItem('cap-pref:rv-alert-answered-native', JSON.stringify({x: 'seen'}));
+      localStorage.setItem('cap-pref:rv-alert-inbox', JSON.stringify([{aid: 'now-313_205-vanha', type: 'now', cell: '313_205',
+        sentAt: new Date(Date.now() - 3600e3).toISOString(), sig: 'x', answer: 'seen', sent: false, asked: true, channel: 'sheet'}]));
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'AlertActions',
         registerPlugin: name => name === 'FirebaseMessaging' ? push : name === 'AlertActions' ? aa : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
-          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); },
+          remove: async ({key}) => { localStorage.removeItem('cap-pref:' + key); }}};
     });
     if(state === 'halytys-sijainti') await ctx.addInitScript(() => {
       window.__push = []; window.__geoPerm = 'prompt'; window.__geoOk = null; const lis = {};
@@ -2714,6 +2753,7 @@ for(const size of sizes){
     const page = await ctx.newPage();
     page.__size = size;
     page.__shot = n => path.join(OUT, `${size.w}x${size.h}-${size.id}-${state}-${n}.png`);
+    page.__requests = []; page.on('request', r => page.__requests.push(r.url()));   // halytykset-palaute: ei palautepyyntöjä
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     // MapLibren tyylivirheet (esim. väärä suodatin) näkyvät vain konsolissa.

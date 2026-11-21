@@ -1727,7 +1727,7 @@ const STATES = {
     await page.click('#alertsNavRow'); await page.waitForTimeout(400);
     const v = await page.evaluate(() => ({view: !$('alertsView').hidden, back: document.querySelector('#lmHead .panel-head[data-view="alertsView"] .lm-back').textContent.trim(),
       dev: $('alertsBody').textContent.includes('Tilattuja'), heads: [...document.querySelectorAll('#alertsBody .set-label')].map(x => x.textContent)}));
-    if(!v.view || v.back !== 'Asetukset' || v.dev || v.heads.join() !== 'Paikat,Herkkyys,Palaute') fail('näkymä ' + JSON.stringify(v));
+    if(!v.view || v.back !== 'Asetukset' || v.dev || v.heads.join() !== 'Paikat,Herkkyys') fail('näkymä ' + JSON.stringify(v));
     const small = await page.evaluate(() => [...document.querySelectorAll('#alertsView button')].filter(b => b.offsetParent)
       .map(b => [b.textContent.trim().slice(0, 20), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 44));
     if(small.length) fail('alle 44 px ' + JSON.stringify(small));

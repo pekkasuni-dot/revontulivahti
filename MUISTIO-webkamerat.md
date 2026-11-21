@@ -1304,3 +1304,51 @@ developers.google.com estetty). Raakatekstit orpohaarassa `selvitys-youtube` (`e
   lähetystä puhelimella pari minuuttia ja vahvistaa, että kuva on kiinteä taivaskamera eikä esimerkiksi kooste. (3) Kahden Utsjoen
   kameran merkit ovat lähes päällekkäin (69,908/27,027 ja arvio 69,87/27,02). Tarkista sijainti omistajalta tai pidä vain toinen.
   Jos lähetys osoittautuu koosteeksi tai muiden kuvaksi -> `devOnly` tai poisto (päätös 65).
+
+### Täydennys 21.11. (Pekan päätökset ja lisäselvitykset)
+- **`controls=0` pidetään** (Pekka). utsjoki-2 `titleMatch` = `Northern Lights LIVE!.*Utsjoki` (Kaamanen, bussi- ja ruska-ajot
+  eivät osu, tarkistettu kanavan otsikoista). Pekka päättää kahdesta Utsjoen kamerasta katsottuaan lähetystä.
+- **Haun väli 1 h (ei 3 h):** latauslista nostettu 50 videoon (edelleen 1 yksikkö). Sen jälkeen hakua tarvitsevat vain kanavat,
+  joiden käynnissä oleva lähetys ei ole 50 uusimman joukossa: Starlapland (4 kameraa, 1 kanava), Hólar ja Apukka (sija 71).
+  Mittaus 21.11. Pahin tapaus: kaikki kolme poissa koko vuorokauden, jolloin hakuja tarvitaan 3 × 24 = 72, ja lisäksi yksi haku jokaista
+  päättynyttä lähetystä kohti. Budjetti on 90. Jos hakua tarvitsevia kanavia tulisi yli kolme, budjetti loppuisi
+  ja loput kanavat odottaisivat latauslistaa seuraavaan vuorokauteen. Tilanne näkyy lokissa ("hakubudjetti käytetty") ja `ytApi.search`-kentässä.
+- **Made for Kids** (Developer Policies III.E.4, 21.11.): *"API Clients must look up the Made For Kids status of each YouTube video
+  that it embeds on its site or app by following the instructions in this guide. For each video that is designated Made For Kids, API
+  Clients must turn off tracking and make sure that all data collection with respect to that player is compliant with applicable law(s)
+  including the U.S. Children's Online Privacy (COPPA) and E.U. General Data Protection Regulation (GDPR)."* Ohje (developers.google.com/
+  youtube/v3/guides/made_for_kids_status): `videos.list` + `part=status`, kenttä `status.madeForKids`. Ohjeen mukainen haku tehdään
+  joka ajossa (`youtube_api.py`), ja tulos tallentuu camera-status.jsonin `madeForKids`-kenttään. Sovelluksessa ei ole omaa analytiikkaa
+  eikä seurantaa (tarkistettu: ei analytics/gtag/Crashlytics/Sentry), ja upotus on `youtube-nocookie.com` (yksityisyyttä parantava tila).
+  Vaatimus täyttyy siis, kun avain on käytössä, joten kamerat pidetään. Merkityt kamerat näkyvät lokissa
+  (`::warning:: ... madeForKids=true`). Onko jokin nykyisistä kameroista merkitty, selviää vasta Data API:sta, koska tieto ei näy
+  oEmbedissä eikä pikkukuvassa. Merkinnälle ei ole syytä yhdenkään kanavan sisällössä (revontuli- ja lentoasemakamerat).
+- **Tunnisteriski: ehdotus (ei toteutettu, odottaa päätöstä)**
+  - *Miksi välisivu tehtiin:* iOS-sovellus toimii osoitteessa `capacitor://localhost`. Selain ei lähetä mukautetusta osoitteesta
+    viittaustietoa (Referer) https-kehykselle, joten YouTube näytti virheen 153. Android toimii osoitteessa `https://localhost`, joten
+    viittaus olisi "localhost" eikä sovelluksen tunniste.
+  - *Ehtojen tapa* (RMF "Set the Referer"): *"Mobile app with player inside a local HTML file ... setting the baseUrl parameter will set
+    the Referer"* (Android `loadDataWithBaseURL`, iOS `loadHTMLString:baseURL:`), tunnisteena `https://<bundle id>` pienillä kirjaimilla.
+  - **Ehdotus: oma pieni lisäosa `YouTubePlayer` molemmille alustoille.** Lisäosa avaa natiivin WebViewn kamerakortin videoalueen päälle.
+    Natiiviin WebViewhin ladataan paikallinen HTML-sivu, jossa on sama youtube-nocookie-iframe samoilla parametreilla, ja sivun
+    baseURL on `https://fi.suni.auroraweather` (Dev-versiossa `.dev`, luetaan `Bundle.main.bundleIdentifier`/`getPackageName()`stä).
+    Tällöin YouTube saa sovelluksen oman tunnisteen, eikä välissä ole sisäkkäistä kehystä.
+    - JS: `playCameraVideo()` kutsuu `YouTubePlayer.show({id, x, y, w, h, radius})` videoalueen `getBoundingClientRect`istä (kortti on
+      kiinteän korkuinen eikä vieritä, joten paikka pysyy), kun kortin avausanimaatio on päättynyt. `stopCameraVideo()` kutsuu `hide()`,
+      ja koon muutos kutsuu `move()`. Ilman lisäosaa (selain, Dev-lataimen selainkäyttö) käytetään suoraa iframea sivun omasta
+      osoitteesta, jolloin viittaus on oikea alkuperä.
+    - iOS (Swift, kuten `LayerSheetPlugin`): `WKWebViewConfiguration` `allowsInlineMediaPlayback = true`,
+      `mediaTypesRequiringUserActionForPlayback = []` (mykistetty automaattinen toisto), lisätään sillan WebViewn päälle samaan näkymään,
+      pyöristetyt kulmat `layer.cornerRadius`.
+    - Android (Java, kuten `AppSettingsPlugin`): `WebView` aktiviteetin sisältö-FrameLayoutiin sillan WebViewn päälle,
+      `setMediaPlaybackRequiresUserGesture(false)`, `loadDataWithBaseURL(...)`.
+    - Toisto säilyy: mykistetty automaattinen toisto toimii natiivissa WebViewssä yllä olevilla asetuksilla, ja YouTube hyväksyy
+      https-baseURLin viittauksen (ehtojen oma esimerkki). Videon päälle ei piirretä mitään (RMF "Overlays"). X on otsikkorivillä,
+      ei videon päällä.
+    - Kun lisäosa toimii, välisivu `embed/youtube.html` poistetaan (publish-pages, sync-pages, esikatselu, sw.js, CSP).
+    - Hylätty vaihtoehto Androidille: `server.hostname: "fi.suni.auroraweather"` capacitor.config.jsoniin. Sovelluksen alkuperä muuttuisi
+      osoitteeksi `https://fi.suni.auroraweather`, jolloin tavallinen iframe lähettäisi oikean tunnisteen ilman natiivinäkymää. Haitat:
+      ratkaisu ei toimi iOS:llä (https-skeemaa ei voi rekisteröidä WKWebViewhin), ja alkuperän vaihto tyhjentää kertaalleen
+      localStoragen asetukset (`rv-*`). Kaksi eri ratkaisua olisi raskaampi ylläpitää.
+    - Natiivimuutos, joka vaatii uudet iOS- ja Android-käännökset. Testit: iOS-simulaattorityönkulku (video ja kuvat) ja Android-APK
+      puhelimella. Työmäärä noin 150 riviä Swiftiä, 150 riviä Javaa ja 40 riviä JS:ää.

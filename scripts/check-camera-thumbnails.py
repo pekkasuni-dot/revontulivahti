@@ -273,6 +273,10 @@ def main():
                 vid = api["videoId"]
             resolve_note, resolved_at = api["resolveNote"], now_ms
             broadcast, broadcast_at = api["broadcast"], now_ms
+            if api.get("madeForKids") is True:
+                # Developer Policies III.E.4.j: MFK-videolle seuranta pois. Sovelluksessa ei omaa
+                # seurantaa, upotus youtube-nocookie.comista -> tieto lokiin tarkistusta varten.
+                print(f"::warning::{cid}: video on merkitty lastensisalloksi (madeForKids=true)")
             if api.get("embeddable") is False:
                 print(f"::warning::{cid}: omistaja on estanyt upotuksen (embeddable=false) - poista kamera (paatos 76)")
         elif yt.get("channelId") and yt.get("titleMatch") and \

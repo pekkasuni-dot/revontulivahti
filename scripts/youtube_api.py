@@ -10,12 +10,17 @@ ei koodissa eika lokissa.
 Kiintio (oletus: 10 000 yksikkoa/vrk + oma 100 hakua/vrk search.list:lle):
   - videos.list   1 yks / kutsu (enintaan 50 ID:ta) -> kaikkien kameroiden tila
                   joka ajo: 1 yks x 96 ajoa = 96 yks/vrk
-  - playlistItems 1 yks: kanavan latauslistan 25 uusinta, vain kun kameran
+  - playlistItems 1 yks: kanavan latauslistan 50 uusinta, vain kun kameran
                   lahetys ei ole kaynnissa, enintaan kerran tunnissa / kanava
   - search.list   oma 100/vrk-kiintio: eventType=live, vain kun latauslista ei
                   loytanyt lahetysta (esim. Starlapland: kaynnissa olevat
                   lahetykset eivat ole 100 uusimman latauksen joukossa, mitattu
-                  21.11.); paivabudjetti SEARCH_DAILY_MAX, valit SEARCH_MIN_GAP_MS
+                  21.11.; samoin Holar ja Apukka sija 71); paivabudjetti
+                  SEARCH_DAILY_MAX, valit SEARCH_MIN_GAP_MS (1 h). Pahin tapaus:
+                  3 kanavaa (Starlapland, Holar, Apukka) poissa koko vrk =
+                  3 x 24 = 72 hakua + paattymiset < 90. Jos hakua tarvitsevia
+                  kanavia on yli 3, budjetti loppuu ja loput kanavat odottavat
+                  latauslistaa (tunnin valein) seuraavaan vrk:hon.
 Ks. ARCHITECTURE.md nykytila ja MUISTIO-webkamerat.md.
 """
 
@@ -24,9 +29,9 @@ from datetime import datetime, timezone, timedelta
 
 API = "https://www.googleapis.com/youtube/v3/"
 PLAYLIST_INTERVAL_MS = 60 * 60 * 1000     # latauslista enintaan kerran tunnissa / kanava
-PLAYLIST_ITEMS = 25
+PLAYLIST_ITEMS = 50                       # 1 yks riippumatta maarasta; 50:lla loytyvat myos Overkalix/Nallikari/AAR (sijat 27-28, mitattu 21.11.)
 SEARCH_DAILY_MAX = 90                     # 100/vrk kiintiosta 10 varalle (kasiajot)
-SEARCH_MIN_GAP_MS = 3 * 60 * 60 * 1000    # sama kanava enintaan 3 h valein, paitsi heti lahetyksen paatyttya
+SEARCH_MIN_GAP_MS = 60 * 60 * 1000        # sama kanava enintaan 1 h valein (kuten vanha /streams-tahti), heti lahetyksen paatyttya
 
 
 class ApiError(Exception):

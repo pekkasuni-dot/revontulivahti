@@ -80,14 +80,14 @@ class ResolveTest(unittest.TestCase):
     def test_offline_throttled(self):
         c = Fake({"OLDOLDOLD01": ("none", "Levi")})
         prev = {"levi": {"videoId": "OLDOLDOLD01", "configVideoId": "OLDOLDOLD01", "broadcast": "none",
-                         "playlistAt": NOW - 10 * 60_000, "searchAt": NOW - H}}
+                         "playlistAt": NOW - 10 * 60_000, "searchAt": NOW - 10 * 60_000}}
         r, b = run([cam("levi", "OLDOLDOLD01")], prev, c)
         self.assertEqual(r["levi"]["broadcast"], "none")
         self.assertEqual(c.calls, ["videos"])            # ei latauslistaa eika hakua
-        # tunnin paasta latauslista, 3 h paasta haku
+        # tunnin paasta latauslista ja haku
         c2 = Fake({"OLDOLDOLD01": ("none", "Levi")})
         prev["levi"]["playlistAt"] = NOW - H
-        prev["levi"]["searchAt"] = NOW - 3 * H
+        prev["levi"]["searchAt"] = NOW - H
         run([cam("levi", "OLDOLDOLD01")], prev, c2)
         self.assertEqual(c2.calls.count("playlistItems"), 1)
         self.assertEqual(c2.calls.count("search"), 1)
@@ -136,6 +136,12 @@ class ResolveTest(unittest.TestCase):
 
 
 class QuotaTest(unittest.TestCase):
+    def test_search_hourly_three_channels_fit(self):
+        """Haku tunnin valein: Starlapland, Holar ja Apukka (latauslista ei loyda,
+        mitattu 21.11.) poissa koko vrk -> 72 hakua + paattymiset mahtuu 90:een."""
+        self.assertEqual(ya.SEARCH_MIN_GAP_MS, H)
+        self.assertLessEqual(3 * 24, ya.SEARCH_DAILY_MAX - 10)
+
     def test_daily_units_fit(self):
         """Pahin tapaus nykyisella tahdilla (paatos 55: 15 min = 96 ajoa/vrk):
         joka ajo videos.list (31 kameraa = 1 kutsu); kaikki 24 kanavaa poissa koko

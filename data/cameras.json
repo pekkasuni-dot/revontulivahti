@@ -493,7 +493,7 @@
       "youtube": {
         "videoId": "Iw5VhekzbxE",
         "channelId": "UCrEfDv09Q2suoiSDt1hZIlg",
-        "titleMatch": "Utsjoki"
+        "titleMatch": "Northern Lights LIVE!.*Utsjoki"
       },
       "liveImage": false,
       "_note": "Lisätty 2026-11-21 (kameratarkistus, MUISTIO-kameratarkistus.md): oEmbed 200 (upotus sallittu), LIVE 20.11.; koordinaatit arvio paikkakunnan mukaan"

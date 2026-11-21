@@ -594,6 +594,32 @@ const STATES = {
     if(r.bzHi || !r.bzStale) fail('Bz: ' + JSON.stringify(r));
     console.log('yhteys-raja OK:', r.over);
   },
+  // Julkaisutarkistus 2 kohta 4.10 (22.11.2026): yksi palvelin vastaa 503 ilman CORS-otsaketta (selaimelle verkkovirhe).
+  // Ennen: koko laite offline-tilaan (yhteyspalkki, tallennettu data piiloon). Nyt: offline vasta kahdesta eri palvelimesta.
+  'yhteys-cors': async page => {
+    const fail = m => { throw new Error('yhteys-cors: ' + m); };
+    // Playwrightin fulfill() ohittaa CORS-tarkistuksen (vastaus luettiin: "→ 503") -> selaimen näkemä tulos toistetaan
+    // verkkovirheenä (abort = TypeError: Failed to fetch, sama kuin 503 ilman Access-Control-Allow-Origin -otsaketta).
+    const no503 = r => r.abort('failed');
+    await page.route('https://services.swpc.noaa.gov/json/cors-testi.json', no503);
+    await page.route('https://opendata.fmi.fi/cors-testi.json', no503);
+    await page.waitForFunction(() => state.ovation);
+    const r = await page.evaluate(async () => {
+      const out = {};
+      const tryF = async u => { try{ await netFetchText(u, {attempts: 1}); return 'ok'; }catch(e){ return String(e && e.message || e); } };
+      out.first = await tryF('https://services.swpc.noaa.gov/json/cors-testi.json');
+      out.afterOne = netLooksOffline(); renderNetNotice(); out.barOne = document.body.classList.contains('net-off') || !!document.querySelector('#netBar.off, #netBar.show');
+      out.second = await tryF('https://opendata.fmi.fi/cors-testi.json');
+      out.afterTwo = netLooksOffline();
+      out.ok = await tryF('data/cameras.json');
+      out.afterOk = netLooksOffline();
+      return out;
+    });
+    if(r.afterOne) fail('yksi palvelin merkitsi offline-tilaan ' + JSON.stringify(r));
+    if(!r.afterTwo) fail('kaksi palvelinta ei merkinnyt offline-tilaan ' + JSON.stringify(r));
+    if(r.ok !== 'ok' || r.afterOk) fail('onnistunut haku ei nollannut ' + JSON.stringify(r));
+    console.log('yhteys-cors OK:', JSON.stringify(r));
+  },
   // Julkaisutarkistus 2, kohdat 4.5, 4.8 ja 4.7 (21.11.2026): vanha tai puuttuva OVATION = "Ei dataa" Nyt-välilehdellä,
   // alapalkissa ja lipussa (ei Kp-arviota), karttataso piiloon; escHtml suojaa lainausmerkit.
   'nyt-ovation': async page => {

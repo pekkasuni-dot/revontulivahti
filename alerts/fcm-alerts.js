@@ -43,7 +43,7 @@ const FCM_ALERT_CFG = {
   goodMin: C0.VIS_CLASSES.good,       // 40: pilvisääntö (Bz/Kp, läpäisykerroin × 100) - EI Nyt-ehto (päätös 51)
   nowMin: C0.ALERT_SENS.now.h,        // päätös 51/56: Nyt-ehdon herkin raja (Herkkä 12 %) mallisäännöllä; luokat ALERT_SENS.now
   cloudQ: 0.25,                       // ruudun pilvisyys: 25. persentiili
-  region: {lat0: 58, lat1: 72, lon0: -1, lon1: 35},   // arvioitavat ruudut (HARMONIEn alue, revontulivyöhyke)
+  region: C0.ALERT_REGION,   // arvioitavat ruudut (HARMONIEn alue); sama vakio sovelluksessa (aurora-core.js)
   // Päätös 48: IL editoitu mukaan Nyt-hälytykseen; päätös 49 täsmennys 12.11.: samat 4 mallia Bz- ja Kp-ehdolle.
   models: {now: ['harmonie', 'icon_eu', 'ecmwf', 'edited']},
   minGapH: 2,                         // päätös 42/56: ruutu × luokka: ei lähetystä, jos sama tai tiukempi luokka lähti 2 h sisällä

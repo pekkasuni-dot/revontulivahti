@@ -830,7 +830,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
     (2026-10-29, kuten kameranappi, käyttäjän päätös):** `#placesBtn` = toggle `state.placesOn` (oletus päällä, `rv-places-on`):
     tähdet kartalle/pois (`renderPlacesLayer` visibility, `placeAtPoint` vain päällä); päälle kytkettäessä aukeaa rivi
     `#placesMenu`, jonka listanappi `#placesListOpenBtn` (`openPlacesView`) avaa `#placesView`:n tasopaneeliin.
-    Testi `screenshots.mjs --states=paikat-nappi`. Rivi: napautus siirtää kartan + lippu, kynä = nimeä uudelleen,
+    Testi `screenshots.mjs --states=paikat-nappi`. Tila luetaan `state`-alustuksessa (`loadSavedPlacesOn`, 22.11.: myöhempi luku
+    jätti napin päälle kylmäkäynnistyksessä), regressiotesti `--states=paikat-kylma`. Rivi: napautus siirtää kartan + lippu, kynä = nimeä uudelleen,
     roskakori = poisto vahvistuksella (`#placeDlg`). Raja `PLACES_CFG.max` 50 (ilmoitus). Tallennus
     `rv-places` = `{v:1, places:[{id,name,lat,lon,createdAt,updatedAt}]}` (aurora-core `placesParse/
     Serialize/Add/Rename/Remove`, testit `tests/places.test.mjs`); viallinen data -> talteen

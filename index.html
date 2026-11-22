@@ -2053,7 +2053,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.412';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.413';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -2641,7 +2641,7 @@ const state = {
   windGrid:null,       // {times,u,v (Float32Array m/s),lat0,lat1,lon0,lon1,nlat,nlon,dlat,dlon}
   openMenu:null,       // auki oleva asetusrivi (id) tai null - vain yksi kerrallaan
   camerasOn:false,     // vaihe 1: revontulikamerat-taso, oletus pois
-  placesOn:true,       // omat paikat kartalla (2026-10-29): tähtinappi kytkee, oletus päällä
+  placesOn: loadSavedPlacesOn(),   // omat paikat kartalla (2026-10-29): tähtinappi kytkee, oletus päällä, muistetaan (rv-places-on)
   cameras:null,         // data/cameras.json:in "cameras"-lista
   cameraStatus:null,    // data/camera-status.json (lastChanged/live/staleThresholdMs per kamera)
   openCameraId:null,    // kortin kameran id, jos kortti on auki (refresh-ajastinta varten)
@@ -8357,7 +8357,9 @@ function togglePlaces(){
   try{ localStorage.setItem('rv-places-on', state.placesOn ? '1' : '0'); }catch(e){}
   renderPlacesLayer();
 }
-try{ state.placesOn = localStorage.getItem('rv-places-on') !== '0'; }catch(e){}
+// Luetaan JO state-olion alustuksessa (korjaus 22.11.2026): myöhempi luku jäi updateActionStates-kutsun
+// jälkeen -> kylmäkäynnistyksessä nappi näytti päällä olevaa, vaikka tähdet olivat piilossa. Testi --states=paikat-kylma.
+function loadSavedPlacesOn(){ try{ return localStorage.getItem('rv-places-on') !== '0'; }catch(e){ return true; } }
 // Logonappi (2026-10-31): Tietoja ja lähteet tasovalikon sisällä.
 // Logon napautus ei tee mitään (2026-10-31, käyttäjän päätös; ennen avasi Tietoja ja lähteet). openAboutView
 // jää kuvaustiloille ja mahdolliselle myöhemmälle käytölle.

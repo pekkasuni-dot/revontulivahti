@@ -124,6 +124,10 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `OVATION_MAX_AGE_MIN` 60 min havaintoajasta); vanha, tyhjä tai ilman aikaa -> Kp-arvio tähdellä VAIN tuoreesta oikeasta Kp:stä (`AuroraCore.kpNowFresh`, ei oletusta), muuten "Ei dataa". Hälytysajo samoin.
   **Offline (2026-11-22, 4.10):** `netLooksOffline` = `AuroraCore.netOfflineFrom(netErrHosts, netLastOk, onLine)`: offline vasta onLine false
   tai >= 2 ERI palvelimen verkkovirhe ilman onnistumista välissä (yksi CORS-virhe ei piilota tallennettua dataa). Testi `--states=yhteys-cors`.
+  **Keveys vaihe 2 (2026-11-22, MUISTIO-keveys.md):** kartta `pixelRatio` <= `MAP_MAX_PIXEL_RATIO` (2); tuuli tauolla kun `wpgMapCovered()`
+  (täysi infoikkuna, täysi tasovalikko `body.lm-sheet`, Kaikki kamerat; ei vedettäessä) -> uusi peittävä ikkuna lisätään sinne + observeriin;
+  kamerakortin ajastin VAIN `camRefreshSet` (yksi kerrallaan, pois taustalla); OVATION-kuva 1 px/ruutu + `raster-resampling: nearest`.
+  Mittaus `screenshots.mjs --states=kevyys,kevyys-tausta,ovation-pikseli` (`DPR=3` env = tiheä puhelin).
   Uusi datalähde -> käytä samoja funktioita, ÄLÄ suoraa `fetch()`:ia.
   **WebGL-konteksti ja SW (2026-10-25, KATSELMOINTI 2.3 + 2.6):** `webglcontextrestored` ->
   `recoverGLContext()` (CWG/WPG:n kuolleet oliot unohdetaan, tyyli uudelleen `switchMapStyle(..., true)`;

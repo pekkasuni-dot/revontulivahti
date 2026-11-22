@@ -1677,6 +1677,77 @@ const STATES = {
   'tekstikoko-100': page => textZoomCheck(page, 1),
   'tekstikoko-130': page => textZoomCheck(page, 1.3),
   'tekstikoko-200': page => textZoomCheck(page, 2),
+  // Vaihe 2 keveys (Julkaisutarkistus 2 kohdat 2.4, 2.5, 2.6, 2.12, 2.13, 2.20; 22.11.2026). Mittaa samalla tavalla ennen ja
+  // jälkeen: kartan piirtopuskurin koko ja ruutuaika (CPU 4x hidastettuna), tuulen ruudut peittävien ikkunoiden alla, OVATION-kuvan
+  // koko ja muodostusaika sekä kamerakortin käytös taustalla. Tulos konsoliin "KEVYYS {json}". Simuloitu, ei oikea puhelin.
+  'kevyys': async page => {
+    const out = {};
+    const cdp = await page.context().newCDPSession(page);
+    await page.waitForFunction(() => window.map && state.ovation && map.getLayer('ovation'), null, {timeout: 20000});
+    await page.evaluate(() => { map.jumpTo({center: [22, 66], zoom: 4.2}); setWindOn(true); });
+    await page.waitForFunction(() => state.windGrid && WPG.count > 0, null, {timeout: 20000}).catch(() => {});
+    await page.waitForTimeout(1500);
+    out.canvas = await page.evaluate(() => ({w: map.getCanvas().width, h: map.getCanvas().height, dpr: devicePixelRatio,
+      pr: map.getPixelRatio ? map.getPixelRatio() : null}));
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
+    const frames = sec => page.evaluate(s => new Promise(res => {
+      let n = 0, js = 0; const f = () => n++; map.on('render', f);
+      const t0 = performance.now();
+      setTimeout(() => { map.off('render', f); res({fps: +(n / s).toFixed(1)}); }, s * 1000);
+    }), sec);
+    out.windOpen = await frames(3);
+    // Peittävät ikkunat: hiukkasten paikat ennen ja jälkeen (sama = pysähtynyt), ruudut / s
+    const pos = () => page.evaluate(() => WPG.particles ? Array.from(WPG.particles.slice(0, 40)).join(',') : '');
+    for(const [k, open, close] of [
+      ['tasot', () => openMenu('layerMenu'), () => closeMenu()],
+      ['paikat', () => { openMenu('layerMenu'); setLmView('placesView'); }, () => closeMenu()],
+      ['ruudukko', () => openCameraGrid(), () => closeCameraGrid()],
+      ['info', () => { setInfoOpen(true); }, () => setInfoOpen(false)],
+    ]){
+      await page.evaluate(open); await page.waitForTimeout(900);
+      const p0 = await pos(); const f = await frames(2); const p1 = await pos();
+      await page.evaluate(close); await page.waitForTimeout(900);
+      const p2 = await pos();
+      out['peitto_' + k] = {fps: f.fps, pysahtyi: p0 === p1, jatkui: p1 !== p2};
+    }
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    // OVATION-kuva: muodostusaika ja data-URL:n koko
+    out.ovation = await page.evaluate(() => {
+      const src = () => map.getSource('ovation'); let url = '';
+      const orig = src().updateImage.bind(src()); src().updateImage = o => { url = o.url; return orig(o); };
+      const t0 = performance.now(); for(let i = 0; i < 5; i++) drawOvalOverlay(); const ms = (performance.now() - t0) / 5;
+      src().updateImage = orig;
+      return {ms: +ms.toFixed(1), urlKt: Math.round(url.length / 1024)};
+    });
+    console.log('KEVYYS ' + JSON.stringify(out));
+  },
+  // Kamerakortti taustalla (2.12, 2.13): video ja ajastin pois piilossa, takaisin samaan korttiin näkyviin palatessa.
+  'kevyys-tausta': async page => {
+    await kokeiluCams(page);
+    await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1500);
+    const st = () => page.evaluate(() => ({card: state.openCameraId, video: !!$('cameraCardThumbWrap').querySelector('iframe') || (typeof ytN !== 'undefined' && !!ytN.on), timer: !!state.cameraRefreshTimer}));
+    const setHidden = h => page.evaluate(h => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => h});
+      Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => h ? 'hidden' : 'visible'}); document.dispatchEvent(new Event('visibilitychange')); }, h);
+    const a = await st(); await setHidden(true); await page.waitForTimeout(300); const b = await st();
+    await setHidden(false); await page.waitForTimeout(600); const c = await st();
+    // Ajastinvuoto (2.13): kortti suljetaan oEmbed-haun aikana (vastaus viivästetty 1,5 s) -> ajastin ei saa jäädä käyntiin.
+    await page.evaluate(() => closeCameraCard());
+    await page.route('**/oembed**', async r => { await new Promise(res => setTimeout(res, 1500)); r.fulfill({status: 200, contentType: 'application/json', body: '{"author_name":"x"}'}); });
+    await page.evaluate(() => { openCameraCard('levi'); });
+    await page.waitForTimeout(300); await page.evaluate(() => closeCameraCard());
+    await page.waitForTimeout(2500);
+    const vuoto = await page.evaluate(() => !!state.cameraRefreshTimer);
+    console.log('KEVYYS-TAUSTA ' + JSON.stringify({auki: a, taustalla: b, palattua: c, ajastinJaiKayntiin: vuoto}));
+  },
+  // OVATION pikselivertailuun: vain revontulet, kiinteä näkymä (z3 ja z5). Kuvat -ovation-z3/-z5.
+  'ovation-pikseli': async page => {
+    await page.waitForFunction(() => window.map && state.ovation && map.getLayer('ovation'), null, {timeout: 20000});
+    for(const z of [3, 5]){
+      await page.evaluate(z => { setWindOn(false); map.jumpTo({center: [20, 67], zoom: z}); }, z);
+      await page.evaluate(() => new Promise(r => { map.once('idle', r); setTimeout(r, 3000); })); await page.waitForTimeout(400);
+      await page.screenshot({path: page.__shot ? page.__shot('ovation-z' + z) : undefined}).catch(() => {});
+    }
+  },
   // 4.15 (22.11.2026): lähdemaininnat (ECMWF ©, muutos ja vastuuvapaus, DWD, IRF) ja avoimen lähdekoodin lisenssit.
   'lisenssit': async page => {
     const fail = m => { throw new Error('lisenssit: ' + m); };
@@ -2774,7 +2845,7 @@ const shots = [], problems = [];
 for(const size of sizes){
   for(const state of states){
     const ctx = await browser.newContext({
-      viewport: {width: size.w, height: size.h}, deviceScaleFactor: size.mobile ? 2 : 1,
+      viewport: {width: size.w, height: size.h}, deviceScaleFactor: process.env.DPR ? +process.env.DPR : size.mobile ? 2 : 1,   // DPR=3: tiheä puhelin
       isMobile: size.mobile, hasTouch: size.mobile, serviceWorkers: 'block',
       locale: LOCALES[LANG] || 'fi-FI', timezoneId: 'Europe/Helsinki',
       permissions: ['geolocation'], geolocation: {latitude: 65.01, longitude: 25.47},   // Oulu

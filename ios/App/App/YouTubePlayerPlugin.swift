@@ -56,6 +56,24 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let preconnect = ["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://i.ytimg.com"]
         .map { "<link rel=\"preconnect\" href=\"\($0)\">" }.joined()
 
+    /// Perussivu (api pois, oletus 22.11.2026): täsmälleen 22.11. puhelintestissä toiminut upotus, lisänä vain latauksen
+    /// ilmoitus mittarille (load). Rajapintaversio (api) toi iPhonella virheen 153 -> vain Kehittäjä-näkymän kytkimellä.
+    private static func basicHtml(_ id: String) -> String {
+        let src = "https://www.youtube-nocookie.com/embed/\(id)?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0"
+        return """
+        <!doctype html><html><head><meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+        <meta name="referrer" content="strict-origin-when-cross-origin">
+        <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{border:0;width:100%;height:100%;display:block}</style>
+        </head><body><iframe src="\(src)" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture"
+        referrerpolicy="strict-origin-when-cross-origin" onload="try{window.webkit.messageHandlers.rv.postMessage({e:'load'})}catch(x){}"></iframe></body></html>
+        """
+    }
+
+    private func page(_ id: String, api: Bool) -> String {
+        api ? YouTubePlayerPlugin.html(id, origin: referrerOrigin) : YouTubePlayerPlugin.basicHtml(id)
+    }
+
     private static func html(_ id: String, origin: String) -> String {
         let o = origin.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         let src = "https://www.youtube-nocookie.com/embed/\(id)?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0&enablejsapi=1&origin=\(o)"
@@ -143,11 +161,12 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(); return
             }
             // Uudelleenkäyttö (päätös 82): sama soitin, vain lähetys vaihtuu (loadVideoById); muuten uusi sivu.
-            if let p = self.player, !self.warmOnly, call.getBool("reuse") ?? false {
+            let api = call.getBool("api") ?? false
+            if let p = self.player, !self.warmOnly, api, call.getBool("reuse") ?? false {
                 p.frame = frame; p.layer.cornerRadius = radius
                 p.evaluateJavaScript("rvLoad('\(id)')") { res, _ in
                     if (res as? Bool) != true {
-                        p.loadHTMLString(YouTubePlayerPlugin.html(id, origin: self.referrerOrigin), baseURL: self.referrerBase)
+                        p.loadHTMLString(self.page(id, api: true), baseURL: self.referrerBase)
                     }
                 }
                 self.videoId = id
@@ -159,7 +178,7 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
             p.accessibilityLabel = call.getString("title") ?? "YouTube"
             p.isHidden = false
             if p.superview == nil { host.insertSubview(p, aboveSubview: web) }
-            p.loadHTMLString(YouTubePlayerPlugin.html(id, origin: self.referrerOrigin), baseURL: self.referrerBase)
+            p.loadHTMLString(self.page(id, api: api), baseURL: self.referrerBase)
             self.player = p
             self.videoId = id
             self.warmOnly = false

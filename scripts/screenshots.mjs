@@ -498,21 +498,19 @@ const STATES = {
   'kamera-eikuvaa': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraCard('gillam')); await page.waitForTimeout(800); },
   'kamera-abisko': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraCard('abisko-aurora-sky-station')); await page.waitForTimeout(800); },
   'kamera-raskas': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraCard('isle-royale')); await page.waitForTimeout(800); },
-  // YouTube-upotus oman sivun kautta (2026-10-27): iframe -> embed/youtube.html?id=..., joka upottaa
-  // youtube-nocookie.com-soittimen; vain kelvollinen tunnus hyväksytään.
+  // YouTube-upotus: suora youtube-nocookie-iframe (välisivu poistettu 22.11.2026); vain kelvollinen tunnus hyväksytään.
   // Päätös 66 (20.11.2026): soitin upotetaan heti kortin avautuessa (ei napautusta), mykistettynä ilman ohjaimia.
   'kamera-upotus': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1200);
     const vw = await page.evaluate(() => { const v = $('cameraCardView'); return {hidden: v.hidden, txt: v.textContent, ok: v.textContent === t('cam.view.N'),
       below: v.getBoundingClientRect().top >= $('cameraCardThumbWrap').getBoundingClientRect().bottom}; });
     if(vw.hidden || !vw.ok || !vw.below) throw new Error('kamera-upotus: suuntarivi ' + JSON.stringify(vw));
-    const src = await page.evaluate(() => document.querySelector('#cameraCardThumbWrap iframe')?.getAttribute('src') || '');
-    if(!/^embed\/youtube\.html\?id=[A-Za-z0-9_-]{11}$/.test(src)) throw new Error('kamera-upotus: src ' + src);
-    const fr = page.frames().find(f => f.url().includes('embed/youtube.html'));
-    const inner = fr && await fr.evaluate(() => document.querySelector('iframe')?.src || '');
-    if(!/^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/.test(inner || '')) throw new Error('kamera-upotus: sisäsoitin ' + inner);
+    // Välisivu poistettu 22.11.2026 (päätökset 78 ja 79): suora youtube-nocookie-iframe + IFrame API (enablejsapi, origin).
+    const inner = await page.evaluate(() => document.querySelector('#cameraCardThumbWrap iframe')?.getAttribute('src') || '');
+    if(!/^https:\/\/www\.youtube-nocookie\.com\/embed\/[A-Za-z0-9_-]{11}\?/.test(inner)) throw new Error('kamera-upotus: src ' + inner);
     const q = new URL(inner).searchParams;
-    for(const [k, v] of Object.entries({autoplay:'1', mute:'1', controls:'0', playsinline:'1', rel:'0', fs:'0'}))
+    for(const [k, v] of Object.entries({autoplay:'1', mute:'1', controls:'0', playsinline:'1', rel:'0', fs:'0', enablejsapi:'1'}))
       if(q.get(k) !== v) throw new Error('kamera-upotus: parametri ' + k + '=' + q.get(k));
+    if(!q.get('origin')) throw new Error('kamera-upotus: origin puuttuu');
     await page.evaluate(() => closeCameraCard());
     if(await page.evaluate(() => !!document.querySelector('#cameraCardThumbWrap iframe'))) throw new Error('kamera-upotus: sulku ei poistanut soitinta');
     await page.evaluate(() => openCameraCard('posio')); await page.waitForTimeout(200);
@@ -530,16 +528,19 @@ const STATES = {
       fonts: [...document.querySelectorAll('#cameraGrid .rv-cam-type')].map(e => parseFloat(getComputedStyle(e).fontSize))}));
     if(g.play || g.iframes) throw new Error('kamera-upotus: ruudukossa toistomerkki/soitin ' + JSON.stringify(g));
     if(!g.fonts.length || Math.min(...g.fonts) < 10) throw new Error('kamera-upotus: kulmamerkin fontti ' + g.fonts);
-    console.log('kamera-upotus: OK (automaattinen upotus, parametrit, sulku, ruudukko ' + g.fonts.length + ' merkkiä ' + Math.min(...g.fonts) + ' px)');
-    const bad = await page.evaluate(async () => { const f = document.createElement('iframe'); f.src = 'embed/youtube.html?id=https://evil.example/x';
-      document.body.appendChild(f); await new Promise(r => f.onload = r); const n = f.contentDocument.querySelectorAll('iframe').length; f.remove(); return n; });
-    if(bad !== 0) throw new Error('kamera-upotus: väärä tunnus hyväksyttiin');
+    await page.evaluate(() => { ytPreAt = 0; ytPreconnect(); });
+    const pre = await page.evaluate(() => [...document.querySelectorAll('link[data-yt-pre]')].map(l => l.rel + ' ' + l.href));
+    if(pre.length !== 3 || !pre.every(x => x.startsWith('preconnect https://'))) throw new Error('kamera-upotus: esiyhteys ' + pre);
+    console.log('kamera-upotus: OK (automaattinen upotus, parametrit, sulku, esiyhteys 3, ruudukko ' + g.fonts.length + ' merkkiä ' + Math.min(...g.fonts) + ' px)');
+    const bad = await page.evaluate(() => camEmbedUrl({id: 'x', type: 'youtube', youtube: {videoId: 'https://evil.example/x'}}));
+    if(bad !== null) throw new Error('kamera-upotus: väärä tunnus hyväksyttiin');
   },
   // iPhonen natiivisoitin (päätös 79, simuloitu lisäosa YouTubePlayer): ei iframea, show kortin videoalueen
   // kohdalle vasta liukuman jälkeen näkyväksi, piiloon kun HTML-elementti peittää videon, hide sulkiessa.
   'kamera-natiivi': async page => { await kokeiluCams(page);
     await page.evaluate(() => openCameraCard('kilpisjarvi'));
-    const early = await page.evaluate(() => window.__yt.map(c => c.fn + (c.fn === 'visible' ? ':' + c.arg.on : '')));
+    const early = await page.evaluate(() => window.__yt.filter(c => c.fn !== 'warm').map(c => c.fn + (c.fn === 'visible' ? ':' + c.arg.on : '')));
+    if(!(await page.evaluate(() => window.__yt.some(c => c.fn === 'warm')))) throw new Error('kamera-natiivi: ei esiyhteyttä tason kytkennässä');
     // Liukuman alussa: show ja heti piiloon (ei näkyvää natiivinäkymää liukuvan kortin päällä).
     if(early[0] !== 'show' || early.find(c => c.startsWith('visible')) !== 'visible:false' || early.includes('visible:true'))
       throw new Error('kamera-natiivi: alku ' + early);
@@ -571,7 +572,55 @@ const STATES = {
     const end = await page.evaluate(() => ({last: window.__yt[window.__yt.length - 1].fn, native: $('cameraCardThumbWrap').classList.contains('native')}));
     if(end.last !== 'hide' || end.native) throw new Error('kamera-natiivi: sulku ' + JSON.stringify(end));
     await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1200);
-    console.log('kamera-natiivi: OK (show liukuman jälkeen, paikka, kulma ' + st.radius + ' px, peitto, Kaikki kamerat, sulku)');
+    // Päätös 82: toinen kamera avoimessa kortissa -> sama soitin (show reuse, ei hide välissä).
+    const other = await page.evaluate(() => (state.cameras || []).find(c => c.type === 'youtube' && c.id !== 'kilpisjarvi'
+      && !camNoBroadcast(c.id) && ytId(c) && ytId(c) !== ytId(state.cameras.find(x => x.id === 'kilpisjarvi')))?.id);
+    const n0 = await page.evaluate(() => window.__yt.length);
+    await page.evaluate(id => openCameraCard(id), other); await page.waitForTimeout(600);
+    const sw = await page.evaluate(n => window.__yt.slice(n).map(c => c.fn + (c.fn === 'show' ? ':' + c.arg.reuse : '')), n0);
+    if(!sw.includes('show:true') || sw.includes('hide')) throw new Error('kamera-natiivi: vaihto ' + other + ' ' + sw);
+    // Päätös 80: esiyhteys kosketuksesta (warm), enintään 8 s välein.
+    await page.evaluate(() => { ytPreAt = 0; }); await page.mouse.click(20, 300); await page.mouse.click(25, 300);
+    const warms = await page.evaluate(() => window.__yt.filter(c => c.fn === 'warm').length);
+    if(warms < 1) throw new Error('kamera-natiivi: esiyhteys ' + warms);
+    console.log('kamera-natiivi: OK (show liukuman jälkeen, paikka, kulma ' + st.radius + ' px, peitto, Kaikki kamerat, sulku, vaihto samassa soittimessa, esiyhteys)');
+  },
+  // Liukuman sujuvuus (päätös 81, 22.11.2026): kortti avataan ja suljetaan 8 kertaa kummallakin tavalla (soitin liukuman
+  // aikana / vasta liukuman jälkeen), CPU hidastettu 6x (vanha puhelin). YouTuben soitin korvataan paikallisella sivulla,
+  // joka varaa pääsäiettä YT_BUSY ms (oletus 300) latautuessaan. requestAnimationFrame-välit liukuman ajalta (0-280 ms): pudonneet
+  // ruudut = välit / 16,7 ms - 1. HUOM: mittaa pääsäiettä; CSS-liukuma (transform) voi pyöriä koostajassa silti sujuvasti.
+  'kamera-liukuma': async page => { await kokeiluCams(page);
+    const busy = +(process.env.YT_BUSY ?? 300);
+    await page.route(/youtube-nocookie\.com\/embed\//, r => r.fulfill({contentType: 'text/html',
+      body: '<html><body style="background:#123"><script>const t=performance.now();while(performance.now()-t<' + busy + '){}</script></body></html>'}));
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 6});
+    const cam = 'kilpisjarvi', res = {};
+    for(const early of [true, false]){
+      await page.evaluate(e => { YT_OPT.early = e; YT_OPT.reuse = false; }, early);
+      const runs = [];
+      for(let i = 0; i < 8; i++){
+        const r = await page.evaluate(async id => {
+          const t = [], t0 = performance.now();
+          const done = new Promise(ok => { const f = now => { t.push(now); if(now - t0 < 450) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
+          openCameraCard(id); await done;
+          // Vain liukuman ajalta (0-280 ms, siirtymä .26 s): välit, jotka alkavat ennen liukuman loppua.
+          const d = t.slice(1).map((v, i) => [t[i] - t0, v - t[i]]).filter(([at]) => at < 280).map(([, x]) => x);
+          const med = 1000 / 60;
+          const out = {n: d.length, drop: d.reduce((s, x) => s + Math.max(0, Math.round(x / med) - 1), 0), max: Math.round(Math.max(...d)), med: 16.7};
+          closeCameraCard(); await new Promise(ok => setTimeout(ok, 500));
+          return out;
+        }, cam);
+        runs.push(r);
+      }
+      res[early ? 'liukuman aikana' : 'liukuman jälkeen'] = runs;
+    }
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    for(const [k, runs] of Object.entries(res)){
+      const sum = a => a.reduce((x, y) => x + y, 0);
+      console.log('kamera-liukuma [' + (process.env.PW_EXTRA_ARGS || 'eri prosessi') + ', kuorma ' + busy + ' ms] ' + k + ': pudonneita ' + sum(runs.map(r => r.drop)) + ' / ' +
+        sum(runs.map(r => r.n)) + ' ruutua (8 liukumaa), pisin väli ' + Math.max(...runs.map(r => r.max)) + ' ms');
+    }
   },
   'kamerat-ruudukko': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200); },
   'kamerat-kartta': async page => {
@@ -1029,6 +1078,19 @@ const STATES = {
     const hl = await page.evaluate(() => [$('hapticTestLog').textContent, window.__hap.join(',')]);
     if(!/4\/4 vibrate 300 ms: ok/.test(hl[0]) || hl[1] !== 'impact,impact,selectionStart,selectionChanged,selectionEnd,vibrate') fail('haptiikkatesti: ' + JSON.stringify(hl));
     await page.screenshot({path: page.__shot('haptiikka')});
+    // YouTube-soittimen mittari ja kytkimet (päätökset 80-82): näkyvät, kytkin tallentuu, esimerkkirivi mediaaniksi.
+    await page.evaluate(() => { localStorage.setItem('rv-yt-perf', JSON.stringify([{at: 1, cam: 'levi', os: 'android', pre: true, early: true, reuse: false,
+      ev: {iframe: 12, load: 640, playing: 1480}, frames: {n: 16, drop: 1, max: 33}, t0: 1}])); renderYtPerf();
+      $('ytPerfDiag').scrollIntoView({block: 'center'}); });
+    await page.waitForTimeout(300);
+    const yp = await page.evaluate(() => ({vis: !$('ytPerfDiag').hidden, txt: $('ytPerfText').textContent}));
+    if(!yp.vis || !/kuva 1480/.test(yp.txt)) fail('YouTube-mittari: ' + JSON.stringify(yp));
+    await page.click('#ytOpt_pre');
+    if(await page.evaluate(() => localStorage.getItem('rv-yt-pre')) !== '0' || await page.evaluate(() => YT_OPT.pre)) fail('esiyhteyskytkin');
+    await page.waitForTimeout(500);
+    if(await page.evaluate(() => $('ytOpt_pre').getAttribute('aria-checked')) !== 'false') fail('esiyhteyskytkimen tila');
+    await page.screenshot({path: page.__shot('yt-mittari')});
+    await page.click('#ytOpt_pre');
     await page.click('#lmHead .panel-head[data-view="devView"] .lm-back'); await page.waitForTimeout(400);
     if(await page.evaluate(() => $('settingsPanel').hidden)) fail('takaisin ei Asetuksiin');
     await page.click('#devNavRow'); await page.waitForTimeout(400);
@@ -2700,7 +2762,9 @@ function routeOffline(route){
 
 // --- Kuvaus ---
 // PW_CHROMIUM: valmiiksi asennettu selain (Claude-ympäristö: /opt/pw-browsers/chromium), jos Playwrightin oma puuttuu.
-const browser = await chromium.launch({executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
+// PW_EXTRA_ARGS: lisäliput (esim. --disable-site-isolation-trials = iframe samassa prosessissa kuten Androidin WebView).
+const browser = await chromium.launch({executablePath: process.env.PW_CHROMIUM || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  ...(process.env.PW_EXTRA_ARGS || '').split(' ').filter(Boolean)]});
 const LOCALES = {fi: 'fi-FI', en: 'en-GB', zh: 'zh-CN', es: 'es-ES', fr: 'fr-FR'};
 const shots = [], problems = [];
 
@@ -2870,7 +2934,8 @@ for(const size of sizes){
     if(state === 'kamera-natiivi') await ctx.addInitScript(() => {
       window.__yt = [];
       const rec = fn => async arg => { window.__yt.push({fn, arg}); };
-      const yt = {show: rec('show'), move: rec('move'), visible: rec('visible'), hide: rec('hide')};
+      const yt = {show: rec('show'), move: rec('move'), visible: rec('visible'), hide: rec('hide'), warm: rec('warm'),
+        addListener: () => ({remove(){}})};
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'YouTubePlayer',
         registerPlugin: name => name === 'YouTubePlayer' ? yt : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),

@@ -1,7 +1,7 @@
-/* Revontulivahti service worker — v408
+/* Revontulivahti service worker — v409
    Sovelluksen runko välimuistiin. Data haetaan sivulta suoraan verkosta;
    sivu tallentaa sen itse omaan 'rv-data'-välimuistiinsa (ks. index.html NET). */
-const CACHE = 'revontulivahti-v408';
+const CACHE = 'revontulivahti-v409';
 const SHELL = ['./', 'index.html', 'i18n.js', 'alert-texts.js', 'aurora-core.js', 'features.js', 'manifest.webmanifest',
                'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg',
                'lib/maplibre-gl.js', 'lib/maplibre-gl.css',   // MapLibre omana (2026-10)
@@ -69,8 +69,6 @@ self.addEventListener('fetch', e => {
   if (url.pathname.includes('/data/')) return;
   // Haarojen esikatselut (2026-10-24, esikatselu/<haara>/): aina verkosta, ei tuotannon välimuistiin.
   if (url.pathname.includes('/esikatselu/')) return;
-  // YouTube-upotussivu (2026-10-27): aina verkosta.
-  if (url.pathname.includes('/embed/')) return;
 
   // Oma runko: cache first, päivitys taustalla
   e.respondWith(

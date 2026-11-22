@@ -237,7 +237,10 @@ Ks. CLAUDE.md "Kauppajulkaisun tarkistuslista".
   pikseleinä käynnistyksessä, ja iOS asettaa loven turva-alueen (`env(safe-area-inset-top)`) vasta sen jälkeen
   ilman resize-tapahtumaa. Nyt paikka on CSS-lauseke samasta `--btn-top`-muuttujasta kuin ☰ (`placeLocate`).
 
-## YouTube-videot sovelluksessa (2026-10-27)
+## YouTube-videot sovelluksessa (2026-10-27; välisivu POISTETTU 22.11.2026)
+- **Nykyinen tapa (päätökset 78 ja 79):** Android-sovelluksen osoite on `https://fi.suni.auroraweather` (`scripts/android-hostname.mjs`), ja video
+  upotetaan suoraan youtube-nocookie.comista. iPhonella lisäosa `YouTubePlayer` näyttää soittimen natiivinäkymänä (baseURL `https://<bundle id>`).
+  Alla oleva välisivu on historiaa.
 - Ongelma: iOS-sovelluksessa YouTube-soitin näytti virheen 153 (puuttuva/hylätty viittaustieto), koska
   sovellus toimii osoitteessa `capacitor://localhost`.
 - Ratkaisu: oma upotussivu `embed/youtube.html?id=<tunnus>` GitHub Pagesissa. Se hyväksyy vain 11 merkin

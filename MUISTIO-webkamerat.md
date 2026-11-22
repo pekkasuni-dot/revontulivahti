@@ -1457,3 +1457,30 @@ testattu puhelimella molemmilla alustoilla.
   kerran, paikat ja hälytykset säilyivät, ilmoitukset tulevat. iPhone Dev: video kortissa liukuman jälkeen, kulmat, ei nykimistä
   vierittäessä, katoaa Kaikki kamerat / hälytysraportin / paikkadialogin ajaksi ja palaa, sulkeutuu X:stä; Tornion (Made for Kids)
   toisto molemmilla.
+
+### Välisivun poisto ja nopeutus (22.11., haara `claude/youtube-nopeus`, päätökset 80–82)
+- Pekan puhelintesti 22.11.: Android soittaa kortissa; iPhonen natiivisoitin ilmestyy liukuman jälkeen, kulmat ok, ei nykimistä; Tornio
+  (Made for Kids) toistuu; tasovalikko avautuu kortin alle (normaali). -> `embed/youtube.html` poistettu (myös publish-pages poistaa sen
+  gh-pagesilta). Kauppaan menevät versiot: Android suora iframe (hostname), iPhone lisäosa; ei muita polkuja.
+- **Lähtötilanne:** soitin luotiin jo kortin liukuman alussa (päätös 81 kirjaa nykytilan), joten keino 2 oli valmiiksi käytössä.
+- **Mittaus palvelimella ei onnistu:** YouTube näyttää GitHubin ja Clauden ympäristöille bottitarkistuksen, joten napautus -> ensimmäinen kuva
+  mitataan puhelimella. Kehittäjä-näkymä > "YouTube-soitin (testi)": kolme kytkintä ja mediaanit (soitin luotu, ladattu, ensimmäinen kuva = IFrame
+  API:n tila "playing", liukuman pudonneet ruudut requestAnimationFrame-väleistä). Ohje: avaa sama kamera ~5 kertaa kullakin kytkinyhdistelmällä
+  (kortti kiinni välissä), vaihtotesti napauttamalla toista kameraa kortin ollessa auki; lue mediaanit.
+- **Liukuman simulaatio** (`screenshots.mjs --states=kamera-liukuma`, 360×640, CPU 6× hidas, 8 liukumaa / tila, soittimen käynnistys korvattu
+  paikallisella sivulla, joka varaa pääsäiettä 0 tai 300 ms; ruudut 0–280 ms avauksesta):
+
+  | tilanne | lataus liukuman aikana | lataus liukuman jälkeen |
+  |---|---|---|
+  | eri prosessi (kuten iPhonen natiivinäkymä), kuorma 0 ms | 6 / 135 pudonnutta, pisin 33 ms | 2 / 141, 33 ms |
+  | eri prosessi, kuorma 300 ms | 32 / 109, 67 ms | 3 / 136, 33 ms |
+  | sama prosessi (kuten Androidin WebView), kuorma 0 ms | 37 / 102, 117 ms | 5 / 135, 33 ms |
+  | sama prosessi, kuorma 300 ms | 165 / 24, 317 ms | 0 / 142, 17 ms |
+
+  Tulkinta: pääsäie jumittaa liukuman aikana, erityisesti Androidilla. Liukuma itse on CSS-transform, jonka selain voi piirtää koostajassa
+  sujuvasti, vaikka pääsäie on varattu, joten näkyvä nykiminen pitää todeta puhelimella. iPhonella Pekka ei havainnut nykimistä 22.11.
+  (lataus liukuman aikana jo silloin käytössä).
+- **Esiyhteys:** selain sulkee käyttämättömän esiyhteyden noin 10 s:ssa, joten pelkkä tason kytkentä ei riitä. Yhteys uusitaan jokaisesta
+  kosketuksesta (enintään 8 s välein): kameran napautus alkaa kosketuksella, joka on 100–300 ms ennen klikkausta.
+- **Uudelleenkäyttö:** vaatii IFrame Player API:n (`enablejsapi=1`, `origin`). API-skripti ladataan ensimmäisellä videolla rinnakkain soittimen
+  kanssa, joten avausta se ei hidasta. Ilman valmista APIa (esim. ennen onReadya) vaihdetaan vanhalla tavalla uuteen soittimeen.

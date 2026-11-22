@@ -11,7 +11,7 @@
 // WKWebView ilman zoomausta); näkymä lisätään sillan WebViewn päälle samaan isäntänäkymään. Kun jokin
 // HTML-ikkuna avautuu kortin päälle tai kortti liukuu, JS piilottaa näkymän (visible:false) ja kortissa
 // näkyy pikkukuva. Soittimen päälle ei piirretä mitään (YouTube RMF "Overlays and frames").
-// Rekisteröinti: MainViewController.capacitorDidLoad (LayerSheetPlugin.swift).
+// Rekisteröinti: MainViewController.capacitorDidLoad (MainViewController.swift).
 import Foundation
 import UIKit
 import WebKit
@@ -56,8 +56,8 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
     private static let preconnect = ["https://www.youtube-nocookie.com", "https://www.youtube.com", "https://i.ytimg.com"]
         .map { "<link rel=\"preconnect\" href=\"\($0)\">" }.joined()
 
-    /// Perussivu (api pois, oletus 22.11.2026): täsmälleen 22.11. puhelintestissä toiminut upotus, lisänä vain latauksen
-    /// ilmoitus mittarille (load). Rajapintaversio (api) toi iPhonella virheen 153 -> vain Kehittäjä-näkymän kytkimellä.
+    /// Perussivu (api: false): 22.11. puhelintestissä toiminut upotus ilman rajapintaa, lisänä vain latauksen ilmoitus
+    /// mittarille (load). Varakeino (22.11.2026): JS pyytää tätä, jos rajapintasivu ilmoittaa virheen 153 (error153).
     private static func basicHtml(_ id: String) -> String {
         let src = "https://www.youtube-nocookie.com/embed/\(id)?autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0"
         return """
@@ -92,7 +92,8 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
         window.onYouTubeIframeAPIReady = function(){
           rvP = new YT.Player('p', {events: {
             onReady: function(){ rvReady = true; rvPost('ready'); },
-            onStateChange: function(ev){ if(ev.data === 1) rvPost('playing'); }}});
+            onStateChange: function(ev){ if(ev.data === 1) rvPost('playing'); },
+            onError: function(ev){ if(ev && ev.data === 153) rvPost('error153'); }}});
         };
         function rvLoad(id){ if(rvP && rvReady){ rvP.loadVideoById(id); return true; } return false; }
         </script><script src="https://www.youtube.com/iframe_api" async></script></body></html>
@@ -101,7 +102,7 @@ public class YouTubePlayerPlugin: CAPPlugin, CAPBridgedPlugin {
 
     private var referrerOrigin: String { String(referrerBase.absoluteString.dropLast()) }
 
-    /// Viestit soittimen sivulta (load / ready / playing) JS:n mittarille. Heikko viittaus, ei kehää.
+    /// Viestit soittimen sivulta (load / ready / playing / error153) JS:lle (mittari, varakeino). Heikko viittaus, ei kehää.
     private class Relay: NSObject, WKScriptMessageHandler {
         weak var plugin: YouTubePlayerPlugin?
         init(_ p: YouTubePlayerPlugin) { plugin = p }

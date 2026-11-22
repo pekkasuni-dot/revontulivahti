@@ -535,6 +535,44 @@ const STATES = {
       document.body.appendChild(f); await new Promise(r => f.onload = r); const n = f.contentDocument.querySelectorAll('iframe').length; f.remove(); return n; });
     if(bad !== 0) throw new Error('kamera-upotus: väärä tunnus hyväksyttiin');
   },
+  // iPhonen natiivisoitin (päätös 79, simuloitu lisäosa YouTubePlayer): ei iframea, show kortin videoalueen
+  // kohdalle vasta liukuman jälkeen näkyväksi, piiloon kun HTML-elementti peittää videon, hide sulkiessa.
+  'kamera-natiivi': async page => { await kokeiluCams(page);
+    await page.evaluate(() => openCameraCard('kilpisjarvi'));
+    const early = await page.evaluate(() => window.__yt.map(c => c.fn + (c.fn === 'visible' ? ':' + c.arg.on : '')));
+    // Liukuman alussa: show ja heti piiloon (ei näkyvää natiivinäkymää liukuvan kortin päällä).
+    if(early[0] !== 'show' || early.find(c => c.startsWith('visible')) !== 'visible:false' || early.includes('visible:true'))
+      throw new Error('kamera-natiivi: alku ' + early);
+    await page.waitForTimeout(1200);
+    const st = await page.evaluate(() => {
+      const calls = window.__yt, vis = calls.filter(c => c.fn === 'visible').map(c => c.arg.on);
+      const show = calls.find(c => c.fn === 'show').arg, mv = calls.filter(c => c.fn === 'move').pop();
+      const r = $('cameraCardThumbWrap').getBoundingClientRect(), last = mv ? mv.arg : show;
+      return {id: show.id, radius: show.radius, lastVis: vis[vis.length - 1], iframes: document.querySelectorAll('#cameraCardThumbWrap iframe').length,
+        native: $('cameraCardThumbWrap').classList.contains('native'),
+        dx: Math.abs(last.x - r.left) + Math.abs(last.y - r.top) + Math.abs(last.w - r.width) + Math.abs(last.h - r.height)};
+    });
+    if(!/^[A-Za-z0-9_-]{11}$/.test(st.id) || st.iframes || !st.native || st.lastVis !== true || st.dx > 1 || !(st.radius > 0))
+      throw new Error('kamera-natiivi: näkyvä soitin ' + JSON.stringify(st));
+    // Mikä tahansa HTML-elementti videon päällä -> piiloon (ei ikkunalistaa), pois -> takaisin.
+    await page.evaluate(() => { const d = document.createElement('div'); d.id = 'ytTestCover';
+      d.style.cssText = 'position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.3)'; document.body.appendChild(d); });
+    await page.waitForTimeout(400);
+    const cov = await page.evaluate(() => window.__yt.filter(c => c.fn === 'visible').pop().arg.on);
+    await page.evaluate(() => $('ytTestCover').remove()); await page.waitForTimeout(400);
+    const unc = await page.evaluate(() => window.__yt.filter(c => c.fn === 'visible').pop().arg.on);
+    if(cov !== false || unc !== true) throw new Error('kamera-natiivi: peitto ' + cov + ' / ' + unc);
+    // Oikea päälle avautuva ikkuna: Kaikki kamerat (sama z, myöhemmin DOMissa).
+    await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(700);
+    const grid = await page.evaluate(() => window.__yt.filter(c => c.fn === 'visible').pop().arg.on);
+    if(grid !== false) throw new Error('kamera-natiivi: Kaikki kamerat ei piilottanut soitinta');
+    await page.evaluate(() => closeCameraGrid && closeCameraGrid()); await page.waitForTimeout(700);
+    await page.evaluate(() => closeCameraCard());
+    const end = await page.evaluate(() => ({last: window.__yt[window.__yt.length - 1].fn, native: $('cameraCardThumbWrap').classList.contains('native')}));
+    if(end.last !== 'hide' || end.native) throw new Error('kamera-natiivi: sulku ' + JSON.stringify(end));
+    await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1200);
+    console.log('kamera-natiivi: OK (show liukuman jälkeen, paikka, kulma ' + st.radius + ' px, peitto, Kaikki kamerat, sulku)');
+  },
   'kamerat-ruudukko': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200); },
   'kamerat-kartta': async page => {
     await kokeiluCams(page);
@@ -2826,6 +2864,15 @@ for(const size of sizes){
         addListener: (ev, f) => { (lis[ev] = lis[ev] || []).push(f); return {remove(){}}; }};
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'LayerSheet',
         registerPlugin: name => name === 'LayerSheet' ? sheet : name !== 'Preferences' ? {} : {
+          get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
+          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+    });
+    if(state === 'kamera-natiivi') await ctx.addInitScript(() => {
+      window.__yt = [];
+      const rec = fn => async arg => { window.__yt.push({fn, arg}); };
+      const yt = {show: rec('show'), move: rec('move'), visible: rec('visible'), hide: rec('hide')};
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'YouTubePlayer',
+        registerPlugin: name => name === 'YouTubePlayer' ? yt : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });

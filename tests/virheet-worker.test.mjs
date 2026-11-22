@@ -1,4 +1,4 @@
-// JS-virheiden vastaanotto-Worker (päätös 78): vain neljä kenttää, siistiminen, koostaminen ja rajat.
+// JS-virheiden vastaanotto-Worker (päätös 84): vain neljä kenttää, siistiminen, koostaminen ja rajat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseReport, sanitize, LIMITS} from '../workers/virheet/src/virhe.js';

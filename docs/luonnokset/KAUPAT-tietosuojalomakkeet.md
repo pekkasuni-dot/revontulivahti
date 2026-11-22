@@ -1,5 +1,5 @@
 > **LUONNOS – ei voimassa.** Ehdotetut vastaukset App Store Connectin App Privacy- ja Google Play
-> Consolen Data safety -lomakkeisiin. Päivitetty 2026-11-22 (päätös 78: JS-virheilmoitukset). Perusta: `TIETOSUOJASELOSTE-luonnos.md`.
+> Consolen Data safety -lomakkeisiin. Päivitetty 2026-11-22 (päätös 84: JS-virheilmoitukset). Perusta: `TIETOSUOJASELOSTE-luonnos.md`.
 
 # Kauppojen tietosuojalomakkeet – Aurora Weather (`fi.suni.auroraweather`)
 
@@ -18,7 +18,7 @@
   napautuksesta (käyttäjän pyytämä siirto toiseen sovellukseen).
 - **Ostot** (kun maksut otetaan käyttöön, päätös 68): RevenueCat käsittelee ostohistorian ja
   satunnaisen sovelluskäyttäjätunnisteen (`$RCAnonymousID`).
-- **JS-virheilmoitukset** (päätös 78): virheteksti, pino, sovelluksen versio ja alusta omalle
+- **JS-virheilmoitukset** (päätös 84): virheteksti, pino, sovelluksen versio ja alusta omalle
   Cloudflare Workerille (`aurora-virheet`); ei laitetunnistetta eikä sijaintia, tekstit siistitään
   (osoitteiden kyselyosat, desimaaliluvut ja pitkät numerot pois). Säilytys 30 vrk koostettuna.
 - **Ei** palautevastauksia, asennustunnistetta, analytiikkaa, yhteystietoja, käyttäjätiliä (päätös 73).
@@ -41,7 +41,7 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
 | Purchases > Purchase History | **Kyllä, kun maksut käytössä** | App Functionality | TARKISTA | Ei |
 | Contact Info, Health & Fitness, Financial Info, Contacts, User Content, Browsing History, Search History, Sensitive Info, Other Data | Ei | – | – | – |
 | Usage Data (Product Interaction, Advertising Data, Other Usage Data) | Ei | – | – | – |
-| Diagnostics > Other Diagnostic Data (JS-virheteksti ja pino, päätös 78) | **Kyllä** | App Functionality | Ei | Ei |
+| Diagnostics > Other Diagnostic Data (JS-virheteksti ja pino, päätös 84) | **Kyllä** | App Functionality | Ei | Ei |
 | Diagnostics > Crash Data, Performance Data | Ei (natiivikaatumisia ei kerätä) | – | – | – |
 
 **Perustelut:**
@@ -94,7 +94,7 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 | Location > Precise location | Ei kerätä (vain laitteessa) | – | – | – | – | – |
 | Device or other IDs | Kerätään, ei jaeta (FCM-tunnus; kun maksut käytössä myös RevenueCatin tunniste) | TARKISTA: FCM-tunnus luodaan Firebase-kirjaston käynnistyessä -> todennäköisesti **pakollinen**; jos tunnus haetaan vasta hälytyksiä kytkettäessä (`PUSH.getToken()` vasta tilattaessa), **valinnainen** | App functionality | Ei | Kyllä | Kyllä (sovelluksen poisto raukeuttaa) |
 | Financial info > Purchase history | **Kun maksut käytössä:** kerätään, ei jaeta | Valinnainen (vain ostettaessa) | App functionality | Ei | Kyllä | TARKISTA (RevenueCatin poistotoiminto; ostokuitit kaupan tilillä) |
-| App info and performance > Crash logs (JS-virheteksti ja pino, päätös 78) | Kerätään, ei jaeta | **Pakollinen** (käyttäjä ei voi kytkeä pois) | App functionality | Ei (30 vrk) | Kyllä | Ei yksilöitävissä (ei tunnistetta); poistuu automaattisesti 30 vrk:ssa |
+| App info and performance > Crash logs (JS-virheteksti ja pino, päätös 84) | Kerätään, ei jaeta | **Pakollinen** (käyttäjä ei voi kytkeä pois) | App functionality | Ei (30 vrk) | Kyllä | Ei yksilöitävissä (ei tunnistetta); poistuu automaattisesti 30 vrk:ssa |
 | App info and performance > Diagnostics, App activity | Ei kerätä | – | – | – | – | – |
 | Personal info, Financial info (muut), Health, Messages, Photos/videos, Audio, Files, Calendar, Contacts, Web browsing | Ei kerätä | – | – | – | – | – |
 

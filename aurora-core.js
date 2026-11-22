@@ -1265,7 +1265,7 @@ function alertReportHighlight(rep, sens){
    lähteiden tallennettu data piilotettiin. Nyt offline vasta, kun selain ilmoittaa yhteyden puuttuvan TAI vähintään
    NET_OFFLINE.minHosts ERI palvelinta on antanut verkkovirheen viimeisimmän onnistuneen vastauksen (mikä tahansa
    palvelin) jälkeen. errAt = Map palvelin -> viimeisin verkkovirhe (ms), lastOk = viimeisin vastaus (ms). */
-/* JS-virheraportointi (päätös 78, 22.11.2026). Sovellus lähettää omalle Workerille (workers/virheet) VAIN virhetekstin, pinon,
+/* JS-virheraportointi (päätös 84, 22.11.2026). Sovellus lähettää omalle Workerille (workers/virheet) VAIN virhetekstin, pinon,
    sovelluksen version ja alustan; ei laitetunnistetta eikä sijaintia. errSanitize = SAMA kuin workers/virheet/src/virhe.js
    sanitize (testi tests/virheet-worker.test.mjs vertaa): osoitteista tiedostonimi, desimaaliluvut ja pitkät numerot -> #.
    Laitekohtaiset rajat ERR_REPORT (istunto, vuorokausi, sama virhe kerran istunnossa). */

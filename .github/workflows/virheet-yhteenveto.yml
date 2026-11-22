@@ -1,6 +1,6 @@
 name: JS-virheiden yhteenveto
 
-# Päätös 78 (22.11.2026): listaa Workerin KV:stä viimeisten 30 vrk:n koostetut virheet (avainlistaus + metatiedot,
+# Päätös 84 (22.11.2026): listaa Workerin KV:stä viimeisten 30 vrk:n koostetut virheet (avainlistaus + metatiedot,
 # ei yksittäisiä hakuja). VAIN KÄSIN. Tulos ajon yhteenvetoon (GITHUB_STEP_SUMMARY). Ei tallenna mitään.
 on:
   workflow_dispatch:

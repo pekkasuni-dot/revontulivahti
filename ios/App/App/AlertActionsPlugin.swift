@@ -2,7 +2,7 @@
 // josta Notification Service Extension (ios/App/NotificationService) lukee sen ja lisää paikan nimen otsikkoon.
 // Päätös 73 (21.11.2026): palautekategoria RV_FEEDBACK ja setCategory poistettu (revontulikysymys pois; käyttämätön jo
 // päätöksestä 58). Vanhojen ilmoitusten painike avaa vain revontuliraportin (index.html notificationActionPerformed).
-// Rekisteröinti MainViewControllerissa (LayerSheetPlugin.swift).
+// Rekisteröinti MainViewControllerissa (MainViewController.swift).
 import Foundation
 import UserNotifications
 import Capacitor

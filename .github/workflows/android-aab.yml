@@ -55,6 +55,8 @@ jobs:
           # APP_DEV=1 (dev): kehitysversio, paketissa vain latainsivu (OHJE-kaupat.md "Kehitysversio")
           if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/build-app.mjs; else APP_TEST_BUILD=1 node scripts/build-app.mjs; fi
           npx cap sync android
+          # Päätös 78: Androidin osoite https://fi.suni.auroraweather[.dev] (YouTube-tunniste), vain Androidille.
+          if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/android-hostname.mjs; else node scripts/android-hostname.mjs; fi
       - name: Firebase-asetukset (hälytykset, salaisuudesta)
         # 2026-11-02, päätös 29: google-services.json base64:nä. Firebase-projektiin rekisteröitävä MOLEMMAT paketit
         # (fi.suni.auroraweather ja fi.suni.auroraweather.dev), muuten Dev-käännös kaatuu "No matching client".

@@ -288,6 +288,9 @@
   .rv-cam-thumb-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .rv-cam-thumb-wrap.playing img,.rv-cam-thumb-wrap.playing .rv-cam-play,
   .rv-cam-thumb-wrap.playing .rv-cam-type{display:none}   /* päätös 66: soitinta ei peitetä */
+  /* iPhonen natiivisoitin (päätös 79): pikkukuva jää näkyviin natiivinäkymän alle (näkyy, kun soitin on
+     piilossa kortin liukuessa tai toisen ikkunan ollessa päällä), toistonappi ja tyyppimerkki pois. */
+  .rv-cam-thumb-wrap.native .rv-cam-play,.rv-cam-thumb-wrap.native .rv-cam-type{display:none}
   .rv-cam-grid-item{position:relative}
   /* Still-kamerat (2026-10): kolme korttityyppiä samassa kehyksessä,
      tyyppi pienellä merkillä vasemmassa yläkulmassa. Still-kuva (usein
@@ -1540,22 +1543,17 @@
       <span class="sw-txt" data-i18n="dev.debug">Debug-tila</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
-    <button class="sw-row" id="lmSheetSwitch" type="button" role="switch" aria-checked="true" hidden>
-      <span class="sw-txt" data-i18n="settings.lmNative">Natiivi tasovalikko (kokeilu)</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
-    </button>
-    <!-- Napautusalueet (2026-11-01, päätös 28): ääriviivat napautettaville, punainen alle 44 px (tapAudit, ?debug=44). -->
-    <button class="sw-row" id="tap44Switch" type="button" role="switch" aria-checked="false" hidden>
-      <span class="sw-txt" data-i18n="settings.tap44">Napautusalueet 44 px (testi)</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
-    </button>
     <!-- Haptiikkatesti (11.11.2026, Android): impact LIGHT, MEDIUM, selection ja vibrate peräkkäin + tuen tila. -->
     <button class="set-row al-nav" id="hapticTestRow" type="button" hidden>
       <span class="al-nav-l" data-i18n="dev.hapticTest">Haptiikkatesti</span><span class="al-sum" id="hapticTestSum"></span>
     </button>
     <div class="al-note" id="hapticTestLog" hidden style="white-space:pre-wrap;margin:0 0 6px"></div>
-    <!-- Turva-alueiden diagnostiikka (11.11.2026, vain testitila, kääntämätön testiteksti): Androidin navigointipalkki. -->
-    <div class="set-row" id="insetDiag" hidden style="display:block;font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+    <!-- YouTube-mittari (22.11.2026, päätökset 80-82 kiinteinä; kääntämätön testiteksti, vain DEV_TOOLS). -->
+    <div id="ytPerfDiag" hidden>
+      <div class="set-label">YouTube-soitin (testi)</div>
+      <div id="ytPerfText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+      <button class="set-row al-nav" id="ytPerfClear" type="button"><span class="al-nav-l">Tyhjennä mittaukset</span></button>
+    </div>
   </div>
   <!-- Tietoja ja lähteet: ABOUT_SOURCES -> renderAbout(). -->
   <div class="lm-view" id="aboutPanel" role="group" aria-labelledby="aboutTitle" hidden>
@@ -1966,8 +1964,7 @@ function sabFix(){
     const cap = window.Capacitor, root = document.documentElement;
     if(!(cap && cap.getPlatform && cap.getPlatform() === 'android')) return;
     const set = (px, src) => { const ch = SAB_FIX.px !== px; SAB_FIX.px = px; SAB_FIX.src = src; root.style.setProperty('--sab-native', px + 'px');
-      if(ch) setTimeout(() => dispatchEvent(new Event('resize')), 0);   // pikapalkki ja ikkunat asettuvat uuden alareunan mukaan
-      if(typeof renderInsetDiag === 'function' && document.getElementById('insetDiag')) renderInsetDiag(); };
+      if(ch) setTimeout(() => dispatchEvent(new Event('resize')), 0); };   // pikapalkki ja ikkunat asettuvat uuden alareunan mukaan
     const guess = () => {
       const base = sabMeasure();
       const covers = Math.abs(screen.height - innerHeight) <= SAB_FIX.coverTolPx;
@@ -2056,8 +2053,8 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.408';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
-// ── JS-virheraportointi (päätös 78, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
+const APP_VERSION = 'v1.413';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+// ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
 // ERR_API tyhjä = pois (kirjoitetaan tähän vasta, kun deploy-virheet.yml on julkaissut Workerin).
@@ -2667,7 +2664,7 @@ const state = {
   windGrid:null,       // {times,u,v (Float32Array m/s),lat0,lat1,lon0,lon1,nlat,nlon,dlat,dlon}
   openMenu:null,       // auki oleva asetusrivi (id) tai null - vain yksi kerrallaan
   camerasOn:false,     // vaihe 1: revontulikamerat-taso, oletus pois
-  placesOn:true,       // omat paikat kartalla (2026-10-29): tähtinappi kytkee, oletus päällä
+  placesOn: loadSavedPlacesOn(),   // omat paikat kartalla (2026-10-29): tähtinappi kytkee, oletus päällä, muistetaan (rv-places-on)
   cameras:null,         // data/cameras.json:in "cameras"-lista
   cameraStatus:null,    // data/camera-status.json (lastChanged/live/staleThresholdMs per kamera)
   openCameraId:null,    // kortin kameran id, jos kortti on auki (refresh-ajastinta varten)
@@ -3263,7 +3260,6 @@ function initMap(){
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
-      if(nativeLmShown){ nativeLmClose(); return; }   // natiivi tasovalikko: napautus kartalle sulkee
       // HUOM (korjattu todellinen bugi): MapMouseEvent.preventDefault()
       // EI estä muita 'click'-kuuntelijoita laukeamasta - se estää VAIN
       // kartan SISÄISIÄ oletustoimintoja (raahaus/pyöritys/zoomaus),
@@ -5346,24 +5342,6 @@ function setProTestMode(m){
 }
 function renderProChip(){ $('proChip').hidden = !Features.hasProSubscription(); }
 renderProChip();
-// Turva-alueet (11.11.2026): env()-arvot mittatikulla, Capacitorin SystemBars-muuttujat, lopullinen --sab, ikkunan koot.
-function renderInsetDiag(){
-  const el = $('insetDiag'); if(!el) return;
-  const pr = document.createElement('div');
-  pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);margin-bottom:var(--sab)';
-  document.body.appendChild(pr);
-  const cs = getComputedStyle(pr), rs = getComputedStyle(document.documentElement), v = n => rs.getPropertyValue('--safe-area-inset-' + n).trim() || '–';
-  const px = x => Math.round(parseFloat(x) || 0);
-  const ua = (navigator.userAgent.match(/Chrome\/(\d+)/) || [])[1] || '–';
-  el.textContent = 'Turva-alueet (testi)\n'
-    + 'env: ylä ' + px(cs.paddingTop) + ' / ala ' + px(cs.paddingBottom) + ' / vasen ' + px(cs.paddingLeft) + ' / oikea ' + px(cs.paddingRight) + '\n'
-    + 'Capacitor: ylä ' + v('top') + ' / ala ' + v('bottom') + '   --sab ' + px(cs.marginBottom) + '\n'
-    + 'korjaus: ' + (SAB_FIX.src || '–') + ' ' + SAB_FIX.px + ' px' + (SAB_FIX.nat ? ' (natiivi: palkki ' + SAB_FIX.nat.navBottom + ', peitto ' + SAB_FIX.nat.overlap + ')' : '') + '\n'
-    + 'ikkuna ' + innerWidth + '×' + innerHeight + ', näyttö ' + screen.width + '×' + screen.height + ', dpr ' + devicePixelRatio + '\n'
-    + 'WebView ' + ua + (document.documentElement.dataset.dev ? ', Dev-latain' : '');
-  pr.remove();
-}
-addEventListener('resize', () => { if(PRO_TEST_UI && !$('insetDiag').hidden) renderInsetDiag(); });
 // Kehittäjä-rivi (11.11.2026; 2026-11-15 päätös 53): vain kun kehittäjätyökalut ovat päällä (DEV_TOOLS). Kauppaversiossa ei koskaan.
 const DEV_UI = DEV_TOOLS;
 function renderProTest(){
@@ -5376,13 +5354,6 @@ function renderProTest(){
   $('hapticTestRow').hidden = !DEV_UI;
   if(DEV_UI) renderHapticTest();
   $('testLabel').hidden = $('proTestRow').hidden = !PRO_TEST_UI;
-  $('tap44Switch').hidden = !PRO_TEST_UI;
-  $('insetDiag').hidden = !PRO_TEST_UI;
-  if(PRO_TEST_UI) renderInsetDiag();
-  $('tap44Switch').setAttribute('aria-checked', String(!!(window.tapOverlay && window.tapOverlay.on)));
-  const nsw = $('lmSheetSwitch');
-  nsw.hidden = !(PRO_TEST_UI && typeof NATIVE_LM !== 'undefined' && NATIVE_LM);
-  nsw.setAttribute('aria-checked', String(typeof lmNativeOn === 'function' && lmNativeOn()));
   if(!PRO_TEST_UI) return;
   renderSeg($('proTestSeg'), Features.TEST_MODES.map(m => [m, t('pro.mode.' + m)]), Features.getTestMode(), setProTestMode);
 }
@@ -5408,7 +5379,6 @@ async function renderDevRow(){
     b.addEventListener('click', () => { if(v !== D.source) D.set(v); });
     list.appendChild(b);
   }
-  if(typeof nativeLmSync === 'function') nativeLmSync();
 }
 renderDevRow();
 $('devNavRow').addEventListener('click', () => setLmView('devView'));
@@ -5437,7 +5407,6 @@ function devVersionTap(){
   const m = $('devUnlockMsg');
   m.textContent = t(devUnlocked ? 'dev.unlocked' : 'dev.locked'); m.hidden = false;
   clearTimeout(DEV_TAP.msgT); DEV_TAP.msgT = setTimeout(() => { m.hidden = true; }, 4000);
-  if(typeof nativeLmSync === 'function') nativeLmSync();
 }
 $('setVersion').addEventListener('click', devVersionTap);
 $('appVersion').addEventListener('click', devVersionTap);
@@ -5824,7 +5793,7 @@ function lmPills(act, items, sel, off, wrap, kind){
     + (it.sub ? '<span class="lm-pill-sub">' + escHtml(it.sub) + '</span>' : '') + (it.pro ? PRO_BADGE : '') + '</button>').join('') + '</div>';
 }
 /* Tasomalli (2026-10-28): YKSI määrittely, josta piirretään sekä HTML-valikko (renderLayerMenu) että
-   iOS:n natiivi alaikkuna (nativeLmState). Uusi taso = uusi ryhmä tähän (+ toiminto lmAction()iin).
+   (natiivi iOS-alaikkuna poistettu 22.11.2026). Uusi taso = uusi ryhmä tähän (+ toiminto lmAction()iin).
    Ryhmä: id (= kytkimen toiminto), label, icon (lmIcon-avain), on, noSwitch, act (pillerien toiminto),
    value, layout ('grid' | 'row'), options [{v, label, icon, dim, pro, sub, aria}], note. */
 function layerModel(){
@@ -5848,7 +5817,7 @@ function layerModel(){
   ];
 }
 const LM_LINKS = () => [{id:'settings', label:t('settings.title'), icon:'settings'}, {id:'about', label:t('settings.about'), icon:'info'}];
-// Kuvake avaimesta HTML:ksi (natiivi saa saman piirroksen PNG:nä, nativeIconPng).
+// Kuvake avaimesta HTML:ksi.
 function lmIcon(key){
   if(key === 'aurora') return auroraIconSVG(24, 'ai-tight', true);
   if(key.startsWith('cloud:')) return cloudLayerIcon(key.slice(6));
@@ -5866,7 +5835,6 @@ function renderLayerMenu(){
   }
   h += '<div class="lm-foot">' + LM_LINKS().map(l => lmRow({kind:'link', act:l.id, ico:lmIcon(l.icon), label:l.label})).join('') + '</div>';
   body.innerHTML = h;
-  if(typeof nativeLmSync === 'function') nativeLmSync();
 }
 $('lmBody').addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if(!el || el.getAttribute('aria-disabled') === 'true') return;
@@ -5899,166 +5867,13 @@ async function lmAction(act, v){
   updateActionStates();
 }
 /* Tasovalikko alaikkunana (2026-10-28, käyttäjän päätös: puhelimissa valikot alaikkunoina kuten Google Maps /
-   Applen Kartat). iPhone-sovellus: natiivi alaikkuna (ios/App/App/LayerSheetPlugin.swift, SwiftUI; iOS 26+
-   järjestelmän Liquid Glass, vanhemmissa tavallinen alaikkuna). Android ja verkko: sama #layerMenu HTML-alaikkunana
-   (body.lm-sheet, puhelinleveys; korkeudet puolikas / koko näyttö, veto, ks. lmSheetDrag*). Sisältö molempiin
-   samasta tasomallista (layerModel). Vertailukytkin asetukset > Testaus "Tasovalikko alaikkunana" (rv-lm-sheet,
-   oletus päällä, vain PRO_TEST_UI; muuten aina alaikkuna). var (ei let/const): renderLayerMenu/renderProTest
-   voivat ajaa ennen tätä riviä. */
-var NATIVE_LM = (() => {
-  const cap = window.Capacitor;
-  if(!(cap && cap.isNativePlatform && cap.isNativePlatform() && cap.registerPlugin && cap.getPlatform && cap.getPlatform() === 'ios')) return null;
-  if(cap.isPluginAvailable && !cap.isPluginAvailable('LayerSheet')) return null;
-  return cap.registerPlugin('LayerSheet');
-})();
-// 2026-10-30 (käyttäjän päätös): HTML-alaikkuna on oletus KAIKILLA puhelimilla (myös iPhone). Natiivi SwiftUI-
-// alaikkuna säilyy vertailua varten: Asetukset > Testaus "Natiivi tasovalikko (kokeilu)" (rv-lm-native, oletus pois,
-// vain PRO_TEST_UI ja iPhone-sovellus). Molemmat piirretään samasta tasomallista ja synkronoituvat (nativeLmSync).
-var LM_NATIVE_KEY = 'rv-lm-native', nativeLmShown = false, nativeLmSeq = 0, NATIVE_ICON_CACHE = {};
+   Applen Kartat): #layerMenu HTML-alaikkunana kaikilla puhelimilla (body.lm-sheet, ks. lmSheetDrag*). Natiivi
+   SwiftUI-alaikkuna (LayerSheetPlugin.swift, vertailukytkin rv-lm-native) POISTETTU 22.11.2026 (Pekka). */
 function lmSheetOn(){ return true; }
-function lmNativeOn(){
-  if(!PRO_TEST_UI || !NATIVE_LM) return false;
-  try{ return localStorage.getItem(LM_NATIVE_KEY) === '1'; }catch(e){ return false; }
-}
-function nativeLmOn(){ return lmNativeOn(); }
 function applyLmSheet(){ document.body.classList.toggle('lm-sheet', lmSheetOn()); }
-// Oma kuvake (sama piirros kuin HTML-valikossa) PNG:ksi natiiville: yksiväriset valkoisina (template ->
-// värittyy natiivisti), revontulet ja karttapohjat värillisinä. 3x tarkkuus. Epäonnistuessa null -> varakuvake.
-function nativeIconSpec(key){
-  if(key === 'aurora') return {w:24, h:16, template:false};
-  return {w:22, h:22, template:true};
-}
-function nativeIconPng(key){
-  if(!NATIVE_ICON_CACHE[key]) NATIVE_ICON_CACHE[key] = (async () => {
-    const sp = nativeIconSpec(key), W = sp.w * 3, H = sp.h * 3;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const ctx = cv.getContext('2d');
-    const load = (src, cors) => new Promise((res, rej) => { const im = new Image(); if(cors) im.crossOrigin = 'anonymous';
-      const to = setTimeout(rej, 2500);
-      im.onload = () => { clearTimeout(to); res(im); }; im.onerror = e => { clearTimeout(to); rej(e); }; im.src = src; });
-    const svgImg = svg => load('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg
-      .replace(/currentColor/g, '#ffffff')
-      .replace(/<svg([^>]*?)\swidth="[^"]*"/, '<svg$1').replace(/<svg([^>]*?)\sheight="[^"]*"/, '<svg$1')
-      .replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"')));
-    try{
-      ctx.drawImage(await svgImg(lmIcon(key)), 0, 0, W, H);
-      return {png: cv.toDataURL('image/png').split(',')[1], template: sp.template, w: sp.w, h: sp.h};
-    }catch(e){ return {png: '', template: sp.template, w: sp.w, h: sp.h}; }
-  })();
-  return NATIVE_ICON_CACHE[key];
-}
-// Asetukset, Tietoja ja Tietoa tasoista natiiviin luetaan VALMIIKSI PIIRRETYISTÄ HTML-näkymistä (yksi lähde:
-// sama sisältö, näkyvyys ja valinnat kuin HTML-paneelissa). Toiminnot palaavat samoihin HTML-ohjaimiin.
-function nativeSettingsModel(){
-  const rows = [];
-  // Kehittäjä-näkymän rivit perään omana otsikkonaan (natiivissa ei alanäkymää; Natiivi tasovalikko -kytkin pitää saada pois).
-  const els = [...$('settingsPanel').children, ...(DEV_UI ? ['dev', ...$('devView').children] : [])];
-  for(const el of els){
-    if(el === 'dev'){ rows.push({type:'header', label:t('settings.developer')}); continue; }
-    if(el.hidden || el.matches('.panel-head,.opt-pop,.al-nav,.al-note,#insetDiag')) continue;
-    if(el.id === 'devRow'){ const bs = [...$('devSeg').children];
-      if(bs.length) rows.push({type:'seg', id:'devSeg', label:$('devSrcLabel').textContent.trim(), options:bs.map((b, i) => ({v:String(i), label:b.textContent})),
-        value:String(bs.findIndex(b => b.getAttribute('aria-checked') === 'true'))});
-      continue; }
-    if(el.classList.contains('set-label')) rows.push({type:'header', label:el.textContent.trim()});
-    else if(el.classList.contains('sw-row')) rows.push({type:'switch', id:el.id, label:el.querySelector('.sw-txt').textContent.trim(),
-      on:el.getAttribute('aria-checked') === 'true'});
-    else if(el.classList.contains('set-row')){
-      const label = el.firstElementChild.textContent.trim(), seg = el.querySelector('.seg');
-      if(seg){
-        const bs = [...seg.children];
-        rows.push({type:'seg', id:seg.id, label, options:bs.map((b, i) => ({v:String(i), label:b.textContent})),
-          value:String(bs.findIndex(b => b.getAttribute('aria-checked') === 'true'))});
-      } else if(el.querySelector('#langPickBtn')) rows.push({type:'pick', id:'lang', label, value:LANG,
-        options:Object.entries(LANG_META).map(([c, m]) => ({v:c, label:m.name}))});
-    }
-  }
-  return rows;
-}
-function nativeAboutModel(){
-  const lines = [...$('aboutPanel').querySelector('.set-credits').children].map(el => ({text:el.textContent.trim(), url:el.href || ''}))
-    .filter(l => l.text);
-  const items = [...$('aboutList').children].map(li => { const a = li.querySelector('a');
-    return {title:a ? a.textContent : '', url:a ? a.href : '', text:(li.lastChild && li.lastChild.textContent || '').trim()}; });
-  return {lines, items};
-}
-function nativeInfoModel(){
-  renderLmInfo();
-  const ico = {aurora:'aurora', clouds:'cloud:total', wind:'wind', cameras:'cameras'};
-  const secs = [];
-  for(const el of $('lmInfoBody').children){
-    if(el.classList.contains('lmi-h')){ secs.push({icon:ico[el.dataset.lmi] || '', title:el.textContent.trim(), blocks:[]}); continue; }
-    const cur = secs[secs.length - 1]; if(!cur) continue;
-    for(const b of el.querySelectorAll('h4,p')) if(b.textContent.trim()) cur.blocks.push({type:b.tagName === 'H4' ? 'h' : 'p', text:b.textContent.trim()});
-  }
-  return secs;
-}
-async function nativeLmState(){
-  const groups = layerModel(), links = LM_LINKS(), keys = new Set(['info']);
-  for(const g of groups){ keys.add(g.icon); for(const o of g.options || []) if(o.icon) keys.add(o.icon); }
-  for(const l of links) keys.add(l.icon);
-  for(const s of nativeInfoModel()) if(s.icon) keys.add(s.icon);
-  const icons = {};
-  await Promise.all([...keys].map(async k => { icons[k] = await nativeIconPng(k); }));
-  return {title:t('lm.title'), unavailable:t('cloud.layer.none'), icons, groups, links,
-    labels:{back:t('lm.title'), close:t('common.close'), settings:t('settings.title'), about:t('settings.about'), info:t('lm.infoTitle')},
-    settings:nativeSettingsModel(), about:nativeAboutModel(), info:nativeInfoModel()};
-}
-async function nativeLmOpen(){
-  setInfoOpen(false);   // infoikkuna ja tasovalikko eivät ole auki yhtä aikaa
-  nativeLmShown = true; updateActionStates();
-  try{ await NATIVE_LM.present({state: await nativeLmState()}); }
-  catch(e){ nativeLmShown = false; openMenu('layerMenu'); }
-}
-function nativeLmClose(){
-  if(!nativeLmShown) return;
-  nativeLmShown = false; updateActionStates();
-  NATIVE_LM.dismiss().catch(() => {});
-}
-async function nativeLmSync(){
-  if(!nativeLmShown) return;
-  const n = ++nativeLmSeq, st = await nativeLmState();
-  if(n === nativeLmSeq && nativeLmShown) NATIVE_LM.update({state: st}).catch(() => {});
-}
-if(NATIVE_LM){
-  NATIVE_LM.addListener('action', async ({act, v}) => {
-    // Lukittu Pro-valinta: Pro-ikkuna on HTML:ää -> natiivi pois ensin.
-    if((act === 'cloud' && cloudLocked(v)) || (act === 'wind' && windLocked(v))) nativeLmClose();
-    if(act === 'seg'){ const [id, i] = String(v).split(':'); const b = $(id) && $(id).children[+i]; if(b) b.click(); }
-    else if(act === 'switch'){ if($(v)) $(v).click(); }
-    else if(act === 'lang'){ if(v !== LANG) setLanguage(v); }
-    else {
-      if(LM_SWITCH_ACTS.includes(act)) haptic.selection();   // natiivin kytkimet (HTML-kytkimet: hapticSwitch)
-      await lmAction(act, v); return;
-    }
-    setTimeout(nativeLmSync, 30);
-  });
-  NATIVE_LM.addListener('closed', () => { if(nativeLmShown){ nativeLmShown = false; updateActionStates(); } });
-}
-$('lmSheetSwitch').addEventListener('click', () => {
-  const on = !lmNativeOn();
-  try{ localStorage.setItem(LM_NATIVE_KEY, on ? '1' : '0'); }catch(e){}
-  if(!on) nativeLmClose();
-  if(on && state.openMenu === 'layerMenu') closeMenu();   // HTML-alaikkuna kiinni -> seuraava ☰ avaa natiivin
-  applyLmSheet(); renderProTest();
-});
+try{ localStorage.removeItem('rv-lm-native'); }catch(e){}
 applyLmSheet();
 renderProTest();
-// Simulaattoridemo (2026-10-28, vain APP_DEMO=1-käännös, .github/workflows/ios-simulaattori.yml): avaa natiivin
-// tasovalikon ja käy näkymät läpi videotallennetta varten. Ei vaikutusta muihin käännöksiin.
-if(document.documentElement.dataset.demo && NATIVE_LM){
-  const w = ms => new Promise(r => setTimeout(r, ms));
-  (async () => {
-    await w(9000); await nativeLmOpen(); await w(3000);
-    await lmAction('clouds'); await w(2500); await lmAction('cloud', 'low'); await w(2500);
-    await NATIVE_LM.demo({large: true}); await w(2500);
-    await NATIVE_LM.demo({view: 'settings'}); await w(3000);
-    await NATIVE_LM.demo({view: 'about'}); await w(2500);
-    await NATIVE_LM.demo({view: 'info'}); await w(2500);
-    await NATIVE_LM.demo({view: 'main', large: false}); await w(2500);
-    nativeLmClose();
-  })();
-}
 // Pilvet ja sumu (2026-10-25): johdanto, ikonien selitys, valinnat ikoneineen (sama nimi kuin
 // valikossa ja lipussa), lopuksi näkyvyysprosentin lähde.
 function renderCloudInfo(){
@@ -6338,6 +6153,7 @@ async function refreshCameraStatus(){
 async function toggleCameras(){
   state.camerasOn = !state.camerasOn;
   if(state.camerasOn){
+    ytPreconnect();   // päätös 80: yhteys soittimen palvelimiin valmiiksi
     await ensureCamerasLoaded();
     renderCameraLayer();
   } else if(map && map.getLayer('cameras')){
@@ -6551,36 +6367,283 @@ function renderCameraCardStatus(camId){
 // palauttaa 401, jos omistaja on estänyt upotuksen) - jos esto tulee
 // myöhemmin, soitin näyttää itse "Katso YouTubessa" -ilmoituksen.
 const camHasLiveImage = cam => cam.liveImage !== false;
-// Upotus oman sivun kautta (2026-10-27): embed/youtube.html GitHub Pagesissa upottaa videon
-// youtube-nocookie.com-osoitteesta. Sovelluksessa (capacitor://localhost) suora upotus antoi
-// YouTuben virheen 153 (puuttuva viittaustieto). Sama sivu verkossa, esikatselussa ja sovelluksessa
-// (DATA_BASE: tuotannossa tyhjä = sama palvelin, esikatselussa ../../, sovelluksessa Pagesin osoite).
+// YouTube-upotus ja sovelluksen tunniste (päätökset 78 ja 79, 22.11.2026). YouTube API Services -ehdot
+// (Required Minimum Functionality, "API Client Identity") vaativat, että soitin saa viittauksena (Referer)
+// sovelluksen oman tunnisteen:
+// 1) Android-sovellus https://fi.suni.auroraweather[.dev] (päätös 78, scripts/android-hostname.mjs), GitHub Pages ja
+//    esikatselu -> suora youtube-nocookie-iframe (sivun oma alkuperä on viittaus).
+// 2) iPhone-sovellus (capacitor://localhost ei lähetä viittausta, virhe 153): natiivi soitinnäkymä kortin päällä,
+//    baseURL https://<bundle id> (päätös 79, ios/App/App/YouTubePlayerPlugin.swift).
+// Välisivu embed/youtube.html POISTETTU 22.11.2026 (puhelintesti molemmilla alustoilla läpi, Pekka). Ilman lisäosaa
+// iPhonella (vanha käännös) tai paikallisessa http-kehityksessä suora iframe voi näyttää virheen 153.
+// Soittimen rajapinta (enablejsapi + origin, YouTube IFrame Player API): tila (ensimmäinen kuva) mittariin ja
+// lähetyksen vaihto samassa soittimessa (päätös 82). Kiinteä osa sovellusta 22.11.2026 (Pekka, mittausten jälkeen;
+// kytkimet poistettu). Varakeino: jos soitin ilmoittaa virheen 153 (puuttuva sovelluksen tunniste, nähty 1.409:ssä),
+// rajapinta kytkeytyy istunnon ajaksi pois ja video ladataan uudelleen vanhalla upotuksella (ytApiFallback). Jos
+// API-skripti ei lataudu, soitin toistuu silti (enablejsapi ei vaadi skriptiä); vain vaihto ja mittari jäävät pois.
+const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0';
+const ytNative = (() => {
+  try{
+    const cap = window.Capacitor;
+    if(!cap || !cap.getPlatform || cap.getPlatform() !== 'ios') return null;
+    if(cap.isPluginAvailable && !cap.isPluginAvailable('YouTubePlayer')) return null;
+    return cap.registerPlugin ? cap.registerPlugin('YouTubePlayer') : null;
+  }catch(e){ return null; }
+})();
+const ytId = cam => { const id = camVideoId(cam); return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : null; };
 function camEmbedUrl(cam){
-  const id = camVideoId(cam);
-  if(!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return null;
-  return DATA_BASE + 'embed/youtube.html?id=' + encodeURIComponent(id);
+  const id = ytId(cam);
+  if(!id) return null;
+  const api = ytApiOn ? '&enablejsapi=1' + (/^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '') : '';
+  return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS + api;
+}
+
+// Nopeutus (päätökset 80-82, 22.11.2026; kiinteä osa sovellusta molemmilla alustoilla, Pekan päätös mittausten
+// jälkeen, vertailukytkimet poistettu):
+// 80 esiyhteys: kun kamerataso on päällä, avataan valmiiksi yhteys soittimen palvelimiin (vain TLS-kättely, ei
+//    videota): tason kytkentä, kartan kosketus ja Kaikki kamerat. Selain sulkee käyttämättömän yhteyden n. 10 s:ssa,
+//    joten esiyhteys uusitaan kosketuksesta (enintään 8 s välein). iPhonella lisäosan warm() (sama WKWebView, jossa
+//    soitin myöhemmin toistuu). Google näkee IP-osoitteen jo tällöin (tietosuojaseloste).
+// 81 lataus liukuman aikana: soitin luodaan heti, kun kortti lähtee liukumaan (iPhonella natiivinäkymä piilossa
+//    liukuman ajan).
+// 82 uudelleenkäyttö: kortti auki + toinen kamera -> sama soitin, vain lähetys vaihtuu (loadVideoById).
+let ytApiOn = true;   // false vasta varakeinon jälkeen (ytApiFallback), istunnon ajaksi
+// Vanhat vertailukytkimet (22.11.2026, poistettu): tallennetut arvot pois.
+for(const k of ['rv-yt-pre', 'rv-yt-early', 'rv-yt-reuse', 'rv-yt-api']){ try{ localStorage.removeItem(k); }catch(e){} }
+const YT_PRE_HOSTS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com'];
+let ytPreAt = 0;
+function ytPreconnect(){
+  if(!state.camerasOn || Date.now() - ytPreAt < 8000) return;
+  ytPreAt = Date.now();
+  if(ytNative){ ytNative.warm().catch(() => {}); return; }
+  document.querySelectorAll('link[data-yt-pre]').forEach(l => l.remove());
+  for(const h of YT_PRE_HOSTS){
+    const l = document.createElement('link');
+    l.rel = 'preconnect'; l.href = h; l.dataset.ytPre = '1';
+    document.head.appendChild(l);
+  }
+}
+
+// Mittari (vain kehittäjätyökalut): napautus -> soitin luotu -> ladattu -> ensimmäinen kuva (tila "playing"),
+// ja kortin liukuman ruudut (requestAnimationFrame-välit). Tulokset rv-yt-perf, Kehittäjä-näkymä.
+const ytPerf = {t0: 0, ev: {}, cam: '', reuse: false, frames: null};
+function ytPerfStart(cam, reuse){
+  if(!DEV_TOOLS) return;
+  ytPerf.t0 = performance.now(); ytPerf.ev = {}; ytPerf.cam = cam.id; ytPerf.reuse = !!reuse; ytPerf.frames = null;
+  if(reuse) return;
+  const t = [], end = ytPerf.t0 + 450, f = now => { t.push(now); if(now < end) requestAnimationFrame(f); else {
+    const d = t.slice(1).map((v, i) => v - t[i]), med = d.slice().sort((a, b) => a - b)[d.length >> 1] || 16.7;
+    ytPerf.frames = {n: d.length, drop: d.reduce((s, x) => s + Math.max(0, Math.round(x / med) - 1), 0), max: Math.round(Math.max(0, ...d))};
+    ytPerfSave(); } };
+  requestAnimationFrame(f);
+}
+function ytPerfMark(k){
+  if(!DEV_TOOLS || !ytPerf.t0 || ytPerf.ev[k] != null) return;
+  ytPerf.ev[k] = Math.round(performance.now() - ytPerf.t0);
+  if(k === 'playing' || (k === 'load' && !ytApiOn)) ytPerfSave();
+}
+function ytPerfSave(){
+  if(ytPerf.ev.playing == null && ytPerf.ev.load == null && !ytPerf.frames) return;
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem('rv-yt-perf') || '[]'); }catch(e){}
+  const row = {at: Date.now(), cam: ytPerf.cam, os: ytNative ? 'ios' : (window.Capacitor?.getPlatform?.() || 'web'),
+    api: ytApiOn, reuse: ytPerf.reuse, ev: Object.assign({}, ytPerf.ev), frames: ytPerf.frames};
+  const last = log[log.length - 1];
+  if(last && last.t0 === ytPerf.t0) log[log.length - 1] = Object.assign(row, {t0: ytPerf.t0});
+  else log.push(Object.assign(row, {t0: ytPerf.t0}));
+  try{ localStorage.setItem('rv-yt-perf', JSON.stringify(log.slice(-40))); }catch(e){}
+  renderYtPerf();
+}
+
+// IFrame Player API (verkko ja Android): ladataan vasta ensimmäisellä videolla, rinnakkain soittimen kanssa (ei viivästä).
+let ytApiP = null, ytPlayer = null, ytPlayerReady = false;
+function ytApi(){
+  if(ytApiP) return ytApiP;
+  ytApiP = new Promise(res => {
+    if(window.YT && window.YT.Player) return res(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try{ prev && prev(); }catch(e){} res(window.YT); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+    s.onerror = () => { ytApiP = null; };
+    document.head.appendChild(s);
+  });
+  return ytApiP;
+}
+function ytAttach(f){
+  ytPlayer = null; ytPlayerReady = false;
+  if(!ytApiOn) return;
+  ytApi().then(YT => {
+    if(!f.isConnected) return;
+    ytPlayer = new YT.Player(f, {events: {
+      onReady: () => { ytPlayerReady = true; },
+      onStateChange: e => { if(e.data === 1) ytPerfMark('playing'); },
+      onError: e => { if(e && e.data === 153) ytApiFallback(); }}});
+  }).catch(() => {});
+}
+// Varakeino (22.11.2026): virhe 153 rajapinnan kanssa -> rajapinta pois istunnon ajaksi ja sama kamera uudelleen
+// vanhalla upotuksella (verkko/Android: iframe ilman enablejsapi/origin, iPhone: lisäosan perussivu).
+function ytApiFallback(){
+  if(!ytApiOn) return;
+  ytApiOn = false;
+  console.warn('YouTube: virhe 153 rajapinnan kanssa -> vanha upotus');
+  const cam = (state.cameras||[]).find(c => c.id === state.openCameraId);
+  stopCameraVideo();
+  if(cam && $('cameraCardBackdrop').classList.contains('open') && !camNoBroadcast(cam.id)) playCameraVideoNow(cam);
+}
+
+// iPhonen natiivisoitin (päätös 79). Natiivinäkymä on aina kaiken HTML:n yläpuolella, joten se näytetään vain,
+// kun kortti on paikallaan eikä mikään HTML-elementti peitä videoaluetta; muulloin piilossa (toisto jatkuu
+// mykistettynä) ja kortissa näkyy pikkukuva. Peitto tarkistetaan elementFromPoint-pisteillä (ei ikkunalistaa:
+// uusi kortin päälle avautuva ikkuna huomataan automaattisesti), muutokset MutationObserverilla + vieritys/koko.
+const ytN = {on: false, shown: null, rect: '', mo: null, raf: 0, timer: 0, id: null};
+if(ytNative){ try{ ytNative.addListener('state', d => { if(!d || !d.e) return;
+  if(d.e === 'error153') ytApiFallback(); else ytPerfMark(d.e); }); }catch(e){} }
+function ytNativeRect(){
+  const r = $('cameraCardThumbWrap').getBoundingClientRect();
+  return {x: r.left, y: r.top, w: r.width, h: r.height};
+}
+function ytNativeCovered(r){
+  const card = $('cameraCard');
+  if(!$('cameraCardBackdrop').classList.contains('open')) return true;
+  if(getComputedStyle(card).transform !== 'none') return true;          // kortti liukuu
+  if(r.w < 2 || r.h < 2 || r.y < 0 || r.y + r.h > innerHeight) return true;
+  const pts = [[.5, .5], [.06, .1], [.94, .1], [.06, .9], [.94, .9]];
+  for(const [fx, fy] of pts){
+    const el = document.elementFromPoint(r.x + r.w*fx, r.y + r.h*fy);
+    if(el && !card.contains(el)) return true;
+  }
+  const msg = $('msg');                                                  // ilmoitus ei ota osumia
+  if(msg && msg.offsetParent && getComputedStyle(msg).opacity !== '0'){
+    const m = msg.getBoundingClientRect();
+    if(m.left < r.x + r.w && m.right > r.x && m.top < r.y + r.h && m.bottom > r.y) return true;
+  }
+  return false;
+}
+function ytNativeSync(){
+  ytN.raf = 0;
+  if(!ytN.on || !ytNative) return;
+  const r = ytNativeRect(), key = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
+  const show = !ytNativeCovered(r);
+  if(key !== ytN.rect){ ytN.rect = key; ytNative.move(r).catch(() => {}); }
+  if(show !== ytN.shown){ ytN.shown = show; ytNative.visible({on: show}).catch(() => {}); }
+}
+const ytNativeQueue = () => { if(ytN.on && !ytN.raf) ytN.raf = requestAnimationFrame(ytNativeSync); };
+function ytNativeStart(cam){
+  const id = ytId(cam);
+  if(!id) return false;
+  const wrap = $('cameraCardThumbWrap');
+  const reuse = ytApiOn && ytN.on && ytN.id && ytN.id !== id;
+  wrap.classList.add('native');
+  ytPerfStart(cam, reuse);
+  ytN.on = true; ytN.shown = reuse ? ytN.shown : null; ytN.id = id;
+  const r = ytNativeRect();
+  ytN.rect = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
+  const radius = parseFloat(getComputedStyle(wrap).borderTopLeftRadius) || 0;
+  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius, reuse: !!reuse, api: ytApiOn})
+    .then(() => { ytPerfMark('iframe'); if(!reuse) ytN.shown = true; ytNativeSync(); })
+    .catch(e => { console.warn('YouTube-soitin', e); });
+  if(!ytN.mo){
+    ytN.mo = new MutationObserver(ytNativeQueue);
+    ytN.mo.observe(document.body, {attributes: true, subtree: true, childList: true,
+      attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden']});
+    addEventListener('resize', ytNativeQueue);
+    document.addEventListener('scroll', ytNativeQueue, true);
+    $('cameraCard').addEventListener('transitionend', ytNativeQueue);
+  }
+  // Varmistus: kortin liukuma (.26 s) ja muut animaatiot ilman DOM-muutosta.
+  clearInterval(ytN.timer); ytN.timer = setInterval(ytNativeQueue, 250);
+  ytNativeSync();
+  return true;
+}
+function ytNativeStop(){
+  if(!ytN.on) return;
+  ytN.on = false; ytN.id = null;
+  clearInterval(ytN.timer);
+  if(ytN.mo){
+    ytN.mo.disconnect(); ytN.mo = null;
+    removeEventListener('resize', ytNativeQueue);
+    document.removeEventListener('scroll', ytNativeQueue, true);
+    $('cameraCard').removeEventListener('transitionend', ytNativeQueue);
+  }
+  $('cameraCardThumbWrap').classList.remove('native');
+  ytNative.hide().catch(() => {});
 }
 function stopCameraVideo(){
   const wrap = $('cameraCardThumbWrap');
+  ytNativeStop();
   wrap.querySelector('iframe')?.remove();
+  ytPlayer = null; ytPlayerReady = false;
   wrap.classList.remove('playing');
+}
+// Saako avoimen kortin soittimen pitää kameraa vaihdettaessa (päätös 82)?
+function ytCanReuse(cam){
+  if(!ytApiOn || !$('cameraCardBackdrop').classList.contains('open') || camIsStill(cam) || camNoBroadcast(cam.id)) return false;
+  return ytNative ? ytN.on : !!(ytPlayer && ytPlayerReady);
 }
 function playCameraVideo(){
   const cam = (state.cameras||[]).find(c=>c.id===state.openCameraId);
   if(!cam) return;
-  const wrap = $('cameraCardThumbWrap');
+  const wrap = $('cameraCardThumbWrap'), id = ytId(cam);
+  // Uudelleenkäyttö (päätös 82): sama soitin, vain lähetys vaihtuu.
+  if(ytCanReuse(cam) && id){
+    if(ytNative){ if(ytN.id !== id) ytNativeStart(cam); return; }
+    const f = wrap.querySelector('iframe');
+    if(f && f.dataset.vid !== id){
+      ytPerfStart(cam, true);
+      f.dataset.vid = id; f.title = camName(cam);
+      try{ ytPlayer.loadVideoById(id); ytPerfMark('iframe'); return; }catch(e){}
+    } else if(f) return;
+  }
   stopCameraVideo();
+  ytPerfStart(cam, false);   // päätös 81: soitin heti, kortin liukuessa
+  playCameraVideoNow(cam);
+}
+function playCameraVideoNow(cam){
+  const wrap = $('cameraCardThumbWrap');
+  if(ytNative){ ytNativeStart(cam); return; }
   const src = camEmbedUrl(cam);
   if(!src) return;
   const f = document.createElement('iframe');
   f.src = src;
   f.title = camName(cam);
+  f.dataset.vid = ytId(cam);
   f.allow = 'autoplay; encrypted-media; picture-in-picture';
   f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.addEventListener('load', () => ytPerfMark('load'), {once: true});
   wrap.appendChild(f);
+  ytPerfMark('iframe');
   wrap.classList.add('playing');
+  ytAttach(f);
 }
 $('cameraCardPlay').addEventListener('click', playCameraVideo);
+// Esiyhteys kosketuksesta (päätös 80): kameran napautus alkaa kosketuksella ~100-300 ms ennen klikkausta.
+document.addEventListener('pointerdown', ytPreconnect, {capture: true, passive: true});
+// Mittari Kehittäjä-näkymässä (vain DEV_TOOLS, kääntämätön testiteksti).
+function renderYtPerf(){
+  const box = $('ytPerfDiag');
+  if(!box || !DEV_TOOLS) return;
+  box.hidden = false;
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem('rv-yt-perf') || '[]'); }catch(e){}
+  const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+  const groups = {};
+  for(const r of log){
+    const key = (r.reuse ? 'vaihto' : 'avaus') + (r.api === false ? ' · vanha upotus (varakeino)' : '');
+    (groups[key] = groups[key] || []).push(r);
+  }
+  const lines = ['YouTube-mittaus (mediaani, ms napautuksesta)'];
+  for(const [k, rs] of Object.entries(groups)){
+    const fr = rs.filter(r => r.frames);
+    lines.push(k + ' (n=' + rs.length + '): kuva ' + (med(rs.map(r => r.ev.playing)) ?? '–') + ', soitin ' + (med(rs.map(r => r.ev.iframe)) ?? '–')
+      + ', ladattu ' + (med(rs.map(r => r.ev.load)) ?? '–')
+      + (fr.length ? ', liukuma: pudonneita ' + fr.reduce((a, r) => a + r.frames.drop, 0) + ' / ' + fr.reduce((a, r) => a + r.frames.n, 0) + ' ruutua, pisin väli ' + Math.max(...fr.map(r => r.frames.max)) + ' ms' : ''));
+  }
+  const last = log[log.length - 1];
+  if(last) lines.push('Viimeisin: ' + last.cam + ' ' + JSON.stringify(last.ev) + (last.frames ? ' ' + JSON.stringify(last.frames) : ''));
+  $('ytPerfText').textContent = lines.join('\n');
+}
+$('ytPerfClear')?.addEventListener('click', () => { try{ localStorage.removeItem('rv-yt-perf'); }catch(e){} renderYtPerf(); });
+renderYtPerf();
 function loadCameraThumb(cam, img, wrap){
   if(wrap.classList.contains('playing')) return;   // ei kosketa soivaan videoon
   const video = !camHasLiveImage(cam);
@@ -6613,7 +6676,7 @@ async function openCameraCard(camId){
   // Kuvaussuunta (2026-11-21, käyttäjän päätös): cameras.json "view" N..NW / allsky / rotating, vain tiedetyt.
   const viewEl = $('cameraCardView'), viewTxt = CAM_VIEWS.includes(cam.view) ? t('cam.view.' + cam.view) : '';
   viewEl.textContent = viewTxt; viewEl.hidden = !viewTxt;
-  stopCameraVideo();
+  if(!ytCanReuse(cam)) stopCameraVideo();   // päätös 82: avoimen kortin soitin säilyy, vain lähetys vaihtuu
   const type = camType(cam), wrap = $('cameraCardThumbWrap');
   wrap.dataset.type = type;
   $('cameraCardType').textContent = t('cam.type.' + type);
@@ -6715,6 +6778,7 @@ function moveGridItemToOthers(cam, item){
   others.appendChild(row);
 }
 async function openCameraGrid(){
+  ytPreconnect();
   await ensureCamerasLoaded();
   await refreshCameraStatus();
   const grid = $('cameraGrid');
@@ -7910,7 +7974,7 @@ function updateActionStates(){
     anyOn = anyOn || on;
     $(id).classList.toggle('on', on);
     if(a.toggle) $(id).setAttribute('aria-pressed', String(on));
-    if(a.menu) $(id).setAttribute('aria-expanded', String(state.openMenu === a.menu || (a.menu === 'layerMenu' && nativeLmShown)));
+    if(a.menu) $(id).setAttribute('aria-expanded', String(state.openMenu === a.menu || false));
     if(a.click) $(id).setAttribute('aria-expanded', String(on));
   }
   renderLayerMenu();
@@ -7927,10 +7991,6 @@ for(const [id, a] of Object.entries(ACTIONS)){
       updateActionStates();
       if(r && r.then) r.then(updateActionStates);
     } else if(a.menu){
-      if(a.menu === 'layerMenu' && state.openMenu !== a.menu && nativeLmOn()){
-        if(nativeLmShown) nativeLmClose(); else { closeMenu(); nativeLmOpen(); }
-        return;
-      }
       // ☰ on pelkkä avausnappi (päätös 26, 2026-10-30): auki olevaa tasovalikkoa se ei sulje (vain X tai veto alas).
       if(a.menu === 'layerMenu'){ if(state.openMenu !== a.menu) openMenu(a.menu); return; }
       state.openMenu === a.menu ? closeMenu() : openMenu(a.menu);
@@ -8320,11 +8380,13 @@ function togglePlaces(){
   try{ localStorage.setItem('rv-places-on', state.placesOn ? '1' : '0'); }catch(e){}
   renderPlacesLayer();
 }
-try{ state.placesOn = localStorage.getItem('rv-places-on') !== '0'; }catch(e){}
+// Luetaan JO state-olion alustuksessa (korjaus 22.11.2026): myöhempi luku jäi updateActionStates-kutsun
+// jälkeen -> kylmäkäynnistyksessä nappi näytti päällä olevaa, vaikka tähdet olivat piilossa. Testi --states=paikat-kylma.
+function loadSavedPlacesOn(){ try{ return localStorage.getItem('rv-places-on') !== '0'; }catch(e){ return true; } }
 // Logonappi (2026-10-31): Tietoja ja lähteet tasovalikon sisällä.
 // Logon napautus ei tee mitään (2026-10-31, käyttäjän päätös; ennen avasi Tietoja ja lähteet). openAboutView
 // jää kuvaustiloille ja mahdolliselle myöhemmälle käytölle.
-function openAboutView(){ closeMenu(); if(typeof nativeLmClose === 'function') nativeLmClose(); openMenu('layerMenu'); setLmView('aboutPanel'); updateActionStates(); }
+function openAboutView(){ closeMenu(); openMenu('layerMenu'); setLmView('aboutPanel'); updateActionStates(); }
 function openPlacesView(){
   closeMenu();
   openMenu('layerMenu');
@@ -9396,7 +9458,6 @@ const HAPTICS_SUPPORTED = haptic.supported;
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-const LM_SWITCH_ACTS = ['aurora', 'clouds', 'windToggle', 'cameras'];
 SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm'});   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
@@ -10779,7 +10840,6 @@ function setInfoOpen(open, noFocus){
   const el = $('info');
   if(open){
     closeMenu();   // avoin alivalikko/ikkuna kiinni (2026-10: jäi infoikkunan päälle); tasot pysyvät päällä
-    if(typeof nativeLmClose === 'function') nativeLmClose();   // natiivi tasovalikko alas (2026-10-28)
     el.classList.toggle('full', isPhone());   // avautuu täyteen korkeuteen (2026-10-31); veto alas -> puolikas -> kiinni
     renderInfo();
     ensureOwnLocation();
@@ -11619,7 +11679,7 @@ function startOsmIntro(){
 // INTRO.version (nosta versio, jos kierros muuttuu niin, että se kannattaa näyttää uudelleen). Uudelleen
 // Asetusten riviltä "Näytä opastus". Sijaintilupa kysytään vasta viimeisessä vaiheessa; kierroksen aikana
 // infoikkuna ei pyydä sijaintia (ensureOwnLocation). Ei ilmoituslupaa (päätös 30) eikä Pro-esittelyä.
-// ?intro=1 näyttää aina, ?intro=0 ei koskaan; Dev-demokäännöksessä (data-demo) ei näytetä.
+// ?intro=1 näyttää aina, ?intro=0 ei koskaan.
 const INTRO = {version: 1, key: 'rv-intro', pad: 6, gap: 12, edge: 16, mapWaitMs: 8000, moveMs: 340};
 var intro = {active: false, step: 0, loc: 'ask', timer: 0};   // var: ensureOwnLocation voi lukea ennen tätä riviä
 function introSeen(){ try{ return +(localStorage.getItem(INTRO.key) || 0) >= INTRO.version; }catch(e){ return false; } }
@@ -11709,7 +11769,7 @@ function introLocState(){
 async function introStart(){
   if(intro.active) return;
   closeIntroSheet();
-  closeMenu(); if(typeof nativeLmClose === 'function') nativeLmClose();
+  closeMenu();
   if(modelQuickOpen) setModelQuickOpen(false);
   intro.loc = await introLocState();
   intro.active = true;
@@ -11760,7 +11820,7 @@ $('introNavRow').addEventListener('click', () => introStart());
 // (esim. hälytyksen napautus avasi infoikkunan) - silloin seuraavalla käynnistyksellä.
 async function introMaybeStart(){
   const q = new URLSearchParams(location.search).get('intro');
-  if(q === '0' || document.documentElement.dataset.demo) return;
+  if(q === '0') return;
   if(q !== '1' && introSeen()) return;
   await new Promise(res => {
     if(!map) return res();
@@ -12250,7 +12310,7 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !document.doc
      Mitataan osumapisteillä (elementFromPoint) napin keskeltä vaaka- ja pystysuuntaan: mukana ::before/::after-laajennukset
      ja padding, pois naapurin peittämät kohdat. Rajaus: karttamerkit (kamerat, omat paikat ja oma sijainti ovat
      kartan tasoja tai MapLibre-merkkejä). tapAudit({scroll}) palauttaa listan (Playwright: screenshots.mjs --states=napautus);
-     tapOverlay(true) piirtää ääriviivat (vihreä >= 44 px, punainen alle) - ?debug=44 tai Asetukset > Testaus.
+     tapOverlay(true) piirtää ääriviivat (vihreä >= 44 px, punainen alle) - ?debug=44 (kytkin poistettu 22.11.2026).
      Testityökalu: poistetaan tai piilotetaan ennen kauppajulkaisua kuten muut debug-näkymät. -->
 <script>
 (function(){
@@ -12382,8 +12442,6 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !document.doc
   };
   window.tapOverlay.on = false;
   if(new URLSearchParams(location.search).get('debug') === '44') setTimeout(() => window.tapOverlay(true), 1500);
-  const sw = document.getElementById('tap44Switch');
-  if(sw) sw.addEventListener('click', () => { window.tapOverlay(!window.tapOverlay.on); sw.setAttribute('aria-checked', String(window.tapOverlay.on)); });
 })();
 </script>
 </body>

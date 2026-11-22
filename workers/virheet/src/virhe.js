@@ -1,4 +1,4 @@
-// Aurora-virheet (päätös 78, 22.11.2026): sovelluksen JS-virheiden vastaanotto, puhtaat funktiot (testit tests/virheet-worker.test.mjs).
+// Aurora-virheet (päätös 84, 22.11.2026): sovelluksen JS-virheiden vastaanotto, puhtaat funktiot (testit tests/virheet-worker.test.mjs).
 // Vastaanotetaan VAIN: virheteksti (msg), pino (stack), sovelluksen versio (ver) ja alusta (platform). Ei laitetunnistetta,
 // ei sijaintia, ei käyttäjän dataa. Sovellus siistii tekstit ennen lähetystä (sama sanitize), ja Worker siistii ne uudelleen:
 // osoitteista jää vain tiedostonimi (ei kyselyosaa), desimaaliluvut (koordinaatit) ja pitkät numerosarjat korvataan merkillä #.

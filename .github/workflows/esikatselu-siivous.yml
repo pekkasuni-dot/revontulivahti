@@ -1,0 +1,78 @@
+name: Esikatselujen siivous (yhdistetyt haarat)
+
+# 22.11.2026 (Pekka): haaran esikatselu gh-pages/esikatselu/<haara>/ poistetaan automaattisesti, kun haara on
+# yhdistetty mainiin (haaran kärki on mainin historiassa) tai haara on poistettu. Kehitysversion lähdelista
+# (esikatselu/luettelo.json) kootaan uudelleen olemassa olevista kansioista, joten siihen jäävät vain olemassa
+# olevat esikatselut. Haara, jossa on yhdistämättömiä committeja, säilyy.
+# Käynnistys: jokainen push mainiin (PR:n yhdistys) + käsin (workflow_dispatch, syöte "poista": pilkuilla
+# erotetut esikatselukansiot, jotka poistetaan säännöstä riippumatta).
+# Sama turvaraja kuin esikatselu.yml:ssä: muutokset VAIN kansioon esikatselu/, muuten keskeytys. Sama
+# concurrency-ryhmä kuin kaikilla gh-pagesin julkaisijoilla (orpokommitti + force-push).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      poista:
+        description: 'Lisäksi poistettavat esikatselut (kansioiden nimet pilkuilla, esim. haara-a,haara-b)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gh-pages-publish
+  cancel-in-progress: false
+
+jobs:
+  siivous:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Poista yhdistettyjen haarojen esikatselut
+        env:
+          POISTA: ${{ github.event.inputs.poista }}
+        run: |
+          set -e
+          git config --global user.name "pilvibotti"
+          git config --global user.email "actions@users.noreply.github.com"
+          git fetch --no-tags origin '+refs/heads/claude/*:refs/remotes/origin/claude/*' '+refs/heads/gh-pages:refs/remotes/origin/gh-pages'
+          PAGES="$(pwd)/../pages-siivous"
+          git worktree add "$PAGES" -b siivous-tmp origin/gh-pages
+          [ -d "$PAGES/esikatselu" ] || { echo "Ei esikatseluja."; exit 0; }
+          # Kansion nimi haarasta kuten esikatselu.yml:ssä: claude/-etuliite pois, muut kuin a-z0-9- -> '-', 40 merkkiä.
+          KEEP=""
+          for b in $(git for-each-ref --format='%(refname:strip=4)' refs/remotes/origin/claude/); do
+            n="$(echo "$b" | tr -c 'a-zA-Z0-9-\n' '-' | cut -c1-40)"
+            if ! git merge-base --is-ancestor "origin/claude/$b" origin/main; then KEEP="$KEEP $n "; fi
+          done
+          EXTRA=" $(echo "$POISTA" | tr ',' ' ') "
+          for d in $(cd "$PAGES/esikatselu" && ls -d */ 2>/dev/null | sed 's#/$##'); do
+            if [ -n "$d" ] && [ "${EXTRA#* $d }" != "$EXTRA" ]; then
+              echo "::notice::Poistetaan esikatselu $d (käsin pyydetty)"; rm -rf "$PAGES/esikatselu/$d"
+            elif [ "${KEEP#* $d }" = "$KEEP" ]; then
+              echo "::notice::Poistetaan esikatselu $d (haara yhdistetty mainiin tai poistettu)"; rm -rf "$PAGES/esikatselu/$d"
+            else
+              echo "Säilyy: $d"
+            fi
+          done
+          # Luettelo kehitysversion lähdevalintaan (sama muoto kuin esikatselu.yml).
+          (cd "$PAGES/esikatselu" && ls -d */ 2>/dev/null | sed 's#/$##' | sort \
+            | python3 -c 'import json,sys,datetime; print(json.dumps({"paivitetty": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "esikatselut": [l.strip() for l in sys.stdin if l.strip()]}, ensure_ascii=False, indent=1))' > luettelo.json)
+          cd "$PAGES"
+          git add -A
+          # Pelkkä luettelon aikaleima ei ole muutos.
+          if git diff --cached --name-only | grep -qv '^esikatselu/luettelo.json$'; then :; else echo "Ei poistettavaa."; exit 0; fi
+          BAD="$(git diff --cached --name-only | grep -v '^esikatselu/' || true)"
+          if [ -n "$BAD" ]; then echo "::error::Muutos esikatselukansion ulkopuolella: $BAD"; exit 1; fi
+          git checkout --orphan siivous-orphan
+          git add -A
+          git commit -q -m "Esikatselujen siivous $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push --force origin HEAD:gh-pages

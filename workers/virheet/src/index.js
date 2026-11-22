@@ -1,4 +1,4 @@
-// Aurora-virheet (päätös 78): POST /v1/virhe {msg, stack, ver, platform}. Tallennus KV:hen päivittäin koostettuna:
+// Aurora-virheet (päätös 84): POST /v1/virhe {msg, stack, ver, platform}. Tallennus KV:hen päivittäin koostettuna:
 // e:<päivä>:<tiiviste> = {msg, stack, ver, platform, n, first, last}, metatiedoissa {n, msg, ver, platform} -> yhteenveto
 // saadaan pelkällä avainlistauksella (virheet-yhteenveto.yml). Rajat LIMITS (virhe.js): IP-tiivisteeltä 20 / vrk, koko palvelu
 // 250 / vrk (Workers KV:n ilmaistaso 1 000 kirjoitusta / vrk). IP:tä ei tallenneta, tiiviste vain laskurin avaimessa 2 vrk.

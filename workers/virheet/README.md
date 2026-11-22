@@ -1,6 +1,6 @@
 # Aurora-virheet (Cloudflare Worker)
 
-Sovelluksen JavaScript-virheiden vastaanotto (päätös 84, 22.11.2026). **Ei vielä julkaistu.**
+Sovelluksen JavaScript-virheiden vastaanotto (päätös 84, 22.11.2026). **Julkaistu 22.11.2026:** https://aurora-virheet.pekka-suni.workers.dev (`/v1/virhe`), sovelluksen `ERR_API`.
 
 - `POST /v1/virhe` JSON: `msg` (virheteksti), `stack` (pino), `ver` (sovelluksen versio, Dev-versiossa `-dev`),
   `platform` (ios / android / web). Muut kentät jätetään pois. Ei laitetunnistetta, ei sijaintia.

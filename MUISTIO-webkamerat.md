@@ -1422,3 +1422,18 @@ testattu puhelimella molemmilla alustoilla.
     lisääminen iframen pyyntöön (WKWebView ei tarjoa siihen rajapintaa).
 - Kaikki vaihtoehdot ovat natiivimuutoksia, jotka vaativat uuden TestFlight-käännöksen. Androidin hostname-ratkaisu vaatii uuden APK:n
   ja verkkopuolen kopioinnin ensin.
+
+### Avaimellinen testiajo ja vertailu (22.11.)
+- `camera-status.yml` haaralta Pekan avaimella (ajo 45035072025): Data API 1 yksikkö, 0 hakua, 31/31 YouTube-kameraa live.
+  `tornio` (`yqJBRmpOpnM`, devOnly) on merkitty lastensisällöksi (`madeForKids=true`), muut eivät.
+- **Vertailu samalla hetkellä** (14.55 UTC, väliaikainen työnkulku, poistettu): API ja vanha /streams-tapa antoivat 29/31 kameralle
+  saman tilan ja video-ID:n. Erot: `fairbanks-aurora-camp` (vanhan tavan /streams-haku epäonnistui -> tila tuntematon, API: live) ja
+  `iso-syote` (ei kanavatietoa cameras.jsonissa -> vanha tapa ei tarkista lainkaan, API: live). Molemmissa API on parempi.
+- **`isCustomThumbnail` = true kaikilla:** ei uuden koodin vika. Signaali "live-pikkukuva == tavallinen pikkukuva 20 min" laukesi
+  kaikilla, koska YouTube antaa nykyään saman kuvan molempiin osoitteisiin (todettu jo 20.11.). Lippu oli käytössä: kamerakortti
+  näytti live-kuvakameroille väärin "Ei muutu (kiinteä kuva?)" (`cameraStatusText`). Korjaus: lippu lasketaan vain pitkittäisestä
+  signaalista (kuva ei muuttunut 20 min seurannan aikana); `liveEqualsNonLive*` jää diagnostiikaksi.
+- **Made for Kids -videon toisto:** testi headless-Chromiumilla GitHubin palvelimella (Tornio + Levi ja Sodankylä vertailuna,
+  IFrame API autoplay+mute ja sovelluksen `embed/youtube.html`) ei onnistunut. YouTube näytti kaikille kolmelle "Sign in to confirm
+  you're not a bot" (virhe 150), joten tulos ei kerro mitään Made for Kids -merkinnästä. Toisto tarkistetaan Dev-sovelluksessa
+  puhelimella (Tornio on devOnly): käynnistyykö mykistettynä automaattisesti kuten Levi.

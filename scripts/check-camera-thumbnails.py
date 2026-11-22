@@ -40,7 +40,10 @@ EI riita, koska YouTube voi silloin talloin generoida molemmat
 versiot samasta tuoreesta kehyksesta ilman etta kanava on asettanut
 kiintean ohituskuvaa.
 
-Tunnistus perustuu NYT KAHTEEN signaaliin, MOLEMMAT vaativat PYSYVYYTTA
+HUOM 2026-11-22: signaali 2 (live==ei-live) POISTETTU kaytosta - YouTube antaa
+nykyaan saman kuvan molempiin osoitteisiin myos eläville lähetyksille. Kaytossa
+vain signaali 1. Alkuperainen kuvaus:
+Tunnistus perustui KAHTEEN signaaliin, MOLEMMAT vaativat PYSYVYYTTA
 ajan yli (ei yhden hetken tarkistusta):
 1. PITKITTAINEN (ensisijainen): live-pikkukuvan OMA tiiviste ei ole
    muuttunut vahintaan CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS ajan siita
@@ -320,9 +323,12 @@ def main():
         unchanged_duration_ms = now_ms - last_changed
         observed_long_enough = (now_ms - first_seen) >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS
         longitudinal_static = observed_long_enough and unchanged_duration_ms >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS
-        equal_persisted = (live_equals_nonlive_since is not None
-                            and (now_ms - live_equals_nonlive_since) >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS)
-        is_custom_thumbnail = longitudinal_static or equal_persisted
+        # 2026-11-22: live==ei-live EI enaa merkitse kiinteaa kuvaa. YouTube antaa nykyaan saman kuvan
+        # hqdefault.jpg- ja hqdefault_live.jpg-osoitteille myos oikeasti eläville lähetyksille (todettu
+        # 20.11. kameratarkistuksessa ja 22.11. ajossa: Levi, Sodankylä muuttuivat, silti live==ei-live)
+        # -> kaikki kamerat saivat vaaran "Ei muutu (kiintea kuva?)". Vain pitkittainen signaali.
+        # liveEqualsNonLive* jaa tiedostoon diagnostiikaksi.
+        is_custom_thumbnail = longitudinal_static
 
         new_status[cid] = {
             "videoId": vid,

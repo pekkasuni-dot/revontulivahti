@@ -1,0 +1,39 @@
+name: YouTube-vertailu (valiaikainen)
+# VALIAIKAINEN, poistetaan ennen yhdistamista. Ei julkaise; tulokset orpohaaraan selvitys-youtube.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/youtube-vertailu.env']
+permissions:
+  contents: write
+jobs:
+  vertailu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Edellinen tila
+        run: |
+          mkdir -p out
+          git fetch origin gh-pages --depth=1
+          git show origin/gh-pages:data/camera-status.json > data/camera-status.json || true
+      - name: API vs. /streams
+        env:
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+        run: python3 scripts/tmp/vertailu.py
+      - name: Toistotesti
+        continue-on-error: true
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          (python3 -m http.server 8000 >/dev/null 2>&1 &) ; sleep 2
+          node scripts/tmp/toisto.mjs
+      - name: Tulokset orpohaaraan
+        if: always()
+        run: |
+          cd out
+          git init -q -b selvitys-youtube
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "YouTube-vertailu $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" selvitys-youtube

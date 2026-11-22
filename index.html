@@ -1548,6 +1548,10 @@
       <span class="al-nav-l" data-i18n="dev.hapticTest">Haptiikkatesti</span><span class="al-sum" id="hapticTestSum"></span>
     </button>
     <div class="al-note" id="hapticTestLog" hidden style="white-space:pre-wrap;margin:0 0 6px"></div>
+    <!-- Päätös 84: koevirhe virhe-Workerille (perillemeno: Actions > JS-virheiden yhteenveto). -->
+    <button class="set-row al-nav" id="errTestRow" type="button" hidden>
+      <span class="al-nav-l" data-i18n="dev.errTest">Lähetä koevirhe</span><span class="al-sum" id="errTestSum"></span>
+    </button>
     <!-- YouTube-mittari (22.11.2026, päätökset 80-82 kiinteinä; kääntämätön testiteksti, vain DEV_TOOLS). -->
     <div id="ytPerfDiag" hidden>
       <div class="set-label">YouTube-soitin (testi)</div>
@@ -2053,7 +2057,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.415';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.416';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5352,6 +5356,7 @@ function renderProTest(){
   $('devToolsSwitch').setAttribute('aria-checked', String(DEV_TOOLS));
   $('devNavRow').hidden = !DEV_UI;
   $('hapticTestRow').hidden = !DEV_UI;
+  $('errTestRow').hidden = !DEV_UI;
   if(DEV_UI) renderHapticTest();
   $('testLabel').hidden = $('proTestRow').hidden = !PRO_TEST_UI;
   if(!PRO_TEST_UI) return;
@@ -5411,6 +5416,21 @@ function devVersionTap(){
 $('setVersion').addEventListener('click', devVersionTap);
 $('appVersion').addEventListener('click', devVersionTap);
 $('hapticTestRow').addEventListener('click', () => hapticTest());
+// Koevirhe (päätös 84): sama lähetysmuoto kuin oikealla virheellä (AuroraCore.errReportDecide), ohittaa vain laitteen
+// istunto- ja vuorokausirajan (uusi laskuri joka kerta). Workerin IP- ja päiväraja koskevat sitäkin. Tulos rivillä: HTTP-koodi.
+async function errTest(){
+  const sum = $('errTestSum');
+  if(!ERR_API){ sum.textContent = t('dev.errTest.off'); return; }
+  const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
+  const ver = APP_VERSION + (document.documentElement.hasAttribute('data-dev') ? '-dev' : '');
+  const d = AuroraCore.errReportDecide('Koevirhe (Kehittäjä) ' + fmtClock(new Date()), 'at errTest (index.html)', ver, plat, null, new Set(), Date.now());
+  sum.textContent = '…';
+  try{
+    const r = await fetch(ERR_API + '/v1/virhe', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify(d.body)});
+    sum.textContent = r.ok ? t('dev.errTest.ok') : t('dev.errTest.fail', {code: r.status});
+  }catch(e){ sum.textContent = t('dev.errTest.fail', {code: e && e.name || 'verkko'}); }
+}
+$('errTestRow').addEventListener('click', () => errTest());
 $('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!D.debug); });
 // Korkeuden vaihto (tasovalikko). Tuuli kytkeytyy päälle.
 function setWindLevel(lvl){

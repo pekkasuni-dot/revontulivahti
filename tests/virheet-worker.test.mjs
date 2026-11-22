@@ -64,3 +64,20 @@ test('sovellus: errSanitize = Workerin sanitize, laiteraja 3 / istunto ja 10 / v
   assert.equal(C.errReportDecide('uusi', '', 'v', 'ios', {day: '2026-11-21', n: 10}, new Set(), now).send, true);    // uusi päivä
   assert.equal(C.errReportDecide('Script error.', '', 'v', 'ios', null, new Set(), now).send, false);
 });
+
+// Roskaviestit eivät kuluta KV:n kirjoituskiintiötä: rajan ylittävä tai viallinen pyyntö = 0 kirjoitusta.
+test('Worker: rajan ylittävä ja viallinen pyyntö eivät kirjoita KV:hen, kirjoituksia enintään 3 / ilmoitus', async () => {
+  const env = {VIRHEET: kv()};
+  let puts = 0; const put = env.VIRHEET.put; env.VIRHEET.put = async (...a) => { puts++; return put(...a); };
+  await handle(req(body()), env, now);
+  assert.equal(puts, 3);
+  for(let i = 1; i < LIMITS.ipPerDay; i++) await handle(req(body({msg: 'r ' + i})), env, now);
+  const before = puts;
+  for(let i = 0; i < 50; i++) await handle(req(body({msg: 'roska ' + i})), env, now);   // sama IP: raja täynnä
+  for(let i = 0; i < 50; i++) await handle(req('{"msg":""}', '7.7.7.' + i), env, now);  // viallinen
+  assert.equal(puts, before);
+  env.VIRHEET.m.set('n:2026-11-22', String(LIMITS.globalPerDay));
+  for(let i = 0; i < 50; i++) await handle(req(body({msg: 'x ' + i}), '8.8.' + i + '.1'), env, now);   // päiväkatto
+  assert.equal(puts, before);
+  assert.ok(LIMITS.globalPerDay * 3 < 1000);   // KV:n ilmaistaso 1 000 kirjoitusta / vrk
+});

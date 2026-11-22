@@ -166,6 +166,10 @@ const I18N = {
     'dev.unlocked': 'Kehittäjätyökalut-kytkin näkyy nyt Asetuksissa',
     'dev.locked': 'Kehittäjätyökalut piilotettu',
     'dev.hapticTest': 'Haptiikkatesti',
+    'dev.errTest': 'Lähetä koevirhe',
+    'dev.errTest.ok': 'Lähetetty (HTTP 200)',
+    'dev.errTest.fail': 'Ei lähetetty ({code})',
+    'dev.errTest.off': 'Virheraportointi pois (ERR_API tyhjä)',
     'pro.mode.open': 'Auki',
     'pro.mode.free': 'Ilmainen',
     'pro.mode.pro': 'Pro',
@@ -729,6 +733,10 @@ const I18N = {
     'dev.unlocked': 'Developer tools switch is now shown in Settings',
     'dev.locked': 'Developer tools hidden',
     'dev.hapticTest': 'Haptics test',
+    'dev.errTest': 'Send test error',
+    'dev.errTest.ok': 'Sent (HTTP 200)',
+    'dev.errTest.fail': 'Not sent ({code})',
+    'dev.errTest.off': 'Error reporting off (ERR_API empty)',
     'pro.mode.open': 'Open',
     'pro.mode.free': 'Free',
     'pro.mode.pro': 'Pro',
@@ -1295,6 +1303,10 @@ const I18N = {
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
+    'dev.errTest': 'Send test error',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
+    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
+    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
+    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
     'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -1859,6 +1871,10 @@ const I18N = {
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest': 'Send test error',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -2423,6 +2439,10 @@ const I18N = {
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest': 'Send test error',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)

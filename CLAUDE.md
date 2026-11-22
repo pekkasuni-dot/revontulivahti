@@ -110,6 +110,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `netNoticeTimer`); alapalkin Bz yli 15 min vanhana himmeä ilman korostusta. Uusi lähde -> raja `NET_NOTICE.src`:iin.
   **OVATIONin tuoreus (2026-11-21, Julkaisutarkistus 2):** nykyhetken revontuliarvot vain `ovNow()`:sta (`AuroraCore.ovationFresh`,
   `OVATION_MAX_AGE_MIN` 60 min havaintoajasta); vanha, tyhjä tai ilman aikaa -> Kp-arvio tähdellä VAIN tuoreesta oikeasta Kp:stä (`AuroraCore.kpNowFresh`, ei oletusta), muuten "Ei dataa". Hälytysajo samoin.
+  **Offline (2026-11-22, 4.10):** `netLooksOffline` = `AuroraCore.netOfflineFrom(netErrHosts, netLastOk, onLine)`: offline vasta onLine false
+  tai >= 2 ERI palvelimen verkkovirhe ilman onnistumista välissä (yksi CORS-virhe ei piilota tallennettua dataa). Testi `--states=yhteys-cors`.
   Uusi datalähde -> käytä samoja funktioita, ÄLÄ suoraa `fetch()`:ia.
   **WebGL-konteksti ja SW (2026-10-25, KATSELMOINTI 2.3 + 2.6):** `webglcontextrestored` ->
   `recoverGLContext()` (CWG/WPG:n kuolleet oliot unohdetaan, tyyli uudelleen `switchMapStyle(..., true)`;
@@ -208,6 +210,9 @@ piirroksesta pyöristetyin kulmin (rx 230).
   ylittyneeseen (`alerts/fcm-alerts.js` `levelQuiet`/`markSent`, tila `s.lv` + `s.coming[l]`). Tiheysraja ruutu × luokka (sama tai tiukempi
   2 h). Lähetys 25/s + `sendWithRetry` (429/5xx). Sovellus: Herkkyys-osio (`alertsSensHTML`, `sensSlide`, `rv-alerts.sens`), raportin
   välilehdet (`fbReportTabs`, `localNowIdx`, `fbRenderTab`). Testit `tests/alert-cells`, `fcm-alerts`, `fcm`, `--states=herkkyys`.
+  **Hälytysalue (2026-11-22, 4.9):** `AuroraCore.ALERT_REGION` = ainoa aluevakio (sovellus + `FCM_ALERT_CFG.region`); `alertTopicsFor`
+  ohittaa alueen ulkopuoliset paikat, Hälytykset-näkymä näyttää `alerts.outside`/`alerts.region`. Laajennus = vakion muutos (MUISTIO-julkaisukorjaukset-5.md).
+  **Hälytysajon vahti (2026-11-22, 4.14):** `FcmAlerts.dataWatch` -> `alert-fcm.yml` viimeinen vaihe punaiseksi, jos pimeällä kaikki mallit tai OVATION vanhoja.
   **Ilmoitusteksti (2026-11-18, käyttäjän päätös):** Nyt "Revontulia voi näkyä alueellasi", Bz (`coming`) "... alueellasi pian"
   (`alert-texts.js` `title.coming`, `alertTexts`), runko "Avaa revontuliraportti napauttamalla." (ei "Nyt tai pian").
   **Paikan nimi ilmoitukseen (2026-11-18, päätös 61, vaihe 1):** taulu ruutu -> nimet laitteessa (`AuroraCore.alertNameTable`,
@@ -2217,6 +2222,11 @@ Ennen kauppaversion julkaisua TÄYTYY tarkistaa:
   (2026-10-24, käyttäjän päätös; vanha kokeilu tagissa `arkisto/youtube-api`). **2026-11-21:** kameroiden lähetystila Data API:lla `scripts/youtube_api.py` (salaisuus `YOUTUBE_API_KEY`; ilman avainta vanha /streams-tapa), ks. MUISTIO-webkamerat.md osa 19. YouTube-kamerat aina ilmaisversiossa, vain virallinen upotus (päätös 76).
 
 ## Reunaehdot
+- **Avoimen lähdekoodin lisenssit (2026-11-22, 4.15):** `lib/oss-licenses.json` (Tietoja ja lähteet > Avoimen lähdekoodin lisenssit)
+  kootaan `node scripts/build-licenses.mjs` -> aja AINA kun riippuvuus (package.json, natiivi SDK) muuttuu; testi `tests/licenses.test.mjs`.
+  Lähteen vaatima maininta: `ABOUT_SOURCES` 5. kenttä (i18n-avain), kameralle cameras.json `credit`.
+- **Androidin tekstikoko (2026-11-22, 4.18, päätös 74):** `MainActivity` `setTextZoom(100)` (järjestelmän tekstikoko ei kasvata tekstiä);
+  testi `screenshots.mjs --states=tekstikoko-130,tekstikoko-200`.
 - **Kolmannen osapuolen kuvakkeet (2026-10):** Lucide (ISC) / Feather (MIT).
   Lisenssiehto vaatii ilmoituksen "kaikissa kopioissa" -> teksti on
   `index.html`:n alussa kommenttina (kulkee julkaistun sivun mukana) ja

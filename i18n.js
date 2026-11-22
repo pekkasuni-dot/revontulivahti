@@ -208,6 +208,8 @@ const I18N = {
     'alerts.sum.noLoc': 'Sijainti puuttuu',
     'alerts.places': 'Paikat',
     'alerts.locUnknown': 'Sijainti ei ole tiedossa',
+    'alerts.outside': 'Hälytysalueen ulkopuolella · ei hälytyksiä',
+    'alerts.region': 'Hälytykset toimivat toistaiseksi alueella {lat0}–{lat1}° N, {lon0} – {lon1}.',
     'alerts.locLast': 'Sijainti ei ole tiedossa · hälytykset viimeksi tunnetulle alueelle',
     'alerts.openSettings': 'Avaa asetukset',
     'alerts.openSettingsAndroid': 'Avaa puhelimen Asetukset > Sovellukset > Aurora.',
@@ -408,6 +410,9 @@ const I18N = {
     'about.terrain': 'Maaston varjostus',
     'about.ecmwf': 'Pilvet ja tuuli (IFS)',
     'about.dwd': 'Pilvet ja tuuli (ICON-EU)',
+    'about.ecmwfNote': 'Muokattu: alue rajattu, hila harvennettu ja pakattu kuvaksi. ECMWF ei vastaa datan virheistä tai puutteista, sen saatavuudesta eikä sen käytöstä aiheutuvista menetyksistä tai vahingoista.',
+    'about.dwdNote': 'Muokattu: hila rajattu ja harvennettu, esitetty kartalla.',
+    'about.oss': 'Avoimen lähdekoodin lisenssit',
     'about.fmi': 'Pilvet ja tuuli (HARMONIE) sekä editoitu ennuste (pilvisyys ja pintatuuli)',
     'about.kunnatFi': 'Kuntarajat, Suomi (omien paikkojen nimiehdotus)',
     'about.kunnatSe': 'Kuntarajat, Ruotsi (omien paikkojen nimiehdotus)',
@@ -768,6 +773,8 @@ const I18N = {
     'alerts.sum.noLoc': 'Location missing',
     'alerts.places': 'Places',
     'alerts.locUnknown': 'Location unknown',
+    'alerts.outside': 'Outside the alert area · no alerts',
+    'alerts.region': 'Alerts currently cover {lat0}–{lat1}° N, {lon0} – {lon1}.',
     'alerts.locLast': 'Location unknown · alerts for the last known area',
     'alerts.openSettings': 'Open settings',
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',
@@ -968,6 +975,9 @@ const I18N = {
     'about.terrain': 'Terrain shading',
     'about.ecmwf': 'Clouds and wind (IFS)',
     'about.dwd': 'Clouds and wind (ICON-EU)',
+    'about.ecmwfNote': 'Modified: area cropped, grid thinned and packed as images. ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use.',
+    'about.dwdNote': 'Modified: grid cropped and thinned, shown on the map.',
+    'about.oss': 'Open source licences',
     'about.fmi': 'Clouds and wind (HARMONIE) and the edited forecast (clouds and surface wind)',
     'about.kunnatFi': 'Municipal boundaries, Finland (suggested names for saved places)',
     'about.kunnatSe': 'Municipal boundaries, Sweden (suggested names for saved places)',
@@ -1331,6 +1341,8 @@ const I18N = {
     'alerts.sum.noLoc': '缺少位置',   // TARKISTAMATON
     'alerts.places': '地点',   // TARKISTAMATON
     'alerts.locUnknown': '位置未知',   // TARKISTAMATON
+    'alerts.outside': '不在提醒范围内 · 无提醒',   // TARKISTAMATON
+    'alerts.region': '提醒目前覆盖北纬 {lat0}–{lat1}°，{lon0} – {lon1}。',   // TARKISTAMATON
     'alerts.locLast': '位置未知 · 提醒发送到上次已知的区域',   // TARKISTAMATON
     'alerts.openSettings': '打开设置',   // TARKISTAMATON
     'alerts.openSettingsAndroid': '请打开手机的“设置 > 应用 > Aurora”。',   // TARKISTAMATON
@@ -1531,6 +1543,9 @@ const I18N = {
     'about.terrain': '地形晕渲',   // TARKISTAMATON
     'about.ecmwf': '云和风（IFS）',   // TARKISTAMATON
     'about.dwd': '云和风（ICON-EU）',   // TARKISTAMATON
+    'about.ecmwfNote': '已修改：裁剪区域、稀疏网格并压缩为图像。ECMWF 对数据的任何错误或遗漏、数据的可用性或因使用数据而造成的任何损失或损害概不负责。',   // TARKISTAMATON
+    'about.dwdNote': '已修改：网格经裁剪和稀疏处理，在地图上显示。',   // TARKISTAMATON
+    'about.oss': '开源许可证',   // TARKISTAMATON
     'about.fmi': '云量和风（HARMONIE），今夜云量（人工订正预报）',   // TARKISTAMATON
     'about.kunnatFi': '芬兰市镇边界（收藏地点的建议名称）',   // TARKISTAMATON
     'about.kunnatSe': '瑞典市镇边界（收藏地点的建议名称）',   // TARKISTAMATON
@@ -1892,6 +1907,8 @@ const I18N = {
     'alerts.sum.noLoc': 'Location missing',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.places': 'Places',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.locUnknown': 'Location unknown',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.outside': 'Fuera de la zona de avisos · sin avisos',   // TARKISTA
+    'alerts.region': 'Por ahora los avisos cubren {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
     'alerts.locLast': 'Location unknown · alerts for the last known area',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -2092,6 +2109,9 @@ const I18N = {
     'about.terrain': 'Sombreado del relieve',   // TARKISTA
     'about.ecmwf': 'Nubes y viento (IFS)',   // TARKISTA
     'about.dwd': 'Nubes y viento (ICON-EU)',   // TARKISTA
+    'about.ecmwfNote': 'Modificado: zona recortada, malla reducida y comprimida como imágenes. El ECMWF no acepta ninguna responsabilidad por errores u omisiones en los datos, por su disponibilidad ni por pérdidas o daños derivados de su uso.',   // TARKISTA
+    'about.dwdNote': 'Modificado: malla recortada y reducida, mostrada en el mapa.',   // TARKISTA
+    'about.oss': 'Licencias de código abierto',   // TARKISTA
     'about.fmi': 'Nubes y viento (HARMONIE), nubosidad de esta noche (previsión editada)',   // TARKISTA
     'about.kunnatFi': 'Límites municipales, Finlandia (nombre sugerido para lugares guardados)',   // TARKISTA
     'about.kunnatSe': 'Límites municipales, Suecia (nombre sugerido para lugares guardados)',   // TARKISTA
@@ -2453,6 +2473,8 @@ const I18N = {
     'alerts.sum.noLoc': 'Location missing',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.places': 'Places',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.locUnknown': 'Location unknown',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.outside': 'Hors de la zone d’alertes · aucune alerte',   // TARKISTA
+    'alerts.region': 'Pour l’instant, les alertes couvrent {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
     'alerts.locLast': 'Location unknown · alerts for the last known area',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
@@ -2653,6 +2675,9 @@ const I18N = {
     'about.terrain': 'Ombrage du relief',   // TARKISTA
     'about.ecmwf': 'Nuages et vent (IFS)',   // TARKISTA
     'about.dwd': 'Nuages et vent (ICON-EU)',   // TARKISTA
+    'about.ecmwfNote': 'Modifié : zone recadrée, grille allégée et compressée en images. L’ECMWF décline toute responsabilité pour toute erreur ou omission dans les données, leur disponibilité ou toute perte ou dommage résultant de leur utilisation.',   // TARKISTA
+    'about.dwdNote': 'Modifié : grille recadrée et allégée, affichée sur la carte.',   // TARKISTA
+    'about.oss': 'Licences open source',   // TARKISTA
     'about.fmi': 'Nuages et vent (HARMONIE), nébulosité de cette nuit (prévision éditée)',   // TARKISTA
     'about.kunnatFi': 'Limites communales, Finlande (nom proposé pour les lieux enregistrés)',   // TARKISTA
     'about.kunnatSe': 'Limites communales, Suède (nom proposé pour les lieux enregistrés)',   // TARKISTA

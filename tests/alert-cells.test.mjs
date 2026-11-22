@@ -79,3 +79,20 @@ test('herkkyys: rajat täsmälleen kullakin tasolla', () => {
   assert.deepEqual([-0.9, -1.0, -0.9999999999999998, -2.19, -2.2, -3.49, -3.5, -8].map(C.bzLevel), [null, 'h', 'h', 'h', 'n', 'n', 'v', 'v']);
   assert.equal(C.nowLevel(null), null); assert.equal(C.bzLevel(undefined), null);
 });
+
+// Julkaisutarkistus 2 kohta 4.9 (22.11.2026): yksi aluevakio sovellukselle ja hälytysajolle; ulkopuolelle ei aiheita.
+test('hälytysalue: sama vakio palvelimella, ulkopuolisille paikoille ei aiheita', async () => {
+  const FA = (await import('../alerts/fcm-alerts.js')).default;
+  assert.equal(FA.FCM_ALERT_CFG.region, C.ALERT_REGION);
+  const cells = FA.regionCells(C);
+  assert.ok(cells.length > 0 && cells.every(c => C.alertCellInRegion(c)));
+  assert.equal(C.alertInRegion(66.5, 25.7), true);     // Rovaniemi
+  assert.equal(C.alertInRegion(69.65, 18.95), true);   // Tromssa
+  assert.equal(C.alertInRegion(64.15, -21.9), false);  // Reykjavík
+  assert.equal(C.alertInRegion(72.2, 20), false);      // pohjoisraja
+  assert.equal(C.alertInRegion(57.9, 20), false);      // eteläraja
+  assert.equal(C.alertInRegion(60, 35.2), false);      // itäraja
+  const r = C.alertTopicsFor([{id: 'a', lat: 66.5, lon: 25.7}, {id: 'b', lat: 64.15, lon: -21.9}], 'fi');
+  assert.ok(Object.values(r).every(e => e.ids.length === 1 && e.ids[0] === 'a'));
+  assert.equal(Object.keys(r).length, 6);
+});

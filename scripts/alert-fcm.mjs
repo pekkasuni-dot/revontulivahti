@@ -151,6 +151,12 @@ fs.writeFileSync(statePath, JSON.stringify(res.state));
 // Vanhat lokit pois (tilahaara korvataan joka ajolla, joten se ei kasva).
 const keepFrom = new Date(now.getTime() - LOG_KEEP_DAYS * 864e5).toISOString().slice(0, 10);
 for(const f of fs.readdirSync(path.join(OUT, 'logs'))) if(/^\d{4}-\d\d-\d\d\.jsonl$/.test(f) && f.slice(0, 10) < keepFrom) fs.rmSync(path.join(OUT, 'logs', f));
+// 4.14: vahti - pimeällä kaikki mallit tai OVATION vanhoja -> työnkulun viimeinen vaihe punaiseksi (tila ja loki tallentuvat silti).
+const watch = F.dataWatch({dark: need.dark, grids, ovation: data.ovation});
+if(watch){
+  console.log((GHA ? '::error::' : 'VIRHE: ') + 'Vahti: pimeää ' + need.dark + ' ruudussa, mutta ' + watch + ' - hälytyksiä ei voi lähteä.');
+  if(process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, 'vahti=' + watch + '\n');
+}
 console.log('Ajo', sentAt, '| ruutuja', cells.length, '| mallit', JSON.stringify(modelState), '| virheet', errors.length ? errors.join('; ') : 'ei');
 const D = res.diag;   // päätös 49: ehtojen tila ajossa
 console.log('Ehdot | Kp nyt (vain seuranta)', D.kp, '| Bz-ehto', D.bz == null ? 'ei tiedossa' : D.bz ? 'kyllä' : 'ei',

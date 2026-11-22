@@ -70,3 +70,17 @@ test('saman lähteen kaksi avainta -> lähde kerran', () => {
   assert.deepEqual(r.ids, ['kp']);
   assert.equal(r.oldest, NOW - 200*MIN);
 });
+
+// Julkaisutarkistus 2 kohta 4.10 (22.11.2026): yhden palvelimen virhe ilman CORS-otsaketta (NOAA 503) ei saa merkitä
+// koko laitetta offline-tilaan. Vika toistettuna vanhalla säännöllä (viimeisin verkkovirhe > viimeisin vastaus).
+test('offline-tunnistus: yksi palvelin ei riitä, kaksi riittää, onnistuminen nollaa', () => {
+  const t0 = 1e12, oldRule = (lastErr, lastOk) => lastErr > lastOk;
+  const err = new Map([['services.swpc.noaa.gov', t0 + 2000]]), lastOk = t0 + 1000;   // gh-pages vastasi, sitten NOAA 503
+  assert.equal(oldRule(t0 + 2000, lastOk), true);                 // vika: koko laite "offline"
+  assert.equal(C.netOfflineFrom(err, lastOk, true), false);       // korjattu: vain NOAA-lähde epäonnistui
+  err.set('pekkasuni-dot.github.io', t0 + 3000);
+  assert.equal(C.netOfflineFrom(err, lastOk, true), true);        // kaksi eri palvelinta, ei onnistumista välissä
+  assert.equal(C.netOfflineFrom(err, t0 + 4000, true), false);    // mikä tahansa vastaus sen jälkeen -> yhteys on
+  assert.equal(C.netOfflineFrom(new Map(), t0, false), true);     // selain ilmoittaa: ei yhteyttä
+  assert.equal(C.netOfflineFrom(null, 0, undefined), false);
+});

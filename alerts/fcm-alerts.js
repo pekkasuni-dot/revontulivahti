@@ -43,7 +43,7 @@ const FCM_ALERT_CFG = {
   goodMin: C0.VIS_CLASSES.good,       // 40: pilvisääntö (Bz/Kp, läpäisykerroin × 100) - EI Nyt-ehto (päätös 51)
   nowMin: C0.ALERT_SENS.now.h,        // päätös 51/56: Nyt-ehdon herkin raja (Herkkä 12 %) mallisäännöllä; luokat ALERT_SENS.now
   cloudQ: 0.25,                       // ruudun pilvisyys: 25. persentiili
-  region: {lat0: 58, lat1: 72, lon0: -1, lon1: 35},   // arvioitavat ruudut (HARMONIEn alue, revontulivyöhyke)
+  region: C0.ALERT_REGION,   // arvioitavat ruudut (HARMONIEn alue); sama vakio sovelluksessa (aurora-core.js)
   // Päätös 48: IL editoitu mukaan Nyt-hälytykseen; päätös 49 täsmennys 12.11.: samat 4 mallia Bz- ja Kp-ehdolle.
   models: {now: ['harmonie', 'icon_eu', 'ecmwf', 'edited']},
   minGapH: 2,                         // päätös 42/56: ruutu × luokka: ei lähetystä, jos sama tai tiukempi luokka lähti 2 h sisällä
@@ -350,7 +350,18 @@ function runNeed(C, cells, prev, now){
 // Hälytyksen tunniste (palaute): tyyppi, ruutu, yö. Ei käyttäjä- eikä sijaintitietoa.
 const alertId = a => a.type + '-' + a.cell.key + '-' + a.night;
 
-const FcmAlerts = {FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
+/* Hälytysajon vahti (Julkaisutarkistus 2 kohta 4.14, 22.11.2026): pimeään aikaan (jossakin alueen ruudussa pimeää)
+   ajo merkitään epäonnistuneeksi, jos KAIKKI pilvimallit tai OVATION puuttuvat / ovat vanhempia kuin raja
+   (FCM_ALERT_CFG.maxAgeH, AuroraCore.OVATION_MAX_AGE_MIN). Silloin hälytyksiä ei voi lähteä, eikä sitä huomaisi muuten.
+   grids = {malli: hila | null} gridFresh-karsinnan jälkeen; ovation = tuore OVATION tai null. Palauttaa syyn tai ''. */
+function dataWatch({dark, grids, ovation}){
+  if(!dark) return '';
+  const why = [];
+  if(!Object.values(grids || {}).some(Boolean)) why.push('kaikki pilvimallit puuttuvat tai ovat vanhoja');
+  if(!ovation) why.push('OVATION puuttuu tai on vanha');
+  return why.join('; ');
+}
+const FcmAlerts = {dataWatch, FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
 root.FcmAlerts = FcmAlerts;
 if(typeof module !== 'undefined' && module.exports) module.exports = FcmAlerts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -659,6 +659,7 @@
       "page": "https://www.irf.se/en/forskning/kago/license/",
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "Data from Kiruna allsky camera provided by Kiruna Atmospheric and Geophysical Observatory at Swedish Institute of Space Physics under CC BY 4.0.",
       "image": {
         "url": "https://www.irf.se/alis/allsky/krn/latest_medium.jpeg",
         "intervalMin": 1,

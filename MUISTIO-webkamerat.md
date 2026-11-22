@@ -1484,3 +1484,11 @@ testattu puhelimella molemmilla alustoilla.
   kosketuksesta (enintään 8 s välein): kameran napautus alkaa kosketuksella, joka on 100–300 ms ennen klikkausta.
 - **Uudelleenkäyttö:** vaatii IFrame Player API:n (`enablejsapi=1`, `origin`). API-skripti ladataan ensimmäisellä videolla rinnakkain soittimen
   kanssa, joten avausta se ei hidasta. Ilman valmista APIa (esim. ennen onReadya) vaihdetaan vanhalla tavalla uuteen soittimeen.
+
+### Virhe 153 iPhonella (22.11., haara `claude/youtube-153`)
+- Pekka: iPhone, verkko 1.409, #266:n iOS-käännös: kamerakortissa YouTuben "Videosoittimen määritysvirhe, virhe 153".
+- Ero 22.11. toimineeseen soittimeen: (1) `enablejsapi=1&origin`, (2) IFrame API -skripti kytkeytyy soittimeen, (3) esiyhteyslinkit sivulla,
+  (4) esiyhteyden lämmittämä näkymä käytetään soittimeksi. 1–2 ovat todennäköisin syy (muuttavat soittimen määrityksiä; testattu vain simuloidusti).
+- Korjaus: 1–2 kytkimen "Soittimen rajapinta" taakse (oletus pois, molemmat alustat). Oletuksena 22.11. toiminut upotus (iPhonella `basicHtml`,
+  lisänä vain `onload`-ilmoitus mittarille). Vianhaku puhelimella: oletus -> toimiiko; rajapinta päälle -> tuleeko 153; Esiyhteys pois -> uusi
+  näkymä ilman lämmitystä (sulkee pois kohdan 4).

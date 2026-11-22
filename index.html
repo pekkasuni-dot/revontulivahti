@@ -1564,7 +1564,8 @@
       <div class="set-label">YouTube-soitin (testi)</div>
       <button class="sw-row" id="ytOpt_pre" type="button" role="switch" aria-checked="true"><span class="sw-txt">Esiyhteys (80)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
       <button class="sw-row" id="ytOpt_early" type="button" role="switch" aria-checked="true"><span class="sw-txt">Lataus liukuman aikana (81)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
-      <button class="sw-row" id="ytOpt_reuse" type="button" role="switch" aria-checked="true"><span class="sw-txt">Soittimen uudelleenkäyttö (82)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="sw-row" id="ytOpt_reuse" type="button" role="switch" aria-checked="true"><span class="sw-txt">Soittimen uudelleenkäyttö (82, vaatii rajapinnan)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="sw-row" id="ytOpt_api" type="button" role="switch" aria-checked="false"><span class="sw-txt">Soittimen rajapinta (ensimmäinen kuva, vaihto)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
       <div id="ytPerfText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
       <button class="set-row al-nav" id="ytPerfClear" type="button"><span class="al-nav-l">Tyhjennä mittaukset</span></button>
     </div>
@@ -2068,7 +2069,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.409';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.410';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -6552,7 +6553,9 @@ const camHasLiveImage = cam => cam.liveImage !== false;
 // iPhonella (vanha käännös) tai paikallisessa http-kehityksessä suora iframe voi näyttää virheen 153.
 // Soittimen rajapinta (enablejsapi + origin, YouTube IFrame Player API): tila (ensimmäinen kuva) mittariin ja
 // lähetyksen vaihto samassa soittimessa (päätös 82).
-const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0&enablejsapi=1';
+// 22.11.2026 (iPhone, Pekka): virhe 153 uudella soitinsivulla -> rajapinta (enablejsapi + origin + IFrame API) erilliseen
+// kytkimeen YT_OPT.api, oletus POIS = täsmälleen 22.11. puhelintestissä toiminut upotus. Kytkin Kehittäjä-näkymässä.
+const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0';
 const ytNative = (() => {
   try{
     const cap = window.Capacitor;
@@ -6565,8 +6568,8 @@ const ytId = cam => { const id = camVideoId(cam); return /^[A-Za-z0-9_-]{11}$/.t
 function camEmbedUrl(cam){
   const id = ytId(cam);
   if(!id) return null;
-  const origin = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
-  return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS + origin;
+  const api = YT_OPT.api ? '&enablejsapi=1' + (/^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '') : '';
+  return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS + api;
 }
 
 // Nopeutus (päätökset 80-82, 22.11.2026; kokeiltavissa Kehittäjä-näkymän kytkimillä, oletus päällä):
@@ -6579,7 +6582,9 @@ function camEmbedUrl(cam){
 // 82 uudelleenkäyttö: kortti auki + toinen kamera -> sama soitin, vain lähetys vaihtuu (loadVideoById).
 const YT_OPT = (() => {
   const g = k => { try{ return localStorage.getItem(k) !== '0'; }catch(e){ return true; } };
-  return {pre: g('rv-yt-pre'), early: g('rv-yt-early'), reuse: g('rv-yt-reuse')};
+  // api: oletus pois (vain '1' kytkee päälle), muut oletus päällä.
+  let api = false; try{ api = localStorage.getItem('rv-yt-api') === '1'; }catch(e){}
+  return {pre: g('rv-yt-pre'), early: g('rv-yt-early'), reuse: g('rv-yt-reuse'), api};
 })();
 const YT_PRE_HOSTS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com'];
 let ytPreAt = 0;
@@ -6611,14 +6616,14 @@ function ytPerfStart(cam, reuse){
 function ytPerfMark(k){
   if(!DEV_TOOLS || !ytPerf.t0 || ytPerf.ev[k] != null) return;
   ytPerf.ev[k] = Math.round(performance.now() - ytPerf.t0);
-  if(k === 'playing') ytPerfSave();
+  if(k === 'playing' || (k === 'load' && !YT_OPT.api)) ytPerfSave();
 }
 function ytPerfSave(){
-  if(ytPerf.ev.playing == null && !ytPerf.frames) return;
+  if(ytPerf.ev.playing == null && ytPerf.ev.load == null && !ytPerf.frames) return;
   let log = [];
   try{ log = JSON.parse(localStorage.getItem('rv-yt-perf') || '[]'); }catch(e){}
   const row = {at: Date.now(), cam: ytPerf.cam, os: ytNative ? 'ios' : (window.Capacitor?.getPlatform?.() || 'web'),
-    pre: YT_OPT.pre, early: YT_OPT.early, reuse: ytPerf.reuse, ev: Object.assign({}, ytPerf.ev), frames: ytPerf.frames};
+    pre: YT_OPT.pre, early: YT_OPT.early, api: YT_OPT.api, reuse: ytPerf.reuse, ev: Object.assign({}, ytPerf.ev), frames: ytPerf.frames};
   const last = log[log.length - 1];
   if(last && last.t0 === ytPerf.t0) log[log.length - 1] = Object.assign(row, {t0: ytPerf.t0});
   else log.push(Object.assign(row, {t0: ytPerf.t0}));
@@ -6642,6 +6647,7 @@ function ytApi(){
 }
 function ytAttach(f){
   ytPlayer = null; ytPlayerReady = false;
+  if(!YT_OPT.api) return;
   ytApi().then(YT => {
     if(!f.isConnected) return;
     ytPlayer = new YT.Player(f, {events: {
@@ -6697,7 +6703,7 @@ function ytNativeStart(cam){
   const r = ytNativeRect();
   ytN.rect = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
   const radius = parseFloat(getComputedStyle(wrap).borderTopLeftRadius) || 0;
-  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius, reuse: !!reuse})
+  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius, reuse: !!reuse, api: !!YT_OPT.api})
     .then(() => { ytPerfMark('iframe'); if(!reuse) ytN.shown = true; ytNativeSync(); })
     .catch(e => { console.warn('YouTube-soitin', e); });
   if(!ytN.mo){
@@ -6737,6 +6743,7 @@ function stopCameraVideo(){
 // Saako avoimen kortin soittimen pitää kameraa vaihdettaessa (päätös 82)?
 function ytCanReuse(cam){
   if(!YT_OPT.reuse || !$('cameraCardBackdrop').classList.contains('open') || camIsStill(cam) || camNoBroadcast(cam.id)) return false;
+  if(!YT_OPT.api) return false;   // vaihto samassa soittimessa vaatii rajapinnan
   return ytNative ? ytN.on : !!(ytPlayer && ytPlayerReady);
 }
 let ytLateTimer = 0;
@@ -6788,7 +6795,7 @@ $('cameraCardPlay').addEventListener('click', playCameraVideo);
 // Esiyhteys kosketuksesta (päätös 80): kameran napautus alkaa kosketuksella ~100-300 ms ennen klikkausta.
 document.addEventListener('pointerdown', ytPreconnect, {capture: true, passive: true});
 // Mittari ja kytkimet Kehittäjä-näkymässä (vain DEV_TOOLS, kääntämätön testiteksti).
-const YT_OPT_KEYS = {pre: 'rv-yt-pre', early: 'rv-yt-early', reuse: 'rv-yt-reuse'};
+const YT_OPT_KEYS = {pre: 'rv-yt-pre', early: 'rv-yt-early', reuse: 'rv-yt-reuse', api: 'rv-yt-api'};
 function renderYtPerf(){
   const box = $('ytPerfDiag');
   if(!box || !DEV_TOOLS) return;
@@ -6799,7 +6806,7 @@ function renderYtPerf(){
   const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
   const groups = {};
   for(const r of log){
-    const key = (r.reuse ? 'vaihto' : 'avaus') + ' · esiyhteys ' + (r.pre ? 'on' : 'pois') + ' · liukuman aikana ' + (r.early ? 'on' : 'pois');
+    const key = (r.reuse ? 'vaihto' : 'avaus') + ' · esiyhteys ' + (r.pre ? 'on' : 'pois') + ' · liukuman aikana ' + (r.early ? 'on' : 'pois') + ' · rajapinta ' + (r.api ? 'on' : 'pois');
     (groups[key] = groups[key] || []).push(r);
   }
   const lines = ['YouTube-mittaus (mediaani, ms napautuksesta)'];

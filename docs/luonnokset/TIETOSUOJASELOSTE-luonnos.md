@@ -18,12 +18,13 @@ Tietosuoja-asiat: pekka.suni@gmail.com
 ## 2. Yleistä
 
 Aurora Weather (suomeksi Revontulisää) on revontuli- ja sääkartta iPhonelle ja Androidille.
-Sovelluksessa ei ole käyttäjätilejä, kirjautumista, mainontaa, analytiikkaa eikä
-kaatumisraportointia. Useimmat tiedot (asetukset, omat paikat, sijainti) käsitellään vain
+Sovelluksessa ei ole käyttäjätilejä, kirjautumista, mainontaa eikä analytiikkaa. Sovelluksen
+ohjelmavirheistä lähetetään tunnisteeton virheilmoitus (kohta 3). Useimmat tiedot (asetukset, omat paikat, sijainti) käsitellään vain
 käyttäjän laitteessa.
 
 Sovelluksella on kuitenkin omia palvelinpuolen osia: säädata julkaistaan GitHub Pagesissa,
-satelliittikuva välitetään Cloudflare Workerin kautta, ja revontulihälytykset (Pro)
+satelliittikuva välitetään Cloudflare Workerin kautta, ohjelmavirheiden ilmoitukset
+vastaanotetaan Cloudflare Workerilla, ja revontulihälytykset (Pro)
 lähetetään Google Firebase Cloud Messagingin (FCM) kautta. Näistä kerrotaan alla.
 
 ## 3. Käsiteltävät tiedot ja käyttötarkoitukset
@@ -40,6 +41,7 @@ lähetetään Google Firebase Cloud Messagingin (FCM) kautta. Näistä kerrotaan
 | Asetukset (kieli, yksiköt, säämalli, tasot, haptiikka, hälytysten herkkyys, reittisovellus ym.) | Sovelluksen toiminta | Ei minnekään | Laitteessa | Oikeutettu etu / käyttäjän pyytämä palvelu |
 | Välimuisti (säädata, karttatiilet) | Nopeampi avautuminen, varalla katkoksen aikana | Ei minnekään | Laitteessa, korvautuu uudella | Oikeutettu etu |
 | IP-osoite ja tekniset pyyntötiedot (laitetyyppi, pyydetty osoite) | Datan ja karttojen hakeminen | Jokaiselle palvelulle, josta sovellus hakee dataa (kohta 4) | Palveluiden omien käytäntöjen mukaan (tyypillisesti lyhytaikaiset palvelinlokit); tekijä ei kokoa niitä | Oikeutettu etu (palvelun tekninen toimitus) |
+| Ohjelmavirheen ilmoitus (päätös 84): virheteksti, ohjelman pino (kooditiedostojen nimet ja rivinumerot), sovelluksen versio ja alusta (iOS / Android). Tekstistä poistetaan ennen lähetystä osoitteiden kyselyosat, desimaaliluvut (esim. koordinaatit) ja pitkät numerosarjat. **Ei** laitetunnistetta, sijaintia, paikkoja eikä muuta käyttäjän dataa | Sovelluksen virheiden löytäminen ja korjaaminen | Cloudflare (Worker `aurora-virheet`), vain kun sovelluksessa tapahtuu ohjelmavirhe; enintään 3 ilmoitusta / käynnistys ja 10 / vrk laitteelta | 30 vrk, samanlaiset virheet koostetaan päivittäin yhdeksi riviksi (määrä). IP-osoitetta ei tallenneta; sen tiiviste on käytössä vain lähetysrajan laskurissa 2 vrk | Oikeutettu etu (sovelluksen toimivuus) |
 | Ostotiedot (**kun maksut otetaan käyttöön**): ostohistoria, tilauksen tila, RevenueCatin satunnainen käyttäjätunniste | Pro-oikeuden tarkistus ja palautus ("Palauta ostot") | Apple / Google (maksu), RevenueCat (oikeuksien hallinta) | Kauppojen ja RevenueCatin käytäntöjen mukaan; kirjanpitolain vaatima aika | Sopimus |
 
 Sovellus **ei** lähetä tarkkaa sijaintia, omia paikkoja, paikkojen nimiä eikä koordinaatteja
@@ -61,7 +63,7 @@ ellei taulukossa toisin sanota.
 | Google Firebase Cloud Messaging (Google) | Hälytysaiheiden tilaukset (karkea ruutu + kieli + luokka), FCM-tunnus; ilmoitusten toimitus | Vain Pro-hälytykset päällä. Ei Firebase Analyticsia eikä Crashlyticsia |
 | Apple Push Notification service (Apple) | Ilmoitusten toimitus iPhoneen | Osa FCM-toimitusta iOS:llä |
 | GitHub Pages (GitHub / Microsoft) | Valmiiksi haettu säädata (pilvet, tuuli, kamerat, kuntarajat) | Sovelluksen omat tiedostot ovat paketissa |
-| Cloudflare (Workers) | Satelliittikuva (`auroraawesome-satelliitti`) | Vain kun satelliittitaso on valittu |
+| Cloudflare (Workers) | Satelliittikuva (`auroraawesome-satelliitti`); ohjelmavirheiden ilmoitukset (`aurora-virheet`, kohta 3) | Satelliitti vain, kun taso on valittu; virheilmoitus vain virheen sattuessa |
 | OpenFreeMap | Pohjakartan vektoritiilet ja karttafontit | Myös paikannimiehdotus ja lähimmän tien haku tehdään laitteessa näistä tiilistä |
 | AWS Terrain Tiles (Amazon) | Maaston varjostus (korkeustiilet) | |
 | NOAA SWPC (Yhdysvallat) | Revontuliennuste (OVATION), Kp, aurinkotuuli | |
@@ -85,7 +87,7 @@ karkea alue, IP-osoite) käsittelevät palvelut ja niiden siirtoperusteet palvel
   Lähteet: [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms),
   [Firebase SCC (processor-to-processor)](https://firebase.google.com/terms/firebase-sccs-eu-p2p.md.txt),
   [Google: Legal frameworks for data transfers](https://policies.google.com/privacy/frameworks).
-- **Cloudflare (satelliittikuvan Worker, palvelin).** Cloudflare, Inc. on sitoutunut EU–USA-tietosuojakehykseen.
+- **Cloudflare (satelliittikuvan ja virheilmoitusten Workerit, palvelin).** Cloudflare, Inc. on sitoutunut EU–USA-tietosuojakehykseen.
   Cloudflaren tietojenkäsittelyliitteen (Customer DPA) mukaan siirrot Yhdysvaltoihin tehdään tietosuojakehyksen
   perusteella. Jos sertifiointi raukeaa, käytetään komission vakiosopimuslausekkeita (päätös 2021/914) ja
   tarvittaessa lisäsuojatoimia. Lähteet: [Cloudflare Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/),
@@ -116,7 +118,8 @@ sallii sen). Varmuuskopiot ovat käyttäjän omalla tilillä; tekijä ei näe ni
 ## 7. Ei seurantaa
 
 Ei analytiikkaa, ei mainontaa, ei mainostunnisteita, ei seurantaa sovellusten tai
-verkkosivustojen välillä, ei kaatumisraportointia, ei evästeitä seurantaan.
+verkkosivustojen välillä, ei evästeitä seurantaan. Virheilmoitukset (kohta 3) eivät sisällä
+tunnistetta, eikä niitä voi yhdistää laitteeseen tai käyttäjään.
 
 ## 8. Käyttäjän oikeudet
 

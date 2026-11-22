@@ -2241,7 +2241,11 @@ Ennen kauppaversion julkaisua TÄYTYY tarkistaa:
 - **Avoimen lähdekoodin lisenssit (2026-11-22, 4.15):** `lib/oss-licenses.json` (Tietoja ja lähteet > Avoimen lähdekoodin lisenssit)
   kootaan `node scripts/build-licenses.mjs` -> aja AINA kun riippuvuus (package.json, natiivi SDK) muuttuu; testi `tests/licenses.test.mjs`.
   Lähteen vaatima maininta: `ABOUT_SOURCES` 5. kenttä (i18n-avain), kameralle cameras.json `credit`.
-- **Androidin tekstikoko (2026-11-22, 4.18, päätös 74):** `MainActivity` `setTextZoom(100)` (järjestelmän tekstikoko ei kasvata tekstiä);
+- **JS-virheraportointi (2026-11-22, päätös 84):** `workers/virheet` (`POST /v1/virhe`, vain msg/stack/ver/platform, ei tunnistetta
+  eikä sijaintia), sovelluksessa `ERR_API` (tyhjä = pois) + `AuroraCore.errSanitize`/`errReportDecide` (3 / istunto, 10 / vrk). `errSanitize`
+  ja Workerin `sanitize` = SAMA kaava (testi vertaa). Julkaisu `deploy-virheet.yml`, yhteenveto `virheet-yhteenveto.yml`. Uusi lähetettävä
+  kenttä -> tietosuojaseloste, KAUPAT-tietosuojalomakkeet.md ja PrivacyInfo.xcprivacy samalla kertaa.
+- **Androidin tekstikoko (2026-11-22, 4.18, päätös 75; toimeksiannossa 74):** `MainActivity` `setTextZoom(100)` (järjestelmän tekstikoko ei kasvata tekstiä);
   testi `screenshots.mjs --states=tekstikoko-130,tekstikoko-200`.
 - **Kolmannen osapuolen kuvakkeet (2026-10):** Lucide (ISC) / Feather (MIT).
   Lisenssiehto vaatii ilmoituksen "kaikissa kopioissa" -> teksti on

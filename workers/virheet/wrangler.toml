@@ -1,0 +1,15 @@
+# Aurora-virheet (Cloudflare Worker, 2026-11-22, päätös 84): sovelluksen JS-virheiden vastaanotto. Vain virheteksti,
+# pino, sovelluksen versio ja alusta; ei laitetunnistetta eikä sijaintia. Ks. README.md.
+# Julkaisu KÄSIN mainista: .github/workflows/deploy-virheet.yml (luo KV-nimiavaruuden ja kirjoittaa sen id:n tähän ennen
+# julkaisua). Osoite kirjoitetaan index.html:n ERR_API-vakioon vasta julkaisun jälkeen.
+name = "aurora-virheet"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "VIRHEET"
+id = "KV_ID_PUUTTUU"
+
+[observability]
+enabled = true

@@ -1,0 +1,32 @@
+name: JS-virheiden yhteenveto
+
+# Päätös 84 (22.11.2026): listaa Workerin KV:stä viimeisten 30 vrk:n koostetut virheet (avainlistaus + metatiedot,
+# ei yksittäisiä hakuja). VAIN KÄSIN. Tulos ajon yhteenvetoon (GITHUB_STEP_SUMMARY). Ei tallenna mitään.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  yhteenveto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Listaa virheet
+        run: |
+          set -e
+          ID=$(npx --yes wrangler@3 kv namespace list | jq -r '.[] | select(.title == "aurora-virheet-VIRHEET") | .id' | head -1)
+          if [ -z "$ID" ]; then echo "::warning::Virhe-Workeria ei ole julkaistu (KV puuttuu)"; exit 0; fi
+          npx --yes wrangler@3 kv key list --namespace-id "$ID" --prefix "e:" > keys.json
+          {
+            echo "## JS-virheet (30 vrk)"
+            echo
+            echo "| Päivä | Kpl | Alusta | Versio | Virhe |"
+            echo "|---|---|---|---|---|"
+            jq -r 'sort_by(.name) | reverse | .[] | "| \(.name | split(":")[1]) | \(.metadata.n // "?") | \(.metadata.platform // "") | \(.metadata.ver // "") | \(.metadata.msg // "" | gsub("\\|"; "/")) |"' keys.json
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Virheitä (koostettuja rivejä): $(jq length keys.json)"

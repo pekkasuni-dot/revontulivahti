@@ -50,7 +50,7 @@ data näkyy ja lähdekohtainen ilmoitus toimii päätöksen 67 mukaan.
 `alert-fcm.yml`:n viimeinen vaihe "Vahti (vanha data pimeällä)" päättyy virheeseen (GitHub ilmoittaa epäonnistuneesta
 ajosta). Tila ja loki tallentuvat silti. **Tarkistettava mainissa ensimmäisen ajon jälkeen** (vaihe ohitetaan normaalisti).
 
-### Laitteen virheraportointi – PÄÄTETTY 22.11.: oma Worker pelkille JS-virheille (päätös 78, oma PR)
+### Laitteen virheraportointi – PÄÄTETTY 22.11.: oma Worker pelkille JS-virheille (päätös 84, oma PR)
 
 | Vaihtoehto | Mitä lähtisi | Tietosuojaseloste / kaupat | Arvio |
 |---|---|---|---|

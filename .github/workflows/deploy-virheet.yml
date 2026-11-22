@@ -1,0 +1,52 @@
+name: Julkaise virhe-Worker
+
+# Julkaisee workers/virheet-Workerin Cloudflareen (päätös 84, 22.11.2026): sovelluksen JS-virheiden vastaanotto.
+# VAIN KÄSIN (workflow_dispatch) mainista. Luo KV-nimiavaruuden "aurora-virheet-VIRHEET", jos sitä ei ole, ja kirjoittaa
+# sen id:n wrangler.tomliin ennen julkaisua (id ei ole salaisuus). Samat salaisuudet kuin ajastimella (CLOUDFLARE_API_TOKEN
+# + CLOUDFLARE_ACCOUNT_ID; tokenilla Workers Scripts: Edit ja Workers KV Storage: Edit). Julkaisun jälkeen osoite
+# kirjoitetaan index.html:n ERR_API-vakioon (oma muutos), vasta silloin sovellus alkaa lähettää.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-virheet
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testit
+        run: node --test tests/virheet-worker.test.mjs
+      - name: KV-nimiavaruus (luo, jos puuttuu) ja id wrangler.tomliin
+        working-directory: workers/virheet
+        run: |
+          set -e
+          find_id() { npx --yes wrangler@3 kv namespace list | jq -r '.[] | select(.title == "aurora-virheet-VIRHEET") | .id' | head -1; }
+          ID=$(find_id)
+          if [ -z "$ID" ]; then npx --yes wrangler@3 kv namespace create VIRHEET; ID=$(find_id); fi
+          if [ -z "$ID" ]; then echo "::error::KV-nimiavaruuden id puuttuu"; exit 1; fi
+          sed -i "s/KV_ID_PUUTTUU/$ID/" wrangler.toml
+          echo "::notice title=KV::aurora-virheet-VIRHEET = $ID"
+      - name: Julkaise (wrangler deploy)
+        working-directory: workers/virheet
+        run: npx --yes wrangler@3 deploy
+      - name: Tarkista (tyhjä pyyntö -> 400)
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' https://aurora-virheet.pekka-suni.workers.dev/v1/virhe || true)
+          echo "Vastaus $code"
+          if [ "$code" = "400" ]; then echo "::notice title=Virhe-Worker::vastaa (400 tyhjään pyyntöön, odotettu)"; else echo "::warning title=Virhe-Worker::odotettiin 400, saatiin $code"; fi

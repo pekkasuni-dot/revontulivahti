@@ -13,6 +13,7 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(LayerSheetPlugin())
         bridge?.registerPluginInstance(AlertActionsPlugin())   // hälytysten palautepainikkeet (päätös 36)
+        bridge?.registerPluginInstance(YouTubePlayerPlugin())  // YouTube-soitin kamerakortissa (päätös 79)
     }
 }
 

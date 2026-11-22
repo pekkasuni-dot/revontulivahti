@@ -1437,3 +1437,23 @@ testattu puhelimella molemmilla alustoilla.
   IFrame API autoplay+mute ja sovelluksen `embed/youtube.html`) ei onnistunut. YouTube näytti kaikille kolmelle "Sign in to confirm
   you're not a bot" (virhe 150), joten tulos ei kerro mitään Made for Kids -merkinnästä. Toisto tarkistetaan Dev-sovelluksessa
   puhelimella (Tornio on devOnly): käynnistyykö mykistettynä automaattisesti kuten Levi.
+
+### Toteutus: päätökset 78 ja 79 (22.11., haara `claude/youtube-tunniste`)
+- Pekka 22.11.: Android `server.hostname` vain Androidille ilman asetusten siirtoa (vain Dev-testaajat); iPhone vaihtoehto A,
+  ehtona puhelintesti; jos nykii tai näyttää rikkinäiseltä -> B. Välisivu poistetaan vasta, kun molemmat on testattu puhelimella.
+- **Android:** `scripts/android-hostname.mjs` (android-aab.yml `cap sync android`in jälkeen, `npm run cap:sync`). Capacitor 8.5 lukee
+  `server.hostname`n `CapConfig.deserializeConfig`issa generoidusta assets-tiedostosta (tarkistettu lähdekoodista); juuren
+  capacitor.config.jsoniin sitä ei laiteta, koska se koskisi myös iOS:ää.
+- **iPhone:** `YouTubePlayerPlugin.swift` (show/move/visible/hide, tunnuksen tarkistus kuten välisivulla, `websiteDataStore` ei pysyvä,
+  pyöristys `layer.cornerRadius` = videoalueen CSS-säde 10 px). JS:n peittotarkistus käyttää viittä pistettä videoalueelta
+  (`document.elementFromPoint`): jos osuma ei ole kamerakortin sisällä, natiivinäkymä piilotetaan. Uusia ikkunoita ei tarvitse lisätä
+  listaan. `#msg` tarkistetaan erikseen suorakulmiona, koska se ei ota osumia. Tarkistus ajetaan DOM-muutoksista
+  (MutationObserver), vierityksestä, koon muutoksesta, kortin transitionendistä ja varmuudeksi 250 ms välein, vain kun soitin on auki.
+- **Valinta (`camEmbedUrl`):** https eikä localhost -> suora iframe; iPhone + lisäosa -> natiivi; muuten välisivu (vanha iOS-käännös,
+  vanha Android-käännös `https://localhost`, paikallinen kehitys `http://localhost`). Dev-versio hakee verkkokoodin mainista, joten
+  vanhat Dev-käännökset jatkavat välisivulla, kunnes uusi käännös asennetaan.
+- Testit: `screenshots.mjs --states=kamera-natiivi` (simuloitu lisäosa) ja `kamera-upotus` läpi 390×844 ja 360×640.
+- **Puhelimella tarkistettava:** Android Dev: video soi kortissa mykistettynä (ei avaudu YouTube-sovellukseen), asetukset nollautuivat
+  kerran, paikat ja hälytykset säilyivät, ilmoitukset tulevat. iPhone Dev: video kortissa liukuman jälkeen, kulmat, ei nykimistä
+  vierittäessä, katoaa Kaikki kamerat / hälytysraportin / paikkadialogin ajaksi ja palaa, sulkeutuu X:stä; Tornion (Made for Kids)
+  toisto molemmilla.

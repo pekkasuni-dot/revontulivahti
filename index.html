@@ -288,6 +288,9 @@
   .rv-cam-thumb-wrap iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
   .rv-cam-thumb-wrap.playing img,.rv-cam-thumb-wrap.playing .rv-cam-play,
   .rv-cam-thumb-wrap.playing .rv-cam-type{display:none}   /* päätös 66: soitinta ei peitetä */
+  /* iPhonen natiivisoitin (päätös 79): pikkukuva jää näkyviin natiivinäkymän alle (näkyy, kun soitin on
+     piilossa kortin liukuessa tai toisen ikkunan ollessa päällä), toistonappi ja tyyppimerkki pois. */
+  .rv-cam-thumb-wrap.native .rv-cam-play,.rv-cam-thumb-wrap.native .rv-cam-type{display:none}
   .rv-cam-grid-item{position:relative}
   /* Still-kamerat (2026-10): kolme korttityyppiä samassa kehyksessä,
      tyyppi pienellä merkillä vasemmassa yläkulmassa. Still-kuva (usein
@@ -2056,7 +2059,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.407';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.408';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -6528,17 +6531,108 @@ function renderCameraCardStatus(camId){
 // palauttaa 401, jos omistaja on estänyt upotuksen) - jos esto tulee
 // myöhemmin, soitin näyttää itse "Katso YouTubessa" -ilmoituksen.
 const camHasLiveImage = cam => cam.liveImage !== false;
-// Upotus oman sivun kautta (2026-10-27): embed/youtube.html GitHub Pagesissa upottaa videon
-// youtube-nocookie.com-osoitteesta. Sovelluksessa (capacitor://localhost) suora upotus antoi
-// YouTuben virheen 153 (puuttuva viittaustieto). Sama sivu verkossa, esikatselussa ja sovelluksessa
-// (DATA_BASE: tuotannossa tyhjä = sama palvelin, esikatselussa ../../, sovelluksessa Pagesin osoite).
+// YouTube-upotus ja sovelluksen tunniste (päätökset 78 ja 79, 22.11.2026). YouTube API Services -ehdot
+// (Required Minimum Functionality, "API Client Identity") vaativat, että soitin saa viittauksena (Referer)
+// sovelluksen oman tunnisteen. Kolme tapaa:
+// 1) Sivun oma alkuperä on kelvollinen (https eikä localhost): Android-sovellus https://fi.suni.auroraweather[.dev]
+//    (päätös 78, scripts/android-hostname.mjs), GitHub Pages ja esikatselu -> suora youtube-nocookie-iframe.
+// 2) iPhone-sovellus (capacitor://localhost ei lähetä viittausta, virhe 153): natiivi soitinnäkymä kortin
+//    päällä, baseURL https://<bundle id> (päätös 79, ios/App/App/YouTubePlayerPlugin.swift).
+// 3) Varalla (vanhat käännökset ilman lisäosaa / https://localhost, paikallinen kehitys): välisivu
+//    embed/youtube.html GitHub Pagesissa. POISTETAAN vasta, kun 1 ja 2 on testattu puhelimella (Pekka 22.11.).
+const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0';
+const ytDirectOk = () => location.protocol === 'https:' && location.hostname !== 'localhost';
+const ytNative = (() => {
+  try{
+    const cap = window.Capacitor;
+    if(!cap || !cap.getPlatform || cap.getPlatform() !== 'ios') return null;
+    if(cap.isPluginAvailable && !cap.isPluginAvailable('YouTubePlayer')) return null;
+    return cap.registerPlugin ? cap.registerPlugin('YouTubePlayer') : null;
+  }catch(e){ return null; }
+})();
 function camEmbedUrl(cam){
   const id = camVideoId(cam);
   if(!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return null;
+  if(ytDirectOk()) return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS;
   return DATA_BASE + 'embed/youtube.html?id=' + encodeURIComponent(id);
+}
+
+// iPhonen natiivisoitin (päätös 79). Natiivinäkymä on aina kaiken HTML:n yläpuolella, joten se näytetään vain,
+// kun kortti on paikallaan eikä mikään HTML-elementti peitä videoaluetta; muulloin piilossa (toisto jatkuu
+// mykistettynä) ja kortissa näkyy pikkukuva. Peitto tarkistetaan elementFromPoint-pisteillä (ei ikkunalistaa:
+// uusi kortin päälle avautuva ikkuna huomataan automaattisesti), muutokset MutationObserverilla + vieritys/koko.
+const ytN = {on: false, shown: null, rect: '', mo: null, raf: 0, timer: 0};
+function ytNativeRect(){
+  const r = $('cameraCardThumbWrap').getBoundingClientRect();
+  return {x: r.left, y: r.top, w: r.width, h: r.height};
+}
+function ytNativeCovered(r){
+  const card = $('cameraCard');
+  if(!$('cameraCardBackdrop').classList.contains('open')) return true;
+  if(getComputedStyle(card).transform !== 'none') return true;          // kortti liukuu
+  if(r.w < 2 || r.h < 2 || r.y < 0 || r.y + r.h > innerHeight) return true;
+  const pts = [[.5, .5], [.06, .1], [.94, .1], [.06, .9], [.94, .9]];
+  for(const [fx, fy] of pts){
+    const el = document.elementFromPoint(r.x + r.w*fx, r.y + r.h*fy);
+    if(el && !card.contains(el)) return true;
+  }
+  const msg = $('msg');                                                  // ilmoitus ei ota osumia
+  if(msg && msg.offsetParent && getComputedStyle(msg).opacity !== '0'){
+    const m = msg.getBoundingClientRect();
+    if(m.left < r.x + r.w && m.right > r.x && m.top < r.y + r.h && m.bottom > r.y) return true;
+  }
+  return false;
+}
+function ytNativeSync(){
+  ytN.raf = 0;
+  if(!ytN.on || !ytNative) return;
+  const r = ytNativeRect(), key = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
+  const show = !ytNativeCovered(r);
+  if(key !== ytN.rect){ ytN.rect = key; ytNative.move(r).catch(() => {}); }
+  if(show !== ytN.shown){ ytN.shown = show; ytNative.visible({on: show}).catch(() => {}); }
+}
+const ytNativeQueue = () => { if(ytN.on && !ytN.raf) ytN.raf = requestAnimationFrame(ytNativeSync); };
+function ytNativeStart(cam){
+  const id = camVideoId(cam);
+  if(!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return false;
+  const wrap = $('cameraCardThumbWrap');
+  wrap.classList.add('native');
+  ytN.on = true; ytN.shown = null;
+  const r = ytNativeRect();
+  ytN.rect = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
+  const radius = parseFloat(getComputedStyle(wrap).borderTopLeftRadius) || 0;
+  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius})
+    .then(() => { ytN.shown = true; ytNativeSync(); })
+    .catch(e => { console.warn('YouTube-soitin', e); });
+  if(!ytN.mo){
+    ytN.mo = new MutationObserver(ytNativeQueue);
+    ytN.mo.observe(document.body, {attributes: true, subtree: true, childList: true,
+      attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden']});
+    addEventListener('resize', ytNativeQueue);
+    document.addEventListener('scroll', ytNativeQueue, true);
+    $('cameraCard').addEventListener('transitionend', ytNativeQueue);
+  }
+  // Varmistus: kortin liukuma (.26 s) ja muut animaatiot ilman DOM-muutosta.
+  clearInterval(ytN.timer); ytN.timer = setInterval(ytNativeQueue, 250);
+  ytNativeSync();
+  return true;
+}
+function ytNativeStop(){
+  if(!ytN.on) return;
+  ytN.on = false;
+  clearInterval(ytN.timer);
+  if(ytN.mo){
+    ytN.mo.disconnect(); ytN.mo = null;
+    removeEventListener('resize', ytNativeQueue);
+    document.removeEventListener('scroll', ytNativeQueue, true);
+    $('cameraCard').removeEventListener('transitionend', ytNativeQueue);
+  }
+  $('cameraCardThumbWrap').classList.remove('native');
+  ytNative.hide().catch(() => {});
 }
 function stopCameraVideo(){
   const wrap = $('cameraCardThumbWrap');
+  ytNativeStop();
   wrap.querySelector('iframe')?.remove();
   wrap.classList.remove('playing');
 }
@@ -6547,6 +6641,7 @@ function playCameraVideo(){
   if(!cam) return;
   const wrap = $('cameraCardThumbWrap');
   stopCameraVideo();
+  if(ytNative){ ytNativeStart(cam); return; }
   const src = camEmbedUrl(cam);
   if(!src) return;
   const f = document.createElement('iframe');

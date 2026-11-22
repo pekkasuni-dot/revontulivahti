@@ -54,6 +54,13 @@ piirroksesta pyöristetyin kulmin (rx 230).
   build-app.mjs -> vaatii uuden TestFlight-käännöksen; verkko näkyy kehitysversiossa heti mainista/esikatselusta).
   Suhteelliset osoitteet sovelluksessa: `document.baseURI`, EI `location.href` (latain asettaa `<base>`).
   Ks. OHJE-kaupat.md "Kehitysversio".
+  **YouTube-tunniste (2026-11-22, päätökset 78 ja 79, KORVAA alla olevan "video aina oman sivun kautta"):** `camEmbedUrl`:
+  sivun alkuperä https eikä localhost (Android-sovellus `https://fi.suni.auroraweather[.dev]` = `scripts/android-hostname.mjs`
+  `cap sync`in jälkeen vain Androidille, Pages, esikatselu) -> suora youtube-nocookie-iframe; iPhone-sovellus -> lisäosa
+  `YouTubePlayer` (`ios/App/App/YouTubePlayerPlugin.swift`, natiivi WKWebView kortin videoalueen päällä, baseURL `https://<bundle id>`,
+  JS `ytNativeStart/Sync/Stop`: piiloon liukuman ajaksi ja kun mikä tahansa HTML-elementti peittää videon, elementFromPoint +
+  MutationObserver); muuten välisivu varalla. Välisivu poistetaan vasta puhelintestin jälkeen molemmilla alustoilla. Android-osoitteen
+  vaihto nollaa WebViewn localStoragen asetukset kerran (Preferences säilyy). Testi `--states=kamera-natiivi`.
   **YouTube-upotus (2026-10-27):** video aina oman sivun `embed/youtube.html?id=<11 merkin tunnus>` kautta
   (GitHub Pages, `DATA_BASE + 'embed/...'`, `camEmbedUrl`), joka upottaa youtube-nocookie.comin ja lähettää
   viittaukseksi Pagesin alkuperän - suora upotus capacitor://localhostista antoi virheen 153. `embed/` on

@@ -21,6 +21,7 @@
 		9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9582B6822FE993A50072D4E8 /* SceneDelegate.swift */; };
 		A7C10A5E2FF0000000000002 /* LayerSheetPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C10A5E2FF0000000000001 /* LayerSheetPlugin.swift */; };
 		A7C10A5E2FF0000000000004 /* AlertActionsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C10A5E2FF0000000000003 /* AlertActionsPlugin.swift */; };
+		B7D20A5E2FF0000000000002 /* YouTubePlayerPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7D20A5E2FF0000000000001 /* YouTubePlayerPlugin.swift */; };
 		A7C10B6100000000000000A4 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C10B6100000000000000A3 /* NotificationService.swift */; };
 		A7C10B6100000000000000AC /* NotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A7C10B6100000000000000A2 /* NotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -70,6 +71,7 @@
 		958DCC722DB07C7200EA8C5F /* debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = debug.xcconfig; path = ../debug.xcconfig; sourceTree = SOURCE_ROOT; };
 		A7C10A5E2FF0000000000001 /* LayerSheetPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LayerSheetPlugin.swift; sourceTree = "<group>"; };
 		A7C10A5E2FF0000000000003 /* AlertActionsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertActionsPlugin.swift; sourceTree = "<group>"; };
+		B7D20A5E2FF0000000000001 /* YouTubePlayerPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YouTubePlayerPlugin.swift; sourceTree = "<group>"; };
 		A7C10B6100000000000000A2 /* NotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = NotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A7C10B6100000000000000A3 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
 		A7C10B6100000000000000A5 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -124,6 +126,7 @@
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				A7C10A5E2FF0000000000001 /* LayerSheetPlugin.swift */,
 				A7C10A5E2FF0000000000003 /* AlertActionsPlugin.swift */,
+				B7D20A5E2FF0000000000001 /* YouTubePlayerPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
@@ -290,6 +293,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				A7C10A5E2FF0000000000002 /* LayerSheetPlugin.swift in Sources */,
 				A7C10A5E2FF0000000000004 /* AlertActionsPlugin.swift in Sources */,
+				B7D20A5E2FF0000000000002 /* YouTubePlayerPlugin.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

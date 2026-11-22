@@ -510,11 +510,13 @@ const STATES = {
     const q = new URL(inner).searchParams;
     for(const [k, v] of Object.entries({autoplay:'1', mute:'1', controls:'0', playsinline:'1', rel:'0', fs:'0'}))
       if(q.get(k) !== v) throw new Error('kamera-upotus: parametri ' + k + '=' + q.get(k));
-    // Oletus (22.11.2026, virhe 153 iPhonella): ei rajapintaa -> sama upotus kuin puhelintestissä.
-    if(q.get('enablejsapi') || q.get('origin')) throw new Error('kamera-upotus: rajapinta oletuksena ' + inner);
-    const apiSrc = await page.evaluate(() => { YT_OPT.api = true; const u = camEmbedUrl(state.cameras.find(c => c.id === 'kilpisjarvi')); YT_OPT.api = false; return u; });
-    const qa = new URL(apiSrc).searchParams;
-    if(qa.get('enablejsapi') !== '1' || !qa.get('origin')) throw new Error('kamera-upotus: rajapintakytkin ' + apiSrc);
+    // Rajapinta aina päällä (22.11.2026, päätös 82 kiinteänä): enablejsapi + origin.
+    if(q.get('enablejsapi') !== '1' || !q.get('origin')) throw new Error('kamera-upotus: rajapinta puuttuu ' + inner);
+    // Varakeino: virhe 153 -> sama kamera uudelleen vanhalla upotuksella (ei enablejsapi/origin), istunnon ajan.
+    const fb = await page.evaluate(() => { ytApiFallback(); return document.querySelector('#cameraCardThumbWrap iframe')?.getAttribute('src') || ''; });
+    const qo = new URL(fb || 'https://x/').searchParams;
+    if(!fb || qo.get('enablejsapi') || qo.get('origin') || qo.get('autoplay') !== '1') throw new Error('kamera-upotus: varakeino ' + fb);
+    await page.evaluate(() => { ytApiOn = true; });
     await page.evaluate(() => closeCameraCard());
     if(await page.evaluate(() => !!document.querySelector('#cameraCardThumbWrap iframe'))) throw new Error('kamera-upotus: sulku ei poistanut soitinta');
     await page.evaluate(() => openCameraCard('posio')); await page.waitForTimeout(200);
@@ -576,29 +578,35 @@ const STATES = {
     const end = await page.evaluate(() => ({last: window.__yt[window.__yt.length - 1].fn, native: $('cameraCardThumbWrap').classList.contains('native')}));
     if(end.last !== 'hide' || end.native) throw new Error('kamera-natiivi: sulku ' + JSON.stringify(end));
     await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1200);
-    // Oletus: show ilman rajapintaa (api:false).
-    if(await page.evaluate(() => window.__yt.find(c => c.fn === 'show').arg.api) !== false) throw new Error('kamera-natiivi: api oletuksena');
-    // Päätös 82: toinen kamera avoimessa kortissa -> sama soitin (show reuse, ei hide välissä). Vaatii rajapinnan.
-    await page.evaluate(() => { YT_OPT.api = true; closeCameraCard(); openCameraCard('kilpisjarvi'); }); await page.waitForTimeout(1200);
+    // Rajapinta aina päällä (api:true, päätös 82 kiinteänä).
+    if(await page.evaluate(() => window.__yt.find(c => c.fn === 'show').arg.api) !== true) throw new Error('kamera-natiivi: api puuttuu');
+    // Päätös 82: toinen kamera avoimessa kortissa -> sama soitin (show reuse, ei hide välissä).
+    await page.evaluate(() => { closeCameraCard(); openCameraCard('kilpisjarvi'); }); await page.waitForTimeout(1200);
     const other = await page.evaluate(() => (state.cameras || []).find(c => c.type === 'youtube' && c.id !== 'kilpisjarvi'
       && !camNoBroadcast(c.id) && ytId(c) && ytId(c) !== ytId(state.cameras.find(x => x.id === 'kilpisjarvi')))?.id);
     const n0 = await page.evaluate(() => window.__yt.length);
     await page.evaluate(id => openCameraCard(id), other); await page.waitForTimeout(600);
     const sw = await page.evaluate(n => window.__yt.slice(n).map(c => c.fn + (c.fn === 'show' ? ':' + c.arg.reuse : '')), n0);
     if(!sw.includes('show:true') || sw.includes('hide')) throw new Error('kamera-natiivi: vaihto ' + other + ' ' + sw);
-    // Ilman rajapintaa vaihto tekee uuden soittimen (ei reuse).
-    await page.evaluate(() => { YT_OPT.api = false; }); const n1 = await page.evaluate(() => window.__yt.length);
+    // Varakeino: soitinsivu ilmoittaa virheen 153 -> sama kamera uudelleen perussivulla (api:false), ja sen jälkeen
+    // kameran vaihto tekee uuden soittimen (ei reuse).
+    const n1 = await page.evaluate(() => window.__yt.length);
+    await page.evaluate(() => window.__ytLis.state({e: 'error153'})); await page.waitForTimeout(300);
+    const fb = await page.evaluate(n => window.__yt.slice(n).map(c => c.fn + (c.fn === 'show' ? ':' + c.arg.api : '')), n1);
+    if(!fb.includes('hide') || !fb.includes('show:false')) throw new Error('kamera-natiivi: varakeino ' + fb);
+    const n2 = await page.evaluate(() => window.__yt.length);
     await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(600);
-    const sw2 = await page.evaluate(n => window.__yt.slice(n).map(c => c.fn + (c.fn === 'show' ? ':' + c.arg.reuse : '')), n1);
-    if(!sw2.includes('hide') || !sw2.includes('show:false')) throw new Error('kamera-natiivi: vaihto ilman rajapintaa ' + sw2);
+    const sw2 = await page.evaluate(n => window.__yt.slice(n).map(c => c.fn + (c.fn === 'show' ? ':' + c.arg.reuse + ':' + c.arg.api : '')), n2);
+    if(!sw2.includes('hide') || !sw2.includes('show:false:false')) throw new Error('kamera-natiivi: vaihto varakeinon jälkeen ' + sw2);
+    await page.evaluate(() => { ytApiOn = true; });
     // Päätös 80: esiyhteys kosketuksesta (warm), enintään 8 s välein.
     await page.evaluate(() => { ytPreAt = 0; }); await page.mouse.click(20, 300); await page.mouse.click(25, 300);
     const warms = await page.evaluate(() => window.__yt.filter(c => c.fn === 'warm').length);
     if(warms < 1) throw new Error('kamera-natiivi: esiyhteys ' + warms);
-    console.log('kamera-natiivi: OK (show liukuman jälkeen, paikka, kulma ' + st.radius + ' px, peitto, Kaikki kamerat, sulku, vaihto samassa soittimessa, esiyhteys)');
+    console.log('kamera-natiivi: OK (show liukuman jälkeen, paikka, kulma ' + st.radius + ' px, peitto, Kaikki kamerat, sulku, vaihto samassa soittimessa, varakeino 153, esiyhteys)');
   },
-  // Liukuman sujuvuus (päätös 81, 22.11.2026): kortti avataan ja suljetaan 8 kertaa kummallakin tavalla (soitin liukuman
-  // aikana / vasta liukuman jälkeen), CPU hidastettu 6x (vanha puhelin). YouTuben soitin korvataan paikallisella sivulla,
+  // Liukuman sujuvuus (päätös 81, 22.11.2026): kortti avataan ja suljetaan 8 kertaa (soitin luodaan liukuman aikana;
+  // vertailu liukuman jälkeen poistettu kytkimen mukana 22.11.2026), CPU hidastettu 6x (vanha puhelin). YouTuben soitin korvataan paikallisella sivulla,
   // joka varaa pääsäiettä YT_BUSY ms (oletus 300) latautuessaan. requestAnimationFrame-välit liukuman ajalta (0-280 ms): pudonneet
   // ruudut = välit / 16,7 ms - 1. HUOM: mittaa pääsäiettä; CSS-liukuma (transform) voi pyöriä koostajassa silti sujuvasti.
   'kamera-liukuma': async page => { await kokeiluCams(page);
@@ -608,8 +616,8 @@ const STATES = {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: 6});
     const cam = 'kilpisjarvi', res = {};
-    for(const early of [true, false]){
-      await page.evaluate(e => { YT_OPT.early = e; YT_OPT.reuse = false; }, early);
+    {
+      await page.evaluate(() => { ytApiOn = false; });   // ei vaihtoa samassa soittimessa (sama kamera joka kerta)
       const runs = [];
       for(let i = 0; i < 8; i++){
         const r = await page.evaluate(async id => {
@@ -625,7 +633,7 @@ const STATES = {
         }, cam);
         runs.push(r);
       }
-      res[early ? 'liukuman aikana' : 'liukuman jälkeen'] = runs;
+      res['liukuman aikana'] = runs;
     }
     await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
     for(const [k, runs] of Object.entries(res)){
@@ -1069,7 +1077,7 @@ const STATES = {
     page.setDefaultTimeout(8000);
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
     const main = await page.evaluate(() => [...$('settingsPanel').children].filter(e => !e.hidden && e.offsetHeight).map(e => e.id || e.className));
-    for(const id of ['proTestRow', 'devRow', 'devDebugSwitch', 'lmSheetSwitch', 'tap44Switch', 'insetDiag', 'viewLabel', 'testLabel'])
+    for(const id of ['proTestRow', 'devRow', 'devDebugSwitch', 'viewLabel', 'testLabel'])
       if(main.includes(id)) fail('päänäkymässä ' + id);
     if(main[main.length - 1] !== 'devNavRow') fail('Kehittäjä ei viimeisenä: ' + main.join(','));
     const dh = await page.evaluate(() => $('devNavRow').getBoundingClientRect().height);
@@ -1090,19 +1098,17 @@ const STATES = {
     const hl = await page.evaluate(() => [$('hapticTestLog').textContent, window.__hap.join(',')]);
     if(!/4\/4 vibrate 300 ms: ok/.test(hl[0]) || hl[1] !== 'impact,impact,selectionStart,selectionChanged,selectionEnd,vibrate') fail('haptiikkatesti: ' + JSON.stringify(hl));
     await page.screenshot({path: page.__shot('haptiikka')});
-    // YouTube-soittimen mittari ja kytkimet (päätökset 80-82): näkyvät, kytkin tallentuu, esimerkkirivi mediaaniksi.
-    await page.evaluate(() => { localStorage.setItem('rv-yt-perf', JSON.stringify([{at: 1, cam: 'levi', os: 'android', pre: true, early: true, reuse: false,
+    // Kehittäjä-näkymän siivous (22.11.2026): ei natiivin tasovalikon, napautusalueiden, turva-alueiden eikä YouTube-keinojen kytkimiä.
+    const gone = await page.evaluate(() => ['lmSheetSwitch', 'tap44Switch', 'insetDiag', 'ytOpt_pre', 'ytOpt_early', 'ytOpt_reuse', 'ytOpt_api'].filter(id => document.getElementById(id)));
+    if(gone.length) fail('poistettavia rivejä jäljellä: ' + gone.join(','));
+    // YouTube-soittimen mittari (päätökset 80-82): näkyy, esimerkkirivi mediaaniksi.
+    await page.evaluate(() => { localStorage.setItem('rv-yt-perf', JSON.stringify([{at: 1, cam: 'levi', os: 'android', api: true, reuse: false,
       ev: {iframe: 12, load: 640, playing: 1480}, frames: {n: 16, drop: 1, max: 33}, t0: 1}])); renderYtPerf();
       $('ytPerfDiag').scrollIntoView({block: 'center'}); });
     await page.waitForTimeout(300);
     const yp = await page.evaluate(() => ({vis: !$('ytPerfDiag').hidden, txt: $('ytPerfText').textContent}));
     if(!yp.vis || !/kuva 1480/.test(yp.txt)) fail('YouTube-mittari: ' + JSON.stringify(yp));
-    await page.click('#ytOpt_pre');
-    if(await page.evaluate(() => localStorage.getItem('rv-yt-pre')) !== '0' || await page.evaluate(() => YT_OPT.pre)) fail('esiyhteyskytkin');
-    await page.waitForTimeout(500);
-    if(await page.evaluate(() => $('ytOpt_pre').getAttribute('aria-checked')) !== 'false') fail('esiyhteyskytkimen tila');
     await page.screenshot({path: page.__shot('yt-mittari')});
-    await page.click('#ytOpt_pre');
     await page.click('#lmHead .panel-head[data-view="devView"] .lm-back'); await page.waitForTimeout(400);
     if(await page.evaluate(() => $('settingsPanel').hidden)) fail('takaisin ei Asetuksiin');
     await page.click('#devNavRow'); await page.waitForTimeout(400);
@@ -1483,53 +1489,6 @@ const STATES = {
   viikko:          async page => { await openWeek(page); },
   // Tänä yönä V2-kaavio (2026-10-24, selitteet kaavion vasemmassa reunassa).
   // Haptinen palaute (2026-10-27, simuloitu sovellus): naksahdus vain uuteen tuntiin siirryttäessä.
-  // Natiivi tasovalikko (2026-10-28): simuloitu iOS-lisäosa LayerSheet kirjaa kutsut window.__ls:ään.
-  'natiivi-lm': async page => {
-    const fail = m => { throw new Error('natiivi-lm: ' + m); };
-    const ls = () => page.evaluate(() => { const h = window.__ls.slice(); window.__ls.length = 0; return h; });
-    // 2026-10-30: natiivi vain kokeilukytkimellä (rv-lm-native).
-    await page.evaluate(() => { localStorage.setItem('rv-lm-native', '1'); renderProTest(); });
-    await page.click('#infoBar'); await page.waitForTimeout(900);
-    await page.evaluate(() => $('info').classList.remove('full')); await page.waitForTimeout(600);   // puolikas: ☰ näkyy
-    await page.click('#menuBtn'); await page.waitForTimeout(4000);   // ☰ avaa natiivin, infoikkuna sulkeutuu
-    let h = await ls();
-    const pr = h.find(c => c.fn === 'present');
-    if(!pr) fail('☰ ei avannut natiivia ikkunaa: ' + JSON.stringify(h.map(c => c.fn)));
-    if(await page.evaluate(() => state.infoOpen)) fail('infoikkuna jäi auki');
-    if(await page.evaluate(() => $('layerMenu').classList.contains('open'))) fail('HTML-valikko aukesi myös');
-    if(await page.evaluate(() => $('menuBtn').getAttribute('aria-expanded')) !== 'true') fail('☰ aria-expanded ei true');
-    if(await page.evaluate(() => getComputedStyle(document.querySelector('#menuBtn .mb-l1')).transform) !== 'none') fail('☰ muuttui X:ksi');
-    const st = pr.arg.state;
-    if(st.groups.map(g => g.id).join() !== 'aurora,clouds,windToggle,cameras') fail('ryhmät ' + st.groups.map(g => g.id));
-    for(const k of ['aurora', 'cloud:low', 'cloud:fog', 'wind', 'cameras']) if(!st.icons[k] || !st.icons[k].png) fail('kuvake puuttuu ' + k);
-    if(!st.settings.some(r => r.type === 'seg' && r.id === 'clockSeg')) fail('asetukset puuttuvat');
-    if(!st.about.items.length || !st.info.length) fail('tietoja/info puuttuu');
-    const aur = await page.evaluate(() => state.auroraOn);
-    await page.evaluate(() => window.__lsEmit('action', {act: 'aurora', v: ''})); await page.waitForTimeout(900);
-    if(await page.evaluate(() => state.auroraOn) === aur) fail('revontulikytkin ei toiminut');
-    h = await ls();
-    const up = h.filter(c => c.fn === 'update').pop();
-    if(!up || up.arg.state.groups[0].on === aur) fail('tila ei päivittynyt natiiviin');
-    await page.evaluate(() => window.__lsEmit('action', {act: 'wind', v: '500'})); await page.waitForTimeout(300);
-    if(!(await page.evaluate(() => state.windLevel === '500'))) fail('tuulikorkeus ei vaihtunut');
-    await page.evaluate(() => window.__lsEmit('action', {act: 'seg', v: 'clockSeg:1'})); await page.waitForTimeout(900);
-    if(await page.evaluate(() => UNITS.clock) !== '12') fail('kellonaika-asetus ei vaihtunut');
-    h = await ls();
-    const up2 = h.filter(c => c.fn === 'update').pop();
-    if(!up2 || up2.arg.state.settings.find(r => r.id === 'clockSeg').value !== '1') fail('asetus ei päivittynyt natiiviin');
-    await page.evaluate(() => window.__lsEmit('action', {act: 'seg', v: 'clockSeg:0'})); await page.waitForTimeout(300);
-    // Kartan napautus sulkee natiivin ikkunan (ei valitse pistettä).
-    await page.mouse.click(180, 300); await page.waitForTimeout(900);
-    h = await ls();
-    if(!h.some(c => c.fn === 'dismiss')) fail('kartan napautus ei sulkenut');
-    // Kokeilukytkin pois (2026-10-30) -> HTML-alaikkuna (oletus).
-    await page.evaluate(() => $('lmSheetSwitch').click()); await page.waitForTimeout(200);
-    await page.click('#menuBtn'); await page.waitForTimeout(900);
-    h = await ls();
-    if(h.some(c => c.fn === 'present') || !(await page.evaluate(() => $('layerMenu').classList.contains('open')))) fail('kytkin pois: HTML-valikko ei auennut');
-    if(!(await page.evaluate(() => document.body.classList.contains('lm-sheet')))) fail('kytkin pois: ei alaikkuna');
-    console.log('natiivi-lm: OK');
-  },
   // HTML-alaikkuna (2026-10-28, Android/verkko): puolikas, veto koko näytölle ja alas kiinni, infoikkuna poissulkeva.
   // Valitun pillerin napautus kytkee ryhmän pois / takaisin (2026-10-30).
   'pilleri-pois': async page => {
@@ -2926,28 +2885,17 @@ for(const size of sizes){
       localStorage.setItem('cap-pref:rv-places', JSON.stringify({v: 1, places: [
         {id: 'p-oulu', name: 'Nallikari', lat: 65.03, lon: 25.42, createdAt: 1, updatedAt: 1},
         {id: 'p-kilpis', name: 'Kilpisjärvi', lat: 69.05, lon: 20.79, createdAt: 1, updatedAt: 1}]}));
-      // Android: iOS-alustalla sovellus kytkisi myös natiivin tasovalikon (LayerSheet), jota tämä simulaatio ei tarjoa.
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android',
         registerPlugin: name => name === 'FirebaseMessaging' ? push : name !== 'Preferences' ? {} : {
-          get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
-          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
-    });
-    if(state === 'natiivi-lm') await ctx.addInitScript(() => {
-      window.__ls = []; const lis = {};
-      window.__lsEmit = (ev, data) => (lis[ev] || []).forEach(f => f(data));
-      const sheet = {present: async arg => { window.__ls.push({fn: 'present', arg}); }, update: async arg => { window.__ls.push({fn: 'update', arg}); },
-        dismiss: async () => { window.__ls.push({fn: 'dismiss'}); window.__lsEmit('closed', {}); },
-        addListener: (ev, f) => { (lis[ev] = lis[ev] || []).push(f); return {remove(){}}; }};
-      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'LayerSheet',
-        registerPlugin: name => name === 'LayerSheet' ? sheet : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
     if(state === 'kamera-natiivi') await ctx.addInitScript(() => {
       window.__yt = [];
       const rec = fn => async arg => { window.__yt.push({fn, arg}); };
+      window.__ytLis = {};
       const yt = {show: rec('show'), move: rec('move'), visible: rec('visible'), hide: rec('hide'), warm: rec('warm'),
-        addListener: () => ({remove(){}})};
+        addListener: (ev, f) => { window.__ytLis[ev] = f; return {remove(){}}; }};
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'YouTubePlayer',
         registerPlugin: name => name === 'YouTubePlayer' ? yt : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
@@ -2978,7 +2926,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'natiivi-lm', 'napautus', 'kehittaja'];
+    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');

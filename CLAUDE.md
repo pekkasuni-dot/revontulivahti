@@ -59,11 +59,12 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `cap sync`in jälkeen vain Androidille, Pages, esikatselu) -> suora youtube-nocookie-iframe; iPhone-sovellus -> lisäosa
   `YouTubePlayer` (`ios/App/App/YouTubePlayerPlugin.swift`, natiivi WKWebView kortin videoalueen päällä, baseURL `https://<bundle id>`,
   JS `ytNativeStart/Sync/Stop`: piiloon liukuman ajaksi ja kun mikä tahansa HTML-elementti peittää videon, elementFromPoint +
-  MutationObserver). **Välisivu `embed/youtube.html` POISTETTU 22.11.2026** (puhelintesti läpi molemmilla alustoilla). **Rajapinta (22.11. virhe 153 iPhonella)
-  vain kytkimellä `YT_OPT.api` / `rv-yt-api`, oletus pois** (iOS `basicHtml`). Rajapinta päällä: soitin `enablejsapi=1&origin`
+  MutationObserver). **Välisivu `embed/youtube.html` POISTETTU 22.11.2026** (puhelintesti läpi molemmilla alustoilla). **Rajapinta AINA
+  PÄÄLLÄ (22.11., päätös 83: kytkimet `YT_OPT`/`rv-yt-*` poistettu); varakeino `ytApiFallback`: virhe 153 (IFrame API onError, iPhonella soitinsivun
+  viesti `error153`) -> `ytApiOn = false` istunnon ajaksi ja sama kamera vanhalla upotuksella (iOS `basicHtml`).** Soitin `enablejsapi=1&origin`
   + YouTube IFrame Player API (`ytApi`/`ytAttach`, iPhonella natiivisivulla) -> ensimmäinen kuva mittariin ja kameran vaihto samassa soittimessa
-  (päätös 82, `ytCanReuse`); esiyhteys `ytPreconnect` (päätös 80, iPhonella `warm()`); lataus liukuman aikana / jälkeen (päätös 81, `YT_OPT.early`).
-  Kytkimet + mittari Kehittäjä-näkymässä (`#ytPerfDiag`, `rv-yt-pre/-early/-reuse`, `rv-yt-perf`). Testit `--states=kamera-natiivi,kamera-liukuma`. Android-osoitteen
+  (päätös 82, `ytCanReuse`); esiyhteys `ytPreconnect` (päätös 80, iPhonella `warm()`); lataus liukuman aikana (päätös 81).
+  KAIKKI neljä kiinteitä molemmilla alustoilla (päätös 83, ei kytkimiä); mittari Kehittäjä-näkymässä (`#ytPerfDiag`, `rv-yt-perf`). Testit `--states=kamera-upotus,kamera-natiivi,kamera-liukuma` (myös varakeino 153). Android-osoitteen
   vaihto nollaa WebViewn localStoragen asetukset kerran (Preferences säilyy). Testi `--states=kamera-natiivi`.
   **(HISTORIA) YouTube-upotus (2026-10-27, välisivu poistettu 22.11.2026):** video aina oman sivun `embed/youtube.html?id=<11 merkin tunnus>` kautta
   (GitHub Pages, `DATA_BASE + 'embed/...'`, `camEmbedUrl`), joka upottaa youtube-nocookie.comin ja lähettää
@@ -202,8 +203,9 @@ piirroksesta pyöristetyin kulmin (rx 230).
   AppLauncher), Android paikallisella lisäosalla `AppSettings` (`AppSettingsPlugin.java`, rekisteröinti `MainActivity`, 10.11.;
   vanha käännös ilman lisäosaa -> ohjeteksti). Kehitystiedot (aiheet, kokeiluvaihe) vain `PRO_TEST_UI`. Testi `--states=halytysasetukset`.
   **Kehittäjä-näkymä (2026-11-11, päätös 43):** Asetusten viimeinen rivi `#devNavRow` "Kehittäjä ›" (vain `DEV_UI` = PRO_TEST_UI tai
-  `data-dev`) -> `#devView` (LM_VIEWS, takaisin Asetuksiin): Pro-tila, Lähde (valintarivit `.dev-opt` `#devSeg`:ssä, main ensin), Debug-tila,
-  Natiivi tasovalikko, Napautusalueet, Haptiikkatesti (`hapticTest`, suora Haptics + `AppSettings.feedback`), Turva-alueet. Uusi testirivi ->
+  `data-dev`) -> `#devView` (LM_VIEWS, takaisin Asetuksiin): Pro-tila, Lähde (valintarivit `.dev-opt` `#devSeg`:ssä, main ensin), Debug-tila
+  (Dev-latain `rv-dev-debug` -> `?debug`: säätöpaneeli + `#dbgMap`), Haptiikkatesti (`hapticTest`, suora Haptics + `AppSettings.feedback`), YouTube-mittari.
+  22.11.2026 (päätös 83) POISTETTU: Natiivi tasovalikko, Napautusalueet-kytkin, Turva-alueet (testi). Uusi testirivi ->
   `#devView`iin, EI Asetusten päänäkymään. Testi `--states=kehittaja`.
   **Androidin alareuna (2026-11-11, 2. korjaus):** `--sab = max(env, --safe-area-inset-bottom, --sab-native)`; `sabFix()` asettaa
   `--sab-native`: natiivi mittaus `AppSettings.insets()` (overlap dp) tai vanhalla käännöksellä 48 px, kun --sab 0 ja WebView kattaa näytön.
@@ -340,7 +342,10 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `POISTA=1` poistaa) julkaisee VAIN kansioon `esikatselu/<haara>/` (tarkistus keskeyttää muuten), sama
   concurrency-ryhmä; esikatselu lukee tuotannon datan (`<html data-data-base="../../">`, `dataUrl()`),
   ei rekisteröi service workeria, tuotannon sw.js ohittaa `/esikatselu/`; `publish-pages` säilyttää kansion.
-  Osoite `https://pekkasuni-dot.github.io/revontulivahti/esikatselu/<haara>/`. Haaran muutoksen julkaisu
+  Osoite `https://pekkasuni-dot.github.io/revontulivahti/esikatselu/<haara>/`.
+  **Automaattinen siivous (22.11.2026, päätös 83):** `esikatselu-siivous.yml` (jokainen push mainiin + käsiajo, syöte `poista`)
+  poistaa esikatselun, kun haaran kärki on mainin historiassa tai haara on poistettu, ja kokoaa `luettelo.json`:n uudelleen
+  (vain olemassa olevat). Haara, jossa on yhdistämättömiä committeja, säilyy. Sama turvaraja (vain `esikatselu/`) ja concurrency-ryhmä. Haaran muutoksen julkaisu
   tarkistetaan vasta mainiin yhdistämisen jälkeen (`workflow_dispatch` mainista).
   **Ajastus (2026-10-23): pääajastin on Cloudflare Worker** (`workers/ajastin`,
   cron */5, aikataulu `src/schedule.js` `SCHEDULE`)
@@ -2024,8 +2029,9 @@ rutiinikaytossa).
   Suunnittele ja testaa WebKit (iPhone) ja Android WebView edellä, ei työpöytäselaimia.
 - **Tasovalikko alaikkunana (2026-10-28, käyttäjän päätös: puhelimissa valikot alaikkunoina kuten Google Maps /
   Applen Kartat):** YKSI tasomalli `layerModel()` (ryhmät, valinnat, Pro-lukitus, "Ei saatavilla", kuvakeavaimet
-  `lmIcon(key)`) + `LM_LINKS()`, josta piirretään sekä HTML-valikko (`renderLayerMenu`) että iOS:n natiivi ikkuna
-  (`nativeLmState`). Uusi taso = ryhmä `layerModel`iin + toiminto `lmAction`iin. **iPhone-sovellus:** natiivi alaikkuna
+  `lmIcon(key)`) + `LM_LINKS()`, josta piirretään HTML-valikko (`renderLayerMenu`). Uusi taso = ryhmä `layerModel`iin + toiminto
+  `lmAction`iin. **NATIIVI iOS-TASOVALIKKO POISTETTU 22.11.2026 (päätös 83; `LayerSheetPlugin.swift`, `NATIVE_LM`, `rv-lm-native`,
+  `ios-simulaattori.yml`, `APP_DEMO`; `MainViewController` nyt `ios/App/App/MainViewController.swift`). (HISTORIA:) iPhone-sovellus: natiivi alaikkuna
   `ios/App/App/LayerSheetPlugin.swift` (paikallinen lisäosa `LayerSheet`, rekisteröinti `MainViewController`: SceneDelegate +
   Main.storyboard): UISheetPresentationController puolikas/koko näyttö, alas pyyhkäisy sulkee, ruksi, kartan napautus sulkee
   (JS `map.on('click')` -> `nativeLmClose`), ☰ näkyy ruksina (`nativeLmShown`). iOS 26+: järjestelmän Liquid Glass (`.glass`/
@@ -2038,14 +2044,12 @@ rutiinikaytossa).
   (`lmSheetDrag*`, kynnykset kuten infoikkunalla), alas = sulje, kahvan napautus sulkee. Tabletilla/tietokoneella entinen paneeli.
   **Infoikkuna ja tasovalikko eivät ole auki yhtä aikaa** (`openMenu('layerMenu')` -> `setInfoOpen(false)`, `setInfoOpen(true)` ->
   `closeMenu` + `nativeLmClose`). 2026-10-30: HTML-alaikkuna oletus myös iPhonella, natiivi vain kokeilukytkimellä (ks. "Kelluvat lasi-alaikkunat").
-  Testit `screenshots.mjs --states=natiivi-lm` (simuloitu lisäosa) ja `alaikkuna-toiminta`. Simulaattorivideo:
+  Testi `screenshots.mjs --states=alaikkuna-toiminta` ((HISTORIA) natiivi-lm, simulaattorivideo:
   `.github/workflows/ios-simulaattori.yml` (`.github/simulaattori.env`-muutos `claude/**`-haaralla tai käsin), käännös `APP_DEMO=1`
   (`data-demo`: sovellus avaa ikkunan ja käy näkymät läpi, plugin-metodi `demo`), iOS 26 + iOS 18 -simulaattorit -> video ja kuvat
-  orpohaaraan `simulaattori-kuvat` (ei tuotantoon).
+  orpohaaraan `simulaattori-kuvat`).
 - **Kelluvat lasi-alaikkunat (2026-10-30, käyttäjän päätös):** HTML-alaikkuna `#layerMenu` on oletus KAIKILLA puhelimilla
-  (myös iPhone; `lmSheetOn()` aina true). Natiivi SwiftUI-alaikkuna vain vertailuun: Asetukset > Testaus "Natiivi
-  tasovalikko (kokeilu)" (`#lmSheetSwitch`, `rv-lm-native`, `lmNativeOn()`, oletus pois, näkyy vain PRO_TEST_UI + iPhone-
-  sovellus); molemmat samasta tasomallista, synkronoituvat. Ulkoasu kuten iOS 26: rako sivuille ja alas `--sheet-x` 10 px
+  (myös iPhone; `lmSheetOn()` aina true; natiivi vertailuikkuna poistettu 22.11.2026, päätös 83). Ulkoasu kuten iOS 26: rako sivuille ja alas `--sheet-x` 10 px
   (+ safe-area-bottom), kaikki kulmat 22 px, koko näytössä yläpuolelle turva-alue + 8 px (`--sheet-max`, pikseleinä
   `sheetMaxH()` mittatikusta `#sheetProbe`; veto `lmSheetDrag*`/`infoDrag*` käyttää sitä). **Infoikkuna `#info` samalla
   tyylillä** (puhelin: samat raot, kulmat, `.full` = `--sheet-max`, ei enää tilapalkin alle). **Lasi:** `--glass-tint`
@@ -2138,7 +2142,7 @@ rutiinikaytossa).
 - **NAPAUTUSALUEET 44 PX (2026-11-01, päätös 28):** kaikki napautettavat vähintään 44 x 44 px (karttamerkit pois); näkyvä koko
   saa olla pienempi (padding / ::after). Mittaus `tapAudit({scroll})` index.html:n lopussa (osumapisteet elementFromPoint napin
   keskeltä vaaka ja pysty -> mukana ::after ja naapurin peitto; kokonaan toisen ikkunan alla olevat pois), näkymä `?debug=44` tai
-  Asetukset > Testaus `#tap44Switch` (PRO_TEST_UI; vihreä >= 44, punainen alle). `npm run napautus` (screenshots.mjs tila
+  (kytkin `#tap44Switch` poistettu 22.11.2026, päätös 83; vihreä >= 44, punainen alle). `npm run napautus` (screenshots.mjs tila
   `napautus`: kaikki näkymät, puoli/koko, vieritys) -> `<koko>-napautus-tulos.json` + `d44-*.png`; `tests/napautus.test.mjs` lukee
   uusimman tuloksen ja VAROITTAA (ei estä). Poikkeukset `scripts/napautus-poikkeukset.mjs`: tekstilinkit, Oma sijainti -nappi puolikkaan
   infoikkunan reunalla. Toteutus: kahvat `.is-grip-zone` 44 px korkeat, sijaintikytkimen napeilta overflow pois (::after 44 px),

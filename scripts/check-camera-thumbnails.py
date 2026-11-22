@@ -40,7 +40,10 @@ EI riita, koska YouTube voi silloin talloin generoida molemmat
 versiot samasta tuoreesta kehyksesta ilman etta kanava on asettanut
 kiintean ohituskuvaa.
 
-Tunnistus perustuu NYT KAHTEEN signaaliin, MOLEMMAT vaativat PYSYVYYTTA
+HUOM 2026-11-22: signaali 2 (live==ei-live) POISTETTU kaytosta - YouTube antaa
+nykyaan saman kuvan molempiin osoitteisiin myos eläville lähetyksille. Kaytossa
+vain signaali 1. Alkuperainen kuvaus:
+Tunnistus perustui KAHTEEN signaaliin, MOLEMMAT vaativat PYSYVYYTTA
 ajan yli (ei yhden hetken tarkistusta):
 1. PITKITTAINEN (ensisijainen): live-pikkukuvan OMA tiiviste ei ole
    muuttunut vahintaan CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS ajan siita
@@ -50,6 +53,12 @@ ajan yli (ei yhden hetken tarkistusta):
    kentta nollataan heti kun ne eroavat edes kerran) - EI yksittaista
    tarkistushetkea.
 Jompikumpi PYSYVA signaali riittaa merkitsemaan `isCustomThumbnail:true`.
+
+LAHETYSTILA (2026-11-21): jos ymparistomuuttuja YOUTUBE_API_KEY on asetettu
+(GitHub-salaisuus), lahetyksen tila ja uusi video-ID haetaan YouTube Data
+API:lla (youtube_api.py) JOKA AJOLLA, eika kanavien /streams-sivuja lueta
+(Developer Policies kieltaa kaapimisen). Ilman avainta vanha tapa
+(youtube_live.py, kerran tunnissa) ja varoitus lokiin.
 
 Kaytto: python3 scripts/check-camera-thumbnails.py
 Ajetaan saannollisesti GitHub Actionsilla (ks. .github/workflows/
@@ -62,6 +71,7 @@ import urllib.request, urllib.error
 from email.utils import parsedate_to_datetime
 
 import youtube_live as yl
+import youtube_api as ya
 
 CAMERAS_FILE = "data/cameras.json"
 STATUS_FILE = "data/camera-status.json"
@@ -216,6 +226,20 @@ def main():
 
     now_ms = int(time.time() * 1000)
     new_status = {}
+    api_res, api_budget, api_client = None, {}, None
+    key = os.environ.get("YOUTUBE_API_KEY", "").strip()
+    if key:
+        try:
+            with open(STATUS_FILE, encoding="utf-8") as f:
+                api_budget = json.load(f).get("ytApi") or {}
+        except Exception:
+            api_budget = {}
+        api_client = ya.Client(key)
+        api_res = ya.resolve_all(cameras, prev_status, now_ms, api_client, api_budget)
+        print(f"YouTube Data API: {api_client.units} yks, {api_client.searches} hakua "
+              f"(vrk {api_budget.get('day')}: hakuja {api_budget.get('search')}/{ya.SEARCH_DAILY_MAX})")
+    else:
+        print("::warning::YOUTUBE_API_KEY puuttuu - lahetystila kanavien /streams-sivuilta (vanha tapa)")
     channel_cache = {}  # kanava -> [(videoId, otsikko)], haetaan kerran per ajo
 
     for cam in cameras:
@@ -245,7 +269,20 @@ def main():
         resolve_note = prev.get("resolveNote") if resolved_at else None
         broadcast = prev.get("broadcast") if resolved_at else None
         broadcast_at = prev.get("broadcastCheckedAt") if resolved_at else None
-        if yt.get("channelId") and yt.get("titleMatch") and \
+        api = api_res.get(cid) if api_res is not None else None
+        if api is not None:
+            if api["videoId"] and api["videoId"] != vid:
+                print(f"  {cid}: video-ID {vid} -> {api['videoId']} ({api['resolveNote']}: {api.get('title')})")
+                vid = api["videoId"]
+            resolve_note, resolved_at = api["resolveNote"], now_ms
+            broadcast, broadcast_at = api["broadcast"], now_ms
+            if api.get("madeForKids") is True:
+                # Developer Policies III.E.4.j: MFK-videolle seuranta pois. Sovelluksessa ei omaa
+                # seurantaa, upotus youtube-nocookie.comista -> tieto lokiin tarkistusta varten.
+                print(f"::warning::{cid}: video on merkitty lastensisalloksi (madeForKids=true)")
+            if api.get("embeddable") is False:
+                print(f"::warning::{cid}: omistaja on estanyt upotuksen (embeddable=false) - poista kamera (paatos 76)")
+        elif yt.get("channelId") and yt.get("titleMatch") and \
                 (resolved_at is None or now_ms - resolved_at >= RESOLVE_INTERVAL_MS):
             ch = yt["channelId"]
             if ch not in channel_cache:
@@ -286,9 +323,12 @@ def main():
         unchanged_duration_ms = now_ms - last_changed
         observed_long_enough = (now_ms - first_seen) >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS
         longitudinal_static = observed_long_enough and unchanged_duration_ms >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS
-        equal_persisted = (live_equals_nonlive_since is not None
-                            and (now_ms - live_equals_nonlive_since) >= CUSTOM_THUMBNAIL_MIN_OBSERVATION_MS)
-        is_custom_thumbnail = longitudinal_static or equal_persisted
+        # 2026-11-22: live==ei-live EI enaa merkitse kiinteaa kuvaa. YouTube antaa nykyaan saman kuvan
+        # hqdefault.jpg- ja hqdefault_live.jpg-osoitteille myos oikeasti eläville lähetyksille (todettu
+        # 20.11. kameratarkistuksessa ja 22.11. ajossa: Levi, Sodankylä muuttuivat, silti live==ei-live)
+        # -> kaikki kamerat saivat vaaran "Ei muutu (kiintea kuva?)". Vain pitkittainen signaali.
+        # liveEqualsNonLive* jaa tiedostoon diagnostiikaksi.
+        is_custom_thumbnail = longitudinal_static
 
         new_status[cid] = {
             "videoId": vid,
@@ -307,11 +347,16 @@ def main():
             "liveEqualsNonLiveSinceMs": live_equals_nonlive_since,
             "isCustomThumbnail": is_custom_thumbnail,
         }
+        if api is not None:
+            new_status[cid].update({k: api.get(k) for k in ("embeddable", "madeForKids", "playlistAt", "searchAt")})
+            new_status[cid]["source"] = "api"
         age_min = (now_ms - last_changed) / 60000
         print(f"  lahetys={broadcast} live={live} muuttui={changed} ika_min={age_min:.1f} koko={size} "
               f"live==nonlive={live_equals_nonlive} mukautettu_kuva={is_custom_thumbnail}")
 
     result = {"generated": now_ms, "staleThresholdMs": STALE_THRESHOLD_MS, "cameras": new_status}
+    if api_client is not None:
+        result["ytApi"] = api_budget
     os.makedirs("data", exist_ok=True)
     with open(STATUS_FILE, "w", encoding="utf-8") as f:
         json.dump(result, f, indent=0)

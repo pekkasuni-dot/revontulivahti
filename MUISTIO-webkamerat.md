@@ -1216,3 +1216,224 @@ max-age 300, kuva vaihtui 5,5 min välein (lightsoverlaplandlive ei vaihtunut sa
 Lähetyksen ollessa poikki Twitch ohjaa yleiseen 404_preview-kuvaan -> `offlineUrlMatch`.
 `lupa: "ei pyydetty"` (testivaihe). Sijainti 68,3617 N 18,7234 E (Nuolja).
 Myöhemmin harkittavissa: Twitch-soitin videona (`player.twitch.tv/?channel=...&parent=<oma domain>`).
+
+## Osa 19: YouTube-kamerat – ehdot, Data API ja utsjoki-2 (2026-11-21, haara `claude/optimistic-galileo-pwy5we`, päätös 76)
+
+Ehtosivut haettiin GitHubin palvelimelta väliaikaisella työnkululla 21.11.2026 (Claude-ympäristöstä
+developers.google.com estetty). Raakatekstit orpohaarassa `selvitys-youtube` (`ehdot/*.txt`, poistettava).
+
+### 1. Soittimen ohjaimet (`controls=0`) – EI MUUTETTU, odottaa Pekan päätöstä
+- **Player parameters** (developers.google.com/youtube/player_parameters): "controls=0 – Player controls do not display
+  in the player." Parametri on virallisesti dokumentoitu. Samalla sivulla: "Embedded players must have a viewport that is
+  at least 200px by 200px. If the player displays controls, it must be large enough to fully display the controls ..."
+- **Required Minimum Functionality**, "YouTube Player attributes": "You must not make changes to the YouTube player that are
+  not explicitly described by the API documentation." -> `controls=0` on dokumentaatiossa kuvattu, ei kielletty muutos.
+- RMF "Overlays and frames": "You must not display overlays, frames, or other visual elements in front of any part of a
+  YouTube embedded player, including player controls." -> koskee päälle piirtämistä, ei parametria (soitinta ei peitetä,
+  päätös 66).
+- RMF "Autoplay and scripted playbacks": autoplay sallittu, kun "more than half of the player is visible", ja "A page or
+  screen must not have more than one YouTube player that automatically plays content simultaneously." -> yksi kortti kerrallaan
+  täyttää ehdon.
+- **Developer Policies** III.I: kiellettyä "modify, build upon, or block any portion or functionality of a YouTube player"
+  ja "remove, obscure, alter, or disable any links that appear in YouTube players". Branding: "must not ... interfere with or
+  obscure any attribution provided by YouTube, including attribution provided via or shown in embedded YouTube players".
+- **Johtopäätös:** `controls=0` on sallittu, koska se on dokumentoitu parametri eikä mikään sivu kiellä sitä. Ehdot kieltävät
+  peittämisen ja YouTuben brändin tai linkkien poistamisen. Parametri ei tee niitä (otsikko, logo ja "Katso YouTubessa" -linkki jäävät).
+- **Uusia havaintoja, ei korjattu:**
+  (a) RMF "API Client Identity and Credentials": mobiilisovelluksen tulee kertoa oma tunnisteensa Referer-otsakkeella
+  (esim. `https://<bundle id>`). `embed/youtube.html` lähettää GitHub Pagesin alkuperän. Developer Policies kieltää lisäksi
+  "situate the YouTube player in a nested or hierarchical iframe lineage to circumvent YouTube policies or otherwise obfuscate
+  the source of use". Päätöksen 24 välisivu on sisäkkäinen iframe, joka ei kerro sovelluksen tunnistetta. Tämä on riski.
+  Ehtojen mukainen tapa olisi asettaa Referer sovelluksen tunnisteesta natiivisti (RMF:n "Set the Referer" -ohje).
+  (b) Developer Policies: "API Clients must look up the Made For Kids status of each YouTube video that it embeds". Tieto tulee
+  Data API:sta (`status.madeForKids`), ja uusi tarkistus kirjaa sen camera-status.jsoniin.
+  (c) Yksityisyys: API Clientin tietosuojaselosteen pitää viitata YouTuben ehtoihin ja Googlen tietosuojakäytäntöön
+  (Developer Policies III.A.2). Lisää tämä luonnokseen `docs/luonnokset/`.
+
+### 2. Lähetystilan haku
+- **Koodi (ennen tätä haaraa):** `check-camera-thumbnails.py` -> `youtube_live.channel_streams()` lukee kanavien
+  `/streams`-sivut (ytInitialData) ja hakee oEmbedillä jokaisen listatun videon otsikon (enintään 20 / kanava) kerran tunnissa.
+  YouTube Data API:a ei käytetä missään, eikä Workeria tähän ole (ajastin-Worker vain käynnistää `camera-status.yml`:n).
+  Julkaisutarkistus 2 (3.11) pitää paikkansa. Päätöstä "19.10.: Worker + Data API" ei löytynyt reposta (ARCHITECTURE, CLAUDE.md,
+  muistiot, git-historia). CLAUDE.md:ssä on päinvastainen kirjaus: "YouTube Data API jätetty pois (2026-10-24, käyttäjän päätös)".
+  Syy: avainta ei ollut luotu (MUISTIO-kameratarkistus.md).
+- **Ehdot:** Developer Policies "Scraping": "You and your API Clients must not ... directly or indirectly, scrape YouTube
+  Applications" ja III.I "use any technology other than YouTube API Services to access or retrieve API Data". /streams-sivujen
+  luku rikkoo näitä.
+- **Kiintiö** (Quota Calculator 21.11.): "default quota allocation of 100 search.list calls, 100 videos.insert calls, and 10,000
+  units per day". `videos.list` ja `playlistItems.list` maksavat 1 yksikön. **`search.list` on nyt oma 100 kutsun vuorokausikiintiö**
+  (ennen 100 yksikköä / kutsu).
+- **Mittaus 21.11.:** onko käynnissä oleva lähetys kanavan latauslistan (UU…, jota `playlistItems.list` lukee) 100 uusimman
+  joukossa? Kyllä 21/24 kanavalla (yleensä kärjessä). **Ei** Starlaplandilla (Levi, Kilpisjärvi, Sodankylä, Kalajoki: 7 käynnissä
+  olevaa, 0 listassa) ja Hólarilla (2/4). Apukka sijalla 71. Pelkkä latauslista ei siis riitä, ja kanavakohtainen
+  `search.list` tunnin välein (24 × 24 = 576/vrk) ylittää 100 kutsun rajan.
+- **Toteutus (`scripts/youtube_api.py`, avain salaisuutena `YOUTUBE_API_KEY`):** joka ajo `videos.list` kaikille nykyisille ID:ille
+  (31 kameraa = 1 kutsu), josta saadaan live/none, otsikko, `embeddable` ja `madeForKids`. Jos kameran lähetys ei ole käynnissä,
+  luetaan kanavan latauslistan 25 uusinta (kerran tunnissa, heti lähetyksen päätyttyä) ja tarvittaessa `search.list eventType=live`
+  (heti päättymisen jälkeen, muuten enintään 3 h välein / kanava, vuorokausibudjetti 90 / 100). Samalla kanavalla olevat kamerat
+  jakavat yhden haun.
+  **Yksiköt/vrk (96 ajoa, päätös 55):** tavallisesti noin 100 (96 videos.list + muutama latauslista). Pahin tapaus, jossa kaikki
+  24 kanavaa ovat poissa koko vuorokauden: 96 + 24 × 24 × 2 = 1 248 yksikköä, eli alle 13 % kiintiöstä. Hakuja enintään 90.
+- **Tahti paranee:** lähetyksen tila tarkistetaan joka ajossa (15 min), ennen kerran tunnissa. Uusi lähetys löytyy seuraavassa
+  ajossa sen jälkeen, kun vanha on päättynyt (ennen enintään 1 h). Pitkään poissa olleen kanavan haku tehdään 3 h välein. Ennen
+  välinä oli 1 h, mutta latauslista tarkistetaan yhä tunnin välein, joten ero koskee vain Starlaplandia ja Hólaria.
+  oEmbed-kutsuja ei enää tarvita (ennen jopa noin 480 tunnissa).
+- **Ilman avainta** skripti toimii kuten ennen ja kirjoittaa lokiin varoituksen. API-virheessä tila on tuntematon
+  (`broadcast: null`), jolloin sovellus ei himmennä kameraa, eikä ajo kaadu. `embeddable=false` -> lokiin `::warning::`
+  "poista kamera (päätös 76)".
+- **Ei muutettu:** pikkukuvien tiivistevertailu (i.ytimg.com, tuoreus) ennallaan. Huom: Developer Policies kieltää myös "access or
+  use API Data to create new or derived data or metrics". "Kuva muuttui X min sitten" on tällainen johdettu tieto, eli rajatapaus,
+  joka kannattaa arvioida erikseen.
+- **Käyttöönotto (Pekka):** Google Cloud Console -> uusi projekti -> ota käyttöön "YouTube Data API v3" -> Credentials -> API key
+  -> rajaa avain vain YouTube Data API v3:een -> GitHub: Settings > Secrets and variables > Actions > `YOUTUBE_API_KEY`.
+  Aja sitten `camera-status.yml` käsin ja tarkista lokista rivi "YouTube Data API: N yks". Poista vanha /streams-polku
+  (`youtube_live.channel_streams`) vasta, kun API-polku on toiminut viikon.
+
+### 3. utsjoki-2 (kanava "Aurora Borealis (LIVE!)", @AuroraBorealisLive)
+- Kanavan kuvaus: "We launched Finland's very first Aurora Borealis LIVE VIDEO Stream in 2017! Broadcasting the Northern Lights
+  live from a remote wilderness area in Lapland 24/7. Powered by Aurora Service Tours ... utsjokitours.fi". Kanava on matkailuyrityksen
+  oma.
+- /streams 21.11.: käynnissä `Iw5VhekzbxE` "Aurora Borealis / Northern Lights LIVE! in Utsjoki". Aiemmat lähetykset: Utsjoki
+  (useita), "Northern Lights LIVE! (Kaamanen, Finland)", "Arctic Bus Driver" (ajolähetyksiä), "Lapland Ruska Drive". Kaikki ovat
+  kanavan omia lähetyksiä eri paikoista. Merkkejä muiden kameroiden uudelleenlähettämisestä ei löytynyt (ei kanavien nimiä, ei
+  "compilation"/"multi-cam"). Kanavan videot (/videos) ovat omia koosteita revontuliöistä.
+- Pikkukuva on kiinteä kansikuva: revontulikuva Utsjoen sillasta ja Aurora Service Toursin logo. Varsinaista videokuvaa ei voitu
+  katsoa (katselusivu 429 Actionsista). Utsjoki (Aurora Holidays) on eri yritys samassa kylässä.
+- **Ehdotus:** pidä kamera, mutta (1) tiukenna `titleMatch` muotoon `Northern Lights LIVE!.*Utsjoki`, jotta saman kanavan muut paikat
+  (Kaamanen, bussi) eivät tule Utsjoen kameraksi. Nykyinen "Utsjoki" toimii jo, koska muissa otsikoissa ei ole sanaa. (2) Pekka katsoo
+  lähetystä puhelimella pari minuuttia ja vahvistaa, että kuva on kiinteä taivaskamera eikä esimerkiksi kooste. (3) Kahden Utsjoen
+  kameran merkit ovat lähes päällekkäin (69,908/27,027 ja arvio 69,87/27,02). Tarkista sijainti omistajalta tai pidä vain toinen.
+  Jos lähetys osoittautuu koosteeksi tai muiden kuvaksi -> `devOnly` tai poisto (päätös 65).
+
+### Täydennys 21.11. (Pekan päätökset ja lisäselvitykset)
+- **`controls=0` pidetään** (Pekka). utsjoki-2 `titleMatch` = `Northern Lights LIVE!.*Utsjoki` (Kaamanen, bussi- ja ruska-ajot
+  eivät osu, tarkistettu kanavan otsikoista). Pekka päättää kahdesta Utsjoen kamerasta katsottuaan lähetystä.
+- **Haun väli 1 h (ei 3 h):** latauslista nostettu 50 videoon (edelleen 1 yksikkö). Sen jälkeen hakua tarvitsevat vain kanavat,
+  joiden käynnissä oleva lähetys ei ole 50 uusimman joukossa: Starlapland (4 kameraa, 1 kanava), Hólar ja Apukka (sija 71).
+  Mittaus 21.11. Pahin tapaus: kaikki kolme poissa koko vuorokauden, jolloin hakuja tarvitaan 3 × 24 = 72, ja lisäksi yksi haku jokaista
+  päättynyttä lähetystä kohti. Budjetti on 90. Jos hakua tarvitsevia kanavia tulisi yli kolme, budjetti loppuisi
+  ja loput kanavat odottaisivat latauslistaa seuraavaan vuorokauteen. Tilanne näkyy lokissa ("hakubudjetti käytetty") ja `ytApi.search`-kentässä.
+- **Made for Kids** (Developer Policies III.E.4, 21.11.): *"API Clients must look up the Made For Kids status of each YouTube video
+  that it embeds on its site or app by following the instructions in this guide. For each video that is designated Made For Kids, API
+  Clients must turn off tracking and make sure that all data collection with respect to that player is compliant with applicable law(s)
+  including the U.S. Children's Online Privacy (COPPA) and E.U. General Data Protection Regulation (GDPR)."* Ohje (developers.google.com/
+  youtube/v3/guides/made_for_kids_status): `videos.list` + `part=status`, kenttä `status.madeForKids`. Ohjeen mukainen haku tehdään
+  joka ajossa (`youtube_api.py`), ja tulos tallentuu camera-status.jsonin `madeForKids`-kenttään. Sovelluksessa ei ole omaa analytiikkaa
+  eikä seurantaa (tarkistettu: ei analytics/gtag/Crashlytics/Sentry), ja upotus on `youtube-nocookie.com` (yksityisyyttä parantava tila).
+  Vaatimus täyttyy siis, kun avain on käytössä, joten kamerat pidetään. Merkityt kamerat näkyvät lokissa
+  (`::warning:: ... madeForKids=true`). Onko jokin nykyisistä kameroista merkitty, selviää vasta Data API:sta, koska tieto ei näy
+  oEmbedissä eikä pikkukuvassa. Merkinnälle ei ole syytä yhdenkään kanavan sisällössä (revontuli- ja lentoasemakamerat).
+- **Tunnisteriski: ehdotus (ei toteutettu, odottaa päätöstä)**
+  - *Miksi välisivu tehtiin:* iOS-sovellus toimii osoitteessa `capacitor://localhost`. Selain ei lähetä mukautetusta osoitteesta
+    viittaustietoa (Referer) https-kehykselle, joten YouTube näytti virheen 153. Android toimii osoitteessa `https://localhost`, joten
+    viittaus olisi "localhost" eikä sovelluksen tunniste.
+  - *Ehtojen tapa* (RMF "Set the Referer"): *"Mobile app with player inside a local HTML file ... setting the baseUrl parameter will set
+    the Referer"* (Android `loadDataWithBaseURL`, iOS `loadHTMLString:baseURL:`), tunnisteena `https://<bundle id>` pienillä kirjaimilla.
+  - **Ehdotus: oma pieni lisäosa `YouTubePlayer` molemmille alustoille.** Lisäosa avaa natiivin WebViewn kamerakortin videoalueen päälle.
+    Natiiviin WebViewhin ladataan paikallinen HTML-sivu, jossa on sama youtube-nocookie-iframe samoilla parametreilla, ja sivun
+    baseURL on `https://fi.suni.auroraweather` (Dev-versiossa `.dev`, luetaan `Bundle.main.bundleIdentifier`/`getPackageName()`stä).
+    Tällöin YouTube saa sovelluksen oman tunnisteen, eikä välissä ole sisäkkäistä kehystä.
+    - JS: `playCameraVideo()` kutsuu `YouTubePlayer.show({id, x, y, w, h, radius})` videoalueen `getBoundingClientRect`istä (kortti on
+      kiinteän korkuinen eikä vieritä, joten paikka pysyy), kun kortin avausanimaatio on päättynyt. `stopCameraVideo()` kutsuu `hide()`,
+      ja koon muutos kutsuu `move()`. Ilman lisäosaa (selain, Dev-lataimen selainkäyttö) käytetään suoraa iframea sivun omasta
+      osoitteesta, jolloin viittaus on oikea alkuperä.
+    - iOS (Swift, kuten `LayerSheetPlugin`): `WKWebViewConfiguration` `allowsInlineMediaPlayback = true`,
+      `mediaTypesRequiringUserActionForPlayback = []` (mykistetty automaattinen toisto), lisätään sillan WebViewn päälle samaan näkymään,
+      pyöristetyt kulmat `layer.cornerRadius`.
+    - Android (Java, kuten `AppSettingsPlugin`): `WebView` aktiviteetin sisältö-FrameLayoutiin sillan WebViewn päälle,
+      `setMediaPlaybackRequiresUserGesture(false)`, `loadDataWithBaseURL(...)`.
+    - Toisto säilyy: mykistetty automaattinen toisto toimii natiivissa WebViewssä yllä olevilla asetuksilla, ja YouTube hyväksyy
+      https-baseURLin viittauksen (ehtojen oma esimerkki). Videon päälle ei piirretä mitään (RMF "Overlays"). X on otsikkorivillä,
+      ei videon päällä.
+    - Kun lisäosa toimii, välisivu `embed/youtube.html` poistetaan (publish-pages, sync-pages, esikatselu, sw.js, CSP).
+    - Hylätty vaihtoehto Androidille: `server.hostname: "fi.suni.auroraweather"` capacitor.config.jsoniin. Sovelluksen alkuperä muuttuisi
+      osoitteeksi `https://fi.suni.auroraweather`, jolloin tavallinen iframe lähettäisi oikean tunnisteen ilman natiivinäkymää. Haitat:
+      ratkaisu ei toimi iOS:llä (https-skeemaa ei voi rekisteröidä WKWebViewhin), ja alkuperän vaihto tyhjentää kertaalleen
+      localStoragen asetukset (`rv-*`). Kaksi eri ratkaisua olisi raskaampi ylläpitää.
+    - Natiivimuutos, joka vaatii uudet iOS- ja Android-käännökset. Testit: iOS-simulaattorityönkulku (video ja kuvat) ja Android-APK
+      puhelimella. Työmäärä noin 150 riviä Swiftiä, 150 riviä Javaa ja 40 riviä JS:ää.
+
+### Tunnisteen korjaus: 2. arvio (21.11., ei toteutettu)
+Pekka: tunnin väli ja Made for Kids -linjaus hyväksytty. Välisivu `embed/youtube.html` poistetaan vasta, kun uusi ratkaisu on
+testattu puhelimella molemmilla alustoilla.
+
+**Android: `server.hostname: "fi.suni.auroraweather"` (sovelluksen osoite `https://localhost` -> `https://fi.suni.auroraweather`)**
+- *Mitä säilyy (tarkistettu koodista):* Capacitor Preferences (Androidilla SharedPreferences) ei riipu osoitteesta. Sinne
+  tallennetaan omat paikat (`rv-places`), hälytysasetukset (`rv-alerts`), tilatut aiheet (`rv-alert-topics`), viimeksi tunnettu
+  sijainti (`rv-alert-lastcell`), ilmoitusten nimitaulu (`rv-alert-names`, jota natiivi `AlertMessagingService` lukee), hälytysten
+  postilaatikko ja Androidin kanavan otsikot. FCM-aiheet ovat Firebasen natiivissa SDK:ssa. Nämä kaikki säilyvät sellaisinaan.
+- *Mitä nollautuu:* WebViewn localStorage on osoitekohtainen. Sinne tallennetaan kieli (`rv-lang`), kello ja etäisyysyksikkö,
+  haptiikka, reittisovellus, tähtien näkyvyys, pikapalkki, opastus näytetty (`rv-intro`), säämalli, tuulen korkeus, Pro-testitila
+  ja kehittäjätyökalut. Lisäksi Dev-lataimen lähde ja debug-tila sekä Cache API / IndexedDB, jotka ovat pelkkää välimuistia ja
+  haetaan uudelleen.
+- *Siirto on mahdollinen ilman natiivikoodia:* verkkopuolen pieni lisäys (index.html ja Dev-latain) kopioi sovelluksessa sallitut
+  `rv-*`-avaimet Preferencesiin aina, kun ne muuttuvat (avain esim. `rv-ls-copy`). Kun localStorage on käynnistyksessä tyhjä ja
+  kopio on olemassa, avaimet palautetaan ja sivu ladataan kerran uudelleen (lippu estää silmukan). Verkkopuoli on ensin mainissa
+  ja Dev-testaajat avaavat sovelluksen kerran, jolloin kopio syntyy. Sen jälkeen hostname-muutos voi tulla uudessa käännöksessä.
+  Kauppaversiossa tällä ei ole merkitystä, koska sitä ei ole julkaistu.
+- *Muut palvelut:*
+  - CORS: kaikki haut ovat jo nyt toiselle alkuperälle osoitteesta `https://localhost`. Omat Workerit (satelliitti, palaute) ja
+    GitHub Pages vastaavat `*`. Koodissa ei ole `localhost`-ehtoja (vain kommentteja), joten muutos ei vaikuta.
+  - Ilmoitukset: FCM-tunnus, aiheet ja napautukset ovat natiivia, eivätkä ne riipu WebViewn osoitteesta.
+  - Sijainti: Androidin lupa on sovelluskohtainen, ja Capacitorin WebChromeClient myöntää WebViewn kyselyn joka osoitteelle.
+  - Service worker on pois sovelluksesta (`data-native`). Dev-latain säilyttää `document.write`n ja `<base>`n, joten alkuperä
+    on uusi hostname ja lisäosat toimivat.
+- *Viittaus YouTubelle:* nykyinen iframe (`referrerpolicy` strict-origin-when-cross-origin) lähettää `https://fi.suni.auroraweather/`.
+  Tämä vastaa ehtojen muotoa `https://<bundle id>`. Androidilla iframe voi siis osoittaa suoraan youtube-nocookie.comiin ilman välisivua.
+- *Huomiot:* (1) `server.hostname` on Capacitorissa yhteinen asetus. iOS:n osoite (`capacitor://localhost`) halutaan pitää
+  ennallaan, joten hostname asetetaan vain Androidin käännöksessä: android-aab.yml kirjoittaa sen `cap sync`in jälkeen
+  `android/app/src/main/assets/capacitor.config.json`iin. Tarkistetaan toteutuksessa, tukeeko Capacitor 8.5 Android-kohtaista
+  asetusta suoraan. (2) Dev-versio (`.dev`) lähettäisi saman tunnisteen kuin tuotanto. Tunnisteen voi erottaa samalla build-vaiheella
+  (`fi.suni.auroraweather.dev`). (3) Testattava puhelimella: video soi kortissa eikä avaudu YouTube-sovellukseen (OHJE-kaupat.md),
+  asetukset palautuvat ja ilmoitukset tulevat.
+- **Arvio: suositeltava Androidille.** Ratkaisu on kevyempi kuin natiivinäkymä, kamerakortti pysyy HTML:nä (ei kerrosongelmia),
+  ja nollauksen voi estää kopioinnilla.
+
+**iOS: natiivinäkymä kamerakortin päällä (WKWebView, `loadHTMLString` + baseURL `https://<bundle id>`)**
+- *Raahaus:* kamerakortissa ei ole kahvaa eikä vetoa (2026-10-31), ja se sulkeutuu vain X:stä, joten raahausta ei tarvitse seurata.
+  Kortti on sisällön korkuinen. Jos pienellä näytöllä `.rv-modal-body` vierii, JS lähettää vierityksessä uuden paikan (`move`).
+  Natiivinäkymän siirtäminen JS-viesteillä jää jälkeen vierityksestä (viive 1–2 kehystä).
+- *Animaatiot:* kortti liukuu alhaalta 0,26 s. Natiivinäkymä tuodaan näkyviin vasta animaation päätyttyä (`transitionend`).
+  Animaation aikana kortissa näkyy jo nyt käytössä oleva pikkukuva tai kansikuva, joten video "syttyy" sen paikalle. Sulkiessa
+  natiivinäkymä piilotetaan heti X:n napautuksesta ennen liukumaa, jolloin liukuva kortti näyttää taas pikkukuvan. Siirtymä ei ole
+  täysin saumaton (video vaihtuu kuvaan), mutta hyppyä ei synny.
+- *Kulmat:* videoalueen pyöristys `layer.cornerRadius` + `masksToBounds` samalla säteellä kuin CSS:ssä. Kortin omat yläkulmat
+  eivät koske videota, koska se on kortin sisällä.
+- *Toinen ikkuna kortin päälle:* natiivinäkymä on aina kaiken HTML:n yläpuolella. Kortin alle jäävät infoikkuna (z 32),
+  tasovalikko (35) ja säämallivalikko (37), joten ne eivät ole ongelma. Kortin päälle nousevat ilmoitus `#msg` (45),
+  paikkadialogi (55), yhteyspalkki (60, ei osu videoon), Pro-ikkuna (71), opastus (72/90), hälytysraportti ja Kaikki kamerat
+  (sama z 40, myöhemmin DOMissa). Ratkaisu: yksi JS-funktio `ytNativeSync()` tarkistaa jokaisen näiden avauksen ja sulkemisen
+  yhteydessä, peittääkö jokin videoaluetta (suorakulmioiden leikkaus). Jos peittää, natiivinäkymä piilotetaan ja sen tilalle
+  tulee pikkukuva. Toisto voi jatkua mykistettynä taustalla tai pysähtyä (`hide` vs. `pause`). Uusi kortin päälle avautuva
+  ikkuna pitää lisätä tähän listaan, mikä on ylläpitoriski. Varmistukseksi sama tarkistus voidaan ajaa myös
+  `MutationObserver`illa `body`n luokka- ja tyylimuutoksista.
+- *Saumattomuus:* ei täysin saumaton. Video vaihtuu pikkukuvaksi animaatioiden ja päälle avautuvien ikkunoiden ajaksi. Lasisumennus
+  (`backdrop-filter`) ei sumenna natiivinäkymää, mutta mikään ei ole videon päällä silloin, kun se näkyy.
+- **Vaihtoehdot iOS:lle**
+  - **A. Natiivinäkymä yllä kuvatulla tavalla (suositus).** Video toistuu kortissa automaattisesti kuten päätöksessä 66, ja tunniste
+    on ehtojen mukainen. Haittana pikkukuvavaihdot ja kerroslista.
+  - **B. Natiivi soitinikkuna napautuksesta.** Kortissa on kuva ja toistonappi. Napautus avaa natiivin alaikkunan
+    (UISheetPresentationController, kuten `LayerSheetPlugin`), jossa WKWebView soittaa videota. Ikkuna on itsenäinen, joten
+    kerros- ja animaatio-ongelmia ei ole ja kulmat ja raahaus tulevat järjestelmältä. Haittana automaattinen toisto kortissa
+    (päätös 66) poistuu iOS:llä ja vaatii yhden napautuksen lisää.
+  - **C. Video YouTube-sovellukseen tai Safariin** ("Katso YouTubessa", jo olemassa) ilman upotusta iOS:llä. Ratkaisu on
+    yksinkertaisin ja täysin ehtojen mukainen, mutta käyttäjä poistuu sovelluksesta.
+  - Ei mahdollista: https-osoite koko iOS-sovellukselle (WKWebView ei salli https-skeeman omaa käsittelijää) tai Referer-otsakkeen
+    lisääminen iframen pyyntöön (WKWebView ei tarjoa siihen rajapintaa).
+- Kaikki vaihtoehdot ovat natiivimuutoksia, jotka vaativat uuden TestFlight-käännöksen. Androidin hostname-ratkaisu vaatii uuden APK:n
+  ja verkkopuolen kopioinnin ensin.
+
+### Avaimellinen testiajo ja vertailu (22.11.)
+- `camera-status.yml` haaralta Pekan avaimella (ajo 45035072025): Data API 1 yksikkö, 0 hakua, 31/31 YouTube-kameraa live.
+  `tornio` (`yqJBRmpOpnM`, devOnly) on merkitty lastensisällöksi (`madeForKids=true`), muut eivät.
+- **Vertailu samalla hetkellä** (14.55 UTC, väliaikainen työnkulku, poistettu): API ja vanha /streams-tapa antoivat 29/31 kameralle
+  saman tilan ja video-ID:n. Erot: `fairbanks-aurora-camp` (vanhan tavan /streams-haku epäonnistui -> tila tuntematon, API: live) ja
+  `iso-syote` (ei kanavatietoa cameras.jsonissa -> vanha tapa ei tarkista lainkaan, API: live). Molemmissa API on parempi.
+- **`isCustomThumbnail` = true kaikilla:** ei uuden koodin vika. Signaali "live-pikkukuva == tavallinen pikkukuva 20 min" laukesi
+  kaikilla, koska YouTube antaa nykyään saman kuvan molempiin osoitteisiin (todettu jo 20.11.). Lippu oli käytössä: kamerakortti
+  näytti live-kuvakameroille väärin "Ei muutu (kiinteä kuva?)" (`cameraStatusText`). Korjaus: lippu lasketaan vain pitkittäisestä
+  signaalista (kuva ei muuttunut 20 min seurannan aikana); `liveEqualsNonLive*` jää diagnostiikaksi.
+- **Made for Kids -videon toisto:** testi headless-Chromiumilla GitHubin palvelimella (Tornio + Levi ja Sodankylä vertailuna,
+  IFrame API autoplay+mute ja sovelluksen `embed/youtube.html`) ei onnistunut. YouTube näytti kaikille kolmelle "Sign in to confirm
+  you're not a bot" (virhe 150), joten tulos ei kerro mitään Made for Kids -merkinnästä. Toisto tarkistetaan Dev-sovelluksessa
+  puhelimella (Tornio on devOnly): käynnistyykö mykistettynä automaattisesti kuten Levi.

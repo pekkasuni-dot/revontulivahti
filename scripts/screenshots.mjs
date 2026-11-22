@@ -510,11 +510,11 @@ const STATES = {
     const q = new URL(inner).searchParams;
     for(const [k, v] of Object.entries({autoplay:'1', mute:'1', controls:'0', playsinline:'1', rel:'0', fs:'0'}))
       if(q.get(k) !== v) throw new Error('kamera-upotus: parametri ' + k + '=' + q.get(k));
-    // Oletus (22.11.2026, virhe 153 iPhonella): ei rajapintaa -> sama upotus kuin puhelintestissä.
-    if(q.get('enablejsapi') || q.get('origin')) throw new Error('kamera-upotus: rajapinta oletuksena ' + inner);
-    const apiSrc = await page.evaluate(() => { YT_OPT.api = true; const u = camEmbedUrl(state.cameras.find(c => c.id === 'kilpisjarvi')); YT_OPT.api = false; return u; });
-    const qa = new URL(apiSrc).searchParams;
-    if(qa.get('enablejsapi') !== '1' || !qa.get('origin')) throw new Error('kamera-upotus: rajapintakytkin ' + apiSrc);
+    // Oletus (22.11.2026, päätös 82 mittausten jälkeen): rajapinta päällä (enablejsapi + origin).
+    if(q.get('enablejsapi') !== '1' || !q.get('origin')) throw new Error('kamera-upotus: rajapinta ei oletuksena ' + inner);
+    const offSrc = await page.evaluate(() => { YT_OPT.api = false; const u = camEmbedUrl(state.cameras.find(c => c.id === 'kilpisjarvi')); YT_OPT.api = true; return u; });
+    const qo = new URL(offSrc).searchParams;
+    if(qo.get('enablejsapi') || qo.get('origin')) throw new Error('kamera-upotus: rajapintakytkin pois ' + offSrc);
     await page.evaluate(() => closeCameraCard());
     if(await page.evaluate(() => !!document.querySelector('#cameraCardThumbWrap iframe'))) throw new Error('kamera-upotus: sulku ei poistanut soitinta');
     await page.evaluate(() => openCameraCard('posio')); await page.waitForTimeout(200);
@@ -576,8 +576,8 @@ const STATES = {
     const end = await page.evaluate(() => ({last: window.__yt[window.__yt.length - 1].fn, native: $('cameraCardThumbWrap').classList.contains('native')}));
     if(end.last !== 'hide' || end.native) throw new Error('kamera-natiivi: sulku ' + JSON.stringify(end));
     await page.evaluate(() => openCameraCard('kilpisjarvi')); await page.waitForTimeout(1200);
-    // Oletus: show ilman rajapintaa (api:false).
-    if(await page.evaluate(() => window.__yt.find(c => c.fn === 'show').arg.api) !== false) throw new Error('kamera-natiivi: api oletuksena');
+    // Oletus: show rajapinnan kanssa (api:true, päätös 82).
+    if(await page.evaluate(() => window.__yt.find(c => c.fn === 'show').arg.api) !== true) throw new Error('kamera-natiivi: api ei oletuksena');
     // Päätös 82: toinen kamera avoimessa kortissa -> sama soitin (show reuse, ei hide välissä). Vaatii rajapinnan.
     await page.evaluate(() => { YT_OPT.api = true; closeCameraCard(); openCameraCard('kilpisjarvi'); }); await page.waitForTimeout(1200);
     const other = await page.evaluate(() => (state.cameras || []).find(c => c.type === 'youtube' && c.id !== 'kilpisjarvi'

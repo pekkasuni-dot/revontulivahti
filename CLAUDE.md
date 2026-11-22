@@ -59,11 +59,11 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `cap sync`in jälkeen vain Androidille, Pages, esikatselu) -> suora youtube-nocookie-iframe; iPhone-sovellus -> lisäosa
   `YouTubePlayer` (`ios/App/App/YouTubePlayerPlugin.swift`, natiivi WKWebView kortin videoalueen päällä, baseURL `https://<bundle id>`,
   JS `ytNativeStart/Sync/Stop`: piiloon liukuman ajaksi ja kun mikä tahansa HTML-elementti peittää videon, elementFromPoint +
-  MutationObserver). **Välisivu `embed/youtube.html` POISTETTU 22.11.2026** (puhelintesti läpi molemmilla alustoilla). **Rajapinta (22.11. virhe 153 iPhonella)
-  vain kytkimellä `YT_OPT.api` / `rv-yt-api`, oletus pois** (iOS `basicHtml`). Rajapinta päällä: soitin `enablejsapi=1&origin`
+  MutationObserver). **Välisivu `embed/youtube.html` POISTETTU 22.11.2026** (puhelintesti läpi molemmilla alustoilla). **Rajapinta `YT_OPT.api` / `rv-yt-api`
+  OLETUS PÄÄLLÄ (22.11., Pekan päätös mittausten jälkeen; 1.409:n virhe 153 ei toistunut 1.410:ssä); pois -> iOS `basicHtml`.** Rajapinta päällä: soitin `enablejsapi=1&origin`
   + YouTube IFrame Player API (`ytApi`/`ytAttach`, iPhonella natiivisivulla) -> ensimmäinen kuva mittariin ja kameran vaihto samassa soittimessa
   (päätös 82, `ytCanReuse`); esiyhteys `ytPreconnect` (päätös 80, iPhonella `warm()`); lataus liukuman aikana / jälkeen (päätös 81, `YT_OPT.early`).
-  Kytkimet + mittari Kehittäjä-näkymässä (`#ytPerfDiag`, `rv-yt-pre/-early/-reuse`, `rv-yt-perf`). Testit `--states=kamera-natiivi,kamera-liukuma`. Android-osoitteen
+  KAIKKI neljä (80, 81, 82, rajapinta) oletuksena päällä kauppaversiossa molemmilla alustoilla (vain '0' kytkee pois), kytkimet + mittari Kehittäjä-näkymässä (`#ytPerfDiag`, `rv-yt-pre/-early/-reuse`, `rv-yt-perf`). Testit `--states=kamera-natiivi,kamera-liukuma`. Android-osoitteen
   vaihto nollaa WebViewn localStoragen asetukset kerran (Preferences säilyy). Testi `--states=kamera-natiivi`.
   **(HISTORIA) YouTube-upotus (2026-10-27, välisivu poistettu 22.11.2026):** video aina oman sivun `embed/youtube.html?id=<11 merkin tunnus>` kautta
   (GitHub Pages, `DATA_BASE + 'embed/...'`, `camEmbedUrl`), joka upottaa youtube-nocookie.comin ja lähettää

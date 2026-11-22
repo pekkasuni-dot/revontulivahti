@@ -1565,7 +1565,7 @@
       <button class="sw-row" id="ytOpt_pre" type="button" role="switch" aria-checked="true"><span class="sw-txt">Esiyhteys (80)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
       <button class="sw-row" id="ytOpt_early" type="button" role="switch" aria-checked="true"><span class="sw-txt">Lataus liukuman aikana (81)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
       <button class="sw-row" id="ytOpt_reuse" type="button" role="switch" aria-checked="true"><span class="sw-txt">Soittimen uudelleenkäyttö (82, vaatii rajapinnan)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
-      <button class="sw-row" id="ytOpt_api" type="button" role="switch" aria-checked="false"><span class="sw-txt">Soittimen rajapinta (ensimmäinen kuva, vaihto)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="sw-row" id="ytOpt_api" type="button" role="switch" aria-checked="true"><span class="sw-txt">Soittimen rajapinta (ensimmäinen kuva, vaihto)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
       <div id="ytPerfText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
       <button class="set-row al-nav" id="ytPerfClear" type="button"><span class="al-nav-l">Tyhjennä mittaukset</span></button>
     </div>
@@ -2069,7 +2069,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.410';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.411';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -6554,7 +6554,8 @@ const camHasLiveImage = cam => cam.liveImage !== false;
 // Soittimen rajapinta (enablejsapi + origin, YouTube IFrame Player API): tila (ensimmäinen kuva) mittariin ja
 // lähetyksen vaihto samassa soittimessa (päätös 82).
 // 22.11.2026 (iPhone, Pekka): virhe 153 uudella soitinsivulla -> rajapinta (enablejsapi + origin + IFrame API) erilliseen
-// kytkimeen YT_OPT.api, oletus POIS = täsmälleen 22.11. puhelintestissä toiminut upotus. Kytkin Kehittäjä-näkymässä.
+// kytkimeen YT_OPT.api. iPhone 1.410 (TestFlight 1024) rajapinta päällä: ei virhettä 153 -> 22.11. Pekan päätös: oletus
+// PÄÄLLÄ kauppaversiossa molemmilla alustoilla. Kytkin jää Kehittäjä-näkymään.
 const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0';
 const ytNative = (() => {
   try{
@@ -6572,7 +6573,8 @@ function camEmbedUrl(cam){
   return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS + api;
 }
 
-// Nopeutus (päätökset 80-82, 22.11.2026; kokeiltavissa Kehittäjä-näkymän kytkimillä, oletus päällä):
+// Nopeutus (päätökset 80-82, 22.11.2026; kaikki oletuksena päällä kauppaversiossa, Pekan päätös mittausten jälkeen;
+// kytkimet jäävät Kehittäjä-näkymään vertailuun):
 // 80 esiyhteys: kun kamerataso on päällä, avataan valmiiksi yhteys soittimen palvelimiin (vain TLS-kättely, ei
 //    videota): tason kytkentä, kartan kosketus ja Kaikki kamerat. Selain sulkee käyttämättömän yhteyden n. 10 s:ssa,
 //    joten esiyhteys uusitaan kosketuksesta (enintään 8 s välein). iPhonella lisäosan warm() (sama WKWebView, jossa
@@ -6582,9 +6584,8 @@ function camEmbedUrl(cam){
 // 82 uudelleenkäyttö: kortti auki + toinen kamera -> sama soitin, vain lähetys vaihtuu (loadVideoById).
 const YT_OPT = (() => {
   const g = k => { try{ return localStorage.getItem(k) !== '0'; }catch(e){ return true; } };
-  // api: oletus pois (vain '1' kytkee päälle), muut oletus päällä.
-  let api = false; try{ api = localStorage.getItem('rv-yt-api') === '1'; }catch(e){}
-  return {pre: g('rv-yt-pre'), early: g('rv-yt-early'), reuse: g('rv-yt-reuse'), api};
+  // Kaikki oletus päällä (vain '0' kytkee pois).
+  return {pre: g('rv-yt-pre'), early: g('rv-yt-early'), reuse: g('rv-yt-reuse'), api: g('rv-yt-api')};
 })();
 const YT_PRE_HOSTS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com'];
 let ytPreAt = 0;

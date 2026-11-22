@@ -60,13 +60,13 @@ ellei taulukossa toisin sanota.
 |---|---|---|
 | Google Firebase Cloud Messaging (Google) | Hälytysaiheiden tilaukset (karkea ruutu + kieli + luokka), FCM-tunnus; ilmoitusten toimitus | Vain Pro-hälytykset päällä. Ei Firebase Analyticsia eikä Crashlyticsia |
 | Apple Push Notification service (Apple) | Ilmoitusten toimitus iPhoneen | Osa FCM-toimitusta iOS:llä |
-| GitHub Pages (GitHub / Microsoft) | Valmiiksi haettu säädata (pilvet, tuuli, kamerat, kuntarajat), YouTube-upotussivu | Sovelluksen omat tiedostot ovat paketissa |
+| GitHub Pages (GitHub / Microsoft) | Valmiiksi haettu säädata (pilvet, tuuli, kamerat, kuntarajat) | Sovelluksen omat tiedostot ovat paketissa |
 | Cloudflare (Workers) | Satelliittikuva (`auroraawesome-satelliitti`) | Vain kun satelliittitaso on valittu |
 | OpenFreeMap | Pohjakartan vektoritiilet ja karttafontit | Myös paikannimiehdotus ja lähimmän tien haku tehdään laitteessa näistä tiilistä |
 | AWS Terrain Tiles (Amazon) | Maaston varjostus (korkeustiilet) | |
 | NOAA SWPC (Yhdysvallat) | Revontuliennuste (OVATION), Kp, aurinkotuuli | |
 | EUMETSAT EUMETView | Satelliittikuva varapolkuna | Kauppaversiossa vain, jos varapolku on käytössä (ks. TARKISTA alla) |
-| YouTube (Google) | Kamerakortin video: oma sivu `embed/youtube.html` (GitHub Pages) upottaa soittimen osoitteesta `www.youtube-nocookie.com`; kameroiden nimet oEmbedistä; pikkukuvat `i.ytimg.com` | Video käynnistyy automaattisesti mykistettynä, kun kamerakortti avataan (päätös 66); ruudukossa vain pikkukuvat. Googlen tietosuojakäytäntö: https://policies.google.com/privacy |
+| YouTube (Google) | Kamerakortin video: YouTuben virallinen upotettu soitin osoitteesta `www.youtube-nocookie.com` (Android suoraan sovelluksesta, iPhone sovelluksen omassa soitinnäkymässä; YouTube IFrame Player API `www.youtube.com/iframe_api`); kameroiden nimet oEmbedistä; pikkukuvat `i.ytimg.com`. **Kun kamerataso on päällä, sovellus avaa valmiiksi yhteyden YouTuben/Googlen palvelimiin (`www.youtube-nocookie.com`, `www.youtube.com`, `i.ytimg.com`; vain yhteyden avaus, ei videota), joten Google näkee laitteen IP-osoitteen jo silloin, vaikka kamerakorttia ei avattaisi** (päätös 80) | Video käynnistyy automaattisesti mykistettynä, kun kamerakortti avataan (päätös 66); ruudukossa vain pikkukuvat. Kameratason saa pois tasovalikosta, jolloin yhteyksiä ei avata. Googlen tietosuojakäytäntö: https://policies.google.com/privacy |
 | Kameroiden omistajat | Still-kuvat suoraan omistajan palvelimelta (esim. IRF Kiiruna, National Park Service) | Vain kamerakorttia tai ruudukkoa avattaessa |
 | Karttasovellukset (Applen Kartat, Google Maps, Waze, Androidin oma valinta) | Reittiohjeen kohteen koordinaatit (Androidilla myös paikan nimi) | Vain kun käyttäjä painaa reittiohjenappia; tieto siirtyy käyttäjän valitsemalle sovellukselle, jonka omat ehdot pätevät |
 | Apple App Store / Google Play, RevenueCat | Ostot ja tilaukset | **Kun maksut otetaan käyttöön** (päätös 68) |

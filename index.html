@@ -1559,6 +1559,15 @@
     <div class="al-note" id="hapticTestLog" hidden style="white-space:pre-wrap;margin:0 0 6px"></div>
     <!-- Turva-alueiden diagnostiikka (11.11.2026, vain testitila, kääntämätön testiteksti): Androidin navigointipalkki. -->
     <div class="set-row" id="insetDiag" hidden style="display:block;font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+    <!-- YouTube-nopeutus (22.11.2026, päätökset 80-82): kytkimet vertailuun + mittari (kääntämätön testiteksti, vain DEV_TOOLS). -->
+    <div id="ytPerfDiag" hidden>
+      <div class="set-label">YouTube-soitin (testi)</div>
+      <button class="sw-row" id="ytOpt_pre" type="button" role="switch" aria-checked="true"><span class="sw-txt">Esiyhteys (80)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="sw-row" id="ytOpt_early" type="button" role="switch" aria-checked="true"><span class="sw-txt">Lataus liukuman aikana (81)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <button class="sw-row" id="ytOpt_reuse" type="button" role="switch" aria-checked="true"><span class="sw-txt">Soittimen uudelleenkäyttö (82)</span><span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span></button>
+      <div id="ytPerfText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:8px 0;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+      <button class="set-row al-nav" id="ytPerfClear" type="button"><span class="al-nav-l">Tyhjennä mittaukset</span></button>
+    </div>
   </div>
   <!-- Tietoja ja lähteet: ABOUT_SOURCES -> renderAbout(). -->
   <div class="lm-view" id="aboutPanel" role="group" aria-labelledby="aboutTitle" hidden>
@@ -2059,7 +2068,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.408';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.409';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 const USE_WEBGL_CLOUDS = true;
 const $ = id => document.getElementById(id);
 const clamp = (v,a,b)=>Math.min(b,Math.max(a,v));
@@ -6318,6 +6327,7 @@ async function refreshCameraStatus(){
 async function toggleCameras(){
   state.camerasOn = !state.camerasOn;
   if(state.camerasOn){
+    ytPreconnect();   // päätös 80: yhteys soittimen palvelimiin valmiiksi
     await ensureCamerasLoaded();
     renderCameraLayer();
   } else if(map && map.getLayer('cameras')){
@@ -6533,15 +6543,16 @@ function renderCameraCardStatus(camId){
 const camHasLiveImage = cam => cam.liveImage !== false;
 // YouTube-upotus ja sovelluksen tunniste (päätökset 78 ja 79, 22.11.2026). YouTube API Services -ehdot
 // (Required Minimum Functionality, "API Client Identity") vaativat, että soitin saa viittauksena (Referer)
-// sovelluksen oman tunnisteen. Kolme tapaa:
-// 1) Sivun oma alkuperä on kelvollinen (https eikä localhost): Android-sovellus https://fi.suni.auroraweather[.dev]
-//    (päätös 78, scripts/android-hostname.mjs), GitHub Pages ja esikatselu -> suora youtube-nocookie-iframe.
-// 2) iPhone-sovellus (capacitor://localhost ei lähetä viittausta, virhe 153): natiivi soitinnäkymä kortin
-//    päällä, baseURL https://<bundle id> (päätös 79, ios/App/App/YouTubePlayerPlugin.swift).
-// 3) Varalla (vanhat käännökset ilman lisäosaa / https://localhost, paikallinen kehitys): välisivu
-//    embed/youtube.html GitHub Pagesissa. POISTETAAN vasta, kun 1 ja 2 on testattu puhelimella (Pekka 22.11.).
-const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0';
-const ytDirectOk = () => location.protocol === 'https:' && location.hostname !== 'localhost';
+// sovelluksen oman tunnisteen:
+// 1) Android-sovellus https://fi.suni.auroraweather[.dev] (päätös 78, scripts/android-hostname.mjs), GitHub Pages ja
+//    esikatselu -> suora youtube-nocookie-iframe (sivun oma alkuperä on viittaus).
+// 2) iPhone-sovellus (capacitor://localhost ei lähetä viittausta, virhe 153): natiivi soitinnäkymä kortin päällä,
+//    baseURL https://<bundle id> (päätös 79, ios/App/App/YouTubePlayerPlugin.swift).
+// Välisivu embed/youtube.html POISTETTU 22.11.2026 (puhelintesti molemmilla alustoilla läpi, Pekka). Ilman lisäosaa
+// iPhonella (vanha käännös) tai paikallisessa http-kehityksessä suora iframe voi näyttää virheen 153.
+// Soittimen rajapinta (enablejsapi + origin, YouTube IFrame Player API): tila (ensimmäinen kuva) mittariin ja
+// lähetyksen vaihto samassa soittimessa (päätös 82).
+const YT_EMBED_PARAMS = 'autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0&enablejsapi=1';
 const ytNative = (() => {
   try{
     const cap = window.Capacitor;
@@ -6550,18 +6561,101 @@ const ytNative = (() => {
     return cap.registerPlugin ? cap.registerPlugin('YouTubePlayer') : null;
   }catch(e){ return null; }
 })();
+const ytId = cam => { const id = camVideoId(cam); return /^[A-Za-z0-9_-]{11}$/.test(id || '') ? id : null; };
 function camEmbedUrl(cam){
-  const id = camVideoId(cam);
-  if(!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return null;
-  if(ytDirectOk()) return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS;
-  return DATA_BASE + 'embed/youtube.html?id=' + encodeURIComponent(id);
+  const id = ytId(cam);
+  if(!id) return null;
+  const origin = /^https?:$/.test(location.protocol) ? '&origin=' + encodeURIComponent(location.origin) : '';
+  return 'https://www.youtube-nocookie.com/embed/' + id + '?' + YT_EMBED_PARAMS + origin;
+}
+
+// Nopeutus (päätökset 80-82, 22.11.2026; kokeiltavissa Kehittäjä-näkymän kytkimillä, oletus päällä):
+// 80 esiyhteys: kun kamerataso on päällä, avataan valmiiksi yhteys soittimen palvelimiin (vain TLS-kättely, ei
+//    videota): tason kytkentä, kartan kosketus ja Kaikki kamerat. Selain sulkee käyttämättömän yhteyden n. 10 s:ssa,
+//    joten esiyhteys uusitaan kosketuksesta (enintään 8 s välein). iPhonella lisäosan warm() (sama WKWebView, jossa
+//    soitin myöhemmin toistuu). Google näkee IP-osoitteen jo tällöin (tietosuojaseloste).
+// 81 lataus liukuman aikana: soitin luodaan heti, kun kortti lähtee liukumaan (iPhonella natiivinäkymä piilossa
+//    liukuman ajan). Pois -> soitin vasta liukuman jälkeen (vertailu).
+// 82 uudelleenkäyttö: kortti auki + toinen kamera -> sama soitin, vain lähetys vaihtuu (loadVideoById).
+const YT_OPT = (() => {
+  const g = k => { try{ return localStorage.getItem(k) !== '0'; }catch(e){ return true; } };
+  return {pre: g('rv-yt-pre'), early: g('rv-yt-early'), reuse: g('rv-yt-reuse')};
+})();
+const YT_PRE_HOSTS = ['https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://i.ytimg.com'];
+let ytPreAt = 0;
+function ytPreconnect(){
+  if(!YT_OPT.pre || !state.camerasOn || Date.now() - ytPreAt < 8000) return;
+  ytPreAt = Date.now();
+  if(ytNative){ ytNative.warm().catch(() => {}); return; }
+  document.querySelectorAll('link[data-yt-pre]').forEach(l => l.remove());
+  for(const h of YT_PRE_HOSTS){
+    const l = document.createElement('link');
+    l.rel = 'preconnect'; l.href = h; l.dataset.ytPre = '1';
+    document.head.appendChild(l);
+  }
+}
+
+// Mittari (vain kehittäjätyökalut): napautus -> soitin luotu -> ladattu -> ensimmäinen kuva (tila "playing"),
+// ja kortin liukuman ruudut (requestAnimationFrame-välit). Tulokset rv-yt-perf, Kehittäjä-näkymä.
+const ytPerf = {t0: 0, ev: {}, cam: '', reuse: false, frames: null};
+function ytPerfStart(cam, reuse){
+  if(!DEV_TOOLS) return;
+  ytPerf.t0 = performance.now(); ytPerf.ev = {}; ytPerf.cam = cam.id; ytPerf.reuse = !!reuse; ytPerf.frames = null;
+  if(reuse) return;
+  const t = [], end = ytPerf.t0 + 450, f = now => { t.push(now); if(now < end) requestAnimationFrame(f); else {
+    const d = t.slice(1).map((v, i) => v - t[i]), med = d.slice().sort((a, b) => a - b)[d.length >> 1] || 16.7;
+    ytPerf.frames = {n: d.length, drop: d.reduce((s, x) => s + Math.max(0, Math.round(x / med) - 1), 0), max: Math.round(Math.max(0, ...d))};
+    ytPerfSave(); } };
+  requestAnimationFrame(f);
+}
+function ytPerfMark(k){
+  if(!DEV_TOOLS || !ytPerf.t0 || ytPerf.ev[k] != null) return;
+  ytPerf.ev[k] = Math.round(performance.now() - ytPerf.t0);
+  if(k === 'playing') ytPerfSave();
+}
+function ytPerfSave(){
+  if(ytPerf.ev.playing == null && !ytPerf.frames) return;
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem('rv-yt-perf') || '[]'); }catch(e){}
+  const row = {at: Date.now(), cam: ytPerf.cam, os: ytNative ? 'ios' : (window.Capacitor?.getPlatform?.() || 'web'),
+    pre: YT_OPT.pre, early: YT_OPT.early, reuse: ytPerf.reuse, ev: Object.assign({}, ytPerf.ev), frames: ytPerf.frames};
+  const last = log[log.length - 1];
+  if(last && last.t0 === ytPerf.t0) log[log.length - 1] = Object.assign(row, {t0: ytPerf.t0});
+  else log.push(Object.assign(row, {t0: ytPerf.t0}));
+  try{ localStorage.setItem('rv-yt-perf', JSON.stringify(log.slice(-40))); }catch(e){}
+  renderYtPerf();
+}
+
+// IFrame Player API (verkko ja Android): ladataan vasta ensimmäisellä videolla, rinnakkain soittimen kanssa (ei viivästä).
+let ytApiP = null, ytPlayer = null, ytPlayerReady = false;
+function ytApi(){
+  if(ytApiP) return ytApiP;
+  ytApiP = new Promise(res => {
+    if(window.YT && window.YT.Player) return res(window.YT);
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => { try{ prev && prev(); }catch(e){} res(window.YT); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true;
+    s.onerror = () => { ytApiP = null; };
+    document.head.appendChild(s);
+  });
+  return ytApiP;
+}
+function ytAttach(f){
+  ytPlayer = null; ytPlayerReady = false;
+  ytApi().then(YT => {
+    if(!f.isConnected) return;
+    ytPlayer = new YT.Player(f, {events: {
+      onReady: () => { ytPlayerReady = true; },
+      onStateChange: e => { if(e.data === 1) ytPerfMark('playing'); }}});
+  }).catch(() => {});
 }
 
 // iPhonen natiivisoitin (päätös 79). Natiivinäkymä on aina kaiken HTML:n yläpuolella, joten se näytetään vain,
 // kun kortti on paikallaan eikä mikään HTML-elementti peitä videoaluetta; muulloin piilossa (toisto jatkuu
 // mykistettynä) ja kortissa näkyy pikkukuva. Peitto tarkistetaan elementFromPoint-pisteillä (ei ikkunalistaa:
 // uusi kortin päälle avautuva ikkuna huomataan automaattisesti), muutokset MutationObserverilla + vieritys/koko.
-const ytN = {on: false, shown: null, rect: '', mo: null, raf: 0, timer: 0};
+const ytN = {on: false, shown: null, rect: '', mo: null, raf: 0, timer: 0, id: null};
+if(ytNative){ try{ ytNative.addListener('state', d => d && d.e && ytPerfMark(d.e)); }catch(e){} }
 function ytNativeRect(){
   const r = $('cameraCardThumbWrap').getBoundingClientRect();
   return {x: r.left, y: r.top, w: r.width, h: r.height};
@@ -6593,16 +6687,18 @@ function ytNativeSync(){
 }
 const ytNativeQueue = () => { if(ytN.on && !ytN.raf) ytN.raf = requestAnimationFrame(ytNativeSync); };
 function ytNativeStart(cam){
-  const id = camVideoId(cam);
-  if(!/^[A-Za-z0-9_-]{11}$/.test(id || '')) return false;
+  const id = ytId(cam);
+  if(!id) return false;
   const wrap = $('cameraCardThumbWrap');
+  const reuse = YT_OPT.reuse && ytN.on && ytN.id && ytN.id !== id;
   wrap.classList.add('native');
-  ytN.on = true; ytN.shown = null;
+  ytPerfStart(cam, reuse);
+  ytN.on = true; ytN.shown = reuse ? ytN.shown : null; ytN.id = id;
   const r = ytNativeRect();
   ytN.rect = [r.x, r.y, r.w, r.h].map(Math.round).join(',');
   const radius = parseFloat(getComputedStyle(wrap).borderTopLeftRadius) || 0;
-  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius})
-    .then(() => { ytN.shown = true; ytNativeSync(); })
+  ytNative.show({id, title: camName(cam), x: r.x, y: r.y, w: r.w, h: r.h, radius, reuse: !!reuse})
+    .then(() => { ytPerfMark('iframe'); if(!reuse) ytN.shown = true; ytNativeSync(); })
     .catch(e => { console.warn('YouTube-soitin', e); });
   if(!ytN.mo){
     ytN.mo = new MutationObserver(ytNativeQueue);
@@ -6619,7 +6715,7 @@ function ytNativeStart(cam){
 }
 function ytNativeStop(){
   if(!ytN.on) return;
-  ytN.on = false;
+  ytN.on = false; ytN.id = null;
   clearInterval(ytN.timer);
   if(ytN.mo){
     ytN.mo.disconnect(); ytN.mo = null;
@@ -6632,27 +6728,100 @@ function ytNativeStop(){
 }
 function stopCameraVideo(){
   const wrap = $('cameraCardThumbWrap');
+  clearTimeout(ytLateTimer);
   ytNativeStop();
   wrap.querySelector('iframe')?.remove();
+  ytPlayer = null; ytPlayerReady = false;
   wrap.classList.remove('playing');
 }
+// Saako avoimen kortin soittimen pitää kameraa vaihdettaessa (päätös 82)?
+function ytCanReuse(cam){
+  if(!YT_OPT.reuse || !$('cameraCardBackdrop').classList.contains('open') || camIsStill(cam) || camNoBroadcast(cam.id)) return false;
+  return ytNative ? ytN.on : !!(ytPlayer && ytPlayerReady);
+}
+let ytLateTimer = 0;
 function playCameraVideo(){
   const cam = (state.cameras||[]).find(c=>c.id===state.openCameraId);
   if(!cam) return;
-  const wrap = $('cameraCardThumbWrap');
+  const wrap = $('cameraCardThumbWrap'), id = ytId(cam);
+  // Uudelleenkäyttö (päätös 82): sama soitin, vain lähetys vaihtuu.
+  if(ytCanReuse(cam) && id){
+    if(ytNative){ if(ytN.id !== id) ytNativeStart(cam); return; }
+    const f = wrap.querySelector('iframe');
+    if(f && f.dataset.vid !== id){
+      ytPerfStart(cam, true);
+      f.dataset.vid = id; f.title = camName(cam);
+      try{ ytPlayer.loadVideoById(id); ytPerfMark('iframe'); return; }catch(e){}
+    } else if(f) return;
+  }
   stopCameraVideo();
+  if(!YT_OPT.early && $('cameraCard') && getComputedStyle($('cameraCard')).transform !== 'none'){
+    // Vertailu (päätös 81 pois): soitin vasta liukuman jälkeen.
+    ytPerfStart(cam, false);
+    const go = () => { clearTimeout(ytLateTimer); $('cameraCard').removeEventListener('transitionend', go);
+      if(state.openCameraId === cam.id) playCameraVideoNow(cam); };
+    $('cameraCard').addEventListener('transitionend', go);
+    ytLateTimer = setTimeout(go, 400);
+    return;
+  }
+  ytPerfStart(cam, false);
+  playCameraVideoNow(cam);
+}
+function playCameraVideoNow(cam){
+  const wrap = $('cameraCardThumbWrap');
   if(ytNative){ ytNativeStart(cam); return; }
   const src = camEmbedUrl(cam);
   if(!src) return;
   const f = document.createElement('iframe');
   f.src = src;
   f.title = camName(cam);
+  f.dataset.vid = ytId(cam);
   f.allow = 'autoplay; encrypted-media; picture-in-picture';
   f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.addEventListener('load', () => ytPerfMark('load'), {once: true});
   wrap.appendChild(f);
+  ytPerfMark('iframe');
   wrap.classList.add('playing');
+  ytAttach(f);
 }
 $('cameraCardPlay').addEventListener('click', playCameraVideo);
+// Esiyhteys kosketuksesta (päätös 80): kameran napautus alkaa kosketuksella ~100-300 ms ennen klikkausta.
+document.addEventListener('pointerdown', ytPreconnect, {capture: true, passive: true});
+// Mittari ja kytkimet Kehittäjä-näkymässä (vain DEV_TOOLS, kääntämätön testiteksti).
+const YT_OPT_KEYS = {pre: 'rv-yt-pre', early: 'rv-yt-early', reuse: 'rv-yt-reuse'};
+function renderYtPerf(){
+  const box = $('ytPerfDiag');
+  if(!box || !DEV_TOOLS) return;
+  box.hidden = false;
+  for(const k of Object.keys(YT_OPT_KEYS)){ const b = $('ytOpt_' + k); if(b) b.setAttribute('aria-checked', String(YT_OPT[k])); }
+  let log = [];
+  try{ log = JSON.parse(localStorage.getItem('rv-yt-perf') || '[]'); }catch(e){}
+  const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+  const groups = {};
+  for(const r of log){
+    const key = (r.reuse ? 'vaihto' : 'avaus') + ' · esiyhteys ' + (r.pre ? 'on' : 'pois') + ' · liukuman aikana ' + (r.early ? 'on' : 'pois');
+    (groups[key] = groups[key] || []).push(r);
+  }
+  const lines = ['YouTube-mittaus (mediaani, ms napautuksesta)'];
+  for(const [k, rs] of Object.entries(groups)){
+    const fr = rs.filter(r => r.frames);
+    lines.push(k + ' (n=' + rs.length + '): kuva ' + (med(rs.map(r => r.ev.playing)) ?? '–') + ', soitin ' + (med(rs.map(r => r.ev.iframe)) ?? '–')
+      + ', ladattu ' + (med(rs.map(r => r.ev.load)) ?? '–')
+      + (fr.length ? ', liukuma: pudonneita ' + fr.reduce((a, r) => a + r.frames.drop, 0) + ' / ' + fr.reduce((a, r) => a + r.frames.n, 0) + ' ruutua, pisin väli ' + Math.max(...fr.map(r => r.frames.max)) + ' ms' : ''));
+  }
+  const last = log[log.length - 1];
+  if(last) lines.push('Viimeisin: ' + last.cam + ' ' + JSON.stringify(last.ev) + (last.frames ? ' ' + JSON.stringify(last.frames) : ''));
+  $('ytPerfText').textContent = lines.join('\n');
+}
+for(const k of Object.keys(YT_OPT_KEYS)){
+  $('ytOpt_' + k)?.addEventListener('click', () => {
+    YT_OPT[k] = !YT_OPT[k];
+    try{ localStorage.setItem(YT_OPT_KEYS[k], YT_OPT[k] ? '1' : '0'); }catch(e){}
+    renderYtPerf();
+  });
+}
+$('ytPerfClear')?.addEventListener('click', () => { try{ localStorage.removeItem('rv-yt-perf'); }catch(e){} renderYtPerf(); });
+renderYtPerf();
 function loadCameraThumb(cam, img, wrap){
   if(wrap.classList.contains('playing')) return;   // ei kosketa soivaan videoon
   const video = !camHasLiveImage(cam);
@@ -6685,7 +6854,7 @@ async function openCameraCard(camId){
   // Kuvaussuunta (2026-11-21, käyttäjän päätös): cameras.json "view" N..NW / allsky / rotating, vain tiedetyt.
   const viewEl = $('cameraCardView'), viewTxt = CAM_VIEWS.includes(cam.view) ? t('cam.view.' + cam.view) : '';
   viewEl.textContent = viewTxt; viewEl.hidden = !viewTxt;
-  stopCameraVideo();
+  if(!ytCanReuse(cam)) stopCameraVideo();   // päätös 82: avoimen kortin soitin säilyy, vain lähetys vaihtuu
   const type = camType(cam), wrap = $('cameraCardThumbWrap');
   wrap.dataset.type = type;
   $('cameraCardType').textContent = t('cam.type.' + type);
@@ -6787,6 +6956,7 @@ function moveGridItemToOthers(cam, item){
   others.appendChild(row);
 }
 async function openCameraGrid(){
+  ytPreconnect();
   await ensureCamerasLoaded();
   await refreshCameraStatus();
   const grid = $('cameraGrid');

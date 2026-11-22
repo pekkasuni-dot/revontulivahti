@@ -1334,6 +1334,38 @@ const STATES = {
     if(!(await page.evaluate(() => placesViewOpen()))) fail('listanappi ei avannut listaa');
     console.log('paikat-nappi: OK');
   },
+  // Kylmäkäynnistys (bugi 22.11.2026): napin tila ja kartan tila täsmäävät käynnistyksen jälkeen kumpaankin suuntaan.
+  // Ennen korjausta updateActionStates piirsi napin ennen kuin rv-places-on luettiin -> nappi päällä, tähdet piilossa.
+  // Pilvet ja Kamerat: tilaa ei tallenneta (aina pois käynnistyksessä) -> tarkistetaan, että nappi ja taso täsmäävät.
+  'paikat-kylma': async page => {
+    const fail = m => { throw new Error('paikat-kylma: ' + m); };
+    await seedPlaces(page); await page.waitForTimeout(800);
+    const read = () => page.evaluate(() => ({
+      btn: $('placesBtn').classList.contains('on'), aria: $('placesBtn').getAttribute('aria-pressed'), st: state.placesOn,
+      vis: map.getLayer('places-star') ? (map.getLayoutProperty('places-star', 'visibility') || 'visible') : 'ei tasoa',
+      clouds: [$('cloudsBtn').classList.contains('on'), state.cloudsOn], cams: [$('camerasBtn').classList.contains('on'), state.camerasOn]}));
+    const restart = async () => { await page.reload(); await page.waitForFunction(() => window.map && map.loaded && map.loaded(), null, {timeout: 20000}); await page.waitForTimeout(1500); };
+    const check = (r, on, tag) => {
+      if(r.btn !== on || r.aria !== String(on) || r.st !== on || r.vis !== (on ? 'visible' : 'none')) fail(tag + ': ' + JSON.stringify(r));
+      if(r.clouds[0] !== r.clouds[1] || r.cams[0] !== r.cams[1]) fail(tag + ' pilvet/kamerat: ' + JSON.stringify(r));
+    };
+    // Pois -> käynnistys -> pois
+    await page.click('#placesBtn'); await page.waitForTimeout(400);
+    check(await read(), false, 'pois ennen käynnistystä');
+    await restart(); check(await read(), false, 'pois käynnistyksen jälkeen');
+    // Päälle -> käynnistys -> päällä
+    await page.click('#placesBtn'); await page.waitForTimeout(400);
+    await page.evaluate(() => closeMenu());
+    check(await read(), true, 'päällä ennen käynnistystä');
+    await restart(); check(await read(), true, 'päällä käynnistyksen jälkeen');
+    // Pilvet ja kamerat päälle -> käynnistys -> molemmat pois, napit pois
+    await page.click('#cloudsBtn'); await page.waitForTimeout(300); await page.evaluate(() => closeMenu());
+    await page.click('#camerasBtn'); await page.waitForTimeout(300); await page.evaluate(() => closeMenu());
+    await restart();
+    const r = await read();
+    if(r.clouds[0] || r.clouds[1] || r.cams[0] || r.cams[1]) fail('pilvet/kamerat käynnistyksessä: ' + JSON.stringify(r));
+    console.log('paikat-kylma: OK');
+  },
   // Nimiehdotus "Paikka, Kunta" (päätös 59): paikannimi korvataan (tiilet eivät ole verkottomassa tilassa),
   // kunta tulee oikeasta data/kunnat.json-aineistosta. -virhe: aineiston lataus epäonnistuu -> pelkkä paikannimi.
   'paikka-kunta': async page => {

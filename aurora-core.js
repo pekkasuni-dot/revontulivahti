@@ -208,6 +208,28 @@ function resolveStep(g, idx){
   return null;
 }
 
+// Askelten muisti (vaihe 4, 23.11.2026, Julkaisutarkistus 2 kohta 2.16): PNG-kentät tallennetaan TAVUINA (Uint8Array,
+// 1 tavu/piste, ennen Float32Array 4 tavua) ja luetaan hakutaulusta. Tavu = PNG:n arvo sellaisenaan (0..100 = %, 255 =
+// ei dataa, kun metassa missing), joten tieto ei muutu. Hakutaulun alkiot ovat Float32-arvoja -> fieldAt antaa BITILLEEN
+// saman luvun kuin entinen Float32Array (tests/field-bytes.test.mjs): pilvisyys, näkyvyys- ja mahdollisuus-% ennallaan.
+// Taulukko kantaa hakutaulunsa (arr.lut); Float32Array (JSON-askeleet, hälytysajo) luetaan kuten ennen.
+const FIELD_LUT = (() => {
+  const cloud = new Float32Array(256), fog = new Float32Array(256);
+  for(let v = 0; v < 256; v++){
+    const u = Math.fround(Math.min(v, 100) / 100);
+    cloud[v] = v === 255 ? NaN : u;   // 255 = ei dataa (vain missing-metalla; muuten decode rajaa 100:aan)
+    fog[v] = 1 - Math.min(1, Math.max(0, u));   // sumu: tiheys 1 - näkyvyys/5 km (kuten ensureFogStepLoaded ennen)
+  }
+  return {cloud, fog};
+})();
+// PNG-tavut (harmaa) -> tallennettava kenttä. missing (meta): arvo > 100 = ei dataa (255); muuten yli 100 -> 100.
+function fieldFromGray(gray, missing, kind = 'cloud'){
+  const out = gray.length != null && gray.BYTES_PER_ELEMENT === 1 ? gray : new Uint8Array(gray);
+  for(let i = 0; i < out.length; i++){ const v = out[i]; if(v > 100) out[i] = missing != null && kind === 'cloud' ? 255 : 100; }
+  return fieldTag(out, kind);
+}
+function fieldTag(bytes, kind = 'cloud'){ bytes.lut = FIELD_LUT[kind]; return bytes; }
+function fieldAt(arr, i){ const L = arr.lut; return L ? L[arr[i]] : arr[i]; }
 // Muuntaa 0..100-%-taulukon 0..1-Float32Array:ksi (null/puuttuva -> 0)
 function toUnitFloat32(arr, n){
   const out = new Float32Array(n);
@@ -271,9 +293,10 @@ function sampleGridField(g, getStep, field, lat, lon, date){
   const rows = [row0-1,row0,row0+1,row0+2].map(r=>clampIdx(r,g.nlat-1));
   const cols = [col0-1,col0,col0+1,col0+2].map(c=>clampIdx(c,g.nlon-1));
   const sampleAt = (arr)=>{
+    const L = arr.lut, at = L ? k => L[arr[k]] : k => arr[k];   // tavut + hakutaulu (vaihe 4) tai Float32Array
     const rowVals = rows.map(r=>{
       const base = r*g.nlon;
-      return catmullRom(arr[base+cols[0]], arr[base+cols[1]], arr[base+cols[2]], arr[base+cols[3]], cf);
+      return catmullRom(at(base+cols[0]), at(base+cols[1]), at(base+cols[2]), at(base+cols[3]), cf);
     });
     return clamp(catmullRom(rowVals[0],rowVals[1],rowVals[2],rowVals[3],rf), 0, 1);
   };
@@ -1163,7 +1186,7 @@ function cellCloudPct(g, pts, date, q = 0.25){
   if(!s0 || !s1 || !s0.vals || !s1.vals) return null;
   const v = [];
   for(const k of pts){
-    const a = s0.vals[k], b = s1.vals[k];
+    const a = fieldAt(s0.vals, k), b = fieldAt(s1.vals, k);
     if(!Number.isFinite(a) || !Number.isFinite(b)) continue;
     v.push((a + (b - a) * ta) * 100);
   }
@@ -1325,7 +1348,7 @@ root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
-  catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull,
+  catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,

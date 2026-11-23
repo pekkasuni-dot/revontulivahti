@@ -128,6 +128,14 @@ piirroksesta pyöristetyin kulmin (rx 230).
   (täysi infoikkuna, täysi tasovalikko `body.lm-sheet`, Kaikki kamerat; ei vedettäessä) -> uusi peittävä ikkuna lisätään sinne + observeriin;
   kamerakortin ajastin VAIN `camRefreshSet` (yksi kerrallaan, pois taustalla); OVATION-kuva 1 px/ruutu + `raster-resampling: nearest`.
   Mittaus `screenshots.mjs --states=kevyys,kevyys-tausta,ovation-pikseli` (`DPR=3` env = tiheä puhelin).
+  **Keveys vaihe 4 (2026-11-23, MUISTIO-keveys.md "Vaihe 4"):** pilvi-, kerros-, sumu- ja tuuliaskeleet TAVUINA (Uint8Array + hakutaulu
+  `arr.lut`: `AuroraCore.FIELD_LUT`/`fieldFromGray`/`fieldTag`/`fieldAt`, tuulelle `windLut`) - luettu arvo bitilleen sama kuin
+  ennen Float32Array (`tests/field-bytes.test.mjs`). Uusi askelkentän lukija -> `fieldAt` tai `arr.lut`, ÄLÄ lue tavua suoraan.
+  PNG-purku Web Workerissa (`pngWorkerGet`, Blob-URL, varalla pääsäie ja canvas). Muistiraja `STEP_MEM` (LRU, aikajanan pituus 26
+  askelta; tämän yön tunnit `tonightSteps`/`g.pin` aina muistissa; vain Cache API:ssa olevat askeleet vapautuvat -> uudelleenpurku
+  välimuistista, ei verkosta), kerros-/sumuhila vapautuu valinnan vaihtuessa (`stepsFree`). Aikajanan askel EI enää aja
+  `reorderAllLayers`ia eikä rajaviivan `setData`a (vain tason lisäys / rajan muutos); askelten latautuminen piirtää infoikkunan
+  `scheduleRenderInfo()`-kautta (rAF). Mittaus `screenshots.mjs --offline --mitta --model=harmonie --states=mitta`.
   Uusi datalähde -> käytä samoja funktioita, ÄLÄ suoraa `fetch()`:ia.
   **WebGL-konteksti ja SW (2026-10-25, KATSELMOINTI 2.3 + 2.6):** `webglcontextrestored` ->
   `recoverGLContext()` (CWG/WPG:n kuolleet oliot unohdetaan, tyyli uudelleen `switchMapStyle(..., true)`;

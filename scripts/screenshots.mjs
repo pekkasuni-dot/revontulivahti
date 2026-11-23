@@ -1743,6 +1743,148 @@ const STATES = {
     });
     console.log('KEVYYS ' + JSON.stringify(out));
   },
+  // Vaihe 4 (23.11.2026, Julkaisutarkistus 2 kohdat 2.8/2.15/2.16): aikajanan askeleen kesto ja muisti. Aja:
+  //   node scripts/screenshots.mjs --offline --mitta --model=harmonie --sizes=360x640 --states=mitta [--mitta-min=10]
+  // HARMONIE oikean kokoisena (412 × 801, PNG, kerrokset, sumu, tuuli). SIMULOITU (headless Chromium, CPU 4x / 6x
+  // hidastettuna), ei oikea puhelin. Tulos konsoliin "MITTA {json}".
+  'mitta': async page => {
+    const out = {}, cdp = await page.context().newCDPSession(page);
+    await cdp.send('HeapProfiler.enable').catch(() => {});
+    await cdp.send('Performance.enable');
+    await page.waitForFunction(() => window.map && state.cloudGrid && state.cloudGrid.model === 'harmonie', null, {timeout: 30000});
+    await page.evaluate(() => { map.jumpTo({center: [25, 65], zoom: 4.6}); if(!state.cloudsOn) toggleClouds(); setWindOn(true);
+      window.__m = {move: 0, setData: 0, info: 0, long: 0, longN: 0};
+      const mv = map.moveLayer.bind(map); map.moveLayer = (...a) => { __m.move++; return mv(...a); };
+      const ri = window.renderInfo; window.renderInfo = (...a) => { __m.info++; return ri(...a); };
+      try{ new PerformanceObserver(l => { for(const e of l.getEntries()){ __m.long += e.duration; __m.longN++; } }).observe({entryTypes: ['longtask']}); }catch(e){}
+      const src = () => map.getSource('cloud-bounds');
+      const wrap = () => { const s = src(); if(s && !s.__w){ const sd = s.setData.bind(s); s.setData = d => { __m.setData++; return sd(d); }; s.__w = 1; } };
+      wrap(); window.__wrapBounds = wrap; });
+    const slider = h => page.evaluate(h => { const s = $('timeSlider'); s.value = h; s.dispatchEvent(new Event('input', {bubbles: true})); }, h);
+    const maxH = await page.evaluate(() => +$('timeSlider').max);
+    const steps = Math.min(24, Math.floor(maxH));
+    const waitLoaded = () => page.waitForFunction(() => { const g = state.cloudGrid; return g.pending.size === 0 && (!state.windGrid || state.windGrid.pending.size === 0); }, null, {timeout: 60000}).catch(() => {});
+    // Kylmä selaus: askeleet ladataan ja puretaan selatessa (pääsäikeen pitkät tehtävät).
+    const scrubCold = async (rate) => {
+      await cdp.send('Emulation.setCPUThrottlingRate', {rate});
+      await page.evaluate(() => { __m.long = 0; __m.longN = 0; });
+      const t0 = Date.now();
+      for(let h = 0; h <= steps; h++){ await slider(h); await page.waitForTimeout(120); }
+      await waitLoaded();
+      const r = await page.evaluate(() => ({longMs: Math.round(__m.long), longN: __m.longN}));
+      await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+      return {...r, totalMs: Date.now() - t0};
+    };
+    // Lämmin selaus: kaikki askeleet muistissa. Kesto = input-tapahtumasta seuraavan ruudun piirtoon (2 x rAF).
+    const scrubWarm = async (rate) => {
+      await cdp.send('Emulation.setCPUThrottlingRate', {rate});
+      await page.evaluate(() => { __m.move = 0; __m.setData = 0; __m.info = 0; window.__wrapBounds(); });
+      const ms = await page.evaluate(async n => {
+        const res = [], js = [], s = $('timeSlider'), raf = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        for(let k = 0; k < 2; k++) for(let h = 0; h <= n; h++){
+          const t = performance.now(); s.value = h; s.dispatchEvent(new Event('input', {bubbles: true})); js.push(performance.now() - t);
+          await raf(); res.push(performance.now() - t);
+        }
+        const st = a => { a.sort((x, y) => x - y); return {med: +a[Math.floor(a.length/2)].toFixed(1), p90: +a[Math.floor(a.length*0.9)].toFixed(1), max: +a[a.length-1].toFixed(1)}; };
+        // ruutuun = input -> seuraava piirretty ruutu (sis. kartan piirron, SwiftShader); js = pelkkä käsittelijä (update, renderClouds, windRedraw)
+        return {ruutuun: st(res), js: st(js), n: res.length};
+      }, steps);
+      const c = await page.evaluate(() => ({moveLayer: __m.move, boundsSetData: __m.setData, renderInfo: __m.info}));
+      await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+      return {...ms, perStep: {moveLayer: +(c.moveLayer / ms.n).toFixed(1), boundsSetData: +(c.boundsSetData / ms.n).toFixed(2), renderInfo: +(c.renderInfo / ms.n).toFixed(2)}};
+    };
+    const heap = async () => {
+      await cdp.send('HeapProfiler.collectGarbage').catch(() => {});
+      await page.waitForTimeout(300);
+      const m = (await cdp.send('Performance.getMetrics')).metrics.find(x => x.name === 'JSHeapUsedSize').value;
+      const grids = await page.evaluate(() => {
+        const bytes = g => { let b = 0, n = 0; if(g && g.steps) for(const s of g.steps.values()){ n++; for(const v of Object.values(s.data || s)) if(v && v.byteLength) b += v.byteLength; } return {n, mt: +(b/1048576).toFixed(1)}; };
+        const g = state.cloudGrid || {};
+        return {pilvet: bytes(g), kerrokset: bytes(g.layerGrid), sumu: bytes(g.fogGrid), tuuli: bytes(state.windGrid)};
+      });
+      return {jsHeapMt: +(m/1048576).toFixed(1), ...grids};
+    };
+    await waitLoaded();
+    out.alku = await heap();
+    // PNG-purku (2.15): 10 kerrosaskelta (30 PNG:tä) peräkkäin; pääsäikeen pisin jumi = suurin väli 4 ms:n ajastimen
+    // lyönneissä purun aikana (tuuli pois, ettei animaatio sekoita). Worker käytössä -> jumi pieni.
+    const purku = rate => page.evaluate(async () => {
+      const files = []; for(let i = 0; i < 10; i++) files.push(await (await fetch('data/clouds-harmonie-layers-step' + String(i).padStart(2, '0') + '.json')).json());
+      const g = state.cloudGrid; let last = performance.now(), gap = 0;
+      const hb = setInterval(() => { const t = performance.now(); gap = Math.max(gap, t - last); last = t; }, 4);
+      const t0 = performance.now();
+      for(const d of files) for(const k of ['valsLow', 'valsMid', 'valsHigh']) await decodePngField(d[k], g.nlat, g.nlon, g.missing);
+      const ms = performance.now() - t0; clearInterval(hb);
+      return {kokoMs: Math.round(ms), pisinJumiMs: Math.round(gap), worker: typeof PNG_WORKER !== 'undefined' ? PNG_WORKER.done : 'ei'};
+    });
+    await page.evaluate(() => setWindOn(false)); await page.waitForTimeout(500);
+    out.purku1x = await purku();
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 4});
+    out.purku4x = await purku();
+    await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
+    await page.evaluate(() => setWindOn(true)); await page.waitForTimeout(500);
+    out.kylma4x = await scrubCold(4);
+    out.lammin4x = await scrubWarm(4);
+    out.lammin6x = await scrubWarm(6);
+    // Kerroksen vaihto: uudet hilat ladataan (kylmä) ja selataan.
+    await page.evaluate(() => setCloudLayer('high'));
+    out.kerrosKylma4x = await scrubCold(4);
+    out.kerrosLammin6x = await scrubWarm(6);
+    await page.evaluate(() => setCloudLayer('total'));
+    // 10 min käyttö: aikajana edestakaisin, tasot, infoikkunan välilehdet, kamerat.
+    const min = +(args['mitta-min'] || 10), until = Date.now() + min * 60e3;
+    const layers = ['total', 'low', 'mid', 'high', 'fog', 'total'];
+    const cams = await page.evaluate(async () => { if(!state.camerasOn) $('camerasBtn').click(); for(let i = 0; i < 50 && !state.cameras; i++) await new Promise(r => setTimeout(r, 100));
+      closeMenu(); return (state.cameras || []).slice(0, 6).map(c => c.id); });
+    let k = 0;
+    while(Date.now() < until){
+      for(let h = 0; h <= steps && Date.now() < until; h += 1){ await slider(h); await page.waitForTimeout(60); }
+      await page.evaluate(l => setCloudLayer(l), layers[k % layers.length]);
+      await page.evaluate(() => { setInfoOpen(true); selectInfoTab('tabBtnNight'); });
+      await page.waitForTimeout(400);
+      await page.evaluate(() => { selectInfoTab('tabBtn7d'); });
+      await page.waitForTimeout(300);
+      await page.evaluate(() => setInfoOpen(false));
+      if(cams.length){ await page.evaluate(id => openCameraCard(id), cams[k % cams.length]); await page.waitForTimeout(800); await page.evaluate(() => closeCameraCard()); }
+      for(let h = steps; h >= 0 && Date.now() < until; h -= 1){ await slider(h); await page.waitForTimeout(60); }
+      k++;
+    }
+    await page.evaluate(() => setCloudLayer('total'));
+    await waitLoaded();
+    out.kierroksia = k;
+    out.loppu = await heap();
+    out.lopuksiLammin6x = await scrubWarm(6);
+    console.log('MITTA ' + JSON.stringify(out));
+  },
+  // Vaihe 4 (2.16) toimintatesti: muistiraja (pieneksi asetettuna), kerroshilan vapautus valinnan vaihtuessa,
+  // uudelleenpurku välimuistista ILMAN verkkohakua ja tämän yön tunnit muistissa. --offline --mitta --model=harmonie.
+  'muisti-vapautus': async page => {
+    const fail = m => { throw new Error('muisti-vapautus: ' + m); };
+    const req = []; page.on('request', r => { if(/clouds-harmonie-.*step\d+\.json/.test(r.url())) req.push(r.url()); });
+    await page.waitForFunction(() => window.map && state.cloudGrid && state.cloudGrid.model === 'harmonie', null, {timeout: 30000});
+    await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); STEP_MEM.cloud = 5; state.cloudGrid.stepCap = 5; });
+    const scrub = async () => { const mx = Math.min(24, await page.evaluate(() => +$('timeSlider').max));
+      for(let h = 0; h <= mx; h++){ await page.evaluate(h => { const s = $('timeSlider'); s.value = h; s.dispatchEvent(new Event('input', {bubbles: true})); }, h); await page.waitForTimeout(150); }
+      await page.waitForFunction(() => { const g = state.cloudGrid; return g.pending.size === 0 && (!g.layerGrid || g.layerGrid.pending.size === 0); }, null, {timeout: 60000}); await page.waitForTimeout(800); };
+    await scrub();
+    const a = await page.evaluate(() => { const g = state.cloudGrid, night = tonightSteps(g);
+      return {n: g.steps.size, night: night ? night.size : 0, nightIn: night ? [...night].every(i => g.steps.has(i) || i >= g.times.length) : null, freed: STEP_MEM.freed}; });
+    if(a.freed < 1) fail('muistiraja ei vapauttanut ' + JSON.stringify(a));
+    if(a.n > 5 + a.night + 2) fail('liikaa askelia ' + JSON.stringify(a));
+    const n1 = req.length;
+    await scrub();   // takaisin vapautettuihin: välimuistista, ei verkosta
+    const b = {uudetHaut: req.length - n1};
+    if(b.uudetHaut) fail('vapautettu askel haettiin verkosta ' + JSON.stringify(req.slice(n1, n1 + 3)));
+    await page.evaluate(() => setCloudLayer('high')); await scrub();
+    const c = await page.evaluate(() => state.cloudGrid.layerGrid.steps.size);
+    await page.evaluate(() => setCloudLayer('total')); await page.waitForTimeout(300);
+    const d = await page.evaluate(() => state.cloudGrid.layerGrid.steps.size);
+    if(c < 5 || d !== 0) fail('kerroshila ei vapautunut ' + c + ' -> ' + d);
+    const n2 = req.length; await page.evaluate(() => setCloudLayer('high')); await scrub();
+    if(req.length !== n2) fail('kerrosaskel haettiin verkosta uudelleen');
+    await page.screenshot({path: page.__shot('kerros')});
+    console.log('muisti-vapautus OK ' + JSON.stringify({...a, ...b, kerrosEnnen: c, kerrosVapautettu: d, worker: await page.evaluate(() => PNG_WORKER.done)}));
+  },
   // Kamerakortti taustalla (2.12, 2.13): video ja ajastin pois piilossa, takaisin samaan korttiin näkyviin palatessa.
   'kevyys-tausta': async page => {
     await kokeiluCams(page);
@@ -2796,9 +2938,19 @@ async function routeOnline(route){
   return route.continue();
 }
 
+// --mitta (vaihe 4, 23.11.2026): HARMONIE oikean kokoisena (fx.bigHarmonie) muisti- ja aikajanamittaukseen.
+const BIG = OFFLINE && args.mitta ? fx.bigHarmonie() : null;
 function routeOffline(route){
   const url = route.request().url(), b = offlineBodies;
   const json = body => route.fulfill({body, contentType: 'application/json'});
+  if(BIG){
+    if(/\/data\/clouds-harmonie-meta\.json/.test(url)) return json(JSON.stringify(BIG.meta));
+    let m = url.match(/\/data\/clouds-harmonie-(layers-|fog-)?step(\d+)\.json/);
+    if(m) return json(JSON.stringify(m[1] === 'layers-' ? BIG.layers(+m[2]) : m[1] === 'fog-' ? BIG.fog(+m[2]) : BIG.step(+m[2])));
+    if(/\/data\/wind-harmonie-\w+?-meta\.json/.test(url)) return json(JSON.stringify(BIG.windMeta));
+    m = url.match(/\/data\/wind-harmonie-\w+?-step(\d+)\.json/);
+    if(m) return json(JSON.stringify(BIG.windStep(+m[1])));
+  }
   if(url.includes('maplibre-gl') && url.endsWith('.js'))  return route.fulfill({path: path.join(ML_DIST, 'maplibre-gl.js'), contentType: 'text/javascript'});
   if(url.includes('maplibre-gl') && url.endsWith('.css')) return route.fulfill({path: path.join(ML_DIST, 'maplibre-gl.css'), contentType: 'text/css'});
   if(url.startsWith(BASE + 'data/cameras.json')) return route.continue();

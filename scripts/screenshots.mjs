@@ -1856,6 +1856,35 @@ const STATES = {
     out.lopuksiLammin6x = await scrubWarm(6);
     console.log('MITTA ' + JSON.stringify(out));
   },
+  // Vaihe 4 (2.16) toimintatesti: muistiraja (pieneksi asetettuna), kerroshilan vapautus valinnan vaihtuessa,
+  // uudelleenpurku välimuistista ILMAN verkkohakua ja tämän yön tunnit muistissa. --offline --mitta --model=harmonie.
+  'muisti-vapautus': async page => {
+    const fail = m => { throw new Error('muisti-vapautus: ' + m); };
+    const req = []; page.on('request', r => { if(/clouds-harmonie-.*step\d+\.json/.test(r.url())) req.push(r.url()); });
+    await page.waitForFunction(() => window.map && state.cloudGrid && state.cloudGrid.model === 'harmonie', null, {timeout: 30000});
+    await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); STEP_MEM.cloud = 5; state.cloudGrid.stepCap = 5; });
+    const scrub = async () => { const mx = Math.min(24, await page.evaluate(() => +$('timeSlider').max));
+      for(let h = 0; h <= mx; h++){ await page.evaluate(h => { const s = $('timeSlider'); s.value = h; s.dispatchEvent(new Event('input', {bubbles: true})); }, h); await page.waitForTimeout(150); }
+      await page.waitForFunction(() => { const g = state.cloudGrid; return g.pending.size === 0 && (!g.layerGrid || g.layerGrid.pending.size === 0); }, null, {timeout: 60000}); await page.waitForTimeout(800); };
+    await scrub();
+    const a = await page.evaluate(() => { const g = state.cloudGrid, night = tonightSteps(g);
+      return {n: g.steps.size, night: night ? night.size : 0, nightIn: night ? [...night].every(i => g.steps.has(i) || i >= g.times.length) : null, freed: STEP_MEM.freed}; });
+    if(a.freed < 1) fail('muistiraja ei vapauttanut ' + JSON.stringify(a));
+    if(a.n > 5 + a.night + 2) fail('liikaa askelia ' + JSON.stringify(a));
+    const n1 = req.length;
+    await scrub();   // takaisin vapautettuihin: välimuistista, ei verkosta
+    const b = {uudetHaut: req.length - n1};
+    if(b.uudetHaut) fail('vapautettu askel haettiin verkosta ' + JSON.stringify(req.slice(n1, n1 + 3)));
+    await page.evaluate(() => setCloudLayer('high')); await scrub();
+    const c = await page.evaluate(() => state.cloudGrid.layerGrid.steps.size);
+    await page.evaluate(() => setCloudLayer('total')); await page.waitForTimeout(300);
+    const d = await page.evaluate(() => state.cloudGrid.layerGrid.steps.size);
+    if(c < 5 || d !== 0) fail('kerroshila ei vapautunut ' + c + ' -> ' + d);
+    const n2 = req.length; await page.evaluate(() => setCloudLayer('high')); await scrub();
+    if(req.length !== n2) fail('kerrosaskel haettiin verkosta uudelleen');
+    await page.screenshot({path: page.__shot('kerros')});
+    console.log('muisti-vapautus OK ' + JSON.stringify({...a, ...b, kerrosEnnen: c, kerrosVapautettu: d, worker: await page.evaluate(() => PNG_WORKER.done)}));
+  },
   // Kamerakortti taustalla (2.12, 2.13): video ja ajastin pois piilossa, takaisin samaan korttiin näkyviin palatessa.
   'kevyys-tausta': async page => {
     await kokeiluCams(page);

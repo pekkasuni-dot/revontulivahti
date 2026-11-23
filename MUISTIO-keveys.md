@@ -55,3 +55,78 @@ muutama pysähtynyt hiukkanen (hyväksytty).
    iPhonella natiivi soitin (päätös 79), Androidilla upotus.
 4. Still-kameran kortti: taustalta palatessa kuva päivittyy edelleen 5 min välein.
 5. OVATION-taso näyttää samalta kuin ennen (ruudut terävät, värit samat) eri zoomeilla.
+
+# Keveys, vaihe 4: muisti ja aikajana (23.11.2026)
+
+Toimeksianto "Päätökset 68–71 ja toimeksianto: julkaisukorjaukset ja keveys", vaihe 4; kohtanumerot raportista
+Julkaisutarkistus 2 (2.8, 2.15, 2.16). Haara `claude/vigilant-archimedes-uftifj`. Kaikki muutokset **verkkopuolta**
+(`index.html`, `aurora-core.js`); natiivikoodiin ei kosketa, eikä kauppakäännöstä tarvita Dev-version testiin.
+
+## Mitä tehtiin
+
+- **2.8 Tasojärjestys ja rajaviiva:** aikajanan askel ajoi `renderClouds` → `reorderAllLayers` (39 x `moveLayer`) ja
+  rajaviivan `setData` kahdesti. Nyt järjestys vain, kun pilvitaso lisätään; `setData` vain, kun raja muuttuu (hila, malli,
+  satelliittitila); näkyvyys vain, kun se muuttuu.
+- **2.15 PNG-purku Web Workerissa** (`pngWorkerGet`, Blob-URL, sama purkukoodi kuin ennen). Worker ei käytettävissä tai
+  virhe → pääsäie → canvas, kuten ennen. Askelten latautuminen piirtää infoikkunan kerran ruudunpäivityksessä
+  (`scheduleRenderInfo`, rAF).
+- **2.16 Askelten muisti:** pilvi-, kerros-, sumu- ja tuuliaskeleet tavuina (Uint8Array, 1 tavu/piste, ennen Float32Array
+  4 tavua). Tavu = PNG:n / tiedoston arvo sellaisenaan, luku hakutaulusta → **bitilleen sama luku kuin ennen**
+  (`tests/field-bytes.test.mjs`: kaikki 256 tavuarvoa, näytteistys, pilvikerroin, Tänä yönä -tunnin pilvi ja
+  mahdollisuus-% 400 satunnaispisteessä, myös puuttuva data). Muistiraja `STEP_MEM` (LRU) = aikajanan pituus 26 askelta:
+  koko aikajanan selaus pysyy muistissa (ehto "selaus ei saa hidastua"), vapautuvat menneet tunnit; tämän yön tunnit
+  (pimeä jakso infoikkunan kohteessa ±1 h ja Tänä yönä -laskennan tunnit) pysyvät aina. Vain Cache API:ssa olevat askeleet
+  vapautuvat → uudelleenpurku puhelimen välimuistista, ei verkosta. Kerros- ja sumuhila vapautuvat, kun valinta vaihtuu.
+
+## Mittaus (SIMULOITU, ei oikea puhelin)
+
+`node scripts/screenshots.mjs --offline --mitta --model=harmonie --sizes=360x640 --states=mitta --mitta-min=10`:
+headless Chromium (SwiftShader-ohjelmistopiirto), HARMONIE oikean kokoisena (412 × 801, 31 tuntiaskelta PNG:nä, kerrokset,
+sumu, tuuli 206 × 401), tuuli ja pilvet päällä. CPU 4x / 6x hidastettuna (`Emulation.setCPUThrottlingRate`; HUOM: hidastus
+ei koske Workeria, joten purun kokonaisaika ei ole vertailukelpoinen, pääsäikeen jumi on). 10 min käyttö = aikajana
+edestakaisin, pilvikerrokset ja sumu vuorotellen, infoikkunan Tänä yönä ja 7 vrk, kamerakortit (80–84 kierrosta).
+"Ennen" = main 354a8da4 samalla mittausskriptillä.
+
+| Mittari | Ennen | Jälkeen |
+|---|---|---|
+| `moveLayer` / aikajanan askel | 39 | 0 |
+| rajaviivan `setData` / askel | 2 | 0 |
+| askeleen käsittelijä (JS), mediaani, CPU 4x / 6x | 1,9 / 2,6 ms | 1,0 / 1,5 ms |
+| sama 10 min käytön jälkeen, CPU 6x | 2,5 ms | 1,3 ms |
+| askel → seuraava piirretty ruutu, mediaani, CPU 6x (sis. ohjelmistopiirron) | 370 ms | 333 ms |
+| sama 10 min jälkeen | 388 ms | 311 ms |
+| PNG-purku 30 kenttää, pääsäikeen pisin jumi, CPU 1x / 4x | 9 / 28 ms | 5 / 8 ms |
+| kylmä selaus 25 h (lataus + purku), kaikki valmiina, CPU 4x, 3 ajoa | 7,6 / 7,8 / 7,8 s | 6,4 / 7,1 / 9,3 s |
+| kylmä selaus yläpilvikerros, 3 ajoa | 7,2 / 7,3 / 7,5 s | 6,0 / 6,1 / 6,2 s |
+| askeldata muistissa 10 min jälkeen (pilvet + kerrokset + sumu + tuuli) | 34 + 98 + 33 + 17 = **182 Mt** | 8,8 + 0 + 0 + 4,1 = **12,9 Mt** |
+| kerros valittuna, koko aikajana selattu | 98 Mt | 26 Mt |
+| JS-keko (oliot, ilman askeltaulukoita) 10 min jälkeen | 10,6 Mt | 10,2 Mt |
+
+Ruutuaika on SwiftShaderin suhteellinen luku (GPU:n työ prosessorilla), ei puhelimen. Kylmän selauksen 9,3 s oli
+10 minuutin ajon alussa (kone kuormitettu); toistoissa jälkeen-versio oli nopeampi.
+
+**Ulkoasu ja luvut:** pikselivertailu ennen/jälkeen (`--time=2026-11-23T19:00:00Z`, 360 ja 430 px): pilvet (ECMWF),
+yläpilvet ja sumu (HARMONIE PNG), IL-ennuste puuttuvalla alueella lipun kanssa, Nyt-välilehti ja Tänä yönä -kaavio →
+**0 eroavaa pikseliä** (paitsi versionumero v1.418 → v1.419).
+
+**Toimintatesti** `--states=muisti-vapautus` (raja pienennetty 5:een): 3 askelta vapautui, uusi selaus purki ne
+välimuistista **0 verkkohaulla**, tämän yön 19 tuntia pysyivät muistissa, yläpilvikerros 26 askelta → 0 valinnan
+vaihtuessa ja takaisin ilman verkkohakua. Regressiotilat `webgl-palautus, sat-tila, kerros-puuttuu, sumu-ecmwf,
+yhteys-cors, kevyys, pilleri-pois, viikko-malli, sat-kauppa-varapolku, --quick` läpi ilman JS-virheitä.
+
+## Kesken vaiheista 2 ja 3
+
+- Vaihe 2: 2.5 tuulen 30 fps ei toteutettu (ehto "vain jos yhtä sulava" vaatii puhelinta); DPR 3 -iPhonen
+  paikannimien terävyys hyväksytty 23.11.
+- Vaihe 3: HARMONIEn jo julkaistun ajon ohitus (`HARMONIE_SKIP`) ja satelliitti-Workerin reunavälimuisti omalla
+  verkkotunnuksella ovat päätettävinä (MUISTIO-palvelinajot.md).
+
+## Puhelimella tarkistettavat (vaihe 4)
+
+1. **Xperia (Android Dev): aikajanan selaus** edestakaisin koko matkalta HARMONIE ja ICON-EU, pilvet + tuuli päällä:
+   sulava, ei pysähdyksiä. Sama yläpilvet- ja sumuvalinnalla (ensimmäinen selaus lataa, toinen muistista).
+2. Kerroksen vaihto Pilvet → Yläpilvet → Pilvet → Yläpilvet: kerros näkyy heti (ei latausmerkkiä toisella kerralla).
+3. Tänä yönä -välilehti 10 min käytön jälkeen: kaavio heti, ei "latautuu".
+4. Pilvet, sumu ja IL:n puuttuva alue näyttävät samalta kuin ennen; lipun prosentit samat.
+5. Lentokonetila sovelluksen ollessa auki: jo nähdyt tunnit selautuvat yhä (välimuistista).
+6. iPhone: sama selaus; Worker toimii WKWebViewssä (Kehittäjä-näkymä / konsoli: ei "PNG-Worker ei toimi").

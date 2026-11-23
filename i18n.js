@@ -163,6 +163,7 @@ const I18N = {
     'settings.developer': 'Kehittäjä',
     'settings.proTest': 'Pro-tila (testi)',
     'settings.devTools': 'Kehittäjätyökalut',
+    'settings.devRc': 'RevenueCat-testikauppa',
     'dev.unlocked': 'Kehittäjätyökalut-kytkin näkyy nyt Asetuksissa',
     'dev.locked': 'Kehittäjätyökalut piilotettu',
     'dev.hapticTest': 'Haptiikkatesti',
@@ -242,6 +243,22 @@ const I18N = {
     'pro.terms': 'Käyttöehdot',
     'pro.privacy': 'Tietosuojaseloste',
     'pro.testPurchase': 'Testiosto, ei veloitusta',
+    'pro.pricesLoading': 'Haetaan hintoja…',
+    'pro.pricesFailed': 'Hintoja ei saatu kaupasta. Tarkista yhteys ja yritä uudelleen.',
+    'pro.retry': 'Yritä uudelleen',
+    'pro.buy.renew.ios': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, ellei sitä peruta viimeistään 24 tuntia ennen jakson päättymistä. Maksu veloitetaan Apple-tililtäsi oston vahvistuksessa. Tilausta hallitaan ja se perutaan App Storen tilin asetuksista. 7 päivän passi ei uusiudu.',
+    'pro.buy.renew.android': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, kunnes perut sen. Maksu veloitetaan Google Play -tililtäsi. Peru tilaus milloin tahansa Google Playn Maksut ja tilaukset -kohdasta; peruminen tulee voimaan jakson lopussa. 7 päivän passi ei uusiudu.',
+    'pro.buying': 'Odotetaan kauppaa…',
+    'pro.bought': 'Kiitos! Pro on nyt käytössä.',
+    'pro.restoring': 'Palautetaan ostoja…',
+    'pro.restored': 'Ostot palautettu. Pro on käytössä.',
+    'pro.restoreNone': 'Voimassa olevia ostoja ei löytynyt.',
+    'pro.err.notActive': 'Osto kirjattiin, mutta Pro ei vielä ole käytössä. Kokeile hetken päästä Palauta ostot.',
+    'pro.err.pending': 'Osto odottaa hyväksyntää. Pro tulee käyttöön, kun kauppa vahvistaa sen.',
+    'pro.err.network': 'Ei yhteyttä kauppaan. Tarkista yhteys ja yritä uudelleen.',
+    'pro.err.store': 'Kauppa ei pystynyt käsittelemään ostoa. Yritä myöhemmin uudelleen.',
+    'pro.err.other': 'Osto epäonnistui. Yritä uudelleen.',
+    'pro.err.restore': 'Ostojen palautus epäonnistui. Yritä uudelleen.',
     'pro.prod.pass7d.name': '7 päivän passi',
     'pro.prod.pass7d.sub': '7 päivää, ei jatku itsestään',
     'pro.prod.pass7d.per': 'kertamaksu',
@@ -731,6 +748,7 @@ const I18N = {
     'settings.developer': 'Developer',
     'settings.proTest': 'Pro mode (test)',
     'settings.devTools': 'Developer tools',
+    'settings.devRc': 'RevenueCat test store',
     'dev.unlocked': 'Developer tools switch is now shown in Settings',
     'dev.locked': 'Developer tools hidden',
     'dev.hapticTest': 'Haptics test',
@@ -810,6 +828,22 @@ const I18N = {
     'pro.terms': 'Terms of use',
     'pro.privacy': 'Privacy policy',
     'pro.testPurchase': 'Test purchase, no charge',
+    'pro.pricesLoading': 'Loading prices…',
+    'pro.pricesFailed': 'Could not get prices from the store. Check your connection and try again.',
+    'pro.retry': 'Try again',
+    'pro.buy.renew.ios': 'The 6-month and 1-year subscriptions renew automatically at the same price unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account at confirmation of purchase. Manage or cancel in your App Store account settings. The 7-day pass does not renew.',
+    'pro.buy.renew.android': 'The 6-month and 1-year subscriptions renew automatically at the same price until you cancel. Payment is charged to your Google Play account. Cancel at any time in Google Play under Payments & subscriptions; cancellation takes effect at the end of the period. The 7-day pass does not renew.',
+    'pro.buying': 'Waiting for the store…',
+    'pro.bought': 'Thank you! Pro is now active.',
+    'pro.restoring': 'Restoring purchases…',
+    'pro.restored': 'Purchases restored. Pro is active.',
+    'pro.restoreNone': 'No active purchases found.',
+    'pro.err.notActive': 'The purchase was recorded but Pro is not active yet. Try Restore purchases in a moment.',
+    'pro.err.pending': 'The purchase is waiting for approval. Pro becomes active when the store confirms it.',
+    'pro.err.network': 'No connection to the store. Check your connection and try again.',
+    'pro.err.store': 'The store could not process the purchase. Please try again later.',
+    'pro.err.other': 'The purchase failed. Please try again.',
+    'pro.err.restore': 'Restoring purchases failed. Please try again.',
     'pro.prod.pass7d.name': '7-day pass',
     'pro.prod.pass7d.sub': '7 days, does not renew',
     'pro.prod.pass7d.per': 'one-time',
@@ -1302,6 +1336,7 @@ const I18N = {
     'settings.developer': '开发者',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
     'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
     'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
+    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
@@ -1381,6 +1416,22 @@ const I18N = {
     'pro.terms': '使用条款',   // TARKISTAMATON
     'pro.privacy': '隐私政策',   // TARKISTAMATON
     'pro.testPurchase': '测试购买，不收费',   // TARKISTAMATON
+    'pro.pricesLoading': '正在获取价格…',   // TARKISTAMATON
+    'pro.pricesFailed': '无法从应用商店获取价格。请检查网络连接后重试。',   // TARKISTAMATON
+    'pro.retry': '重试',   // TARKISTAMATON
+    'pro.buy.renew.ios': '6 个月和 1 年订阅将以相同价格自动续订，除非在当期结束前至少 24 小时取消。确认购买时将从你的 Apple 账户扣款。可在 App Store 账户设置中管理或取消订阅。7 天通行证不会续订。',   // TARKISTAMATON
+    'pro.buy.renew.android': '6 个月和 1 年订阅将以相同价格自动续订，直到你取消为止。费用从你的 Google Play 账户扣除。可随时在 Google Play 的“付款和订阅”中取消；取消将在当期结束时生效。7 天通行证不会续订。',   // TARKISTAMATON
+    'pro.buying': '正在等待应用商店…',   // TARKISTAMATON
+    'pro.bought': '谢谢！Pro 已启用。',   // TARKISTAMATON
+    'pro.restoring': '正在恢复购买…',   // TARKISTAMATON
+    'pro.restored': '已恢复购买，Pro 已启用。',   // TARKISTAMATON
+    'pro.restoreNone': '未找到有效的购买。',   // TARKISTAMATON
+    'pro.err.notActive': '购买已记录，但 Pro 尚未启用。请稍后点击“恢复购买”。',   // TARKISTAMATON
+    'pro.err.pending': '购买正在等待批准。应用商店确认后 Pro 将启用。',   // TARKISTAMATON
+    'pro.err.network': '无法连接应用商店。请检查网络连接后重试。',   // TARKISTAMATON
+    'pro.err.store': '应用商店无法处理此次购买。请稍后重试。',   // TARKISTAMATON
+    'pro.err.other': '购买失败。请重试。',   // TARKISTAMATON
+    'pro.err.restore': '恢复购买失败。请重试。',   // TARKISTAMATON
     'pro.prod.pass7d.name': '7 天通行证',   // TARKISTAMATON
     'pro.prod.pass7d.sub': '7 天，不会自动续订',   // TARKISTAMATON
     'pro.prod.pass7d.per': '一次性',   // TARKISTAMATON
@@ -1871,6 +1922,7 @@ const I18N = {
     'settings.developer': 'Desarrollador',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
     'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
+    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
@@ -1950,6 +2002,22 @@ const I18N = {
     'pro.terms': 'Condiciones de uso',   // TARKISTA
     'pro.privacy': 'Política de privacidad',   // TARKISTA
     'pro.testPurchase': 'Compra de prueba, sin cargo',   // TARKISTA
+    'pro.pricesLoading': 'Cargando precios…',   // TARKISTA
+    'pro.pricesFailed': 'No se pudieron obtener los precios de la tienda. Comprueba la conexión e inténtalo de nuevo.',   // TARKISTA
+    'pro.retry': 'Reintentar',   // TARKISTA
+    'pro.buy.renew.ios': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio, salvo que se cancelen al menos 24 horas antes del final del periodo. El pago se carga a tu cuenta de Apple al confirmar la compra. Gestiona o cancela la suscripción en los ajustes de tu cuenta del App Store. El pase de 7 días no se renueva.',   // TARKISTA
+    'pro.buy.renew.android': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio hasta que las canceles. El pago se carga a tu cuenta de Google Play. Cancela cuando quieras en Google Play, en Pagos y suscripciones; la cancelación se aplica al final del periodo. El pase de 7 días no se renueva.',   // TARKISTA
+    'pro.buying': 'Esperando a la tienda…',   // TARKISTA
+    'pro.bought': '¡Gracias! Pro ya está activo.',   // TARKISTA
+    'pro.restoring': 'Restaurando compras…',   // TARKISTA
+    'pro.restored': 'Compras restauradas. Pro está activo.',   // TARKISTA
+    'pro.restoreNone': 'No se encontraron compras activas.',   // TARKISTA
+    'pro.err.notActive': 'La compra se registró, pero Pro aún no está activo. Prueba Restaurar compras dentro de un momento.',   // TARKISTA
+    'pro.err.pending': 'La compra está pendiente de aprobación. Pro se activará cuando la tienda la confirme.',   // TARKISTA
+    'pro.err.network': 'Sin conexión con la tienda. Comprueba la conexión e inténtalo de nuevo.',   // TARKISTA
+    'pro.err.store': 'La tienda no pudo procesar la compra. Inténtalo más tarde.',   // TARKISTA
+    'pro.err.other': 'La compra ha fallado. Inténtalo de nuevo.',   // TARKISTA
+    'pro.err.restore': 'No se pudieron restaurar las compras. Inténtalo de nuevo.',   // TARKISTA
     'pro.prod.pass7d.name': 'Pase de 7 días',   // TARKISTA
     'pro.prod.pass7d.sub': '7 días, no se renueva',   // TARKISTA
     'pro.prod.pass7d.per': 'pago único',   // TARKISTA
@@ -2440,6 +2508,7 @@ const I18N = {
     'settings.developer': 'Développeur',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
     'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
+    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
     'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
@@ -2519,6 +2588,22 @@ const I18N = {
     'pro.terms': 'Conditions d’utilisation',   // TARKISTA
     'pro.privacy': 'Politique de confidentialité',   // TARKISTA
     'pro.testPurchase': 'Achat test, aucun débit',   // TARKISTA
+    'pro.pricesLoading': 'Chargement des prix…',   // TARKISTA
+    'pro.pricesFailed': 'Impossible d’obtenir les prix de la boutique. Vérifiez la connexion et réessayez.',   // TARKISTA
+    'pro.retry': 'Réessayer',   // TARKISTA
+    'pro.buy.renew.ios': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période. Le paiement est débité de votre compte Apple à la confirmation de l’achat. Gérez ou résiliez l’abonnement dans les réglages de votre compte App Store. Le pass 7 jours ne se renouvelle pas.',   // TARKISTA
+    'pro.buy.renew.android': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix jusqu’à leur résiliation. Le paiement est débité de votre compte Google Play. Résiliez à tout moment dans Google Play, rubrique Paiements et abonnements ; la résiliation prend effet à la fin de la période. Le pass 7 jours ne se renouvelle pas.',   // TARKISTA
+    'pro.buying': 'En attente de la boutique…',   // TARKISTA
+    'pro.bought': 'Merci ! Pro est maintenant actif.',   // TARKISTA
+    'pro.restoring': 'Restauration des achats…',   // TARKISTA
+    'pro.restored': 'Achats restaurés. Pro est actif.',   // TARKISTA
+    'pro.restoreNone': 'Aucun achat actif trouvé.',   // TARKISTA
+    'pro.err.notActive': 'L’achat a été enregistré, mais Pro n’est pas encore actif. Essayez Restaurer les achats dans un instant.',   // TARKISTA
+    'pro.err.pending': 'L’achat est en attente d’approbation. Pro sera activé dès que la boutique l’aura confirmé.',   // TARKISTA
+    'pro.err.network': 'Pas de connexion à la boutique. Vérifiez la connexion et réessayez.',   // TARKISTA
+    'pro.err.store': 'La boutique n’a pas pu traiter l’achat. Réessayez plus tard.',   // TARKISTA
+    'pro.err.other': 'L’achat a échoué. Veuillez réessayer.',   // TARKISTA
+    'pro.err.restore': 'La restauration des achats a échoué. Veuillez réessayer.',   // TARKISTA
     'pro.prod.pass7d.name': 'Pass 7 jours',   // TARKISTA
     'pro.prod.pass7d.sub': '7 jours, sans renouvellement',   // TARKISTA
     'pro.prod.pass7d.per': 'paiement unique',   // TARKISTA

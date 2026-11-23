@@ -18,14 +18,23 @@ export const SCHEDULE = [
   // Päätös 55 (2026-11-15): kamerat 15 min, kun jollain kameralla on pimeää (aurinko < CAMERA_DARK_DEG),
   // muuten tasatunnein (lightEvery). Ennen 10 min. Ks. cameraAreaDark() alla ja OHJE-ajastin.md.
   {wf: 'camera-status.yml',      every: 15, offset: 0, lightEvery: 60},                    // kameroiden tila
-  {wf: 'pilvidata-ecmwf.yml',    hours: [1, 7, 13, 19], minute: 15},                          // ECMWF 4x vrk
-  {wf: 'wind-ecmwf.yml',         hours: [1, 7, 13, 19], minute: 20},
+  // Päätös 86 (2026-11-23): avoimen datan 00z/12z-ajo ei ollut koskaan valmis klo 07.15/19.15 (julkaisu ~R+8 h 30 min,
+  // e7d sai sen 08.25) -> 08.30 ja 20.30 (tuuli 5 min myöhemmin). 06z/18z (lyhyt ajo, valmis ~R+7 h 20 min) ennallaan 13.15/01.15.
+  {wf: 'pilvidata-ecmwf.yml',    hours: [1, 13], minute: 15},                                 // ECMWF 06z/18z
+  {wf: 'pilvidata-ecmwf.yml',    hours: [8, 20], minute: 30},                                 // ECMWF 00z/12z (päätös 86)
+  {wf: 'wind-ecmwf.yml',         hours: [1, 13], minute: 20},
+  {wf: 'wind-ecmwf.yml',         hours: [8, 20], minute: 35},
   {wf: 'ecmwf-7d.yml',           hours: [8, 20], minute: 25},                                 // ECMWF 7 vrk 2x vrk
   {wf: 'pilvidata-harmonie.yml', hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 25},           // HARMONIE 3 h
   {wf: 'wind-harmonie.yml',      hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 35},
+  // Päätös 86: lisähaku ~R+3 h 35 min (mitattu: ajo 21 valmis ~2 h 30 min, ajo 00 ~4 h 30 min, muut ~3 h 30 min);
+  // R+2 h 25 min -haut jäävät (ajo 21 tulee niillä). FMI ei kerro ajoaikaa etukäteen -> mittaukseen perustuva.
+  {wf: 'pilvidata-harmonie.yml', hours: [0, 3, 6, 9, 12, 15, 18, 21], minute: 35},
+  {wf: 'wind-harmonie.yml',      hours: [0, 3, 6, 9, 12, 15, 18, 21], minute: 45},
   {wf: 'pilvidata-icon_eu.yml',  hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 55},           // ICON-EU 3 h (DWD ~2 h 45 min viive)
   {wf: 'wind-icon_eu.yml',       hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 55},
-  {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (Tänä yönä), tunnin välein xx.25
+  {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25
+  {wf: 'pilvidata-edited.yml',   every: 60, offset: 50},                                      // + xx.50 (päätös 86: ajo xx.40 saatavilla ~15 min)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
 ];
@@ -35,7 +44,10 @@ export const SCHEDULE = [
 // julkaisevat nyt vain uudesta ajosta ja kameratila vain tilan muuttuessa, joten todellinen määrä on pienempi.
 export const PAGES_PUBLISHERS = ['camera-status.yml', 'pilvidata-ecmwf.yml', 'wind-ecmwf.yml', 'ecmwf-7d.yml', 'pilvidata-harmonie.yml',
   'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml'];
-export const PAGES_MAX_PER_HOUR = 10;
+// Päätös 86 (2026-11-23): 10 -> 13. Luku on käynnistysten pahin tapaus (klo 08 ja 20 UTC: kamerat 4, ECMWF 2, e7d 1,
+// HARMONIE 2, ICON-EU 2, IL 2); julkaisuja syntyy vain uusista ajoista (run_check), joten todellinen määrä on pienempi.
+// GitHub Pagesin pehmeä raja 10 rakennusta tunnissa voi pahimmillaan viivästää rakennusta näinä tunteina.
+export const PAGES_MAX_PER_HOUR = 13;
 
 // Kameratahti (päätös 55, 2026-11-15). Raja: auringon korkeus -6° (sama kuin sovelluksen
 // SUN_DARK_DEG / darknessFactor). Pimeää = aurinko alle rajan VÄHINTÄÄN YHDELLÄ kameralla.

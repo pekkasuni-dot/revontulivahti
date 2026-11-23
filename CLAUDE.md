@@ -360,6 +360,9 @@ piirroksesta pyöristetyin kulmin (rx 230).
   tarkistetaan vasta mainiin yhdistämisen jälkeen (`workflow_dispatch` mainista).
   **Ajastus (2026-10-23): pääajastin on Cloudflare Worker** (`workers/ajastin`,
   cron */5, aikataulu `src/schedule.js` `SCHEDULE`)
+  **Mallien hakuajat (2026-11-23, päätös 86, mitattu MUISTIO-mallien-ajot.md):** ECMWF 01.15/08.30/13.15/20.30 (tuuli +5 min),
+  HARMONIE R+2 h 25 min + lisähaku R+3 h 35 min, IL xx.25 + xx.50; ICON-EU:n lisäajat mittauksen jälkeen. Hakuaikaa EI saa
+  muuttaa niin, että jokin malli päivittyy myöhemmin kuin ennen.
   **Kameratahti (2026-11-15, päätös 55):** `camera-status.yml` 15 min välein, kun aurinko on alle −6° vähintään
   yhdellä kameralla (`CAMERA_POINTS` = data/cameras.json, `cameraAreaDark`), muuten tasatunnein (`lightEvery: 60`).
   Worker herää yhä */5 (muut työnkulut 5 min ajoissa). Uusi kamera -> koordinaatit `CAMERA_POINTS`:iin (testi).

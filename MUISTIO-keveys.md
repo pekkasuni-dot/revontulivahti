@@ -28,6 +28,12 @@ SwiftShader piirtää GPU:n työn prosessorilla, joten ruutumäärät ovat suhte
 
 2.20 on tarkistettu koodista (ajastin ohittaa kierroksen, kun `document.hidden`); tuntiajastinta ei voitu ajaa testissä.
 
+## Puhelintesti 23.11.2026 (Pekka)
+
+Kaikki toimii, eroa käytössä ei huomaa. Kartta terävä iPhonella -> `MAP_MAX_PIXEL_RATIO` 2 pidetään. Tuuli pysähtyy
+tasovalikon, kameraruudukon ja Omat paikat -ikkunan alla ja jatkuu sulkiessa; valikon yläpuolelle jäävällä kartalla näkyy
+muutama pysähtynyt hiukkanen (hyväksytty).
+
 ## Päätettävää / huomiot
 
 - **2.4 Teräväpiirto DPR 3:lla (useimmat iPhonet).** Kartan omat tekstit (paikannimet) ja viivat piirretään nyt 2x puskuriin

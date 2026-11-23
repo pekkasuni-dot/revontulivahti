@@ -2057,7 +2057,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.416';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.417';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3233,10 +3233,15 @@ function buildMapStyle(key){
     layers: [...buildGeneralVectorLayers(), ...buildCoastBorderLayers()]};
 }
 
+// Julkaisutarkistus 2 kohta 2.4 (22.11.2026): kartan piirtopuskuri enintään 2x. DPR 3 -puhelimella (useimmat iPhonet) 3x puskuri
+// on 2,25-kertainen pikselimäärä (GPU-muisti, täyttö, akku). Kartan tekstit ja viivat piirretään puskuriin: DPR 3:lla ne ovat
+// hieman pehmeämpiä (MUISTIO-keveys.md). Käyttöliittymä (HTML) ei muutu. Jos puhelintesti näyttää sumeaa -> 3 (= ennallaan).
+const MAP_MAX_PIXEL_RATIO = 2;
 function initMap(){
   try{
     map = new maplibregl.Map({
       container:'map',
+      pixelRatio: Math.min(window.devicePixelRatio || 1, MAP_MAX_PIXEL_RATIO),
       style:buildMapStyle('general'),
       center:[25.5,64.9],
       zoom:4.6,
@@ -4035,14 +4040,10 @@ function drawOvalOverlay(){
     d[k*4] = rgb[s][0]; d[k*4+1] = rgb[s][1]; d[k*4+2] = rgb[s][2]; d[k*4+3] = A;
   }
   sctx.putImageData(img, 0, 0);
-  // Suurennus PX px/ruutu ilman pehmennystä: ruudun rajat pysyvät terävinä,
-  // vaikka MapLibre suodattaisi kuvaa (raster-resampling 'nearest' lisäksi).
-  const PX = 8, cv = document.createElement('canvas');
-  cv.width = geo.ncols*PX; cv.height = geo.nrows*PX;
-  const ctx = cv.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(small, 0, 0, cv.width, cv.height);
-  const url = cv.toDataURL();
+  // Julkaisutarkistus 2 kohta 2.6 (22.11.2026): kuva 1 px/ruutu (ennen 8 x 8 suurennus, ~1440 x 1390 px). Ruutujen terävät
+  // rajat tulevat raster-resampling 'nearest' -asetuksesta; kuva on tasainen Mercator-ruudukko, joten MapLibren lineaarinen
+  // kuvaus osuu ruutujen rajoille samoin kuin ennen (pikselivertailu MUISTIO-keveys.md).
+  const url = small.toDataURL();
   const coords = [[-180,geo.latTop],[180,geo.latTop],[180,geo.latBot],[-180,geo.latBot]];
   try{
     if(map.getSource('ovation')){
@@ -6342,8 +6343,35 @@ function cameraThumbFallbackUrl(videoId){
 
 function stopCameraRefresh(){
   if(state.cameraRefreshTimer){ clearInterval(state.cameraRefreshTimer); state.cameraRefreshTimer = null; }
+  state.cameraRefreshTask = null; state.camBgVideo = null;
   state.openCameraId = null;
 }
+// Kortin päivitysajastin (Julkaisutarkistus 2 kohdat 2.12, 2.13, 22.11.2026): YKSI ajastin kerrallaan (vanha pois ensin ->
+// ei vuotoa, vaikka kortti avattaisiin uudelleen kesken oEmbed-haun), ja se pysähtyy, kun sovellus menee taustalle.
+function camRefreshSet(fn, ms){
+  if(state.cameraRefreshTimer) clearInterval(state.cameraRefreshTimer);
+  state.cameraRefreshTask = {fn, ms};
+  state.cameraRefreshTimer = document.hidden ? null : setInterval(fn, ms);
+}
+// Taustalle: kortin ajastin ja video pois (video = YouTube-soitin; ei toistoa piilossa). Takaisin: ajastin jatkuu ja video
+// käynnistyy samaan korttiin, jos kortti on yhä auki (sama kamera). Kortti itse ja sen kuva pysyvät paikallaan.
+document.addEventListener('visibilitychange', () => {
+  if(!state.openCameraId) return;
+  if(document.hidden){
+    if(state.cameraRefreshTimer){ clearInterval(state.cameraRefreshTimer); state.cameraRefreshTimer = null; }
+    const wrap = $('cameraCardThumbWrap');
+    if(wrap.classList.contains('playing') || wrap.querySelector('iframe') || (typeof ytN !== 'undefined' && ytN.on)){
+      state.camBgVideo = state.openCameraId;
+      stopCameraVideo();
+    }
+    return;
+  }
+  const task = state.cameraRefreshTask;
+  if(task && !state.cameraRefreshTimer) state.cameraRefreshTimer = setInterval(task.fn, task.ms);
+  if(state.camBgVideo && state.camBgVideo === state.openCameraId && $('cameraCardBackdrop').classList.contains('open')
+     && !camNoBroadcast(state.openCameraId)) playCameraVideo();
+  state.camBgVideo = null;
+});
 
 function stillStatusText(cam){
   const s = stillState[cam.id];
@@ -6717,7 +6745,7 @@ async function openCameraCard(camId){
         wrap.classList.toggle('thumb-failed', !ok);
         if(state.openCameraId === camId) renderCameraCardStatus(camId);
       });
-      state.cameraRefreshTimer = setInterval(() => {
+      camRefreshSet(() => {
         if(state.openCameraId !== camId) return;
         loadStill(cam, $('cameraCardImg'), ok => { wrap.classList.toggle('thumb-failed', !ok); if(state.openCameraId === camId) renderCameraCardStatus(camId); });
       }, STILL.refreshMs);
@@ -6756,8 +6784,10 @@ async function openCameraCard(camId){
       $('cameraCardOperator').textContent = t('cam.photoBy', {author: oe.author_name});
     }
   }catch(e){ /* oEmbed ei pakollinen - operator-kenttä jää näkyviin */ }
+  // Kortti suljettiin tai vaihtui oEmbed-haun aikana -> ei ajastinta (ennen ajastin jäi käyntiin ilman korttia, kohta 2.13).
+  if(state.openCameraId !== camId) return;
   // Pikkukuva + tila päivittyy 5 min välein, VAIN kun kortti on auki.
-  state.cameraRefreshTimer = setInterval(async ()=>{
+  camRefreshSet(async ()=>{
     if(state.openCameraId !== camId) return;
     await refreshCameraStatus();
     if(state.openCameraId !== camId) return;
@@ -9440,14 +9470,22 @@ placeLocate();
 // (#info.open.full, ei vedettävänä) peittää kartan -> tuulianimaatio tauolle.
 // Tietokoneella infoikkuna on sivupaneeli, kartta näkyy aina.
 const WPG_PHONE_MQ = matchMedia('(max-width:699px)');
+// Julkaisutarkistus 2 kohta 2.5 (22.11.2026): myös täysi tasovalikko (sis. Omat paikat -näkymä, body.lm-sheet) ja Kaikki
+// kamerat -ruudukko peittävät kartan puhelimella -> animaatio tauolle. Vedettäessä (dragging) kartta näkyy -> jatkuu.
+// Hiukkasten tila säilyy, joten animaatio jatkuu samasta kohdasta (WPG.lastT = 0: ei aikahyppyä).
 function wpgMapCovered(){
-  const el = $('info');
-  return WPG_PHONE_MQ.matches && el.classList.contains('open') && el.classList.contains('full') && !el.classList.contains('dragging');
+  if(!WPG_PHONE_MQ.matches) return false;
+  const full = el => el.classList.contains('open') && el.classList.contains('full') && !el.classList.contains('dragging');
+  if(full($('info'))) return true;
+  if(document.body.classList.contains('lm-sheet') && full($('layerMenu'))) return true;
+  return $('cameraGridBackdrop').classList.contains('open') && !$('cameraGridSheet').classList.contains('dragging');
 }
 // Peitto poistui (ikkuna pienennettiin, suljettiin tai vedetään) -> animaatio jatkuu.
-new MutationObserver(() => {
+const wpgCoverObs = new MutationObserver(() => {
   if(state.windOn && map && !wpgMapCovered()){ WPG.lastT = 0; map.triggerRepaint(); }
-}).observe($('info'), {attributes: true, attributeFilter: ['class']});
+});
+for(const id of ['info', 'layerMenu', 'cameraGridBackdrop', 'cameraGridSheet'])
+  wpgCoverObs.observe($(id), {attributes: true, attributeFilter: ['class']});
 WPG_PHONE_MQ.addEventListener('change', () => { if(state.windOn && map) map.triggerRepaint(); });
 
 // OSA 2: animaatio pysahtyy render()-tasolla kun document.hidden, mutta
@@ -11944,7 +11982,8 @@ function fadeInHillshade(){
     if(state.nightGrid) loadNightGrid(state.nightGrid.model, true);
     if(state.windOn) loadWindGrid().then(()=>{ windRedraw(); }).catch(()=>{});
   };
-  setInterval(refreshModelData, 60*60*1000);
+  // Kohta 2.20 (22.11.2026): ei hakuja piilossa; näkyviin palatessa haetaan, jos edellisestä on yli 30 min (alla).
+  setInterval(() => { if(!document.hidden) refreshModelData(); }, 60*60*1000);
   document.addEventListener('visibilitychange', () => { if(!document.hidden && Date.now() - modelDataAt > 30*60*1000) refreshModelData(); });
   // OVATION päivittyy ~5 min välein. Taustalla ei haeta (2026-10, sujuvuus);
   // näkyviin palatessa haetaan heti, jos edellisestä hausta on yli minuutti.

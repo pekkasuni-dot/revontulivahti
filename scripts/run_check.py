@@ -16,11 +16,10 @@ Uusin saatavilla oleva ajo (yläraja hakuskriptin valinnalle):
                    (oper; 06/18-ajoilla myös scda, kuten ecmwf-opendata-kirjasto). Hakuskripti vaatii KAIKKI
                    askeleet -> jos viimeistä ei ole, se ei voi valita ajoa.
   icon_eu          DWD: viimeisen askeleen tiedosto (HEAD), sama välttämätön ehto kuin run_guard.pick_complete_run.
-  harmonie         FMI /download (sama rajapinta ja tuottaja kuin hakuskriptillä, pieni alue, yksi askel):
-                   GRIB2-viestin viiteaika (osa 1) = ajo (sama kuin grib_run.run_ms). HUOM: HARMONIEn askeleet
-                   alkavat hakuhetkestä (start = nyt), joten saman ajon uusintahaku pidentää ennustetta eteenpäin.
-                   Siksi false vain, jos julkaistu ennuste ulottuu vähintään HARMONIE_HORIZON_H tuntia eteenpäin
-                   (aikajanan 24 h katto + 3 h seuraavaan hakuun) -> aikajana ei lyhene.
+  harmonie         AINA true (haetaan kuten ennen). Varma yläraja puuttuu: FMI:n /download valitsee ajon itse, eikä
+                   ajohakemistoa ole. GRIB-viiteajan esikysely (harmonie_run, HARMONIE_HORIZON_H) on valmiina, mutta
+                   pois käytöstä (HARMONIE_SKIP = False): jos palvelimet antaisivat hetkellisesti eri ajon, uusi ajo
+                   voisi viivästyä 3 h -> tuoreus voisi heiketä (vaihe 3:n ehto). Päätettävä, MUISTIO-palvelinajot.md.
   edited           FMI /timeseries origintime (sama kysely kuin fetch-clouds-edited.py).
 Testit: tests/test_run_check.py.
 """
@@ -39,6 +38,7 @@ DWD_BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
 FMI = "https://opendata.fmi.fi"
 UA = {"User-Agent": "revontulivahti (github.com/pekkasuni-dot/revontulivahti)"}
 HARMONIE_HORIZON_H = 27
+HARMONIE_SKIP = False   # ks. docstring: päätettävä
 H = 3600_000
 
 # Viimeinen askel (h) = hakuskriptien STEPS[-1] (fetch-clouds.py, fetch-wind-ecmwf.py, fetch-ecmwf-7d.py,
@@ -214,9 +214,10 @@ def published_run(model, meta):
     return r
 
 
-def complete(meta, kind):
-    """Edellinen julkaisu täydellinen? Puuttuvat kerros-/sumutiedostot -> haetaan uudelleen (voivat tulla nyt)."""
-    if kind != "clouds":
+def complete(meta, kind, model=None):
+    """Edellinen julkaisu täydellinen? Puuttuvat kerros-/sumutiedostot -> haetaan uudelleen (voivat tulla nyt).
+    Vain malleille, joilla kerrokset/sumu on (IL:llä niitä ei ole koskaan: meta false aina)."""
+    if kind != "clouds" or model not in ("icon_eu", "harmonie", "ecmwf"):
         return True
     return all(meta.get(k) is not False for k in ("layerFiles", "fogFiles", "hasLayers"))
 
@@ -228,7 +229,7 @@ def check(model, kind, now_ms=None, get=http_get, exists=http_exists):
         for name in metas_for(model, kind):
             meta = published_meta(name, get)
             pub = published_run(model, meta)
-            if not complete(meta, kind):
+            if not complete(meta, kind, model):
                 return True, f"{name}: edellinen julkaisu ilman kerroksia/sumua -> haetaan"
             level = name.split("-")[2] if kind == "wind" and model != "edited" else None
             if model in ("ecmwf", "ecmwf7d"):
@@ -237,6 +238,8 @@ def check(model, kind, now_ms=None, get=http_get, exists=http_exists):
             elif model == "icon_eu":
                 new = newer_available(pub, now_ms, 3, lambda r: [icon_url(r, kind, level)], exists)
             elif model == "harmonie":
+                if not HARMONIE_SKIP:
+                    return True, "HARMONIE haetaan aina (esikysely pois käytöstä, MUISTIO-palvelinajot.md)"
                 avail = harmonie_run("clouds" if kind == "clouds" else level, now_ms, get)
                 new = avail if avail > pub else None
                 if new is None:

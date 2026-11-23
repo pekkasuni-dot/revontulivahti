@@ -13,10 +13,10 @@ import {cameraKeyOk, validCameraStatus} from './camera.js';
 
 const KEY_PNG = 'ir105/latest.png', KEY_META = 'ir105/latest.json', KEY_CAM = 'camera/status.json';
 const HEADERS = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=60'};
-// ttl = selaimen/reunan välimuisti (s). JSON-tiedostot muuttuvat (kuva 10 min, kamerat 15 min) -> lyhyt ttl ja
-// isolaatin muisti 15 s; kuva haetaan ?t=<kuvan aika> -> avain kyselyn kanssa (sama kuva samalla avaimella), ei muistia.
+// ttl = selaimen/reunan välimuisti (s). JSON-tiedostot muuttuvat (kuva 10 min, kamerat 15 min) -> lyhyt ttl;
+// kameratilalle isolaatin muisti 15 s; kuva haetaan ?t=<kuvan aika> -> avain kyselyn kanssa (sama kuva samalla avaimella), ei muistia.
 const ROUTES = {
-  '/sat/ir105/latest.json': {key: KEY_META, ttl: 30, memo: true},
+  '/sat/ir105/latest.json': {key: KEY_META, ttl: 30},   // ei isolaatin muistia: uusi kuva näkyy heti (paitsi reunavälimuisti ≤ 30 s)
   '/sat/ir105/latest.png': {key: KEY_PNG, ttl: 600, query: true},
   '/camera/status.json': {key: KEY_CAM, ttl: 30, memo: true},
 };

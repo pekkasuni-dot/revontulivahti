@@ -163,9 +163,11 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `#satChip` kartalla + `about.eumetsat`); maksullinen lisenssi POISTETTU suunnitelmista. Lähde: `SAT_API` (Worker
   `workers/satelliitti`: cron 5 min -> uusi kuva R2-säilöön `auroraawesome-sat`, sovellus lukee `/sat/ir105/latest.json`
   + `.png`; julkaisu KÄSIN `deploy-satelliitti.yml`, säilö luotava ensin; osoite kirjoitetaan `SAT_API`:hin) tai
-  `SAT_DIRECT` (2026-10-31: KAIKKI verkkoversiot = ei `data-native`, myös GitHub Pagesin juuri ja työpöytäselain, koska
-  verkko on vain kehitys- ja testikäyttöön; lisäksi testikäännös `data-testbuild` = TestFlight ja `?sat=1`: selain hakee
-  suoraan EUMETViewin WMS:stä; ennen vain esikatselu/localhost -> työpöytäselaimessa taso ei näkynyt). Tuotannon
+  `SAT_DIRECT` (PÄÄTÖS 85, 2026-11-23, KORVAA 31.10.: vain verkkoversiot = ei `data-native`, ja Dev = `data-dev`;
+  `data-testbuild` ja `?sat=1` EIVÄT enää salli suoraa hakua -> kauppaversio ja TestFlight eivät hae EUMETViewistä;
+  Worker ei vastaa -> viimeisin tallennettu kuva `satPngCached` aikaleimoineen + ilmoitus `NET_NOTICE.src.sat` 30 min,
+  testi `screenshots.mjs --states=sat-kauppa-varapolku`). Satelliitti-Worker (3.7): ohitus jos kuva alle 10 min vanha,
+  tasokohtainen GetCapabilities (varalla koko), `caches.default` (tehoaa vain omalla verkkotunnuksella). Tuotannon
   puhelimet eivät hae EUMETViewistä (SAT_API tyhjä -> "Ei saatavilla"). Uusin aika GetCapabilitiesista
   `cache:'no-store'`, välimuisti `SAT.capsMaxAgeMs` 3 min, tarkistus `refreshMs` 2 min -> uusi 10 min kuva näkyy
   viimeistään ~5 min julkaisusta. **Satelliittitila (2026-10-31, käyttäjän päätös: havainto, ei ennuste):** `body.sat-mode`
@@ -299,7 +301,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `alerts/cloud-models.js`), lokiin kaikkien 3 mallin pilvisyys. Ilmoitukset ntfy.sh:lla
   (`alerts/notify.js`, taso `sendLevel` normaali, vain mainista `--send`), YKSI yhteinen kanava
   salaisuudesta `NTFY_TOPIC_YHTEINEN` (EI koodiin, lokiin eikä keskusteluun), paikat test-places.json
-  `notify: true`, kukin hälytys kerran, palautteessa ei vastaajaa. Palautenapit -> Worker `/palaute` (HMAC, `PALAUTE_AVAIN`) ->
+  `notify: true`, kukin hälytys kerran, palautteessa ei vastaajaa. **(HISTORIA: ntfy-ketju POISTETTU 23.11.2026, vaihe 3: alert-dryrun.yml, ntfy-testi.yml,
+  palaute.yml, palaute-url, ajastimen /palaute-reitti; FCM on lähettänyt oikeita hälytyksiä.)** Palautenapit -> Worker `/palaute` (HMAC, `PALAUTE_AVAIN`) ->
   `palaute.yml` -> lokihaaran PALAUTE.md -> loppuraportin osio. Testi `ntfy-testi.yml`.
   Ohje OHJE-ntfy.md, perusteet MUISTIO-halytykset.md "Kenttätesti". Tuotannossa oma Web Push.
   **Päättyy automaattisesti 2026-11-06** (`END_DATE`); viimeisenä päivänä
@@ -322,17 +325,21 @@ piirroksesta pyöristetyin kulmin (rx 230).
   kuukausissa, ja HARMONIEn aluelaajennus Skandinaviaan (ks. alla)
   olisi moninkertaistanut vauhdin satoihin megatavuihin PÄIVÄSSÄ -
   ks. MUISTIO-korkeudet-tuuli.md "Julkaisuarkkitehtuurin korjaus".
-  **KRIITTINEN sääntö kaikille julkaiseville jobeille:** TÄYTYY olla
-  `concurrency: {group: gh-pages-publish, cancel-in-progress: false}`
-  - MUUTEN kaksi samanaikaista julkaisua voi hiljaa ylikirjoittaa
-  toisensa (force-push EI anna git:in normaalia non-fast-forward-
-  suojaa/virhettä, toisin kuin tavallinen push `main`:iin). Jokainen
+  **KRIITTINEN sääntö kaikille julkaiseville jobeille (VAIHE 3, 2026-11-23, KORVAA concurrency-ryhmän
+  `gh-pages-publish`):** gh-pagesille AINA vain `.github/actions/publish-pages` (`publish.sh`) tai sama tapa:
+  `--filter=blob:none` (vain puut), puu git-plumbingilla (`read-tree` + `update-index` + `write-tree --missing-ok`),
+  `git -c pack.window=0 push --force-with-lease=refs/heads/gh-pages:<haettu kärki>` + uusinta + varmistus, että data
+  on kärjessä. ÄLÄ käytä pelkkää `--force`-pushia (ylikirjoittaisi rinnakkaisen julkaisun) äläkä yhteistä
+  concurrency-ryhmää (GitHub peruutti jonossa odottavan julkaisun hiljaa, kun jonoon tuli kolmas, kohta 3.1).
+  Esikatselu ja esikatselu-siivous samalla tavalla. Testi `tests/publish-pages.test.mjs` (paikallinen bare-repo,
+  kaksi rinnakkaista julkaisua). Datajulkaisu vain uudesta ajosta: `scripts/run_check.py` ennen riippuvuuksia
+  (false vain varmalla tiedolla, HARMONIE aina haetaan, päätettävä MUISTIO-palvelinajot.md), publish vain jos fetch
+  tuotti tiedostoja (`needs.fetch.outputs.data`), käsiajossa `force`. Ei aptia (eccodes pip-pyörästä), pip-välimuisti,
+  tuulen tasot yhdessä jobissa rinnakkain. Hakujobien checkout sparse + `filter: blob:none`. Jokainen
   8 data-työnkulusta (myös `ecmwf-7d`) on jaettu `fetch` (hakee datan, tallentaa
   `actions/upload-artifact`:lla, voi ajaa rinnakkain) + `publish`
-  (lataa artifactin, kutsuu `publish-pages`-actionia, SERIALISOITU
-  globaalin concurrency-ryhmän kautta) -jobeihin - ÄLÄ yhdistä niitä
-  takaisin yhdeksi jobiksi, se palauttaisi juuri sen kilpajuoksun
-  joka tässä korjattiin. `sync-pages.yml` synkkaa sovelluskoodin
+  (lataa artifactin, kutsuu `publish-pages`-actionia) -jobeihin - ÄLÄ yhdistä niitä
+  takaisin yhdeksi jobiksi (publish tarvitsee kirjoitusoikeuden, fetch ei). `sync-pages.yml` synkkaa sovelluskoodin
   `gh-pages`:lle VÄLITTÖMÄSTI kun `main` päivittyy (ei tarvitse
   odottaa seuraavaa data-cronia, pahimmillaan ~3 h).
   **Julkaisu VAIN mainista (2026-10-23, käyttäjän päätös):** haaralta
@@ -340,7 +347,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   ehto `if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}`
   (myös `sync-pages.yml`), ja `publish-pages`-action keskeyttää virheellä,
   jos sitä kutsutaan muualta kuin mainista (varmistus). Haara-ajossa data jää
-  fetch-jobin artefaktiksi (`retention-days` 1 kaikkialla 2026-11-04; APK/AAB 3 vrk). Artefaktien siivous: `artefaktit-siivous.yml` (`scripts/artefaktit.py`, päätös 32): poistaa vain `completed`-ajojen artefaktit (APK/AAB `aurora-*` jäävät 3 vrk:ksi), laukaisimet tunnin ajastus (minuutti 17) + käsin; `workflow_run` lykätty; ei checkoutia.
+  fetch-jobin artefaktiksi (`retention-days` 1 kaikkialla 2026-11-04; APK/AAB 3 vrk). Artefaktien siivous: `artefaktit-siivous.yml` (`scripts/artefaktit.py`, päätös 32): poistaa vain `completed`-ajojen artefaktit (APK/AAB `aurora-*` jäävät 3 vrk:ksi), laukaisimet 6 h ajastus (minuutti 17, 23.11.; ennen tunnin välein) + käsin; `workflow_run` lykätty; ei checkoutia.
   Uusi julkaiseva työnkulku -> SAMA ehto. **Ainoa poikkeus (2026-10-24): haaran esikatselu**
   `.github/workflows/esikatselu.yml` (käynnistyy `.github/esikatselu.env`-muutoksesta `claude/**`-haaralla,
   `POISTA=1` poistaa) julkaisee VAIN kansioon `esikatselu/<haara>/` (tarkistus keskeyttää muuten), sama
@@ -359,8 +366,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
   Sovelluksen rajat: `MONITORING_STALE_THRESHOLD_MS` 35 min, `STILL.maxAgeMs` 45 min. Peruste ja ajomäärät:
   OHJE-ajastin.md "Kameratarkistuksen tahti". - GitHubin oma `schedule`
   toteutui vain 3-5 h välein. Worker käynnistää työnkulut `workflow_dispatch`illa
-  ja ohittaa, jos edellinen ajo on kesken. GitHubin cronit varalla, harvennettu 2026-10-26
-  (hälytykset 30 min -> 6.11. jälkeen 1 h, kamerat 1 h, ECMWF 2x vrk, 7 vrk 1x vrk, ICON-EU/HARMONIE 6 h;
+  ja ohittaa, jos edellinen ajo on kesken. GitHubin cronit varalla, harvennettu 2026-10-26 ja 2026-11-23
+  (hälytykset, kamerat, ennustevertailu ja kpcal-loki 3 h, ECMWF 2x vrk, 7 vrk 1x vrk, ICON-EU/HARMONIE 6 h;
   OHJE-ajastin.md "Toimintavarmuus") + `vahti`-job (`.github/actions/ajastin-vahti`), joka ohittaa
   varaajon, jos ajastin ajoi hiljattain. Uusi ajastettu työnkulku -> lisää
   `SCHEDULE`:en, vahti-job + `needs: vahti`, `cancel-in-progress: false`.
@@ -370,13 +377,12 @@ piirroksesta pyöristetyin kulmin (rx 230).
   publish 15; fetch-checkout `persist-credentials: false` (paitsi camera-status).
   `publish-pages` ottaa sovellustiedostot AINA `origin/main`ista (ei ajon
   commitista) -> datan julkaisu ei palauta vanhaa sovelluskoodia.
-  **`check-camera-thumbnails.py`:n pysyvyysseuranta** (firstSeenAt,
-  ks. alla) lukee EDELLISEN tilan - koska `main`:issa data/
-  camera-status.json on nyt pysyvästi jäätynyt, `camera-status.yml`:n
-  `fetch`-job hakee edellisen tilan ERIKSEEN `gh-pages`:sta
-  (`git show origin/gh-pages:data/camera-status.json`) ENNEN
-  tarkistusta - tämä on ERITYISTAPAUS, muut 6 työnkulkua eivät
-  tarvitse tätä (eivät lue omaa aiempaa tiedostoaan).
+  **Kameratila R2:ssa (VAIHE 3, 2026-11-23, kohdat 3.2/3.4):** `camera-status.yml` tallentaa tilan satelliitti-Workerille
+  (`PUT /camera/status.json`, salaisuus `KAMERA_AVAIN` GitHubissa; Workerille `deploy-satelliitti.yml`), sovellus lukee
+  `GET /camera/status.json` (`loadCameraStatus`: Worker -> viimeksi saatu tai Pagesin kopio, tuoreempi). Pagesiin
+  (`data/camera-status.json` = varakopio) vain kun jonkin kameran TILA muuttui (`scripts/camera_status_publish.py`) tai
+  Workerin ollessa poissa yli 25 min välein. `check-camera-thumbnails.py`:n pysyvyysseuranta (firstSeenAt) lukee
+  EDELLISEN tilan Workerilta, varalla raw.githubusercontent.comista (yksi tiedosto, EI koko gh-pagesia).
 - **Hilan geometria (2026-10-23, periaate KAIKILLE malleille ja tasoille):**
   hila-arvo k kuvaa PISTETTÄ `lat0 + k*dlat`, `lon0 + k*dlon` (ei ruudun
   kulmaa); `lat0..lat1`/`lon0..lon1` = ensimmäinen ja viimeinen piste =
@@ -522,6 +528,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
       ei muutoksia ennen 6.11. (päätettävät MUISTIO-halytykset.md "Päätettäväksi 7.11."). Kuvaustilat
       `meteorologit-kartta` (ilman `--time`: simuloitu kello + tuuli + pilvet jumittaa kuvauksen), `meteorologit-lippu`,
       `malli-yo`, `malli-viikko`, `--model=edited`.
+      **Kalibrointiloki (päätös 47) omana työnkulkunaan `kpcal-loki.yml` -> haara `kpcal-loki` (23.11.2026, jatkuu 15.12. jälkeen).**
       **Ennustevertailuloki (2026-10-27, väliaikainen):** `ennustevertailu.yml` (ajastin xx.30) kirjaa tunneittain
       testipaikoille IL editoitu / HARMONIE / ECMWF 1-72 h etukäteen + havainnot (FMI n_man, Lyngen METAR ENSR)
       haaraan `ennuste-loki` (RAPORTTI.md, status.json); 17.11.-15.12.2026, ks. MUISTIO-selvitykset.md "Ennustevertailuloki".
@@ -2186,7 +2193,7 @@ rutiinikaytossa).
 ## Yksikkötestit (2026-10-22)
 `npm test` (= `node --test "tests/*.test.mjs"`, ei riippuvuuksia): aurora-core.js
 (näkyvyys, pimeys, Kp-jaksot, kesäaikasiirtymä, kuu, Bz), hälytysten toiston esto
-ja 7 vrk:n yöt. Työnkulku `tests.yml` ajaa ne + `check-i18n` jokaiselle haaralle
+ja 7 vrk:n yöt. Työnkulku `tests.yml` ajaa ne + `check-i18n` jokaiselle haaran pushille (23.11.: ei enää PR-tapahtumalle erikseen)
 ja PR:lle. Uusi laskentafunktio -> aurora-core.js:ään ja testi tests/-kansioon
 (index.html:ää ei voi yksikkötestata).
 

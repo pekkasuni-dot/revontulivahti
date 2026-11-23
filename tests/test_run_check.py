@@ -128,7 +128,21 @@ class RunCheckTest(unittest.TestCase):
         with self.assertRaises(rc.Uncertain):
             rc.grib2_reftime_ms(b"<ExceptionReport/>")
 
+    def test_harmonie_always_fetch(self):
+        f = Fake({"clouds-harmonie-meta.json": {"run": "2026-11-22T15:00:00+00:00", "times": [0, ms("2026-11-30T00:00")]}},
+                 body=grib(2026, 11, 22, 15))
+        new, why = rc.check("harmonie", "clouds", ms("2026-11-22T20:25"), f.get, f.exists)
+        self.assertTrue(new); self.assertIn("aina", why)
+        self.assertFalse(any("opendata.fmi.fi" in u for u in f.asked))
+
+    def setUp(self):
+        self._skip = rc.HARMONIE_SKIP
+
+    def tearDown(self):
+        rc.HARMONIE_SKIP = self._skip
+
     def test_harmonie_same_run_and_horizon(self):
+        rc.HARMONIE_SKIP = True   # esikysely (pois käytöstä tuotannossa) toimii, jos se otetaan käyttöön
         now = ms("2026-11-22T20:25")
         pub = {"run": "2026-11-22T15:00:00+00:00", "times": [ms("2026-11-22T20:00"), ms("2026-11-24T02:00")],
                "layerFiles": True, "fogFiles": True}
@@ -141,6 +155,7 @@ class RunCheckTest(unittest.TestCase):
         self.assertTrue(rc.check("harmonie", "clouds", now, f3.get, f3.exists)[0])
 
     def test_harmonie_wind_per_level_producer(self):
+        rc.HARMONIE_SKIP = True
         now = ms("2026-11-22T20:35")
         metas = {f"wind-harmonie-{lv}-meta.json": {"run": ms("2026-11-22T15:00"), "times": [0, ms("2026-11-24T02:00")]}
                  for lv in rc.WIND_LEVELS}
@@ -154,7 +169,7 @@ class RunCheckTest(unittest.TestCase):
     def test_edited(self):
         now = ms("2026-11-23T01:25")
         body = json.dumps([{"origintime": "20261123T000000"}]).encode()
-        f = Fake({"clouds-edited-meta.json": {"run": ms("2026-11-23T00:00")}}, body=body)
+        f = Fake({"clouds-edited-meta.json": {"run": ms("2026-11-23T00:00"), "hasLayers": False, "layerFiles": False, "fogFiles": False}}, body=body)
         self.assertFalse(rc.check("edited", "clouds", now, f.get, f.exists)[0])
         f2 = Fake({"clouds-edited-meta.json": {"run": ms("2026-11-22T23:00")}}, body=body)
         self.assertTrue(rc.check("edited", "clouds", now, f2.get, f2.exists)[0])

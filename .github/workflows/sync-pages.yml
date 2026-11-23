@@ -1,12 +1,8 @@
 name: Synkkaa sovelluskoodi GitHub Pagesille
 
-# Jokainen data-tyonkulku (pilvidata-*/wind-*/camera-status) synkkaa
-# sovelluskoodin (index.html/i18n.js/sw.js/manifest/icons/cameras.json)
-# gh-pages-haaraan OMALLA julkaisullaan (ks. .github/actions/
-# publish-pages), joten koodimuutos nakyy viimeistaan seuraavan
-# fetch-ajon yhteydessa (pahimmillaan ~3 h, camera-status ajaa 10 min
-# valein). Tama tyonkulku nopeuttaa sen HETI kun koodia pushataan
-# main:iin - ei ODOTA seuraavaa cronia.
+# Jokainen datatyönkulun julkaisu synkkaa myös sovelluskoodin (publish-pages ottaa sen aina mainista). Vaihe 3
+# (2026-11-23): datajulkaisuja tulee vain uudesta ajosta, eikä kameratila enää julkaise Pagesiin (R2) -> TÄMÄ
+# työnkulku on sovelluskoodin ensisijainen julkaisu: heti, kun koodia pushataan mainiin.
 on:
   push:
     branches: [main]
@@ -28,8 +24,9 @@ on:
 permissions:
   contents: write
 
+# Oma ryhmä (vaihe 3): gh-pagesin yhteistä ryhmää ei enää ole, publish-pages julkaisee lease-ehdolla ja uusii.
 concurrency:
-  group: gh-pages-publish
+  group: sync-pages
   cancel-in-progress: false
 
 jobs:
@@ -39,6 +36,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          filter: blob:none
       - uses: ./.github/actions/publish-pages
         with:
           label: 'Sovelluskoodin synkkaus'

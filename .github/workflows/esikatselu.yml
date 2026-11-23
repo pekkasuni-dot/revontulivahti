@@ -19,7 +19,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: gh-pages-publish
+  group: esikatselu-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -45,39 +45,48 @@ jobs:
           NAME="$(echo "$BR" | tr -c 'a-zA-Z0-9-\n' '-' | cut -c1-40)"
           [ -n "$NAME" ] || { echo "::error::Haaran nimi puuttuu"; exit 1; }
           DIR="esikatselu/$NAME"
-          git config --global user.name "pilvibotti"
-          git config --global user.email "actions@users.noreply.github.com"
-          git fetch origin gh-pages --depth=1
-          PAGES="$(pwd)/../pages-preview"
-          git worktree add "$PAGES" -b preview-tmp origin/gh-pages
-          rm -rf "$PAGES/$DIR"
+          git config user.name "pilvibotti"
+          git config user.email "actions@users.noreply.github.com"
+          # Vaihe 3 (2026-11-23): esikatselukansio kootaan paikallisesti ja liitetään gh-pagesin puuhun git-plumbingilla;
+          # gh-pagesista vain puurakenne (blob:none, ennen koko ~48 Mt), push lease-ehdolla + uusinta (kuten publish-pages).
+          STAGE="$RUNNER_TEMP/esikatselu-stage"; rm -rf "$STAGE"; mkdir -p "$STAGE"
           if ! grep -q '^POISTA=1' .github/esikatselu.env; then
-            mkdir -p "$PAGES/$DIR"
-            cp index.html i18n.js alert-texts.js aurora-core.js features.js sw.js manifest.webmanifest "$PAGES/$DIR"/
-            cp -r icons lib vendor "$PAGES/$DIR"/
+            cp index.html i18n.js alert-texts.js aurora-core.js features.js sw.js manifest.webmanifest "$STAGE"/
+            cp -r icons lib vendor "$STAGE"/
             SHA="$(git rev-parse --short HEAD)"
-            sed -i "0,/<html lang=\"fi\">/s##<html lang=\"fi\" data-data-base=\"../../\" data-preview=\"esikatselu $SHA\">#" "$PAGES/$DIR/index.html"
-            grep -q 'data-data-base="../../"' "$PAGES/$DIR/index.html" || { echo "::error::html-tagin muokkaus epäonnistui"; exit 1; }
+            sed -i "0,/<html lang=\"fi\">/s##<html lang=\"fi\" data-data-base=\"../../\" data-preview=\"esikatselu $SHA\">#" "$STAGE/index.html"
+            grep -q 'data-data-base="../../"' "$STAGE/index.html" || { echo "::error::html-tagin muokkaus epäonnistui"; exit 1; }
             if [ -f data/clouds-edited-meta.json ]; then
-              mkdir -p "$PAGES/$DIR/data" && cp data/clouds-edited-*.json "$PAGES/$DIR/data/"
-              cp data/wind-edited-*.json "$PAGES/$DIR/data/" 2>/dev/null || true
-              sed -i '0,/data-data-base="..\/..\/"/s##data-data-base="../../" data-edited-base="./"#' "$PAGES/$DIR/index.html"
-              grep -q 'data-edited-base="./"' "$PAGES/$DIR/index.html" || { echo "::error::editoidun datan merkintä epäonnistui"; exit 1; }
+              mkdir -p "$STAGE/data" && cp data/clouds-edited-*.json "$STAGE/data/"
+              cp data/wind-edited-*.json "$STAGE/data/" 2>/dev/null || true
+              sed -i '0,/data-data-base="..\/..\/"/s##data-data-base="../../" data-edited-base="./"#' "$STAGE/index.html"
+              grep -q 'data-edited-base="./"' "$STAGE/index.html" || { echo "::error::editoidun datan merkintä epäonnistui"; exit 1; }
             fi
           fi
-          # Luettelo julkaistuista esikatseluista kehitysversion lähdevalintaa varten (2026-10-30,
-          # scripts/app-dev-loader.html, OHJE-kaupat.md "Kehitysversio"): esikatselu/luettelo.json.
-          mkdir -p "$PAGES/esikatselu"
-          (cd "$PAGES/esikatselu" && ls -d */ 2>/dev/null | sed 's#/$##' | sort \
-            | python3 -c 'import json,sys,datetime; print(json.dumps({"paivitetty": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "esikatselut": [l.strip() for l in sys.stdin if l.strip()]}, ensure_ascii=False, indent=1))' > luettelo.json)
-          cd "$PAGES"
-          git add -A
-          if git diff --cached --quiet; then echo "Ei muutoksia."; exit 0; fi
-          # Varmistus: muutokset VAIN esikatselukansiossa (+ luettelo).
-          BAD="$(git diff --cached --name-only | grep -v "^$DIR/" | grep -v '^esikatselu/luettelo.json$' || true)"
-          if [ -n "$BAD" ]; then echo "::error::Muutos esikatselukansion ulkopuolella: $BAD"; exit 1; fi
-          git checkout --orphan preview-orphan
-          git add -A
-          git commit -q -m "Esikatselu $DIR $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git push --force origin HEAD:gh-pages
+          IDX="$RUNNER_TEMP/esikatselu-index"
+          for attempt in 1 2 3 4 5; do
+            BASE=""
+            if git fetch -q --no-tags --filter=blob:none --depth=1 origin '+refs/heads/gh-pages:refs/remotes/origin/gh-pages'; then BASE="$(git rev-parse origin/gh-pages)"; fi
+            rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
+            if [ -n "$BASE" ]; then git read-tree "$BASE"; else git read-tree --empty; fi
+            git ls-files -z -- "$DIR" | git update-index -z --force-remove --stdin
+            (cd "$STAGE" && find . -type f | sed 's#^\./##' | sort) | while IFS= read -r f; do
+              printf '100644 %s\t%s/%s\n' "$(git hash-object -w -- "$STAGE/$f")" "$DIR" "$f"
+            done | git update-index --index-info
+            # Luettelo julkaistuista esikatseluista kehitysversion lähdevalintaa varten (2026-10-30,
+            # scripts/app-dev-loader.html, OHJE-kaupat.md "Kehitysversio"): esikatselu/luettelo.json.
+            LIST="$(git ls-files -- esikatselu/ | sed -n 's#^esikatselu/\([^/]*\)/.*#\1#p' | sort -u)"
+            ID="$(printf '%s\n' $LIST | sed '/^$/d' | python3 -c 'import json,sys,datetime; print(json.dumps({"paivitetty": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "esikatselut": [l.strip() for l in sys.stdin if l.strip()]}, ensure_ascii=False, indent=1))' | git hash-object -w --stdin)"
+            printf '100644 %s\tesikatselu/luettelo.json\n' "$ID" | git update-index --index-info
+            TREE="$(git write-tree --missing-ok)"; unset GIT_INDEX_FILE
+            CHANGED="$(git diff --no-renames --name-only "${BASE:-4b825dc642cb6eb9a060e54bf8d69288fbee4904}" "$TREE" | grep -v '^esikatselu/luettelo.json$' || true)"
+            if [ -z "$CHANGED" ]; then echo "Ei muutoksia."; exit 0; fi
+            # Varmistus: muutokset VAIN esikatselukansiossa (+ luettelo).
+            BAD="$(echo "$CHANGED" | grep -v "^$DIR/" || true)"
+            if [ -n "$BAD" ]; then echo "::error::Muutos esikatselukansion ulkopuolella: $BAD"; exit 1; fi
+            C="$(git commit-tree "$TREE" -m "Esikatselu $DIR $(date -u +'%Y-%m-%d %H:%M') UTC")"
+            if git -c pack.window=0 push -q --force-with-lease="refs/heads/gh-pages:$BASE" origin "$C:refs/heads/gh-pages"; then break; fi
+            echo "gh-pages muuttui välissä, uusi yritys ($attempt)"; sleep $((attempt * 3))
+            [ "$attempt" = 5 ] && { echo "::error::Esikatselun julkaisu ei onnistunut"; exit 1; }
+          done
           echo "::notice title=Esikatselu::https://pekkasuni-dot.github.io/revontulivahti/$DIR/"

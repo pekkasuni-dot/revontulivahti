@@ -20,6 +20,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      HAS_KAMERA_AVAIN: ${{ secrets.KAMERA_AVAIN != '' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,6 +44,21 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: workers/satelliitti
+      # Kameratilan vastaanoton avain (vaihe 3, 2026-11-23): GitHubin salaisuus KAMERA_AVAIN -> Workerin salaisuudeksi.
+      # Sama arvo käytetään camera-status.yml:ssä. Puuttuu -> askel ohitetaan, Worker hylkää kameratilan (403) ja
+      # camera-status.yml julkaisee tilan Pagesiin kuten ennen (vain muuttuneena).
+      - name: Kameratilan avain Workerille
+        if: ${{ env.HAS_KAMERA_AVAIN == 'true' }}
+        env:
+          KAMERA_AVAIN: ${{ secrets.KAMERA_AVAIN }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/satelliitti
+          command: deploy
+          secrets: |
+            KAMERA_AVAIN
       # Tarkistus (2026-10-30): odottaa ensimmäistä ajastettua hakua (enintään ~7 min) ja näyttää latest.jsonin.
       - name: Tarkista latest.json
         run: |

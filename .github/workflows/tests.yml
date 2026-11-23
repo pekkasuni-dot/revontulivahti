@@ -3,9 +3,10 @@ name: Testit
 # Yksikkötestit (aurora-core.js, hälytykset, hakuskriptien run_guard.py) ja käännösavainten tarkistus
 # jokaiselle haaralle ja PR:lle (2026-10-22, KATSELMOINTI osa 2). Node +
 # Python-paketit lukittuina (requirements.txt; hilan harvennuksen testi tarvitsee numpyn).
+# Vaihe 3 (2026-11-23, kohta 3.12): vain push. PR:n haara on tämän repon haara, joten sen push-ajo näkyy PR:ssä;
+# pull_request ajoi samat testit toiseen kertaan (41 ajoa/vrk -> noin puolet).
 on:
   push:
-  pull_request:
 
 permissions:
   contents: read

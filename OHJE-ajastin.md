@@ -1,5 +1,9 @@
 # Cloudflare-ajastin: käyttöönotto
 
+> **Vaihe 3 (23.11.2026):** varacronit 3 h (kamerat, alert-fcm, ennustevertailu, uusi `kpcal-loki.yml`); ajastimeen `kpcal-loki.yml` xx.30;
+> `/palaute`-reitti poistettu. Kameratila tallentuu satelliitti-Workerin R2:een (`KAMERA_AVAIN`). Muutokset tulevat voimaan,
+> kun `deploy-ajastin.yml` ja `deploy-satelliitti.yml` ajetaan mainista. Ks. MUISTIO-palvelinajot.md.
+
 Ajastin (`workers/ajastin`) herää 5 minuutin välein ja käynnistää GitHubin
 työnkulut niiden omalla välillä (aikataulu `workers/ajastin/src/schedule.js`).
 GitHubin omat ajastukset jäävät harvennettuina varalle.

@@ -83,3 +83,16 @@ test('kamerat: heräämisen viive ei muuta tahtia (nimellisaika pyöristyy 5 min
   assert.ok(dueWorkflows(t + 3 * 60e3).includes('camera-status.yml'));
   assert.ok(!dueWorkflows(Date.parse('2026-06-21T12:15:00Z')).includes('camera-status.yml'));
 });
+
+// Vaihe 3 (2026-11-23, 3.1): Pagesiin julkaisevia käynnistyksiä enintään 10 tunnissa koko vuoden jokaisena tuntina.
+import {PAGES_PUBLISHERS, PAGES_MAX_PER_HOUR} from '../workers/ajastin/src/schedule.js';
+test('Pages-julkaisijoita enintään 10 tunnissa (myös pimeällä 15 min kameratahdilla)', () => {
+  let worst = 0;
+  for(let d = 0; d < 366; d += 5) for(let h = 0; h < 24; h++){
+    let n = 0;
+    for(let m = 0; m < 60; m += 5) n += dueWorkflows(Date.UTC(2026, 0, 1 + d, h, m)).filter(w => PAGES_PUBLISHERS.includes(w)).length;
+    worst = Math.max(worst, n);
+  }
+  assert.ok(worst <= PAGES_MAX_PER_HOUR, 'pahin tunti ' + worst);
+  for(const w of PAGES_PUBLISHERS) assert.ok(SCHEDULE.some(s => s.wf === w), w);
+});

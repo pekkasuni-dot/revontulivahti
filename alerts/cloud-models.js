@@ -11,7 +11,9 @@
 
 const BASE = 'https://pekkasuni-dot.github.io/revontulivahti/data/';
 const MODELS = {
-  ecmwf:    {name: 'ECMWF',    full: 'clouds-ecmwf.json'},
+  // ECMWF (vaihe 3, 2026-11-23, kohta 3.12): meta + tarvittavat askeltiedostot (~18 kt/askel) koko tiedoston
+  // clouds-ecmwf.json (3,3 Mt) sijaan. Arvot samat: tarkistettu 23.11. julkaistusta datasta, ero 0 askeleissa 0/5/16.
+  ecmwf:    {name: 'ECMWF',    full: 'clouds-ecmwf.json', meta: 'clouds-ecmwf-meta.json', step: i => 'clouds-ecmwf-step' + String(i).padStart(2, '0') + '.json'},
   icon_eu:  {name: 'ICON-EU',  meta: 'clouds-icon_eu-meta.json',  step: i => 'clouds-icon_eu-step' + String(i).padStart(2, '0') + '.json'},
   // HARMONIE (2026-11-12): meta.run = GRIB-ajo ja t0 = ajo. legacyT0: siirtymässä myös vanha askel (t0 = 1. aika-askel)
   // kelpaa uuden metan kanssa. ageFromFirstStep: hälytyksen ikäraja (maxAgeH 9) lasketaan kuten ennen 1. aika-askeleesta

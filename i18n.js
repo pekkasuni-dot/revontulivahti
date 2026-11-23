@@ -387,6 +387,7 @@ const I18N = {
     'net.atDay': '{day} klo {time}',
     'net.src.clouds': 'Pilvet',
     'net.src.wind': 'Tuuli',
+    'net.src.sat': 'Satelliittikuva',
     'net.src.ovation': 'Revontulet',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Avaruussää',
@@ -954,6 +955,7 @@ const I18N = {
     'net.atDay': '{day} {time}',
     'net.src.clouds': 'Clouds',
     'net.src.wind': 'Wind',
+    'net.src.sat': 'Satellite image',
     'net.src.ovation': 'Aurora',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Space weather',
@@ -1524,6 +1526,7 @@ const I18N = {
     'net.atDay': '{day} {time}',
     'net.src.clouds': '云量',   // TARKISTAMATON
     'net.src.wind': '风',   // TARKISTAMATON
+    'net.src.sat': '卫星图像',   // TARKISTAMATON
     'net.src.ovation': '极光',   // TARKISTAMATON
     'net.src.kp': 'Kp',
     'net.src.spacewx': '空间天气',   // TARKISTAMATON
@@ -2092,6 +2095,7 @@ const I18N = {
     'net.atDay': '{time} ({day})',
     'net.src.clouds': 'Nubes',
     'net.src.wind': 'Viento',
+    'net.src.sat': 'Imagen de satélite',   // TARKISTA
     'net.src.ovation': 'Auroras',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Clima espacial',
@@ -2660,6 +2664,7 @@ const I18N = {
     'net.atDay': '{day} {time}',
     'net.src.clouds': 'Nuages',
     'net.src.wind': 'Vent',
+    'net.src.sat': 'Image satellite',   // TARKISTA
     'net.src.ovation': 'Aurores',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Météo spatiale',

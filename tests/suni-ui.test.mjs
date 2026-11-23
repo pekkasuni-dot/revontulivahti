@@ -17,6 +17,6 @@ test('index.html lataa kitin ennen omia tyylejä, teema aurora', () => {
 });
 test('service worker ja julkaisu sisältävät kitin', () => {
   assert.match(read('sw.js'), /vendor\/suni-ui\/suni-ui\.css/);
-  assert.match(read('.github/actions/publish-pages/action.yml'), /cp -r vendor/);
+  assert.match(read('.github/actions/publish-pages/publish.sh'), /^APP_DIRS="[^"]*\bvendor\b/m);   // vaihe 3: plumbing-julkaisu
   assert.match(read('scripts/build-app.mjs'), /'vendor'/);
 });

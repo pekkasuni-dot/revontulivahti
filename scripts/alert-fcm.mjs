@@ -98,18 +98,17 @@ if(args.gate){
 const dates = [now, ...cfg.coming.leadMin.map(m => new Date(now.getTime() + m * 60e3))];
 
 const S = A.SOURCES;
-const [ovRaw, kpObs, kpForecast, kpRt, magRaw, ecRaw] = await Promise.all([
+const [ovRaw, kpObs, kpForecast, kpRt, magRaw] = await Promise.all([
   tryGet('OVATION', () => getJSON(S.ovation)), tryGet('Kp mitattu', () => getJSON(S.kpObs)),
   tryGet('Kp ennuste', () => getJSON(S.kpForecast)), tryGet('Kp reaaliaikainen', () => getJSON(S.kpRt)),
   tryGet('Bz (mag)', async () => { let last; for(const u of S.mag){ try{ return await getJSON(u); }catch(e){ last = e; } } throw last; }),
-  tryGet('ECMWF', () => getJSON(S.clouds + '?v=' + Math.floor(Date.now() / 600e3))),
 ]);
 const inflate = b => new Uint8Array(zlib.inflateSync(b));
 const grids = {};
 // Päätös 48/49: IL editoitu kaikkiin ehtoihin (nykyhetki + Bz:n +30..+60 min), kuten HARMONIE ja ICON-EU.
-for(const k of ['harmonie', 'icon_eu', 'edited'])
+// Vaihe 3 (3.12): myös ECMWF askeltiedostoina (ennen koko clouds-ecmwf.json, 3,3 Mt joka ajolla).
+for(const k of ['harmonie', 'icon_eu', 'edited', 'ecmwf'])
   grids[k] = await tryGet(CM.MODELS[k].name, () => CM.loadLazyGrid(C, k, dates, u => getJSON(u + '?v=' + Math.floor(Date.now() / 600e3)), inflate));
-grids.ecmwf = ecRaw ? (() => { try{ return C.buildCloudGridFull(ecRaw); }catch(e){ errors.push('ECMWF: ' + e.message); return null; } })() : null;
 // Vain tuore ajo kelpaa (päätös 36: puuttuva malli ei ole nolla, se jää pois saatavilla olevista).
 const modelState = {};
 for(const k of Object.keys(grids)){

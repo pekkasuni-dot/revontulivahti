@@ -53,6 +53,7 @@ import base64, datetime, json, os, sys, tempfile, time, urllib.request
 import numpy as np
 from model_areas import HARMONIE_BBOX
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
+import grib_run    # ajon tunniste GRIB-viiteajasta (vaihe 3, 2026-11-23)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
 
 try:
@@ -146,6 +147,9 @@ try:
     lat_native = u_da.latitude.values
     lon_native = u_da.longitude.values
     valid_times = u_da.valid_time.values if "valid_time" in u_da.coords else None
+    # Ajon tunniste metaan (vaihe 3, 2026-11-23): GRIB-viiteaika kuten pilvi-HARMONIElla (grib_run.py). Käytetään vain
+    # run_check.py:n "onko uusi ajo" -tarkistukseen; askeltiedostojen t0 ennallaan (sovellus ei muutu).
+    run_ms = grib_run.run_ms(u_da.time.values if "time" in u_da.coords else None)
     print(f"Dimensiot: {u_data.shape}  (step, lat, lon), muuttujat {u_name}/{v_name}")
 except Exception as e:
     die(f"GRIB2-parsinta epaonnistui ({level_key}): {e}")
@@ -210,6 +214,7 @@ meta = {
     "level": level_key,
     "levelLabel": cfg["label"],
     "altitudeText": cfg["altitude_text"],
+    **({"run": run_ms} if run_ms is not None else {}),   # ajo ms (GRIB-viiteaika), run_check.py
     **RS.meta(),   # lat0/lat1/lon0/lon1, nlat/nlon, dlat = (lat1-lat0)/(nlat-1) tarkasti
     "vmin": VRANGE[0], "vmax": VRANGE[1],
     "times": times_ms,

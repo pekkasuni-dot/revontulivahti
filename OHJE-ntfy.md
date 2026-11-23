@@ -1,5 +1,9 @@
 # Hälytysilmoitukset puhelimeen (ntfy) – kenttätesti
 
+> **HISTORIA (23.11.2026, vaihe 3):** ntfy-ketju on poistettu (`alert-dryrun.yml`, `ntfy-testi.yml`, `palaute.yml`,
+> ajastin-Workerin `/palaute`). Hälytykset lähtevät FCM:llä (`alert-fcm.yml`, OHJE-fcm.md). Salaisuudet `NTFY_TOPIC_YHTEINEN`
+> ja `PALAUTE_AVAIN` voi poistaa GitHubista ja Cloudflaresta.
+
 Kenttätestissä revontulihälytykset tulevat puhelimeen **ntfy**-sovelluksella
 (ntfy.sh, ilmainen, ei käyttäjätiliä). Kanavia on **yksi yhteinen**
 (salaisuus `NTFY_TOPIC_YHTEINEN`) kaikille paikoille: Oulu, Rovaniemi, Levi,

@@ -2057,7 +2057,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.417';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.418';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2725,12 +2725,12 @@ let map = null;
 // Lähteiden attribution-kentät tyyleissä ovat vain dokumentaatiota.
 // Täysi luettelo: [nimi, kuvauksen i18n-avain, lisenssi/lähteet, linkki].
 // Satelliittitaso (2026-10-30, ks. SAT): kauppasovellus hakee kuvan vain Worker/R2-lähteestä (SAT_API). Suora
-// EUMETView-haku selaimesta KAIKISSA verkkoversioissa (GitHub Pages ja esikatselu ovat vain kehitys- ja testikäyttöön,
-// käyttäjän päätös 2026-10-31; ennen vain esikatselu/?sat=1/localhost -> työpöytäselaimessa taso ei näkynyt) sekä
-// testikäännöksessä (TestFlight, data-testbuild). Tuotantosovellus ilman SAT_API:a: "Ei saatavilla".
+// EUMETView-haku (varapolku, kun Worker ei vastaa) VAIN verkkoversioissa (GitHub Pages, esikatselu: kehitys- ja testikäyttö)
+// ja Dev-versiossa (data-dev). PÄÄTÖS 85 (2026-11-23, Julkaisutarkistus 2 kohta 4.6): kauppaversio (myös TestFlight /
+// testikäännös data-testbuild, joka on sama binääri) EI hae EUMETViewistä; ennen data-testbuild salli suoran haun.
+// Worker ei vastaa -> viimeisin tallennettu kuva aikaleimoineen + lähdekohtainen ilmoitus (päätös 67, NET_NOTICE.src.sat).
 const SAT_API = 'https://auroraawesome-satelliitti.pekka-suni.workers.dev';   // Cloudflare Worker "auroraawesome-satelliitti" (julkaistu 2026-10-30, deploy-satelliitti.yml); tyhjä = ei tuotannossa
-const SAT_DIRECT = !document.documentElement.dataset.native || document.documentElement.dataset.testbuild === '1'
-  || /[?&]sat=1\b/.test(location.search);
+const SAT_DIRECT = !document.documentElement.dataset.native || !!document.documentElement.dataset.dev;
 const SAT_ENABLED = !!SAT_API || SAT_DIRECT;
 const ABOUT_SOURCES = [
   ['OpenStreetMap', 'about.map', '© OpenStreetMap contributors, ODbL 1.0', 'https://www.openstreetmap.org/copyright'],
@@ -5614,31 +5614,58 @@ function satWmsUrl(time, geo){
     + '&styles=&crs=EPSG:3857&bbox=' + geo.bbox + '&width=' + geo.width + '&height=' + geo.height
     + '&format=image/png&transparent=true&time=' + time.toISOString().replace('.000Z', 'Z');
 }
+// Viimeisin Workerilta saatu kuva talteen (päätös 85): Cache API rv-data-v1, otsakkeessa kuvan aika. Kauppaversiossa
+// Workerin ollessa poissa näytetään tämä (netCacheUsable: ei, jos verkko on kokonaan poissa - Windy-sääntö).
+const SAT_PNG_KEY = () => SAT.api + '/sat/ir105/latest.png';
+async function satPngPut(blob, time){
+  if(!NET_CACHE_OK) return;
+  try{ await (await caches.open(NET.cacheName)).put(SAT_PNG_KEY(), new Response(blob, {headers: {'content-type': 'image/png', 'x-sat-time': time.toISOString(), 'x-rv-at': String(Date.now())}})); }
+  catch(e){}
+}
+async function satPngCached(){
+  if(!NET_CACHE_OK || !netCacheUsable()) return null;
+  try{
+    const r = await (await caches.open(NET.cacheName)).match(SAT_PNG_KEY());
+    const t = r && new Date(r.headers.get('x-sat-time'));
+    return r && !isNaN(t) ? {blob: await r.blob(), time: t, at: +r.headers.get('x-rv-at') || 0} : null;
+  }catch(e){ return null; }
+}
 async function satLoadFrame(time, geo, direct){
   const url = SAT.api && !direct ? SAT.api + '/sat/ir105/latest.png?t=' + encodeURIComponent(time.toISOString()) : satWmsUrl(time, geo);
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), 60000);
   try{
-    const res = await fetch(url, {signal: ac.signal});
-    if(!res.ok || !/image/.test(res.headers.get('content-type') || '')) throw new Error('HTTP ' + res.status);
-    const bmp = await createImageBitmap(await res.blob());
+    let blob;
+    try{
+      const res = await fetch(url, {signal: ac.signal});
+      if(!res.ok || !/image/.test(res.headers.get('content-type') || '')) throw new Error('HTTP ' + res.status);
+      blob = await res.blob();
+      if(!direct){ satPngPut(blob, time); netOk('sat', SAT_PNG_KEY()); }
+    }catch(e){
+      const c = !direct && !SAT_DIRECT && await satPngCached();
+      if(!c) throw e;
+      console.warn('Satelliitti: Worker ei vastaa, näytetään tallennettu kuva', c.time.toISOString());
+      netFail('sat', SAT_PNG_KEY(), c.at);
+      blob = c.blob; time = c.time;
+    }
+    const bmp = await createImageBitmap(blob);
     const cv = document.createElement('canvas'); cv.width = bmp.width; cv.height = bmp.height;
     const cx = cv.getContext('2d', {willReadFrequently: true});
     cx.drawImage(bmp, 0, 0);
     const nodata = new Uint8Array(cv.width * cv.height);
     cx.putImageData(satRecolor(cx.getImageData(0, 0, cv.width, cv.height), nodata), 0, 0);
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    return {time, url: URL.createObjectURL(blob), nodata, w: cv.width, h: cv.height};
+    const out = await new Promise(r => cv.toBlob(r, 'image/png'));
+    return {time, url: URL.createObjectURL(out), nodata, w: cv.width, h: cv.height};
   } finally { clearTimeout(to); }
 }
 // Worker/R2-lähde (tuotanto): latest.json = {time, bbox, width, height}, kuva latest.png (sama GetMap-vastaus).
+// Päätös 85: kauppaversiossa fetchJSON-varapolku = viimeksi saatu latest.json (Cache API) + netFail('sat') ->
+// "Satelliittikuva: ei yhteyttä, näytetään klo ... tiedot" NET_NOTICE.src.sat (30 min) jälkeen. Dev/verkko: ei
+// tallennettua, vaan suora EUMETView-haku (satLoad).
 async function satApiLatest(){
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
-  try{
-    const r = await fetch(SAT.api + '/sat/ir105/latest.json?t=' + Date.now(), {signal: ac.signal, cache: 'no-store'});
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    const j = await r.json(), t = new Date(j.time);
-    return isNaN(t) ? null : t;
-  } finally { clearTimeout(to); }
+  const j = await fetchJSON(SAT.api + '/sat/ir105/latest.json?v=' + Date.now(), {src: 'sat', key: SAT.api + '/sat/ir105/latest.json',
+    fallback: !SAT_DIRECT, fetch: {cache: 'no-store'}});
+  const t = new Date(j && j.time);
+  return isNaN(t) ? null : t;
 }
 async function satLoad(){
   if(!satActive()) return;
@@ -5655,7 +5682,7 @@ async function satLoad(){
     const f = await satLoadFrame(last, geo, direct);
     if(seq !== satImg.seq) return URL.revokeObjectURL(f.url);
     satClearFrames();
-    satImg.latest = last; satImg.frame = f; satImg.loadedAt = Date.now();
+    satImg.latest = f.time; satImg.frame = f; satImg.loadedAt = Date.now();   // f.time < last = tallennettu kuva (päätös 85) -> uusi yritys
     satShowFrame();
   }catch(e){
     console.warn('Satelliitti', e);
@@ -6157,17 +6184,37 @@ async function ensureCamerasLoaded(){
     // Dev-versiossa (DEV_BUILD), ei kauppaversiossa. Ks. MUISTIO-kameratarkistus.md.
     state.cameras = (d.cameras || []).filter(c => DEV_BUILD || !c.devOnly);
   }catch(e){ console.warn('data/cameras.json ei latautunut', e); return; }   // null -> yritetään uudelleen (netRecover / seuraava kytkentä)
-  try{
-    state.cameraStatus = await fetchJSON('data/camera-status.json?v=' + Math.floor(Date.now()/600e3));
-  }catch(e){
-    console.warn('data/camera-status.json ei latautunut (ei vielä GH Actions -ajoa?)', e);
+  try{ state.cameraStatus = await loadCameraStatus(); }
+  catch(e){
+    console.warn('Kameratila ei latautunut', e);
     state.cameraStatus = null;
   }
 }
 
+// Kameratila (vaihe 3, 2026-11-23, Julkaisutarkistus 2 kohdat 3.2/3.4): ensisijaisesti satelliitti-Workerilta
+// (R2, camera-status.yml tallentaa 15 min välein). Jos Worker ei vastaa: viimeksi Workerilta saatu tila (Cache API)
+// tai Pagesin varakopio data/camera-status.json (julkaistaan vain tilan muuttuessa), kumpi on tuoreempi (generated).
+const CAM_STATUS_API = SAT_API ? SAT_API + '/camera/status.json' : '';
+async function loadCameraStatus(){
+  const pages = () => fetchJSON('data/camera-status.json?v=' + Math.floor(Date.now()/600e3));
+  if(!CAM_STATUS_API) return pages();
+  const url = CAM_STATUS_API + '?v=' + Math.floor(Date.now()/60e3);
+  try{ return await fetchJSON(url, {fallback: false}); }
+  catch(e){
+    console.warn('Kameratila: Worker ei vastaa, käytetään viimeksi saatua / Pagesin kopiota', e && e.message);
+    let cached = null, pg = null;
+    const hit = netCacheUsable() ? await netCacheGet(netKey(url)) : null;
+    if(hit){ try{ cached = JSON.parse(hit.text); }catch(e2){} }
+    try{ pg = await pages(); }catch(e2){}
+    const best = [cached, pg].filter(Boolean).sort((a, b) => (b.generated || 0) - (a.generated || 0))[0];
+    if(!best) throw e;
+    return best;
+  }
+}
+
 async function refreshCameraStatus(){
-  try{ state.cameraStatus = await fetchJSON('data/camera-status.json?v=' + Math.floor(Date.now()/600e3)); }
-  catch(e){ console.warn('camera-status.json-päivitys epäonnistui', e); }
+  try{ state.cameraStatus = await loadCameraStatus(); }
+  catch(e){ console.warn('Kameratilan päivitys epäonnistui', e); }
   camStatusChanged();   // harmaus ajan tasalle
 }
 

@@ -1492,6 +1492,28 @@ const STATES = {
     console.log('sat-tila: aikajana palasi samaan kohtaan');
     await satView(page);
   },
+  // Päätös 85 (vaihe 3, 2026-11-23): kauppaversio (data-native + data-testbuild) EI hae EUMETViewistä. Worker vastaa ->
+  // kuva Workerilta; Worker pois -> viimeisin tallennettu kuva aikaleimoineen + lähdekohtainen ilmoitus (päätös 67, 30 min).
+  'sat-kauppa-varapolku': async page => {
+    SAT_WORKER = 'up';
+    await satView(page);
+    const t1 = await page.evaluate(() => satImg.frame && satImg.frame.time.toISOString());
+    if(!t1) throw new Error('sat-kauppa-varapolku: Workerin kuva ei latautunut');
+    SAT_WORKER = 'down';
+    await page.evaluate(() => { satClearFrames(); satImg.latest = null; satLoad(); });
+    await page.waitForFunction(() => !!satImg.frame || satImg.err, null, {timeout: 60000}).catch(() => {});
+    const r = await page.evaluate(() => {
+      const s = NET_SRC.sat, entries = s ? [...s.fails].map(([key, at]) => ({id: 'sat', key, at})) : [];
+      return {time: satImg.frame && satImg.frame.time.toISOString(), err: satImg.err, chip: document.getElementById('satTxt').textContent,
+        fails: entries.length, now: AuroraCore.netNoticeStale(entries, Date.now()).ids, later: AuroraCore.netNoticeStale(entries, Date.now() + 31 * 60e3).ids,
+        msg: t('net.partial', {src: t('net.src.sat'), when: '...'})};
+    });
+    const direct = page.__requests.filter(u => u.includes('view.eumetsat.int'));
+    if(r.time !== t1 || !r.fails || r.now.includes('sat') || !r.later.includes('sat') || direct.length)
+      throw new Error('sat-kauppa-varapolku: ' + JSON.stringify({...r, t1, direct: direct.length}));
+    console.log(`sat-kauppa-varapolku: OK, tallennettu kuva ${r.chip}; ilmoitus 30 min jälkeen: "${r.msg}"; EUMETView-hakuja 0`);
+    SAT_WORKER = '';
+  },
   // Ruksi kulman ympyrän keskellä (2026-10-31): X:n keskikohta --sheet-r (22 px) ikkunan ylä- ja oikeasta reunasta.
   'ruksi-kamera':   async page => { await kokeiluCams(page); await page.evaluate(() => openCameraCard('levi')); await page.waitForTimeout(600);
     await checkClose(page, '#cameraCard', '#cameraCardClose'); },
@@ -2678,6 +2700,7 @@ const OFFLINE = !!args.offline;
 // --kameratila: offline-tilassa kameroiden tila testiä varten (Posio ja Utsjoki
 // ilman lähetystä, Aikhalin kuva 2 h vanha, Porjus ei lataudu).
 const KOKEILU = !!args.kameratila;
+let SAT_WORKER = '';   // sat-kauppa-varapolku: 'up' = Worker vastaa, 'down' = verkkovirhe, '' = 404 (kuten ennen)
 let EDITED_FX_CACHE = null;
 const EDITED_FX = {get meta(){ return (EDITED_FX_CACHE ||= fx.editedFixture()).meta; }, step: i => (EDITED_FX_CACHE ||= fx.editedFixture()).step(i)};
 // --time=2026-10-19T03:30+03:00 : simuloitu kello (sivu + offline-fixtuurit).
@@ -2807,6 +2830,13 @@ function routeOffline(route){
   if(cl) return json(JSON.stringify(fx.cloudsLayerStep(clouds, +cl[1])));
   const cs = url.match(/\/data\/clouds-(?:ecmwf|icon_eu|harmonie)-step(\d+)\.json/);
   if(cs) return json(JSON.stringify(fx.cloudsStep(clouds, +cs[1])));
+  if(SAT_WORKER && url.includes('auroraawesome-satelliitti.pekka-suni.workers.dev/sat/ir105/')){
+    if(SAT_WORKER === 'down') return route.abort('failed');
+    const cors = {'access-control-allow-origin': '*'};
+    if(url.includes('latest.json')) return route.fulfill({contentType: 'application/json', headers: cors,
+      body: JSON.stringify({time: new Date(Math.floor((Date.now() - 20 * 60e3) / 600e3) * 600e3).toISOString()})});
+    return route.fulfill({body: fx.satPng('https://view.eumetsat.int/x?layers=mtg_fd:ir105_hrfi&width=1100&height=1070&bbox=-222639,7170156,4675419,11935769&time=2026-11-23T08:00:00Z'), contentType: 'image/png', headers: cors});
+  }
   // Satelliittitaso (kokeilu): EUMETView synteettisenä.
   if(url.includes('view.eumetsat.int') && /GetCapabilities/.test(url)) return route.fulfill({body: fx.satCaps(), contentType: 'text/xml', headers: {'access-control-allow-origin': '*'}});
   if(url.includes('view.eumetsat.int') && /GetMap/.test(url)){
@@ -3035,7 +3065,7 @@ for(const size of sizes){
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
-      : state === 'dev-kauppa' ? ' data-native="1" data-testbuild="1"' : '';
+      : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"' : '';
     if(htmlAttr) await ctx.route(/\/index\.html(\?|$)/, async r => {
       const resp = await r.fetch();
       r.fulfill({response: resp, body: (await resp.text()).replace('<html lang="fi">', '<html lang="fi"' + htmlAttr + '>')});

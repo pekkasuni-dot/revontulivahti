@@ -10,6 +10,11 @@ on:
     # VARAJASTUS: ajaa vain, jos ajastin ei ole käynnistänyt työnkulkua 90 min sisällä (vahti).
     - cron: '25 */6 * * *'   # varalla 6 h
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Hae ja julkaise, vaikka ajo olisi jo julkaistu (ohita run_check.py)'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,27 +45,51 @@ jobs:
 
   fetch:
     needs: vahti
-    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}   # vahti ohitettu (ei schedule) tai epäonnistui -> ajetaan
     runs-on: ubuntu-latest
+    # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi.
     timeout-minutes: 30
+    outputs:
+      data: ${{ steps.out.outputs.data }}
     steps:
+      # Vain hakuun tarvittavat tiedostot (vaihe 3: ennen koko main ~10 Mt joka ajolla).
       - uses: actions/checkout@v4
         with:
-          persist-credentials: false
+          persist-credentials: false   # haku ei tarvitse tokenia (KATSELMOINTI 3.1)
+          sparse-checkout: |
+            scripts
+            requirements.txt
+          sparse-checkout-cone-mode: false
+
+      # Vaihe 3 (3.3): onko uusi ajo? Vain stdlib, ENNEN riippuvuuksia. false = ajo on jo julkaistu -> loput ohitetaan
+      # (ei asennusta, ei hakua, ei julkaisua). Epävarma -> true (haetaan kuten ennen). Käsiajo force -> ohitetaan.
+      - name: Uusi ajo? (scripts/run_check.py)
+        id: check
+        if: ${{ !inputs.force }}
+        run: python3 scripts/run_check.py edited clouds
+
+      # apt-paketti libeccodes-dev poistettu (vaihe 3, 3.6): eccodes tulee pip-pyörästä (eccodeslib), kuten
+      # wind-ecmwf.yml:ssä, joka on toiminut ilman aptia. pip-lataukset välimuistista (actions/setup-python cache).
+      - uses: actions/setup-python@v5
+        if: ${{ steps.check.outputs.new != 'false' }}
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Asenna Python-riippuvuudet
+        if: ${{ steps.check.outputs.new != 'false' }}
+        run: pip install --require-hashes -r requirements.txt   # lukitut versiot + tiivisteet (requirements.in)
+
+      - name: Hae data
+        id: fetch
+        if: ${{ steps.check.outputs.new != 'false' }}
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y libeccodes-dev
-          pip install --require-hashes -r requirements.txt
-      - name: Edellinen julkaistu ajo (gh-pages)
-        run: |
-          git fetch -q --depth=1 origin gh-pages && git show origin/gh-pages:data/clouds-edited-meta.json > prev-edited-meta.json \
-            || echo "Ei aiempaa julkaisua"
-      - name: Hae editoitu ennuste (FMI)
-        env:
-          PREV_META: prev-edited-meta.json
-        run: python3 scripts/fetch-clouds-edited.py
+          curl -fsS -m 30 "https://raw.githubusercontent.com/pekkasuni-dot/revontulivahti/gh-pages/data/clouds-edited-meta.json?t=$(date +%s)" -o prev-edited-meta.json \
+            || { echo "Ei aiempaa julkaisua"; rm -f prev-edited-meta.json; }
+          PREV_META=prev-edited-meta.json python3 scripts/fetch-clouds-edited.py
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
         with:
           name: clouds-edited
@@ -70,22 +99,32 @@ jobs:
             data/wind-edited-surface-meta.json
             data/wind-edited-surface-step*.json
           retention-days: 1   # vain fetch -> publish -siirto saman ajon sisällä (2026-11-04)
-          if-no-files-found: ignore   # ei uutta ajoa / eri ajo -> ei julkaisua (run_guard.keep_previous)
+          if-no-files-found: ignore   # keskeneräinen tai jo julkaistu ajo -> ei tiedostoja, ei julkaisua (run_guard.py)
+
+      # Publish käynnistyy VAIN, jos haku tuotti dataa (vaihe 3, 3.5). Ennen publish-job käynnistyi aina.
+      - name: Tuottiko haku dataa?
+        id: out
+        if: ${{ !cancelled() }}
+        run: |
+          if ls data/*.json >/dev/null 2>&1; then echo "data=true" >> "$GITHUB_OUTPUT"; else echo "data=false" >> "$GITHUB_OUTPUT"; echo "Ei uutta dataa - ei julkaisua."; fi
 
   publish:
     needs: fetch
-    if: ${{ !cancelled() && needs.fetch.result != 'skipped' && github.ref == 'refs/heads/main' }}
+    # Julkaisu VAIN mainista (2026-10-23) ja vain, jos haku tuotti dataa (vaihe 3).
+    # concurrency-ryhmää gh-pages-publish ei enää käytetä (vaihe 3, 3.1): publish-pages julkaisee lease-ehdolla ja
+    # uusii itse, jos toinen julkaisu ehti väliin -> jonossa odottavia julkaisuja ei peruuteta hiljaa.
+    if: ${{ !cancelled() && needs.fetch.outputs.data == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
-    concurrency:
-      group: gh-pages-publish
-      cancel-in-progress: false
     steps:
+      # Vain julkaisutoiminto; gh-pages ja main haetaan publish-pagesissa ilman tiedostosisältöä (blob:none).
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          filter: blob:none
       - uses: actions/download-artifact@v4
-        continue-on-error: true
         with:
           name: clouds-edited
           path: fetched

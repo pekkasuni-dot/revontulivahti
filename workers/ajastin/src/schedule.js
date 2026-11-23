@@ -27,7 +27,15 @@ export const SCHEDULE = [
   {wf: 'wind-icon_eu.yml',       hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 55},
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (Tänä yönä), tunnin välein xx.25
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
+  {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
 ];
+
+// Pagesiin julkaisevat työnkulut (vaihe 3, 2026-11-23, Julkaisutarkistus 2 kohta 3.1): enintään PAGES_MAX_PER_HOUR
+// käynnistystä tunnissa (tests/ajastin.test.mjs), pahimmassa tapauksessa = jokainen ajo julkaisee. Datatyönkulut
+// julkaisevat nyt vain uudesta ajosta ja kameratila vain tilan muuttuessa, joten todellinen määrä on pienempi.
+export const PAGES_PUBLISHERS = ['camera-status.yml', 'pilvidata-ecmwf.yml', 'wind-ecmwf.yml', 'ecmwf-7d.yml', 'pilvidata-harmonie.yml',
+  'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml'];
+export const PAGES_MAX_PER_HOUR = 10;
 
 // Kameratahti (päätös 55, 2026-11-15). Raja: auringon korkeus -6° (sama kuin sovelluksen
 // SUN_DARK_DEG / darknessFactor). Pimeää = aurinko alle rajan VÄHINTÄÄN YHDELLÄ kameralla.

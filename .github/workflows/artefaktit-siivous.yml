@@ -5,13 +5,13 @@ name: Artefaktien siivous
 # (aurora-*: APK/AAB) ja camera-probe-* jäävät omalle retention-days-ajalleen (3 vrk).
 # Koskee VAIN artefakteihin: ei välimuisteihin, ajoihin, haaroihin eikä gh-pagesiin.
 # Laukaisimet:
-#   - schedule: tunnin välein minuutilla 17
+#   - schedule: 6 h välein minuutilla 17 (vaihe 3, 2026-11-23; ennen tunnin välein)
 #   - workflow_dispatch (käsin; poista=false = pelkkä yhteenveto, verbose=true = koko lista)
 #   - claude/**-haaralla .github/artefaktit-siivous.env-muutos
 # Kevyt: ei checkoutia, vain scripts/artefaktit.py haetaan Contents-rajapinnasta (standardikirjaston Python).
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 */6 * * *'   # 6 h välein (vaihe 3, 2026-11-23: ennen tunnin välein)
   workflow_dispatch:
     inputs:
       poista:

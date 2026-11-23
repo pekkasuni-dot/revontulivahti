@@ -12,7 +12,7 @@ on:
   schedule:
     # VARAJASTUS: pääajastin on Cloudflare Worker (workers/ajastin, xx.30). Tämä ajaa
     # vain, jos ajastin ei ole käynnistänyt työnkulkua 50 min sisällä (vahti).
-    - cron: '45 * * * *'
+    - cron: '45 */3 * * *'   # varalla 3 h (vaihe 3, 2026-11-23: ennen 1 h)
   workflow_dispatch:
 
 permissions:
@@ -82,11 +82,8 @@ jobs:
       - name: Kirjaa ennusteet ja havainnot, päivitä raportti
         run: node scripts/forecast-log.mjs --out "$LOG" --min-end "$MIN_END" --max-end "$MAX_END"
 
-      # Näkyvyys-%:n kalibrointi (päätös 47, 2026-11-11): OVATION + Kp nyt + Kp-ennuste kalibrointipaikoille
-      # -> kpcal/VVVV-KK-PP.jsonl. Erillinen askel: ajetaan myös, kun pilvivertailu on päättynyt (status done).
-      - name: Kalibrointiloki (Kp-ennuste vs. OVATION)
-        continue-on-error: true
-        run: node scripts/kpcal-log.mjs --out "$LOG"
+      # Kalibrointiloki (päätös 47) siirretty omaan työnkulkuunsa kpcal-loki.yml (vaihe 3, 2026-11-23), jotta se jatkuu
+      # 15.12. jälkeen. Tämän haaran kpcal/-kansio jää ennalleen (vanhat rivit, kopioitu kpcal-loki-haaraan).
 
       - name: Tallenna loki (orpokommitti, korvaa edellisen)
         run: |
@@ -101,7 +98,7 @@ jobs:
           - **RAPORTTI.md** – osumatarkkuus ennusteittain ja pituuksittain, selkeät ja pilviset yöt erikseen
           - **status.json** – keräyksen tila (öitä, selkeitä/puolipilvisiä öitä, päättynyt)
           - **logs/VVVV-KK-PP.jsonl** – rivi per ajo (UTC-päivä): ennusteet kohdetunneille ja havainnot
-          - **kpcal/VVVV-KK-PP.jsonl** – näkyvyys-%:n kalibrointi (päätös 47): OVATION, Kp nyt ja Kp-ennuste; taulukko `node scripts/kpcal-table.mjs kpcal`
+          - **kpcal/** – kalibrointiloki 23.11.2026 asti; jatkuu haarassa kpcal-loki (kpcal-loki.yml)
 
           Komentorivillä: `node scripts/forecast-report.mjs <tämän haaran hakemisto>`
           EOF

@@ -1,0 +1,99 @@
+name: Kalibrointiloki (Kp-ennuste vs. OVATION)
+
+# Näkyvyys-%:n kalibrointiloki (päätös 47, 2026-11-11) OMANA työnkulkunaan (vaihe 3, 2026-11-23, Julkaisutarkistus 2
+# kohta 3.10): ennen askel ennustevertailu.yml:ssä, joka päättyy viimeistään 15.12.2026. Nyt loki jatkuu itsenäisesti.
+# Kerran tunnissa (Cloudflare-ajastin xx.30, workers/ajastin/src/schedule.js) scripts/kpcal-log.mjs ->
+# haara kpcal-loki (kpcal/VVVV-KK-PP.jsonl) yhtenä orpokommittina, joka korvaa edellisen. Ensimmäisellä ajolla
+# aiemmat rivit kopioidaan ennuste-loki-haaran kpcal/-kansiosta. Ei vaikutusta sovellukseen eikä hälytyksiin.
+# Taulukko: node scripts/kpcal-table.mjs <haaran hakemisto>/kpcal
+on:
+  schedule:
+    # VARAJASTUS (pääajastin Cloudflare Worker xx.30): vain, jos ajastin ei ole käynnistänyt työnkulkua 50 min sisällä.
+    - cron: '45 */3 * * *'   # varalla 3 h
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LOKI: kpcal-loki
+  VANHA: ennuste-loki
+
+concurrency:
+  group: kpcal-loki
+  cancel-in-progress: false
+
+jobs:
+  vahti:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/ajastin-vahti
+          persist-credentials: false
+      - id: v
+        uses: ./.github/actions/ajastin-vahti
+        with:
+          max-age-min: '50'
+
+  log:
+    needs: vahti
+    # Vain mainista: haara-ajo ei kirjoita lokihaaraan (koeajo: node scripts/kpcal-log.mjs --dry).
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            scripts
+            aurora-core.js
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Edellinen loki (haara ${{ env.LOKI }}, ensimmäisellä kerralla ${{ env.VANHA }}/kpcal)
+        run: |
+          set -e
+          git config user.name "vertailubotti"
+          git config user.email "actions@users.noreply.github.com"
+          LOG="$RUNNER_TEMP/loki"; mkdir -p "$LOG"
+          echo "LOG=$LOG" >> "$GITHUB_ENV"
+          if git fetch -q --no-tags --depth=1 origin "+refs/heads/$LOKI:refs/remotes/origin/$LOKI" 2>/dev/null; then
+            echo "BASE=$(git rev-parse "origin/$LOKI")" >> "$GITHUB_ENV"
+            git archive "origin/$LOKI" | tar -x -C "$LOG"
+          elif git fetch -q --no-tags --depth=1 origin "+refs/heads/$VANHA:refs/remotes/origin/$VANHA" 2>/dev/null \
+               && git cat-file -e "origin/$VANHA:kpcal" 2>/dev/null; then
+            echo "Ensimmäinen ajo: aiemmat rivit haarasta $VANHA"
+            git archive "origin/$VANHA" kpcal | tar -x -C "$LOG"
+          else
+            echo "Ensimmäinen ajo, ei aiempaa lokia."
+          fi
+      - name: Kalibrointiloki
+        run: node scripts/kpcal-log.mjs --out "$LOG"
+      - name: Tallenna loki (orpokommitti, korvaa edellisen)
+        run: |
+          set -e
+          cd "$LOG"
+          printf '%s\n' '# Kalibrointiloki (päätös 47)' '' \
+            'Tämän haaran tekee `.github/workflows/kpcal-loki.yml` (main), kerran tunnissa. Jokainen ajo korvaa haaran' \
+            'yhdellä commitilla. **kpcal/VVVV-KK-PP.jsonl**: OVATION, Kp nyt ja Kp-ennuste kalibrointipaikoilla.' '' \
+            'Taulukko: `node scripts/kpcal-table.mjs kpcal`' > README.md
+          git init -q . && git add -A
+          git -c user.name=vertailubotti -c user.email=actions@users.noreply.github.com commit -q -m "Kalibrointiloki $(date -u +'%Y-%m-%d %H:%M') UTC"
+          URL="$(git -C "$GITHUB_WORKSPACE" config --get remote.origin.url)"
+          AUTH="$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)"
+          for i in 1 2 3; do
+            if git -c http.https://github.com/.extraheader="$AUTH" push -q --force-with-lease="$LOKI:${BASE:-}" "$URL" "HEAD:refs/heads/$LOKI"; then exit 0; fi
+            sleep $((i * 5))
+          done
+          exit 1

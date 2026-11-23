@@ -11,6 +11,11 @@ on:
     # 270 min sisällä (job vahti) -> ei tuplia.
     - cron: '35 2,8,14,20 * * *'   # varalla 6 h
   workflow_dispatch:
+    inputs:
+      force:
+        description: 'Hae ja julkaise, vaikka ajo olisi jo julkaistu (ohita run_check.py)'
+        type: boolean
+        default: false
 
 # Oikeudet (2026-10-22, KATSELMOINTI 3.1): työnkulun tasolla vain luku;
 # kirjoitus vain publish-jobille (sen oma permissions-lohko).
@@ -47,69 +52,97 @@ jobs:
     needs: vahti
     if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}   # vahti ohitettu (ei schedule) tai epäonnistui -> ajetaan
     runs-on: ubuntu-latest
-    # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi,
-    # ja aikakatkaisu = failure -> publish julkaisee onnistuneet osat.
+    # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi.
     timeout-minutes: 30
-    strategy:
-      matrix:
-        level: [surface, "850", "500", "300"]
-      fail-fast: false
+    outputs:
+      data: ${{ steps.out.outputs.data }}
     steps:
+      # Vain hakuun tarvittavat tiedostot (vaihe 3: ennen koko main ~10 Mt joka ajolla).
       - uses: actions/checkout@v4
         with:
           persist-credentials: false   # haku ei tarvitse tokenia (KATSELMOINTI 3.1)
+          sparse-checkout: |
+            scripts
+            requirements.txt
+          sparse-checkout-cone-mode: false
 
+      # Vaihe 3 (3.3): onko uusi ajo? Vain stdlib, ENNEN riippuvuuksia. false = ajo on jo julkaistu -> loput ohitetaan
+      # (ei asennusta, ei hakua, ei julkaisua). Epävarma -> true (haetaan kuten ennen). Käsiajo force -> ohitetaan.
+      - name: Uusi ajo? (scripts/run_check.py)
+        id: check
+        if: ${{ !inputs.force }}
+        run: python3 scripts/run_check.py harmonie wind
+
+      # apt-paketti libeccodes-dev poistettu (vaihe 3, 3.6): eccodes tulee pip-pyörästä (eccodeslib), kuten
+      # wind-ecmwf.yml:ssä, joka on toiminut ilman aptia. pip-lataukset välimuistista (actions/setup-python cache).
+      - uses: actions/setup-python@v5
+        if: ${{ steps.check.outputs.new != 'false' }}
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Asenna Python-riippuvuudet
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y libeccodes-dev
-          pip install --require-hashes -r requirements.txt   # lukitut versiot + tiivisteet (requirements.in)
-      - name: Hae tuuli (${{ matrix.level }})
-        run: python3 scripts/fetch-wind-harmonie.py ${{ matrix.level }}
+        if: ${{ steps.check.outputs.new != 'false' }}
+        run: pip install --require-hashes -r requirements.txt   # lukitut versiot + tiivisteet (requirements.in)
 
-      # HUOM (2026-10, korjattu kilpajuoksu - sama kuin wind-icon_eu.yml):
-      # 4 matrix-jobia EIVÄT enää julkaise itse, vain tallentavat oman
-      # tasonsa artifactiksi. "publish"-job alla kokoaa ja julkaisee
-      # YHDEN tiivistetyn gh-pages-commitin - todellinen tuotannossa
-      # havaittu virhe ("cannot pull with rebase: you have unstaged
-      # changes" + "remote rejected ... cannot lock ref") johtui tasta
-      # samasta 4-suuntaisesta sisaisesta kilpajuoksusta. Resoluutio
-      # HARVENNETTU STRIDE=4:aan (~10 km, oli 2/~5 km) samassa
-      # yhteydessa kuin alueen laajennus Skandinaviaan - ks.
-      # fetch-wind-harmonie.py:n docstring "RESOLUUTIO".
-      - name: Tallenna data artifactiksi (julkaistaan kootusti alla)
+      - name: Hae data
+        id: fetch
+        if: ${{ steps.check.outputs.new != 'false' }}
+        run: |
+          # Neljä tasoa rinnakkain samassa jobissa (vaihe 3, 3.6): riippuvuudet asennetaan kerran, ja data valmistuu
+          # yhtä aikaa kuin ennen 4 rinnakkaisella matrix-jobilla. Epäonnistunut taso ei estä muita (kuten fail-fast: false):
+          # valmiit tasot julkaistaan, ja job merkitään lopuksi epäonnistuneeksi.
+          fails=""
+          for lv in surface 850 500 300; do python3 scripts/fetch-wind-harmonie.py "$lv" > "log-$lv.txt" 2>&1 & eval "pid_$lv=$!"; done
+          for lv in surface 850 500 300; do
+            eval "pid=\$pid_$lv"
+            if wait "$pid"; then st=OK; else st=VIRHE; fails="$fails $lv"; fi
+            echo "::group::Taso $lv ($st)"; cat "log-$lv.txt"; echo "::endgroup::"
+          done
+          echo "fails=$fails" >> "$GITHUB_OUTPUT"
+
+      - name: Tallenna data artifactiksi (julkaistaan alla)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
         with:
-          name: wind-harmonie-${{ matrix.level }}
+          name: wind-harmonie
           path: |
-            data/wind-harmonie-${{ matrix.level }}-meta.json
-            data/wind-harmonie-${{ matrix.level }}-step*.json
+            data/wind-harmonie-*.json
           retention-days: 1   # vain fetch -> publish -siirto saman ajon sisällä (2026-11-04)
-          if-no-files-found: ignore
+          if-no-files-found: ignore   # keskeneräinen tai jo julkaistu ajo -> ei tiedostoja, ei julkaisua (run_guard.py)
+
+      # Publish käynnistyy VAIN, jos haku tuotti dataa (vaihe 3, 3.5). Ennen publish-job käynnistyi aina.
+      - name: Tuottiko haku dataa?
+        id: out
+        if: ${{ !cancelled() }}
+        run: |
+          if ls data/*.json >/dev/null 2>&1; then echo "data=true" >> "$GITHUB_OUTPUT"; else echo "data=false" >> "$GITHUB_OUTPUT"; echo "Ei uutta dataa - ei julkaisua."; fi
+      - name: Epäonnistuneet tasot
+        if: ${{ !cancelled() && steps.fetch.outputs.fails != '' }}
+        run: |
+          echo "::error title=Tason haku epäonnistui::${{ steps.fetch.outputs.fails }} (muut tasot julkaistaan)"
+          exit 1
 
   publish:
     needs: fetch
-    # Julkaisu VAIN mainista (2026-10-23): haaralta ajettaessa data jää
-    # fetch-jobin artefaktiksi (7 vrk) vertailua varten, gh-pages ennallaan.
-    if: ${{ !cancelled() && needs.fetch.result != 'skipped' && github.ref == 'refs/heads/main' }}
+    # Julkaisu VAIN mainista (2026-10-23) ja vain, jos haku tuotti dataa (vaihe 3).
+    # concurrency-ryhmää gh-pages-publish ei enää käytetä (vaihe 3, 3.1): publish-pages julkaisee lease-ehdolla ja
+    # uusii itse, jos toinen julkaisu ehti väliin -> jonossa odottavia julkaisuja ei peruuteta hiljaa.
+    if: ${{ !cancelled() && needs.fetch.outputs.data == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
-    concurrency:
-      group: gh-pages-publish
-      cancel-in-progress: false
     steps:
+      # Vain julkaisutoiminto; gh-pages ja main haetaan publish-pagesissa ilman tiedostosisältöä (blob:none).
       - uses: actions/checkout@v4
-
-      - name: Lataa kaikkien tasojen data
-        uses: actions/download-artifact@v4
-        continue-on-error: true   # ei artifactia = keskeneräinen ajo, julkaisu ohitetaan (publish-pages)
         with:
-          pattern: wind-harmonie-*
+          sparse-checkout: .github/actions
+          filter: blob:none
+      - uses: actions/download-artifact@v4
+        with:
+          name: wind-harmonie
           path: fetched
-          merge-multiple: true
-
       - uses: ./.github/actions/publish-pages
         with:
           label: 'Tuulidata HARMONIE'

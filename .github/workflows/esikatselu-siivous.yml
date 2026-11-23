@@ -6,8 +6,9 @@ name: Esikatselujen siivous (yhdistetyt haarat)
 # olevat esikatselut. Haara, jossa on yhdistämättömiä committeja, säilyy.
 # Käynnistys: jokainen push mainiin (PR:n yhdistys) + käsin (workflow_dispatch, syöte "poista": pilkuilla
 # erotetut esikatselukansiot, jotka poistetaan säännöstä riippumatta).
-# Sama turvaraja kuin esikatselu.yml:ssä: muutokset VAIN kansioon esikatselu/, muuten keskeytys. Sama
-# concurrency-ryhmä kuin kaikilla gh-pagesin julkaisijoilla (orpokommitti + force-push).
+# Sama turvaraja kuin esikatselu.yml:ssä: muutokset VAIN kansioon esikatselu/, muuten keskeytys. Vaihe 3
+# (2026-11-23): gh-pagesista vain puurakenne (blob:none, ~30 kt; ennen koko gh-pages ~48 Mt joka mainin pushilla),
+# uusi puu git-plumbingilla ja push lease-ehdolla (kuten publish-pages: kilpaileva julkaisu -> uusinta).
 on:
   push:
     branches: [main]
@@ -22,7 +23,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: gh-pages-publish
+  group: esikatselu-siivous
   cancel-in-progress: false
 
 jobs:
@@ -36,43 +37,49 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          filter: blob:none   # historia merge-basea varten, ilman tiedostosisältöä
       - name: Poista yhdistettyjen haarojen esikatselut
         env:
           POISTA: ${{ github.event.inputs.poista }}
         run: |
-          set -e
-          git config --global user.name "pilvibotti"
-          git config --global user.email "actions@users.noreply.github.com"
-          git fetch --no-tags origin '+refs/heads/claude/*:refs/remotes/origin/claude/*' '+refs/heads/gh-pages:refs/remotes/origin/gh-pages'
-          PAGES="$(pwd)/../pages-siivous"
-          git worktree add "$PAGES" -b siivous-tmp origin/gh-pages
-          [ -d "$PAGES/esikatselu" ] || { echo "Ei esikatseluja."; exit 0; }
+          set -euo pipefail
+          git config user.name "pilvibotti"
+          git config user.email "actions@users.noreply.github.com"
+          git fetch -q --no-tags --filter=blob:none origin '+refs/heads/claude/*:refs/remotes/origin/claude/*'
           # Kansion nimi haarasta kuten esikatselu.yml:ssä: claude/-etuliite pois, muut kuin a-z0-9- -> '-', 40 merkkiä.
           KEEP=""
           for b in $(git for-each-ref --format='%(refname:strip=4)' refs/remotes/origin/claude/); do
             n="$(echo "$b" | tr -c 'a-zA-Z0-9-\n' '-' | cut -c1-40)"
             if ! git merge-base --is-ancestor "origin/claude/$b" origin/main; then KEEP="$KEEP $n "; fi
           done
-          EXTRA=" $(echo "$POISTA" | tr ',' ' ') "
-          for d in $(cd "$PAGES/esikatselu" && ls -d */ 2>/dev/null | sed 's#/$##'); do
-            if [ -n "$d" ] && [ "${EXTRA#* $d }" != "$EXTRA" ]; then
-              echo "::notice::Poistetaan esikatselu $d (käsin pyydetty)"; rm -rf "$PAGES/esikatselu/$d"
-            elif [ "${KEEP#* $d }" = "$KEEP" ]; then
-              echo "::notice::Poistetaan esikatselu $d (haara yhdistetty mainiin tai poistettu)"; rm -rf "$PAGES/esikatselu/$d"
-            else
-              echo "Säilyy: $d"
-            fi
+          EXTRA=" $(echo "${POISTA:-}" | tr ',' ' ') "
+          IDX="$RUNNER_TEMP/siivous-index"
+          for attempt in 1 2 3 4 5; do
+            git fetch -q --no-tags --filter=blob:none --depth=1 origin '+refs/heads/gh-pages:refs/remotes/origin/gh-pages'
+            BASE="$(git rev-parse origin/gh-pages)"
+            rm -f "$IDX"; export GIT_INDEX_FILE="$IDX"
+            git read-tree "$BASE"
+            LEFT="" REMOVED=0
+            for d in $(git ls-tree --name-only "$BASE" esikatselu/ | sed -n 's#^esikatselu/##p'); do
+              git cat-file -e "$BASE:esikatselu/$d" 2>/dev/null && [ "$(git cat-file -t "$BASE:esikatselu/$d")" = tree ] || continue
+              if [ "${EXTRA#* $d }" != "$EXTRA" ]; then
+                echo "::notice::Poistetaan esikatselu $d (käsin pyydetty)"
+              elif [ "${KEEP#* $d }" = "$KEEP" ]; then
+                echo "::notice::Poistetaan esikatselu $d (haara yhdistetty mainiin tai poistettu)"
+              else
+                echo "Säilyy: $d"; LEFT="$LEFT $d"; continue
+              fi
+              git ls-files -z -- "esikatselu/$d" | git update-index -z --force-remove --stdin; REMOVED=1
+            done
+            [ "$REMOVED" = 1 ] || { echo "Ei poistettavaa."; exit 0; }
+            # Luettelo kehitysversion lähdevalintaan (sama muoto kuin esikatselu.yml).
+            ID="$(printf '%s\n' $LEFT | sed '/^$/d' | sort | python3 -c 'import json,sys,datetime; print(json.dumps({"paivitetty": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "esikatselut": [l.strip() for l in sys.stdin if l.strip()]}, ensure_ascii=False, indent=1))' | git hash-object -w --stdin)"
+            printf '100644 %s\tesikatselu/luettelo.json\n' "$ID" | git update-index --index-info
+            TREE="$(git write-tree --missing-ok)"; unset GIT_INDEX_FILE
+            BAD="$(git diff --no-renames --name-only "$BASE^{tree}" "$TREE" | grep -v '^esikatselu/' || true)"
+            if [ -n "$BAD" ]; then echo "::error::Muutos esikatselukansion ulkopuolella: $BAD"; exit 1; fi
+            C="$(git commit-tree "$TREE" -m "Esikatselujen siivous $(date -u +'%Y-%m-%d %H:%M') UTC")"
+            if git -c pack.window=0 push -q --force-with-lease="refs/heads/gh-pages:$BASE" origin "$C:refs/heads/gh-pages"; then echo "Siivottu."; exit 0; fi
+            echo "gh-pages muuttui välissä, uusi yritys ($attempt)"; sleep $((attempt * 3))
           done
-          # Luettelo kehitysversion lähdevalintaan (sama muoto kuin esikatselu.yml).
-          (cd "$PAGES/esikatselu" && ls -d */ 2>/dev/null | sed 's#/$##' | sort \
-            | python3 -c 'import json,sys,datetime; print(json.dumps({"paivitetty": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "esikatselut": [l.strip() for l in sys.stdin if l.strip()]}, ensure_ascii=False, indent=1))' > luettelo.json)
-          cd "$PAGES"
-          git add -A
-          # Pelkkä luettelon aikaleima ei ole muutos.
-          if git diff --cached --name-only | grep -qv '^esikatselu/luettelo.json$'; then :; else echo "Ei poistettavaa."; exit 0; fi
-          BAD="$(git diff --cached --name-only | grep -v '^esikatselu/' || true)"
-          if [ -n "$BAD" ]; then echo "::error::Muutos esikatselukansion ulkopuolella: $BAD"; exit 1; fi
-          git checkout --orphan siivous-orphan
-          git add -A
-          git commit -q -m "Esikatselujen siivous $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git push --force origin HEAD:gh-pages
+          echo "::error::Siivous ei onnistunut 5 yrityksellä"; exit 1

@@ -8,7 +8,7 @@ on:
     # aikataulu schedule.js). Tämä cron (harvennettu 2026-10-26: ajastin toiminut
     # luotettavasti 3 vrk, ks. OHJE-ajastin.md) ajaa vain, jos ajastin ei ole käynnistänyt työnkulkua
     # 20 min sisällä (job vahti) -> ei tuplia.
-    - cron: '7 * * * *'   # varalla 1 h
+    - cron: '7 */3 * * *'   # varalla 3 h (vaihe 3, 2026-11-23: ennen 1 h; ajastin on toiminut luotettavasti)
   workflow_dispatch:
 
 # Oikeudet (2026-10-22, KATSELMOINTI 3.1): työnkulun tasolla vain luku;
@@ -20,14 +20,13 @@ concurrency:
   group: camera-status
   cancel-in-progress: false   # 2026-10-23: varaajo ei saa keskeyttää ajastimen ajoa (jää jonoon, vahti ohittaa)
 
-# HUOM (2026-10, korjattu repon kasvu, ks. pilvidata-ecmwf.yml:n
-# vastaava kommentti): data julkaistaan gh-pages-haaraan tiivistettyna,
-# EI committoida main:iin. ERITYISTA tallle tyonkululle: check-camera-
-# thumbnails.py lukee EDELLISEN tilan (firstSeenAt/pysyvyysseuranta,
-# ks. skriptin "PITKITTAINEN-signaali") data/camera-status.json:ista -
-# main:issa tama olisi JATKUVASTI SAMA jaatynyt tila migraation jalkeen,
-# joten edellinen tila haetaan NYT eksplisiittisesti gh-pages:sta ENNEN
-# tarkistusta (ks. "fetch"-jobin oma askel alla).
+# VAIHE 3 (2026-11-23, Julkaisutarkistus 2 kohdat 3.2 ja 3.4): kameratila tallennetaan satelliitti-Workerin R2:een
+# (PUT /camera/status.json, salaisuus KAMERA_AVAIN), ja sovellus lukee sen Workerilta. Ennen tila julkaistiin
+# Pagesiin JOKA ajolla (~96 julkaisua/vrk, jokainen haki koko gh-pagesin ~48 Mt kahdesti). Pagesiin
+# (data/camera-status.json, sovelluksen varakopio) julkaistaan nyt vain, kun jonkin kameran tila muuttui
+# (scripts/camera_status_publish.py), ja Workerin ollessa poissa myös, kun Pagesin kopio on yli 25 min vanha.
+# check-camera-thumbnails.py lukee EDELLISEN tilan (pysyvyysseuranta): ensin Workerilta, varalla Pagesista
+# (raw.githubusercontent.com, yksi tiedosto; ennen koko gh-pages).
 jobs:
   # Varajastuksen vahti (vain schedule): ohittaa ajon, jos Cloudflare-ajastin
   # käynnisti työnkulun viimeisen 20 min aikana (.github/actions/ajastin-vahti).
@@ -54,19 +53,28 @@ jobs:
     needs: vahti
     if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}   # vahti ohitettu (ei schedule) tai epäonnistui -> ajetaan
     runs-on: ubuntu-latest
-    # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi,
-    # ja aikakatkaisu = failure -> publish julkaisee onnistuneet osat.
     timeout-minutes: 30
+    outputs:
+      pages: ${{ steps.decide.outputs.publish }}
+    env:
+      CAM_API: https://auroraawesome-satelliitti.pekka-suni.workers.dev/camera/status.json
+      PAGES_RAW: https://raw.githubusercontent.com/pekkasuni-dot/revontulivahti/gh-pages/data/camera-status.json
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            data/cameras.json
+          sparse-checkout-cone-mode: false
 
-      - name: Hae edellinen tila gh-pages:sta (pysyvyysseurannan jatkamiseksi)
+      - name: Edellinen tila (Worker, varalla Pages)
         run: |
-          git fetch origin gh-pages --depth=1
-          mkdir -p data
-          git show origin/gh-pages:data/camera-status.json > data/camera-status.json 2>/dev/null \
-            && echo "Edellinen tila loytyi gh-pages:sta." \
-            || { echo "Ei edellista tilaa gh-pages:ssa - ensimmainen ajo."; rm -f data/camera-status.json; }
+          mkdir -p data prev
+          curl -fsS -m 30 "$PAGES_RAW?t=$(date +%s)" -o prev/pages.json || { echo "Pagesissa ei kameratilaa"; rm -f prev/pages.json; }
+          if curl -fsS -m 30 "$CAM_API?t=$(date +%s)" -o data/camera-status.json; then echo "Edellinen tila: Worker (R2)"
+          elif [ -f prev/pages.json ]; then cp prev/pages.json data/camera-status.json; echo "::warning title=Kameratila::Worker ei vastannut, edellinen tila Pagesista"
+          else rm -f data/camera-status.json; echo "Ei edellistä tilaa - ensimmäinen ajo."; fi
 
       - name: Tarkista kameroiden pikkukuvat (ei riippuvuuksia - pelkka stdlib)
         # Lahetystila YouTube Data API:lla (2026-11-21, youtube_api.py). Avain vain
@@ -75,7 +83,28 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
         run: python3 scripts/check-camera-thumbnails.py
 
+      - name: Tallenna Workeriin (R2)
+        id: worker
+        env:
+          KAMERA_AVAIN: ${{ secrets.KAMERA_AVAIN }}
+        run: |
+          if [ -z "$KAMERA_AVAIN" ]; then echo "::warning title=Kameratila::Salaisuus KAMERA_AVAIN puuttuu - tila vain Pagesiin"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "Haara-ajo: ei tallenneta Workeriin (vain mainista)"; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          for i in 1 2 3; do
+            code="$(curl -sS -m 30 -o /dev/null -w '%{http_code}' -X PUT -H "Authorization: Bearer $KAMERA_AVAIN" \
+              -H 'Content-Type: application/json' --data-binary @data/camera-status.json "$CAM_API" || echo 000)"
+            if [ "$code" = 200 ]; then echo "Tallennettu Workeriin"; echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            echo "Yritys $i: HTTP $code"; sleep $((i * 5))
+          done
+          echo "::warning title=Kameratila::Worker ei ottanut tilaa vastaan - julkaistaan Pagesiin"
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+
+      - name: Julkaistaanko Pagesiin? (vain tilan muuttuessa)
+        id: decide
+        run: python3 scripts/camera_status_publish.py data/camera-status.json prev/pages.json "${{ steps.worker.outputs.ok }}"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
+        if: ${{ steps.decide.outputs.publish == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: camera-status
@@ -85,18 +114,17 @@ jobs:
 
   publish:
     needs: fetch
-    # Julkaisu VAIN mainista (2026-10-23): haaralta ajettaessa data jää
-    # fetch-jobin artefaktiksi (7 vrk) vertailua varten, gh-pages ennallaan.
-    if: ${{ !cancelled() && needs.fetch.result != 'skipped' && github.ref == 'refs/heads/main' }}
+    # Julkaisu VAIN mainista (2026-10-23) ja vain tilan muuttuessa (vaihe 3). Ei gh-pages-publish-ryhmää (lease).
+    if: ${{ !cancelled() && needs.fetch.outputs.pages == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
-    concurrency:
-      group: gh-pages-publish
-      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          filter: blob:none
       - uses: actions/download-artifact@v4
         with:
           name: camera-status

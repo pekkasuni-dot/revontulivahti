@@ -1298,7 +1298,7 @@ function netOfflineFrom(errAt, lastOk, onLine, cfg = NET_OFFLINE){
   return n >= cfg.minHosts;
 }
 const NET_NOTICE = {
-  src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180},
+  src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180, sat: 30},   // sat: vaihe 3 (4.6), kuva 10 min välein
   key: [[/noaa-planetary-k-index(-forecast)?\.json/, 180]],   // Kp:n 3 h jaksot ja ennuste: päivittyvät 3 h välein
   def: 60,
 };

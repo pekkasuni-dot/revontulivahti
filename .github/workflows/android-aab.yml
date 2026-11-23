@@ -102,6 +102,28 @@ jobs:
           else
             ./gradlew --no-daemon bundleRelease assembleDebug -PappVersionCode=$CODE -PappVersionName="$VERSION"
             ls -l app/build/outputs/bundle/release/ app/build/outputs/apk/debug/
+            AAB=$(ls app/build/outputs/bundle/release/*.aab | head -1)
+            # Mainostunnus (2026-11-23): mikä kirjasto lisäsi AD_ID-luvan (manifest-raportti) ja onko se valmiissa AAB:ssä.
+            # AndroidManifest.xml poistaa luvan (tools:node="remove"); jos se silti on paketissa, käännös epäonnistuu.
+            echo "AD_ID manifest-raportissa:"; grep -h -B1 -A3 "AD_ID" app/build/outputs/logs/manifest-merger-release-report.txt || echo "  (ei mainintaa)"
+            # Ei putkea grep -q:hon (pipefail + SIGPIPE voisi kääntää tuloksen): manifesti ensin tiedostoon.
+            unzip -p "$AAB" base/manifest/AndroidManifest.xml > "$RUNNER_TEMP/aab-manifest.pb"
+            if grep -a -c "com.google.android.gms.permission.AD_ID" "$RUNNER_TEMP/aab-manifest.pb" > /dev/null; then
+              echo "::error::AAB sisältää luvan com.google.android.gms.permission.AD_ID"; exit 1
+            fi
+            echo "AAB: ei AD_ID-lupaa."
+            # Allekirjoitus (2026-11-23): latausavaimella allekirjoitettu AAB tarkistetaan; ilman avainta tiedoston nimi kertoo sen.
+            if [ -n "$KS_B64" ]; then
+              VERIFY=$(jarsigner -verify "$AAB" 2>&1 || true)
+              echo "$VERIFY" | tail -3
+              case "$VERIFY" in *"jar verified"*) ;; *) echo "::error::AAB:n allekirjoitus ei kelpaa"; exit 1;; esac
+              CERT=$(keytool -printcert -jarfile "$AAB" 2>&1 || true)
+              echo "$CERT" | grep -E "Owner|SHA256:" | head -2 || true
+              echo "::notice::AAB allekirjoitettu latausavaimella: aurora-android-aab-${{ github.run_number }} (versionCode $CODE)."
+            else
+              mv "$AAB" "${AAB%.aab}-ALLEKIRJOITTAMATON.aab"
+              echo "::warning::Latausavaimen salaisuudet (ANDROID_UPLOAD_KEYSTORE_*) puuttuvat -> AAB on allekirjoittamaton, Play Console ei hyväksy sitä."
+            fi
           fi
           rm -f "$RUNNER_TEMP/upload.jks"
       - uses: actions/upload-artifact@v4

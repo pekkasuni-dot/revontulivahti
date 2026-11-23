@@ -98,11 +98,11 @@ Julkaistavan uuden datan lähetys (push) on ennallaan: se on samaa dataa kuin en
 
 ## Päätettävää
 
-- **Reunavälimuisti satelliitti-Workerille:** toimii vain omalla verkkotunnuksella (esim. `sat.<oma domain>`), ei
+- **Reunavälimuisti satelliitti-Workerille:** LYKÄTTY 23.11. (Pekka), kunnes Workerit siirretään omaan verkkotunnukseen. toimii vain omalla verkkotunnuksella (esim. `sat.<oma domain>`), ei
   workers.dev-osoitteessa (Cloudflaren Cache API -dokumentaatio; ei voitu tarkistaa ympäristöstä, sivut estetty).
   Koodi on valmis. Omalla verkkotunnuksella uusi kuva näkyisi enintään 30 s myöhemmin (tahti 10 min ennallaan;
   sovellus tarkistaa 2 min välein). Vaihtoehto: Cloudflaren uudempi "Workers Caching", jonka asetuksia ei voitu tarkistaa.
-- **HARMONIE: ohitetaanko jo julkaistu ajo?** EI TOTEUTETTU tuotantoon (`HARMONIE_SKIP = False`). Valmis esikysely
+- **HARMONIE: ohitetaanko jo julkaistu ajo?** PÄÄTETTY 23.11. (Pekka): pysyy pois päältä. EI TOTEUTETTU tuotantoon (`HARMONIE_SKIP = False`). Valmis esikysely
   lukee GRIB-viiteajan /download-rajapinnalta pienellä pyynnöllä ja ohittaisi haun, jos ajo on sama ja ennuste ulottuu
   ≥ 27 h. Riski: FMI:n palvelimet voivat antaa hetkellisesti eri ajon (IL:n origintimessa havaittu), jolloin uusi ajo
   viivästyisi seuraavaan hakuun (3 h) -> tuoreus voisi heiketä. Hyöty pieni: HARMONIE tuo uuden ajon lähes joka

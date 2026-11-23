@@ -114,7 +114,12 @@ välimuistista **0 verkkohaulla**, tämän yön 19 tuntia pysyivät muistissa, y
 vaihtuessa ja takaisin ilman verkkohakua. Regressiotilat `webgl-palautus, sat-tila, kerros-puuttuu, sumu-ecmwf,
 yhteys-cors, kevyys, pilleri-pois, viikko-malli, sat-kauppa-varapolku, --quick` läpi ilman JS-virheitä.
 
-## Kesken vaiheista 2 ja 3
+## Puhelintesti 23.11.2026 (Pekka, vaihe 4)
+
+Aikajana selautuu sujuvasti molemmilla puhelimilla, yläpilvet näkyvät toisella kerralla heti, lentokonetilassa nähdyt
+tunnit näkyvät.
+
+## Kesken vaiheista 2 ja 3 (ratkaistu 23.11.: 30 fps pois, HARMONIEn ohitus pois, reunavälimuisti lykätty omaan verkkotunnukseen)
 
 - Vaihe 2: 2.5 tuulen 30 fps ei toteutettu (ehto "vain jos yhtä sulava" vaatii puhelinta); DPR 3 -iPhonen
   paikannimien terävyys hyväksytty 23.11.

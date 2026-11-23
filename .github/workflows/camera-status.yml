@@ -67,6 +67,7 @@ jobs:
             scripts
             data/cameras.json
           sparse-checkout-cone-mode: false
+          filter: blob:none   # vain sparse-tiedostojen sisältö (ilman tätä koko main ~10 Mt)
 
       - name: Edellinen tila (Worker, varalla Pages)
         run: |

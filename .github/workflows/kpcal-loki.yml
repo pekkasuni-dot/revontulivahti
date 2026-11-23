@@ -58,6 +58,7 @@ jobs:
             scripts
             aurora-core.js
           sparse-checkout-cone-mode: false
+          filter: blob:none   # vain sparse-tiedostojen sisältö (ilman tätä koko main ~10 Mt)
       - uses: actions/setup-node@v4
         with:
           node-version: '20'

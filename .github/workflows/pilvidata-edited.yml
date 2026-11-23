@@ -60,6 +60,7 @@ jobs:
             scripts
             requirements.txt
           sparse-checkout-cone-mode: false
+          filter: blob:none   # vain sparse-tiedostojen sisältö (ilman tätä koko main ~10 Mt)
 
       # Vaihe 3 (3.3): onko uusi ajo? Vain stdlib, ENNEN riippuvuuksia. false = ajo on jo julkaistu -> loput ohitetaan
       # (ei asennusta, ei hakua, ei julkaisua). Epävarma -> true (haetaan kuten ennen). Käsiajo force -> ohitetaan.

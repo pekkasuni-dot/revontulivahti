@@ -272,3 +272,64 @@ Clauden työympäristöstä).
   jos tilaus on voimassa tai passi ei ole päättynyt.
 - **Varmistamatta:** passin palautus laitteen vaihdossa iOS:llä (testataan hiekkalaatikossa).
 - Passi + tilaus samaan aikaan: Pro voimassa pidemmän mukaan (seuraa yllä olevasta `isPro()`-säännöstä).
+
+## 10. Maksut RevenueCatilla – toteutus (2026-11-23, päätökset 68, 87–89)
+
+Haara `claude/nifty-sagan-7fl1t1`, PR odottaa Pekan hyväksyntää.
+
+### Rakenne
+- Kirjasto `@revenuecat/purchases-capacitor` 14.1.0 (Capacitor 8, iOS SPM, Android Gradle; Play Billing 8+). Kutsutaan
+  `Capacitor.registerPlugin('Purchases')` kuten muita lisäosia (ei bundleria).
+- `features.js`: `PAYWALL_ENABLED = true`, mutta maksumuuri päälle vasta `enablePaywall()`:lla. `setEntitlement({pro, expires})`
+  -> `isPro()` tosi vain ennen päättymisaikaa. `entitlementFromCustomerInfo(ci)` (puhdas, testattu), `matchPackages(offering,
+  alusta)`, `purchaseErrorKind(virhe)`. `PRODUCTS` = tunnukset kumpaankin kauppaan, EI hintoja.
+- index.html `rcSetup` (käynnistyksen alussa): kauppaversio + `RC_KEYS[alusta]` + lisäosa käännöksessä -> `enablePaywall()` +
+  välimuistin oikeus `rv-pro-ent`. `rcInit()` (käynnistyksen lopussa): `configure`, `addCustomerInfoUpdateListener`,
+  `getCustomerInfo` -> `rcApply` -> `proStateChanged`; `getOfferings` -> hinnat (`priceString`).
+- Ostonäkymä: hinnat kaupasta paikallisessa valuutassa, puuttuvat tuotteet piilossa, ei yhtään -> "Haetaan hintoja…" /
+  virhe + Yritä uudelleen. Automaattisen uusinnan ehdot kaupan mukaan (`pro.buy.renew.ios/.android`), passilla "7 päivää,
+  ei jatku itsestään", Palauta ostot, Käyttöehdot, Tietosuojaseloste.
+- Osto `purchasePackage`; peruttu = ei viestiä; odottaa hyväksyntää (Ask to Buy) / verkko / kauppa / muu omat viestit;
+  "jo ostettu" -> palautus. Palautus `restorePurchases`.
+- Hälytykset: `alertsSync` ei tee mitään maksumuurin ollessa päällä ennen RevenueCatin ensimmäistä vastausta (`RC.known`).
+  Pron päättyessä `proStateChanged` -> Pro-valinnat ilmaisiin + `alertsSync` peruu aiheet.
+- Pro alkaa (osto / palautus / välimuistiton käynnistys) -> tallennettu Pro-malli palautetaan kartalle, jos kartalla on
+  vielä oletusmalli.
+
+### iOS-passin vanheneminen (päätös 88, EHDOTUS)
+RevenueCatin ohje (non-subscription purchases, selvitys 11.11. ja toimeksiannon luku 7): Applen uusiutumaton tilaus ei kerro
+päättymisaikaa, ja oikeuteen liitettynä se olisi voimassa pysyvästi. Vaihtoehdot:
+1. **Laskenta sovelluksessa (toteutettu haarassa, suositus):** ostoaika `nonSubscriptionTransactions`ista + 7 vrk. Kaikki
+   laitteet: RevenueCat liittää oston asiakkaaseen; toisella laitteella Palauta ostot siirtää sen (RevenueCatin oletus
+   "transfer to new App User ID"). Ei palvelinta eikä salaista avainta. Heikkous: laitteen kellon siirtäminen taaksepäin
+   pidentäisi passia (vähäinen riski, korjaantuu kellon palatessa).
+2. **Worker + promootio-oikeus:** RevenueCatin webhook (INITIAL_PURCHASE / NON_RENEWING_PURCHASE) -> Cloudflare Worker
+   myöntää oikeuden `pro` 7 päiväksi REST-rajapinnalla (salainen `sk_`-avain Cloudflaren salaisuuksiin). Päättyminen
+   palvelimella, kello ei vaikuta. Vaatii uuden Workerin, webhookin ja avaimen; myöntäminen viivästyy webhookin verran.
+Valitse 1 tai 2 ennen yhdistämistä. Varmistettava TestFlightissa: passin palautus toisella laitteella.
+
+### Ostojen testaus (päätös 89)
+- **Dev-versio** (`fi.suni.auroraweather.dev`): kaupoissa ei ole tuotteita tälle tunnisteelle. Testiosto ja Pro-tilan kytkin
+  ennallaan. RevenueCatin Test Store: Pekka luo RevenueCatiin testikaupan ja antaa sen julkisen avaimen (`test_…`) ->
+  `RC_KEYS.test`; Kehittäjä-näkymään tulee kytkin "RevenueCat-testikauppa" (`rv-dev-rc`, lataa uudelleen). Testikaupassa
+  tuotteiksi samat tunnukset kuin `PRODUCTS[].id` (`pro_pass_7d`, `pro_6m`, `pro_1y`) tai paketit `$rc_weekly` /
+  `$rc_six_month` / `$rc_annual`.
+- **Oikeat ostot (ehdotus):** tuotantotunnisteella. iPhone: TestFlight käyttää aina hiekkalaatikkoa (ei veloitusta, tilaus
+  uusiutuu nopeutettuna ja päättyy muutaman uusinnan jälkeen). Android: Google Playn sisäinen testi + lisenssitestaajat
+  (Play Console > Asetukset > Lisenssitestaus), testikortit eivät veloita.
+- Puhelimella tarkistettavaa: hinnat näkyvät, osto, peruutus, Palauta ostot toisella laitteella, passin päättyminen
+  (hiekkalaatikossa 7 vrk = oikea aika, koska uusiutumaton ei nopeudu), Pron päättyminen peruu hälytysaiheet.
+
+### Tarjouskoodit oppaille (päätös 46, EI toteutettu)
+- **Apple:** Offer codes (App Store Connect > tilaus > Offer Codes). Koodilla saa uusiutuvan tilauksen ilmaisjakson tai
+  alennuksen (esim. 6 kk ilmaiseksi), kertakäyttöiset koodit (enintään 150 000 / vuosineljännes / sovellus) tai oma
+  monikäyttökoodi. Lunastus App Storessa linkillä tai sovelluksessa `presentCodeRedemptionSheet()` (RevenueCatin funktio
+  on jo lisäosassa). Ilmaisjakson jälkeen tilaus jatkuu maksullisena, ellei peruta. Vuodesta 2025 offer codes myös
+  kertaostoille ja uusiutumattomille - TARKISTA, koskeeko se passia.
+- **Google:** Promo codes (Play Console > Monetize > Promo codes). Tilauksille koodi antaa ilmaisen jakson perussuunnitelman
+  tarjouksena; kertaluontoiset koodit enintään 500 / vuosineljännes, lisäksi oma monikäyttökoodi. Lunastus Play-kaupassa.
+  Prepaid-passille promokoodit eivät ehkä käy - TARKISTA.
+- RevenueCat näkee lunastetut tarjoukset tavallisina ostoina -> oikeus `pro` ilman koodimuutoksia. Sovellukseen tarvitaan
+  vain "Lunasta koodi" -nappi (iOS `presentCodeRedemptionSheet`, Android linkki Play-kaupan lunastussivulle).
+- Vaihtoehto ilman kauppoja: RevenueCatin promootio-oikeus hallintapaneelista oppaan anonyymille tunnukselle (vaatisi
+  tunnisteen näyttämisen sovelluksessa).

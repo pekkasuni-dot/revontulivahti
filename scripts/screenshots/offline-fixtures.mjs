@@ -291,3 +291,42 @@ export function satPng(url){
   }
   return png(w, h, out);
 }
+
+// Vaihe 4 (23.11.2026, Julkaisutarkistus 2 kohdat 2.8/2.15/2.16): HARMONIE oikean kokoisena (412 × 801 pistettä, 31 tuntiaskelta,
+// PNG-kentät kuten oikeassa datassa, kerrokset, sumu ja tuuli 206 × 401) muisti- ja askelmittaukseen (--mitta).
+// Kentät sileitä liikkuvia kuvioita -> PNG pakkautuu suunnilleen kuten oikea sääkenttä. Askeleet muistiin, kun tehty.
+export function bigHarmonie(){
+  const now = nowMs(), run = Math.floor(now / (3*3600e3)) * 3*3600e3 - 3*3600e3;
+  const lat0 = 55, lon0 = -1, d = 0.045, nlat = 412, nlon = 801, steps = 31, N = nlat*nlon;
+  const geo = {lat0, lat1: +(lat0 + (nlat-1)*d).toFixed(4), lon0, lon1: +(lon0 + (nlon-1)*d).toFixed(4), nlat, nlon, dlat: d, dlon: d};
+  const times = Array.from({length: steps}, (_, s) => run + s*3600e3);
+  const meta = {generated: now, model: 'harmonie', run: new Date(run).toISOString(), ...geo, times, stepCount: steps,
+    hasLayers: true, layerFiles: true, fogFiles: true};
+  const memo = new Map();
+  const field = (kind, s) => {
+    const k = kind + s; if(memo.has(k)) return memo.get(k);
+    const b = new Uint8Array(N);
+    for(let i = 0; i < nlat; i++) for(let j = 0; j < nlon; j++){
+      const lat = lat0 + i*d, lon = lon0 + j*d;
+      const base = 50 + 45*Math.sin(lon/3 + s/5 + kind.length) * Math.cos(lat/2 - s/7);
+      let v = base;
+      if(kind === 'low') v = base * (lon < 20 ? 1 : 0.3);
+      if(kind === 'mid') v = 80*Math.exp(-(((lat-62-s*0.1)/1.5)**2));
+      if(kind === 'high') v = 90*Math.exp(-(((lon-20-s*0.4)/6)**2 + ((lat-66)/3)**2));
+      if(kind === 'vis') v = 100 - 115*Math.exp(-(((lon-21.2-s*0.1)/1.6)**2 + ((lat-63.4)/0.9)**2));
+      b[i*nlon+j] = Math.max(0, Math.min(100, Math.round(v)));
+    }
+    const png = pngGray(nlon, nlat, b); memo.set(k, png); return png;
+  };
+  const t0 = run;   // HARMONIE: t0 = ajo (t0Kind 'run')
+  const step = s => ({t0, t0Kind: 'run', vals: field('tot', s)});
+  const layers = s => ({t0, t0Kind: 'run', valsLow: field('low', s), valsMid: field('mid', s), valsHigh: field('high', s)});
+  const fog = s => ({t0, t0Kind: 'run', vis: field('vis', s)});
+  const wd = 0.09, wnlat = 206, wnlon = 401, WN = wnlat*wnlon;
+  const windMeta = {lat0, lat1: +(lat0 + (wnlat-1)*wd).toFixed(4), lon0, lon1: +(lon0 + (wnlon-1)*wd).toFixed(4), nlat: wnlat, nlon: wnlon,
+    dlat: wd, dlon: wd, times, vmin: -80, vmax: 80, run: meta.run, stepCount: steps};
+  const windStep = s => { const u = Buffer.alloc(WN), v = Buffer.alloc(WN);
+    for(let k = 0; k < WN; k++){ const i = Math.floor(k / wnlon), j = k % wnlon; u[k] = 128 + Math.round(30*Math.sin(j/40 + s/6)); v[k] = 128 + Math.round(25*Math.cos(i/30 - s/8)); }
+    return {t0: run, u: u.toString('base64'), v: v.toString('base64')}; };   // tuulella ei runKeytä -> t0 = 1. aika-askel
+  return {meta, step, layers, fog, windMeta, windStep};
+}

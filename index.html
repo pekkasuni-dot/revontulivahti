@@ -2057,7 +2057,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.418';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.419';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3515,15 +3515,18 @@ async function netCachePut(key, text, at){
   try{
     const c = await caches.open(NET.cacheName);
     await c.put(key, new Response(text, {headers: {'content-type': 'text/plain; charset=utf-8', 'x-rv-at': String(at)}}));
-    const u = new URL(key), run = u.searchParams.get('run');
-    if(run && /-step\d+\.json$/.test(u.pathname)){
-      const fam = netStepFamily(u);
-      for(const req of await c.keys()){
-        const k = new URL(req.url);
-        if(k.searchParams.get('run') !== run && /-step\d+\.json$/.test(k.pathname) && netStepFamily(k) === fam) c.delete(req);
+    try{
+      const u = new URL(key), run = u.searchParams.get('run');
+      if(run && /-step\d+\.json$/.test(u.pathname)){
+        const fam = netStepFamily(u);
+        for(const req of await c.keys()){
+          const k = new URL(req.url);
+          if(k.searchParams.get('run') !== run && /-step\d+\.json$/.test(k.pathname) && netStepFamily(k) === fam) c.delete(req);
+        }
       }
-    }
-  }catch(e){ console.warn('Välimuistiin tallennus epäonnistui:', e && e.name); }
+    }catch(e){}
+    return true;   // tallennettu (vaihe 4: askel saa vapautua muistista, stepsTrim)
+  }catch(e){ console.warn('Välimuistiin tallennus epäonnistui:', e && e.name); return false; }
 }
 const netSleep = ms => new Promise(r => setTimeout(r, ms));
 // Haaran esikatselu (2026-10-24, .github/workflows/esikatselu.yml): sovellus on
@@ -3619,13 +3622,13 @@ async function fetchJSON(url, o = {}){
   const parse = s => o.text ? s : JSON.parse(s);
   if(o.cacheFirst){
     const hit = await netCacheGet(key);
-    if(hit){ try{ const d = parse(hit.text); if(!o.check || o.check(d)) return d; }catch(e){} }
+    if(hit){ try{ const d = parse(hit.text); if(!o.check || o.check(d)){ o.stored = true; return d; } }catch(e){} }
   }
   if(o.src) netBegin(o.src);
   try{
     const text = await netFetchText(url, o), data = parse(text);
     if(o.check && !o.check(data)){ if(o.src) netOk(o.src, sk); throw Object.assign(new Error('Askel eri mallinajosta'), {mismatch: true, data}); }
-    netCachePut(key, text, Date.now());
+    o.stored = netCachePut(key, text, Date.now());   // lupaus: true, kun tallennettu (askelten vapautus, stepsTrim)
     if(o.src) netOk(o.src, sk);
     return data;
   }catch(e){
@@ -4129,7 +4132,7 @@ function applyStaticGridFull(d, model){
 function cloudGridMetaBase(d, model){
   const times = d.times.map(t=>new Date(t));
   return {
-    times, isLazy:true, steps:new Map(), pending:new Set(), stepFile:model.stepFile, run: modelRunTime(d, times),
+    times, isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.cloud, nightKeep: true, stepFile:model.stepFile, run: modelRunTime(d, times),
     hasLayers: !!d.hasLayers, fadeEdges: model ? model.fadeEdges !== false : true, missing: d.missing,
     // Askeltiedostojen t0: IL = origintime, HARMONIE = GRIB-ajo (2026-11-12, meta.run ISO), muilla 1. aika-askel.
     runKey: model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
@@ -4145,7 +4148,7 @@ function applyStaticGridMeta(d, model){
   // Haetaan VASTA kun käyttäjä valitsee kerroksen (ensureLayerStepLoaded).
   const cg = state.cloudGrid;
   if(d.layerFiles && model.layerFile)
-    cg.layerGrid = {times, isLazy:true, steps:new Map(), pending:new Set(), stepFile:model.layerFile, run:cg.run, runKey:cg.runKey, legacyT0:cg.legacyT0,
+    cg.layerGrid = {times, isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.layer, stepFile:model.layerFile, run:cg.run, runKey:cg.runKey, legacyT0:cg.legacyT0,
       fadeEdges:cg.fadeEdges, ...AuroraCore.gridGeom(d),
       // Kerrostiedoston haku epäonnistui (ei verkkokatkos) -> valinnat himmeiksi
       // ("Ei saatavilla") ja takaisin kokonaispilvisyyteen; onnistunut haku palauttaa.
@@ -4153,7 +4156,7 @@ function applyStaticGridMeta(d, model){
         this.unavailable = true; populateCloudLayerPanel(); renderClouds(); updateFlag(); }};
   // Sumu (2026-10-25): sama periaate, oma hila (vain HARMONIE ja ICON-EU).
   if(d.fogFiles && model.fogFile)
-    cg.fogGrid = {times, isLazy:true, steps:new Map(), pending:new Set(), stepFile:model.fogFile, run:cg.run, runKey:cg.runKey, legacyT0:cg.legacyT0,
+    cg.fogGrid = {times, isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.fog, stepFile:model.fogFile, run:cg.run, runKey:cg.runKey, legacyT0:cg.legacyT0,
       fadeEdges:cg.fadeEdges, ...AuroraCore.gridGeom(d),
       onFail(){ if(netLooksOffline() || this.unavailable) return;
         this.unavailable = true; populateCloudLayerPanel(); renderClouds(); updateFlag(); }};
@@ -4182,7 +4185,8 @@ function applyStaticGridMeta(d, model){
 function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
   if(!g || !g.isLazy) return;
   if(idx<0 || idx>=g.times.length) return;
-  if(g.steps.has(idx) || g.pending.has(idx)) return;
+  if(g.steps.has(idx)){ stepTouch(g, idx); return; }
+  if(g.pending.has(idx)) return;
   // Epäonnistunut askel (2026-10-22, KATSELMOINTI 2.1): ei uutta yritystä joka
   // ruudunpäivityksellä, vaan kuten muut haut: 30 s, väli tuplaantuu, enintään
   // 5 min (NET.retryMinMs/retryMaxMs). netRecover() tyhjentää odotukset.
@@ -4209,13 +4213,17 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
     check = d => !d || d.t0 == null || (d.t0Kind === 'run' ? g.runKey != null && d.t0 === g.runKey
       : d.t0 === t0 || (g.legacyT0 && d.t0 === first));   // t0Kind 'run' = uusi HARMONIE-muoto: vain sama ajo
   const src = kind === 'tuuli' ? 'wind' : 'clouds';
-  fetchJSON(url, {key, cacheFirst: true, check, src, statusKey: 'step'})
+  const fo = {key, cacheFirst: true, check, src, statusKey: 'step'};
+  fetchJSON(url, fo)
     .then(d=> d ? decode(d, g) : null)
     .then(decoded=>{
       g.pending.delete(idx);
       if(!decoded){ lazyStepFailed(g, idx); return; }
       if(g.failed) g.failed.delete(idx);
       g.steps.set(idx, decoded);
+      stepTouch(g, idx);
+      // Vapautettava vasta, kun askel on varmasti puhelimen välimuistissa (Cache API) -> uudelleenpurku ei hae verkosta.
+      Promise.resolve(fo.stored).then(ok => { if(ok){ (g.inCache ||= new Set()).add(idx); stepsTrim(g); } });
       onReady(g, idx);
     })
     .catch(e=>{
@@ -4226,6 +4234,49 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
       if(e && e.mismatch){ if(e.data.t0 > t0 || (g.legacyT0 && g.runKey == null)) reloadModelGrid(kind); return; }
       console.warn('Askeleen lataus epaonnistui ('+kind+')', idx, e);
     });
+}
+// Askelten muistiraja (vaihe 4, 23.11.2026, Julkaisutarkistus 2 kohta 2.16): hila pitää muistissa enintään cap
+// viimeksi käytettyä askelta (LRU; käyttö = ensureLazyStepLoaded, jota kartta, lippu ja kaaviot kutsuvat ennen lukua).
+// Tämän yön tunnit (g.pin, computeNight) pysyvät aina. Vain välimuistissa oleva askel vapautetaan (g.inCache) -> se
+// puretaan tarvittaessa uudelleen Cache API:sta (fetchJSON cacheFirst), ei verkosta; ilman Cache API:a ei vapauteta.
+// Mitat HARMONIE 412 x 801: pilviaskel 0,33 Mt, kerrokset 1,0 Mt, sumu 0,33 Mt, tuuli 0,17 Mt (Uint8).
+// Raja = aikajanan pituus (24 h + 2 askelta): koko aikajanan selaus pysyy muistissa eikä hidastu (ehto), vapautuvat
+// vain aikajanan ulkopuolelle jääneet (menneet) tunnit ja valinnasta poistuneet kerros- ja sumuhilat.
+const STEP_MEM = {cloud: 26, layer: 26, fog: 26, wind: 26, freed: 0};
+let stepUseSeq = 0;
+function stepTouch(g, idx){ (g.used ||= new Map()).set(idx, ++stepUseSeq); }
+function stepsTrim(g, cap = g.stepCap != null ? g.stepCap : STEP_MEM.cloud){
+  if(!g || !g.isLazy || !NET_CACHE_OK || !g.inCache) return;
+  const pin = g.pin, night = g.nightKeep ? tonightSteps(g) : null;
+  const free = [...g.steps.keys()].filter(k => !(pin && pin.has(k)) && !(night && night.has(k)));
+  if(free.length <= cap) return;
+  const cand = free.filter(k => g.inCache.has(k)).sort((a, b) => (g.used.get(a) || 0) - (g.used.get(b) || 0));
+  for(let n = free.length, i = 0; n > cap && i < cand.length; i++, n--){ g.steps.delete(cand[i]); g.used.delete(cand[i]); STEP_MEM.freed++; }
+}
+// Tämän yön tunnit (pilvihila, myös ennen kuin Tänä yönä -välilehti on avattu): pimeä jakso infoikkunan kohteessa
+// (oma sijainti / valittu piste, muuten kartan keskipiste) +-1 h. Laskettu enintään 10 min välein.
+function tonightSteps(g){
+  const now = Date.now(), sub = infoSubject();
+  const c = sub.lat != null ? sub : map ? map.getCenter() : null;
+  if(!c) return null;
+  const key = Math.floor(now / 600e3) + ':' + (+(c.lat).toFixed(1)) + ':' + (+(c.lon != null ? c.lon : c.lng).toFixed(1));
+  if(g.nightKey === key) return g.nightSet;
+  const dp = AuroraCore.darkPeriod(c.lat, c.lon != null ? c.lon : c.lng, new Date(now));
+  const set = new Set();
+  if(dp && !dp.none){
+    const from = dp.all ? now : (dp.from || new Date(now)).getTime(), to = dp.all ? now + 18*3600e3 : dp.to ? dp.to.getTime() : now + 18*3600e3;
+    g.times.forEach((t, i) => { const x = t.getTime(); if(x >= from - 3600e3 && x <= to + 3600e3) set.add(i); });
+  }
+  g.nightKey = key; g.nightSet = set;
+  return set;
+}
+// Kerros- ja sumuhila vapautetaan, kun valinta vaihtuu pois (vain välimuistissa olevat askeleet, kuten yllä).
+function stepsFree(g){ if(g && g.steps) stepsTrim(g, 0); }
+// Infoikkuna kerran ruudunpäivityksessä (vaihe 4, 2.15): askelten latautuminen selatessa ei piirrä sitä joka kerta erikseen.
+let renderInfoRaf = 0;
+function scheduleRenderInfo(){
+  if(renderInfoRaf) return;
+  renderInfoRaf = requestAnimationFrame(() => { renderInfoRaf = 0; renderInfo(); });
 }
 // Uuden mallinajon meta (pilvet tai tuuli) heti, välimuistin ohi; enintään kerran 30 s:ssa.
 const gridReloadAt = {};
@@ -4272,20 +4323,57 @@ function lazyStepRetryDue(g){
 // ehjaa (tarkistettu Pythonilla: 0 eristettya kuoppaa). Canvas-polku
 // jaa vain varalle selaimille joilta DecompressionStream puuttuu, ja
 // silloinkin arvo rajataan 0..100:aan.
-async function decodePngField(base64Png, nlat, nlon, missing){
+// Vaihe 4 (23.11.2026, Julkaisutarkistus 2 kohdat 2.15 ja 2.16): purku Web Workerissa (pääsäie vapaana aikajanan
+// selaukselle) ja tulos TAVUINA (AuroraCore.fieldFromGray / fieldTag: 1 tavu/piste, luku hakutaulusta bitilleen sama kuin
+// ennen Float32Array). Worker ei käytettävissä tai virhe -> sama purku pääsäikeessä, sitten canvas (kuten ennen).
+// kind: 'cloud' (pilvet, kerrokset; missing -> 255 = ei dataa) tai 'fog' (sumu: tiheys hakutaulusta).
+async function decodePngField(base64Png, nlat, nlon, missing, kind = 'cloud'){
+  const w = pngWorkerGet();
+  if(w){
+    try{ return AuroraCore.fieldTag(await pngWorkerDecode(w, base64Png, nlat, nlon, missing, kind), kind); }
+    catch(e){ console.warn('PNG-purku (Worker) epäonnistui, puretaan pääsäikeessä', e && e.message); }
+  }
   if(typeof DecompressionStream === 'function'){
     try{
       const gray = await decodePngGray(base64ToUint8(base64Png));
-      if(gray.width === nlon && gray.height === nlat){
-        const out = new Float32Array(nlat*nlon);
-        // missing (meta, meteorologien ennuste): arvo > 100 = ei dataa -> NaN (näytteistys -> null, kartalla läpinäkyvä).
-        for(let i=0;i<out.length;i++) out[i] = missing != null && gray.data[i] > 100 ? NaN : Math.min(gray.data[i], 100) / 100;
-        return out;
-      }
+      // missing (meta, meteorologien ennuste): arvo > 100 = ei dataa (tavu 255 -> NaN, näytteistys -> null, kartalla läpinäkyvä).
+      if(gray.width === nlon && gray.height === nlat) return AuroraCore.fieldFromGray(gray.data, missing, kind);
       console.warn('PNG-kentan koko ei tasmaa metaan', gray.width, gray.height, nlon, nlat);
     }catch(e){ console.warn('PNG-purku (DecompressionStream) epaonnistui, kaytetaan canvasia', e); }
   }
-  return decodePngFieldCanvas(base64Png, nlat, nlon);
+  return AuroraCore.fieldFromGray(await decodePngFieldCanvas(base64Png, nlat, nlon), undefined, kind);   // canvas: ei missing (kuten ennen)
+}
+// PNG-purkaja omassa säikeessään (Blob-URL, sama koodi kuin decodePngGray + base64ToUint8). Yksi Worker koko istunnolle;
+// rikkoutuessa (onerror) pääsäikeen purku jatkaa, odottavat purut puretaan uudelleen siellä.
+const PNG_WORKER = {w: null, broken: false, seq: 0, wait: new Map(), done: 0};
+function pngWorkerGet(){
+  if(PNG_WORKER.w || PNG_WORKER.broken) return PNG_WORKER.w;
+  if(typeof Worker !== 'function' || typeof DecompressionStream !== 'function' || typeof Blob !== 'function'){ PNG_WORKER.broken = true; return null; }
+  try{
+    const src = decodePngGray.toString() + '\n' + base64ToUint8.toString() + '\n' +
+      'self.onmessage = async e => { const {id, b64, nlat, nlon, missing, kind} = e.data;' +
+      ' try{ const g = await decodePngGray(base64ToUint8(b64));' +
+      '  if(g.width !== nlon || g.height !== nlat) throw new Error("PNG-kentän koko " + g.width + "x" + g.height + " ei täsmää metaan");' +
+      '  const d = g.data, m = missing != null && kind === "cloud" ? 255 : 100;' +
+      '  for(let i = 0; i < d.length; i++) if(d[i] > 100) d[i] = m;' +
+      '  self.postMessage({id, data: d}, [d.buffer]);' +
+      ' }catch(err){ self.postMessage({id, err: String(err && err.message || err)}); } };';
+    const w = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
+    w.onmessage = e => { const p = PNG_WORKER.wait.get(e.data.id); if(!p) return; PNG_WORKER.wait.delete(e.data.id);
+      if(e.data.err) p.reject(new Error(e.data.err)); else { PNG_WORKER.done++; p.resolve(e.data.data); } };
+    w.onerror = e => { console.warn('PNG-Worker ei toimi, puretaan pääsäikeessä', e && e.message);
+      PNG_WORKER.broken = true; PNG_WORKER.w = null; try{ w.terminate(); }catch(x){}
+      for(const p of PNG_WORKER.wait.values()) p.reject(new Error('Worker kaatui')); PNG_WORKER.wait.clear(); };
+    PNG_WORKER.w = w;
+  }catch(e){ console.warn('PNG-Workeria ei voitu luoda', e); PNG_WORKER.broken = true; }
+  return PNG_WORKER.w;
+}
+function pngWorkerDecode(w, b64, nlat, nlon, missing, kind){
+  return new Promise((resolve, reject) => {
+    const id = ++PNG_WORKER.seq;
+    PNG_WORKER.wait.set(id, {resolve, reject});
+    try{ w.postMessage({id, b64, nlat, nlon, missing, kind}); }catch(e){ PNG_WORKER.wait.delete(id); reject(e); }
+  });
 }
 
 // Minimaalinen PNG-purkaja: 8-bittinen, lomittamaton (interlace 0),
@@ -4357,8 +4445,8 @@ function decodePngFieldCanvas(base64Png, nlat, nlon){
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0);
         const data = ctx.getImageData(0, 0, nlon, nlat).data;
-        const out = new Float32Array(nlat*nlon);
-        for(let i=0;i<nlat*nlon;i++) out[i] = Math.min(data[i*4], 100) / 100;
+        const out = new Uint8Array(nlat*nlon);   // R-kanava tavuina; arvo rajataan 0..100:aan (fieldFromGray)
+        for(let i=0;i<nlat*nlon;i++) out[i] = data[i*4];
         resolve(out);
       }catch(e){ reject(e); }
     };
@@ -4374,10 +4462,14 @@ function decodePngFieldCanvas(base64Png, nlat, nlon){
 // HARMONIE, koskematon) TAI UUSI PNG+base64-merkkijono (ICON-EU, 2026-10,
 // ks. decodePngField()) - tunnistetaan tyypista, molemmat palauttavat
 // saman Float32Array(0..1)-muodon kutsujalle.
-async function decodeCloudField(v, g, N){
+async function decodeCloudField(v, g, N, kind = 'cloud'){
   if(v == null) return null;
-  if(typeof v === 'string') return await decodePngField(v, g.nlat, g.nlon, g.missing);
-  if(Array.isArray(v)) return toUnitFloat32(v, N);
+  if(typeof v === 'string') return await decodePngField(v, g.nlat, g.nlon, g.missing, kind);
+  if(Array.isArray(v)){   // vanha JSON-lukutaulukko (Float32Array kuten ennen)
+    const f = toUnitFloat32(v, N);
+    if(kind === 'fog') for(let i = 0; i < N; i++) f[i] = 1 - Math.min(1, Math.max(0, f[i]));
+    return f;
+  }
   return null;
 }
 function ensureCloudStepLoaded(g, idx){
@@ -4387,7 +4479,7 @@ function ensureCloudStepLoaded(g, idx){
       const vals = await decodeCloudField(d.vals, g, N);
       return vals ? {vals} : null;   // kerrokset omissa tiedostoissaan (ensureLayerStepLoaded)
     },
-    (g) => { if(state.cloudGrid === g){ renderClouds(); update(); renderInfo(); } else if(state.nightGrid === g) renderInfo(); });
+    (g) => { if(state.cloudGrid === g){ renderClouds(); update(); scheduleRenderInfo(); } else if(state.nightGrid === g) scheduleRenderInfo(); });
 }
 // Pilvikerrokset (2026-10-24): VAIN kartalle ja lipulle, ei näkyvyyteen.
 const CLOUD_LAYER_FIELD = {low:'valsLow', mid:'valsMid', high:'valsHigh'};
@@ -4411,11 +4503,9 @@ const FOG = {minDensity: 0.01};   // tiheys > 0,01 (näkyvyys alle ~4,95 km) = s
 function ensureFogStepLoaded(fg, idx){
   ensureLazyStepLoaded(fg, idx, 'pilvi',
     async (d, fg) => {
-      const vis = await decodeCloudField(d.vis, fg, fg.nlat*fg.nlon);
-      if(!vis) return null;
-      const fog = new Float32Array(vis.length);
-      for(let i = 0; i < vis.length; i++) fog[i] = 1 - Math.min(1, Math.max(0, vis[i]));
-      return {fog};
+      // Tavuina (vaihe 4): näkyvyystavu, tiheys hakutaulusta AuroraCore.FIELD_LUT.fog (= 1 - näkyvyys/5 km kuten ennen).
+      const fog = await decodeCloudField(d.vis, fg, fg.nlat*fg.nlon, 'fog');
+      return fog ? {fog} : null;
     },
     (fg) => { if(fg.unavailable){ fg.unavailable = false; populateCloudLayerPanel(); }
       if(state.cloudGrid && state.cloudGrid.fogGrid === fg){ renderClouds(); update(); updateFlag(); } });
@@ -4437,12 +4527,21 @@ function cloudMapSource(g){
             : {grid: g, field: 'vals', ensure: ensureCloudStepLoaded};
 }
 
+// Tuuli tavuina (vaihe 4, 2.16): tiedoston tavu sellaisenaan, m/s hakutaulusta (windLut: sama Float32-arvo kuin ennen
+// u[i] = tavu/255*span + vmin). 1 tavu/komponentti ennen 4.
+const windLutCache = new Map();
+function windLut(vmin, vmax){
+  const k = vmin + ':' + vmax;
+  let L = windLutCache.get(k);
+  if(!L){ L = new Float32Array(256); const span = vmax - vmin; for(let b = 0; b < 256; b++) L[b] = b/255*span + vmin; windLutCache.set(k, L); }
+  return L;
+}
 function decodeWindStep(d, g){
   if(typeof d.u !== 'string' || typeof d.v !== 'string') return null;
-  const N = g.nlat*g.nlon, span = g.vmax - g.vmin;
-  const uBytes = base64ToUint8(d.u), vBytes = base64ToUint8(d.v);
-  const u = new Float32Array(N), v = new Float32Array(N);
-  for(let i=0;i<N;i++){ u[i] = uBytes[i]/255*span + g.vmin; v[i] = vBytes[i]/255*span + g.vmin; }
+  const N = g.nlat*g.nlon, L = windLut(g.vmin, g.vmax);
+  const u = base64ToUint8(d.u), v = base64ToUint8(d.v);
+  if(u.length < N || v.length < N) return null;
+  u.lut = L; v.lut = L;
   return {u, v};
 }
 function ensureWindStepLoaded(g, idx){
@@ -4492,16 +4591,13 @@ function base64ToUint8(b64){
 // steps-Map:iin (ei lisaverkkokutsuja), sama periaate kuin applyStaticGridFull.
 function applyWindGridFull(d){ state.windGrid = buildWindGridFull(d); }
 function buildWindGridFull(d){
-  const N = d.nlat*d.nlon, span = d.vmax-d.vmin;
+  const N = d.nlat*d.nlon, L = windLut(d.vmin, d.vmax);
   const uBytesAll = base64ToUint8(d.u), vBytesAll = base64ToUint8(d.v);
   const steps = new Map();
   for(let idx=0; idx<d.times.length; idx++){
     const off = idx*N;
-    const u = new Float32Array(N), v = new Float32Array(N);
-    for(let i=0;i<N;i++){
-      u[i] = uBytesAll[off+i]/255*span + d.vmin;
-      v[i] = vBytesAll[off+i]/255*span + d.vmin;
-    }
+    const u = uBytesAll.subarray(off, off+N), v = vBytesAll.subarray(off, off+N);   // tavuina (vaihe 4), m/s hakutaulusta
+    u.lut = L; v.lut = L;
     steps.set(idx, {u, v});
   }
   return {
@@ -4516,7 +4612,7 @@ function buildWindGridFull(d){
 // sama periaate kuin applyStaticGridMeta.
 function buildWindGridMeta(d, paths){
   return {
-    times: d.times.map(t=>new Date(t)), isLazy:true, steps:new Map(), pending:new Set(), stepFile:paths.stepFile,
+    times: d.times.map(t=>new Date(t)), isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.wind, stepFile:paths.stepFile,
     vmin:d.vmin, vmax:d.vmax,
     ...AuroraCore.gridGeom(d),   // arvo hilapisteessä, väli rajoista (aurora-core.js)
     levelLabel: d.levelLabel, altitudeText: d.altitudeText,
@@ -4748,14 +4844,26 @@ function cwgShader(gl, type, src){
   return s;
 }
 
+// Hakutaulu -> tekstuuritavu: Uint8ClampedArray-sijoitus kuten ennen (NaN -> 0, yli 255 -> 255).
+const cwgTexLuts = new Map();
+function cwgTexLut(L){
+  let T = cwgTexLuts.get(L);
+  if(!T){ T = new Uint8ClampedArray(256); for(let b = 0; b < 256; b++) T[b] = Math.round(L[b]*255); cwgTexLuts.set(L, T); }
+  return T;
+}
 function cwgUploadSlice(gl, tex, stepData, g, field = 'vals'){
   const N = g.nlat * g.nlon;
   // Uint8ClampedArray (EI Uint8Array): arvo >1 (esim. kohinainen 1.02)
   // rajautuu 255:een eika KIERRA pieneksi luvuksi - juuri tama kierto
   // teki iPhonella taysin pilviseen kohtaan lapinakyvia aukkoja.
-  const u8 = new Uint8ClampedArray(N);
-  const vals = stepData[field];
-  for(let i=0; i<N; i++) u8[i] = Math.round(vals[i]*255);
+  // Vaihe 4: puskuri käytetään uudelleen; tavukentälle (arr.lut) tekstuuritavu hakutaulusta = sama kuin ennen round(v*255).
+  if(!CWG.u8 || CWG.u8.length !== N) CWG.u8 = new Uint8ClampedArray(N);
+  const u8 = CWG.u8;
+  const vals = stepData[field], L = vals.lut;
+  if(L){
+    const T = cwgTexLut(L);
+    for(let i=0; i<N; i++) u8[i] = T[vals[i]];
+  } else for(let i=0; i<N; i++) u8[i] = Math.round(vals[i]*255);
   gl.bindTexture(gl.TEXTURE_2D, tex);
   // Raakadata, EI kuva: ei premultiplya, ei varitilamuunnosta, ei
   // kaantoa (vaikuttavat virallisesti vain DOM-lahteisiin, mutta MapLibre
@@ -5014,7 +5122,9 @@ function sampleWindAt(lat, lon, date){
   const row0 = Math.floor(fr), rf = ss(fr-row0);
   const col0 = Math.floor(fc), cf = ss(fc-col0);
   const bilerp = (arr)=>{
-    const i00 = row0*g.nlon + col0;
+    const i00 = row0*g.nlon + col0, L = arr.lut;   // tavut + hakutaulu (vaihe 4) tai Float32Array
+    if(L) return L[arr[i00]]*(1-rf)*(1-cf) + L[arr[i00+1]]*(1-rf)*cf
+         + L[arr[i00+g.nlon]]*rf*(1-cf) + L[arr[i00+g.nlon+1]]*rf*cf;
     return arr[i00]*(1-rf)*(1-cf) + arr[i00+1]*(1-rf)*cf
          + arr[i00+g.nlon]*rf*(1-cf) + arr[i00+g.nlon+1]*rf*cf;
   };
@@ -5033,38 +5143,51 @@ function sampleWindAt(lat, lon, date){
 // vain jos pilvihilaa ei ole ladattu.
 // Revontulikentän päällä (reorderAllLayers), muuten 0,7-alfainen kenttä peittää sen.
 const CLOUD_BOUNDS = {color: '#ffffff', width: 1.2, opacity: 0.6, dash: [3, 3]};
+// Vaihe 4 (23.11.2026, Julkaisutarkistus 2 kohta 2.8): setData vain, kun raja muuttuu (hila, malli, satelliittitila),
+// näkyvyys vain, kun se muuttuu. Ennen jokainen aikajanan askel teki 2 x setData (GeoJSON-lähde puretaan työsäikeessä
+// uudelleen) ja näkyvyyden asetuksen. Tyylin uudelleenlataus poistaa lähteen -> lisätään ja avain asetetaan uudelleen.
+let cloudBoundsKey = '';
 function renderCloudBounds(){
   if(!map) return;
   const g = state.cloudGrid || state.windGrid;
   const hide = typeof satActive === 'function' && satActive();   // satelliittitila: ei mallin aluerajaa (2026-10-31)
-  const data = {type: 'FeatureCollection', features: g && !hide ? [{type: 'Feature', properties: {},
-    geometry: {type: 'LineString', coordinates: [[g.lon0, g.lat0], [g.lon1, g.lat0], [g.lon1, g.lat1], [g.lon0, g.lat1], [g.lon0, g.lat0]]}}] : []};
-  if(map.getSource('cloud-bounds')) map.getSource('cloud-bounds').setData(data);
-  else {
-    try{
-      map.addSource('cloud-bounds', {type: 'geojson', data});
-      map.addLayer({id: 'cloud-bounds', type: 'line', source: 'cloud-bounds',
-        layout: {'line-join': 'miter'},
-        paint: {'line-color': CLOUD_BOUNDS.color, 'line-width': CLOUD_BOUNDS.width,
-          'line-opacity': CLOUD_BOUNDS.opacity, 'line-dasharray': CLOUD_BOUNDS.dash}});
-      reorderAllLayers();   // pelkällä tuulella renderClouds ei järjestä tasoja
-    }catch(e){ return; }
+  const key = g && !hide ? [g.lon0, g.lat0, g.lon1, g.lat1].join(',') : '';
+  const src = map.getSource('cloud-bounds');
+  if(!src || key !== cloudBoundsKey){
+    const data = {type: 'FeatureCollection', features: key ? [{type: 'Feature', properties: {},
+      geometry: {type: 'LineString', coordinates: [[g.lon0, g.lat0], [g.lon1, g.lat0], [g.lon1, g.lat1], [g.lon0, g.lat1], [g.lon0, g.lat0]]}}] : []};
+    if(src) src.setData(data);
+    else {
+      try{
+        map.addSource('cloud-bounds', {type: 'geojson', data});
+        map.addLayer({id: 'cloud-bounds', type: 'line', source: 'cloud-bounds',
+          layout: {'line-join': 'miter'},
+          paint: {'line-color': CLOUD_BOUNDS.color, 'line-width': CLOUD_BOUNDS.width,
+            'line-opacity': CLOUD_BOUNDS.opacity, 'line-dasharray': CLOUD_BOUNDS.dash}});
+        reorderAllLayers();   // pelkällä tuulella renderClouds ei järjestä tasoja
+      }catch(e){ return; }
+    }
+    cloudBoundsKey = key;
   }
-  map.setLayoutProperty('cloud-bounds', 'visibility', (state.cloudsOn || state.windOn) ? 'visible' : 'none');
+  const vis = (state.cloudsOn || state.windOn) ? 'visible' : 'none';
+  if(map.getLayoutProperty('cloud-bounds', 'visibility') !== vis) map.setLayoutProperty('cloud-bounds', 'visibility', vis);
 }
+// Vaihe 4 (2.8): tasojärjestys (reorderAllLayers, ~40 x moveLayer) vain, kun pilvitaso lisätään - ei jokaisella
+// aikajanan askeleella. Muut tasot järjestävät itse lisätessään (addOverlays, satelliitti, kamerat, tuuli, paikat).
 function renderClouds(){
   if(!state.cloudGrid || !map) return;
   renderCloudBounds();
   if(USE_WEBGL_CLOUDS){
     if(!map.getLayer('clouds-webgl')){
       try{ map.addLayer(cloudWebGLLayer); }catch(e){ return; }
+      reorderAllLayers();
     }
     map.triggerRepaint();
   } else {
     if(!map.loaded()){ map.once('load', ()=>renderClouds()); return; }
     renderCloudsCanvas();
+    reorderAllLayers();
   }
-  reorderAllLayers();
 }
 
 function renderCloudsCanvas(){
@@ -5085,7 +5208,7 @@ function renderCloudsCanvas(){
   if(!s0 || !s1) return;
   if(!renderCloudsCanvas._B) renderCloudsCanvas._B = new Float32Array(N);
   const B = renderCloudsCanvas._B;
-  for(let i=0;i<N;i++) B[i] = s0.data.vals[i]*(1-ta) + s1.data.vals[i]*ta;
+  for(let i=0;i<N;i++) B[i] = AuroraCore.fieldAt(s0.data.vals, i)*(1-ta) + AuroraCore.fieldAt(s1.data.vals, i)*ta;
 
   const cv = document.getElementById('cloudCanvas');
   const W = cv.width, H = cv.height;
@@ -5529,6 +5652,10 @@ function setCloudLayer(l){
   if(!cloudOptionAvailable(l)) return;
   if(l === state.cloudLayer) return;
   state.cloudLayer = l;
+  // Vaihe 4 (2.16): valinnasta poistuneen kerros- tai sumuhilan askeleet pois muistista (puretaan uudelleen välimuistista).
+  const cg = state.cloudGrid;
+  if(cg && !['low', 'mid', 'high'].includes(l)) stepsFree(cg.layerGrid);
+  if(cg && l !== 'fog') stepsFree(cg.fogGrid);
   populateCloudLayerPanel();
   renderClouds();
   updateFlag();
@@ -7576,7 +7703,7 @@ function gridDebugCellsAround(lat, lon, date, radius){
       const col = colC+dc;
       if(col<0 || col>=g.nlon) continue;
       const i = row*g.nlon + col;
-      const v0 = s0.data.vals[i], v1 = s1.data.vals[i];
+      const v0 = AuroraCore.fieldAt(s0.data.vals, i), v1 = AuroraCore.fieldAt(s1.data.vals, i);
       const v = v0*(1-ta) + v1*ta;
       cells.push({
         row, col, pct: Math.round(v*100),
@@ -10193,8 +10320,11 @@ function moonPhaseKey(m){
 // ennusteen ulkopuolella (alue, tunti, vino reuna) kartan malli. Tulos sisältää src = käytetty malli.
 function gridHourCloud(g, lat, lon, date){
   // editedHourCloud = hourCloud + puuttuva piste (NaN) -> null (meteorologien ennusteen vino alue).
-  return AuroraCore.editedHourCloud(g, cloudStepGetter(g), i => { ensureCloudStepLoaded(g, i); return g.steps.has(i); }, lat, lon, date);
+  // Vaihe 4 (2.16): Tänä yönä -laskennan (computeNight) tunnit kiinni muistiin (g.pin), muistiraja ei vapauta niitä.
+  return AuroraCore.editedHourCloud(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i);
+    ensureCloudStepLoaded(g, i); return g.steps.has(i); }, lat, lon, date);
 }
+let nightPinning = false;
 const nightModelId = () => Features.nightModel(state.cloudModel);
 // false = käytä kartan mallia, undefined = latautuu, muuten hila.
 function nightGridFor(){
@@ -10242,7 +10372,9 @@ function nightOutsideArea(lat, lon){
 }
 // Yön tunnit, paras jakso ja perustiedot (aurora-core.js computeNight).
 function computeNight(lat, lon, now){
-  return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt});
+  nightPinning = true;
+  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt}); }
+  finally{ nightPinning = false; }
 }
 
 // Säämallin valinta pillerinä otsikon oikealla puolella (2026-10-28, käyttäjän pyyntö): Tänä yönä

@@ -6,7 +6,7 @@ on:
     # aikataulu schedule.js). Tämä cron (harvennettu 2026-10-26: ajastin toiminut
     # luotettavasti 3 vrk, ks. OHJE-ajastin.md) ajaa vain, jos ajastin ei ole käynnistänyt työnkulkua
     # 540 min sisällä (job vahti) -> ei tuplia.
-    - cron: '12 7,19 * * *'   # varalla 2x vrk (ajastin 4x vrk: 01, 07, 13, 19 UTC)
+    - cron: '27 8,20 * * *'   # varalla 2x vrk (ajastin 4x vrk: 01.15, 08.30, 13.15, 20.30 UTC, päätös 86)
   workflow_dispatch:
     inputs:
       force:

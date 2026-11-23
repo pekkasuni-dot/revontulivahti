@@ -1,0 +1,70 @@
+# Mallien ajot ja hakuajat (selvitys 23.11.2026, päätös 86)
+
+Selvitys siitä, kuinka usein kustakin mallista oikeasti tulee uusi ajo, milloin se on lähteellä saatavilla ja
+milloin se näkyy sovelluksessa. Pohjalta päätös 86 (ARCHITECTURE.md §4). Hakuajat: `workers/ajastin/src/schedule.js`.
+
+## Aineisto
+
+- Actions-ajohistoria vain väleiltä 1.–4.11. ja 22.–23.11. (4.–22.11. ajot puuttuvat GitHubin rajapinnasta).
+- Vanhat gh-pages-commitit (haettavissa SHA:lla): julkaistujen mallien metatiedot, 899 julkaisua.
+- Hälytysajon loki 11.–23.11. (haara `halytys-fcm-tila`): julkaistun ajon ikä puolen tunnin välein.
+- Ennustevertailuloki 26.10.–18.11. (haara `ennuste-loki`): FMI:n uusin HARMONIE- ja IL-ajo tunneittain.
+
+Luvut kuvaavat mainia ennen PR #274:ää.
+
+## Tulokset
+
+| Malli | Uusia ajoja / vrk | Saatavilla lähteellä ajosta | Sovelluksessa ajosta | Hakuja / vrk -> uutta |
+|---|---|---|---|---|
+| ECMWF pilvet + tuuli | ajetaan 4, meille tuli vain 2 (06z, 18z) | 06z/18z < 7 h 15 min; 00z/12z > 7 h 15 min, < 8 h 25 min | 7,3 h; 00z/12z ei koskaan | 4 -> 2 (07.15 ja 19.15 aina turhia) |
+| ECMWF 7 vrk | 2 (00z, 12z) | < 8 h 25 min | 8,5 h | 2 -> 2 |
+| ICON-EU | ajetaan 8, meille ~4,5 (03, 09, 15, 21; 00/12/18 vain 5 kertaa 12 vrk:ssa, 06 ei kertaakaan) | väliajot < 2 h 55 min; pääajot eivät valmiita 2 h 55 min kohdalla | 3,0–3,1 h | 8 -> 4–4,5 (~3,5 julkaisee saman ajon uudelleen) |
+| HARMONIE | 8 (00, 03, …, 21) | yleensä 2,5–3,5 h; ajo 21 ~2,5 h, ajo 00 ~4,5 h | yleensä 5,4 h; ajo 21 2,4 h | 8 -> 7, kukin ~2 h myöhässä |
+| IL editoitu | 19 (xx.40, ei 04.40–08.40 UTC) | 15–50 min | 46 min | 24 -> 19 (05.25–09.25 UTC turhia) |
+
+Esimerkki ICON-EU: 22.11. klo 08.56 haussa 06-ajosta puuttui 30 tiedostoa 124:stä -> haku julkaisi uudelleen 03-ajon.
+
+## Viralliset lähteet ja ristiriidat
+
+- **ECMWF:** virallinen jakeluaikataulu (confluence.ecmwf.int, Dissemination schedule, päivitetty 16.11.2026):
+  00z kokonaan jakelussa klo 07.34 UTC, 12z klo 19.34. 06z ja 18z päättyvät ennustetuntiin 144 ja valmistuvat
+  aiemmin. Aikataulu koskee maksullista jakelua; avoimen datan ajat (noin R+8 h 30 min 00z/12z) on varmistettu
+  omalla mittauksella.
+- **ICON-EU (DWD):** pääajoissa (00/06/12/18) ennuste +120 h, väliajoissa +30 h -> pääajot valmistuvat myöhemmin.
+  Valmistumisaikaa DWD ei julkaise.
+- **HARMONIE (FMI):** Avoindata.fi:n virallinen kuvaus mainitsee neljä ajoa vuorokaudessa (00/06/12/18), mutta
+  mittaus osoitti kahdeksan (3 h välein). **Ristiriita; hakuajat perustuvat mittaukseen.**
+
+## HARMONIE: miksi ajotieto on epäluotettava
+
+1. Rajapinnat eroavat: `/timeseries` ei näyttänyt 03-ajoa kertaakaan 23 vrk:ssa, `/download` toi sen
+   (23.11. klo 08.27, GRIB-viiteaika 03:00).
+2. `/download` valitsee ajon itse (ei origintime-parametria eikä ajolistaa); ainoa tieto on vastauksen viiteaika.
+3. FMI:n palvelimet eivät ole keskenään yhdenmukaisia (havaittu IL:llä, haku kysyy kolmesti). Ohitustarkistus,
+   joka osuisi vanhaan palvelimeen, viivästyttäisi ajoa 3 h -> HARMONIEn ohitus pysyy pois (`HARMONIE_SKIP = False`).
+4. Saatavuus vaihtelee ajon mukaan 2,5–4,5 h.
+
+## Päätös 86 (hyväksytty 23.11.2026)
+
+| Malli | Ennen (UTC) | Nyt (UTC) |
+|---|---|---|
+| ECMWF pilvet | 01.15, 07.15, 13.15, 19.15 | 01.15, **08.30**, 13.15, **20.30** |
+| ECMWF tuuli | 01.20, 07.20, 13.20, 19.20 | 01.20, **08.35**, 13.20, **20.35** |
+| HARMONIE pilvet | 02/05/…/23.25 | samat + **00/03/…/21.35** (~R+3 h 35 min) |
+| HARMONIE tuuli | 02/05/…/23.35 | samat + **00/03/…/21.45** |
+| IL editoitu | xx.25 | xx.25 + **xx.50** |
+| ICON-EU | 02/05/…/23.55 | ennallaan; lisäajat mittauksen jälkeen omassa PR:ssä |
+| ECMWF 7 vrk | 08.25, 20.25 | ennallaan |
+
+Ehto: mikään malli ei päivity myöhemmin kuin ennen. ECMWF:n siirretyt haut eivät koskaan tuoneet mitään;
+muut ovat lisäyksiä. ECMWF:n varacronit 08.27/08.32 ja 20.27/20.32.
+
+Pages-käynnistyksiä pahimmillaan 13 tunnissa klo 08 ja 20 UTC (kamerat 4, ECMWF 2, e7d 1, HARMONIE 2, ICON-EU 2,
+IL 2), ennen 10 (`PAGES_MAX_PER_HOUR`). Julkaisuja syntyy vain uusista ajoista (`scripts/run_check.py`), joten
+todellinen määrä on pienempi. GitHub Pagesin pehmeä raja 10 rakennusta tunnissa voi pahimmillaan viivästää
+rakennusta näinä tunteina -> seurataan raportissa.
+
+## Seuranta
+
+- ICON-EU: mitataan kaksi vuorokautta, milloin DWD:n tiedostot saapuvat pääajoille, ja valitaan lisäajat sen mukaan.
+- Kun muutokset ovat olleet mainissa vuorokauden: datan keskimääräinen ikä sovelluksessa mallikohtaisesti ennen/jälkeen.

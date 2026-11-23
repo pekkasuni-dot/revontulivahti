@@ -91,8 +91,8 @@ Julkaistavan uuden datan lähetys (push) on ennallaan: se on samaa dataa kuin en
    ajolla `ennuste-loki`-haarasta), ajastimessa xx.30. ntfy-jäänteet poistettu (FCM on lähettänyt oikeita hälytyksiä:
    esim. ajo 45078551718 22.11. klo 22.35 UTC "Lähetetty 213 / 213", lähetysjonossa hälytyksiä 15.11. alkaen):
    `alert-dryrun.yml`, `ntfy-testi.yml`, `palaute.yml`, `.github/actions/palaute-url`, `scripts/alert-dryrun.mjs`,
-   `scripts/ntfy-test.mjs`, ajastin-Workerin `/palaute`-reitti. **Haaraa `halytys-loki-2` ei vielä poistettu**
-   (peruuttamaton; poistetaan, kun Pekka hyväksyy PR:n). Palaute-Worker ja sen KV ennallaan (päätös 73).
+   `scripts/ntfy-test.mjs`, ajastin-Workerin `/palaute`-reitti. **Haara `halytys-loki-2` säilytetään**
+   (Pekan päätös 23.11.: kalibroinnin kenttätestidata, päätös 47). Palaute-Worker ja sen KV ennallaan (päätös 73).
 8. **Pienet (3.9, 3.12).** Hälytysajo lataa ECMWF:stä meta + tarvittavat askeleet (~18 kt/askel, ennen koko 3,3 Mt;
    arvot tarkistettu samoiksi: ero 0). tests.yml vain push. Artefaktisiivous 6 h välein.
 

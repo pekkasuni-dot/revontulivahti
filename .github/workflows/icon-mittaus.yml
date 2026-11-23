@@ -1,0 +1,25 @@
+name: ICON-EU saapumisajat (mittaus, väliaikainen)
+
+# Päätös 86 kohta 4 (2026-11-23): mitataan kahden vuorokauden ajan, milloin DWD:n ICON-EU-tiedostot saapuvat,
+# ja valitaan lisähakuajat sen perusteella. Käynnistyy .github/icon-mittaus.env-muutoksesta claude/**-haaralla
+# tai käsin. Ei julkaise mitään. Poistetaan ennen mainiin yhdistämistä.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/icon-mittaus.env']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mittaa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/icon-arrival.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - run: python3 scripts/icon-arrival.py

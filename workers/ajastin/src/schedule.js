@@ -33,6 +33,13 @@ export const SCHEDULE = [
   {wf: 'wind-harmonie.yml',      hours: [0, 3, 6, 9, 12, 15, 18, 21], minute: 45},
   {wf: 'pilvidata-icon_eu.yml',  hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 55},           // ICON-EU 3 h (DWD ~2 h 45 min viive)
   {wf: 'wind-icon_eu.yml',       hours: [2, 5, 8, 11, 14, 17, 20, 23], minute: 55},
+  // Päätös 86 kohta 4 (2026-11-24): pääajot (00/06/12/18, ennuste +120 h) valmistuvat DWD:llä 2 h 57 min – 3 h 02 min
+  // ajon alusta (mitattu 23. ja 24.11., 16 ajoa; väliajot 2 h 47–51 min) -> R+2 h 55 min -haku jää niiltä aina tyhjäksi.
+  // Lisähaut R+3 h 05 min ja varalla R+3 h 20 min; xx.55-haut jäävät (väliajot). run_check ohittaa, jos ajo jo julkaistu.
+  {wf: 'pilvidata-icon_eu.yml',  hours: [3, 9, 15, 21], minute: 5},
+  {wf: 'wind-icon_eu.yml',       hours: [3, 9, 15, 21], minute: 5},
+  {wf: 'pilvidata-icon_eu.yml',  hours: [3, 9, 15, 21], minute: 20},
+  {wf: 'wind-icon_eu.yml',       hours: [3, 9, 15, 21], minute: 20},
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 50},                                      // + xx.50 (päätös 86: ajo xx.40 saatavilla ~15 min)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)

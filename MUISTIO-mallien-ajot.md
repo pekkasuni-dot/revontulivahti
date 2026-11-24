@@ -53,7 +53,7 @@ Esimerkki ICON-EU: 22.11. klo 08.56 haussa 06-ajosta puuttui 30 tiedostoa 124:st
 | HARMONIE pilvet | 02/05/…/23.25 | samat + **00/03/…/21.35** (~R+3 h 35 min) |
 | HARMONIE tuuli | 02/05/…/23.35 | samat + **00/03/…/21.45** |
 | IL editoitu | xx.25 | xx.25 + **xx.50** |
-| ICON-EU | 02/05/…/23.55 | ennallaan; lisäajat mittauksen jälkeen omassa PR:ssä |
+| ICON-EU | 02/05/…/23.55 | samat + **03/09/15/21.05 ja .20** (pääajot R+3 h 05 / 3 h 20 min, 24.11.) |
 | ECMWF 7 vrk | 08.25, 20.25 | ennallaan |
 
 Ehto: mikään malli ei päivity myöhemmin kuin ennen. ECMWF:n siirretyt haut eivät koskaan tuoneet mitään;
@@ -64,7 +64,22 @@ IL 2), ennen 10 (`PAGES_MAX_PER_HOUR`). Julkaisuja syntyy vain uusista ajoista (
 todellinen määrä on pienempi. GitHub Pagesin pehmeä raja 10 rakennusta tunnissa voi pahimmillaan viivästää
 rakennusta näinä tunteina -> seurataan raportissa.
 
+## ICON-EU: tiedostojen saapuminen (mittaus 23. ja 24.11.2026)
+
+Väliaikainen työnkulku `icon-mittaus.yml` (haara `claude/icon-mittaus`, ei mainissa) luki DWD:n hakemistolistausten
+aikaleimat (minuutin tarkkuus) kaikille sovelluksen tarvitsemille tiedostoille (pilvet clct/clcl/clcm/clch, sumu vis,
+tuuli u_10m/v_10m ja u/v 850/500/300 hPa, askeleet 0–30 h = 403 tiedostoa / ajo). "Valmis" = viimeinen tiedosto.
+
+| Ajot | Tyyppi | Valmis ajon alusta |
+|---|---|---|
+| 22.11. 09/15/21, 23.11. 03/09/15/21, 24.11. 03 | väliajo (+30 h) | 2 h 48 – 2 h 51 min |
+| 22.11. 12/18, 23.11. 00/06/12/18, 24.11. 00/06 | pääajo (+120 h) | 2 h 57 min – 3 h 02 min |
+
+Ensimmäiset tiedostot 2 h 39–47 min kohdalla. Pääajojen viimeinen 0–30 h -tiedosto 2 h 57 min – 3 h 02 min ->
+R+2 h 55 min -haku ei saanut koskaan pääajoa, vaan se tuli vasta seuraavalla haulla R+5 h 55 min. Lisähaut R+3 h 05 min
+(marginaali 3–8 min) ja varalla R+3 h 20 min. Väliajot tulevat yhä R+2 h 55 min -haulla.
+
 ## Seuranta
 
-- ICON-EU: mitataan kaksi vuorokautta, milloin DWD:n tiedostot saapuvat pääajoille, ja valitaan lisäajat sen mukaan.
+- ICON-EU: mitattu ja toteutettu 24.11. (yllä).
 - Kun muutokset ovat olleet mainissa vuorokauden: datan keskimääräinen ikä sovelluksessa mallikohtaisesti ennen/jälkeen.

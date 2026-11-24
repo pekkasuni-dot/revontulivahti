@@ -19,7 +19,8 @@ test('käynnistyskerrat vuorokaudessa vastaavat pyydettyjä välejä', () => {
   assert.deepEqual(day('pilvidata-ecmwf.yml'), ['01:15', '08:30', '13:15', '20:30'], 'päätös 86');
   assert.deepEqual(day('wind-ecmwf.yml'), ['01:20', '08:35', '13:20', '20:35'], 'päätös 86');
   assert.deepEqual(day('ecmwf-7d.yml'), ['08:25', '20:25']);
-  assert.equal(day('wind-icon_eu.yml').length, 8);
+  assert.equal(day('wind-icon_eu.yml').length, 16, 'päätös 86 kohta 4: + R+3 h 05 min ja R+3 h 20 min pääajoille');
+  assert.deepEqual(day('pilvidata-icon_eu.yml').slice(0, 4), ['02:55', '03:05', '03:20', '05:55']);
   assert.deepEqual(day('pilvidata-harmonie.yml').slice(0, 4), ['00:35', '02:25', '03:35', '05:25'], 'päätös 86: lisähaku R+3 h 35 min');
   assert.equal(day('pilvidata-harmonie.yml').length, 16);
   assert.ok(day('pilvidata-harmonie.yml').includes('23:25'), 'ajon 21 haku säilyy');

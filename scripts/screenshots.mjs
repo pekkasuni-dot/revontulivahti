@@ -1174,6 +1174,58 @@ const STATES = {
     console.log('pro-testiosto: OK');
     await ev(() => setProTestMode('open'));
   },
+  // Maksut RevenueCatilla (päätös 68, 2026-11-23): simuloitu kauppaversio (data-native, vale-Purchases-lisäosa).
+  // Hinnat kaupasta, peruttu osto, iOS-passi (7 vrk ostoajasta, päättyy), palautus, hintojen virhe, hälytysten odotus.
+  'maksut-kauppa': async page => {
+    const fail = m => { throw new Error('maksut-kauppa: ' + m); };
+    const ev = (f, a) => page.evaluate(f, a);
+    await page.waitForTimeout(500);
+    const st = await ev(() => ({on: Features.paywallOn(), pro: Features.isPro(), known: RC.known, cl: Features.canUse('cloudLayers'),
+      cfg: window.__rc.calls.filter(c => c.fn === 'configure').length, dev: !$('proTestSwitch').hidden}));
+    if(!st.on || st.pro || !st.known || st.cl || st.cfg !== 1 || st.dev) fail('käynnistys ' + JSON.stringify(st));
+    await ev(() => openProSheet('cloudLayers')); await page.waitForTimeout(300);
+    await page.click('#proSheetTry'); await page.waitForTimeout(400);
+    const prices = await ev(() => [...document.querySelectorAll('.ps-prod .pp-price')].map(e => e.firstChild.textContent));
+    if(JSON.stringify(prices) !== JSON.stringify(['4,49 €', '10,99 €', '19,99 €'])) fail('hinnat ' + JSON.stringify(prices));
+    if(!/24 tuntia/.test(await page.textContent('#psRenew'))) fail('uusintaehdot puuttuvat');
+    await page.screenshot({path: page.__shot('ostonakyma')});
+    // peruttu osto: ei virhettä, ei Prota
+    await ev(() => { window.__rc.mode = 'cancel'; }); await page.click('.ps-prod[data-prod="pro_pass_7d"]'); await page.waitForTimeout(300);
+    if(await ev(() => Features.isPro()) || await page.textContent('#psBuyMsg') !== '') fail('peruttu osto');
+    // passi ostetaan
+    await ev(() => { window.__rc.mode = 'ok'; }); await page.click('.ps-prod[data-prod="pro_pass_7d"]'); await page.waitForTimeout(400);
+    const e1 = await ev(() => ({pro: Features.isPro(), e: Features.getEntitlement(), msg: $('psBuyMsg').textContent, chip: !$('proChip').hidden,
+      cache: JSON.parse(localStorage.getItem('rv-pro-ent'))}));
+    if(!e1.pro || e1.e.source !== 'pass' || Math.abs(e1.e.expires - Date.now() - 7 * 864e5) > 60e3 || !e1.chip || !e1.cache.pro) fail('passi ' + JSON.stringify(e1));
+    if(e1.msg !== 'Kiitos! Pro on nyt käytössä.') fail('viesti ' + e1.msg);
+    await page.screenshot({path: page.__shot('ostettu')});
+    // passi päättyy (ostoaika 8 vrk sitten, kuuntelija) -> lukitus palaa
+    await ev(() => { window.__rc.ci.nonSubscriptionTransactions[0].purchaseDateMillis = Date.now() - 8 * 864e5; window.__rc.emit(); });
+    await page.waitForTimeout(200);
+    if(await ev(() => Features.isPro() || Features.canUse('cloudLayers'))) fail('passi ei päättynyt');
+    // palautus: vuositilaus toiselta laitteelta
+    await page.click('#psRestore'); await page.waitForTimeout(400);
+    const e2 = await ev(() => ({pro: Features.isPro(), e: Features.getEntitlement(), msg: $('psBuyMsg').textContent}));
+    if(!e2.pro || e2.e.product !== 'fi.suni.auroraweather.pro.1y' || e2.msg !== 'Ostot palautettu. Pro on käytössä.') fail('palautus ' + JSON.stringify(e2));
+    // hintoja ei saada -> virhe + uusi yritys
+    await ev(() => { window.__rc.offFail = true; RC.pkgs = {}; proSheetView(false); }); await page.click('#proSheetTry'); await page.waitForTimeout(400);
+    if(!/Hintoja ei saatu/.test(await page.textContent('#psProducts')) || !await page.$('#psRetry')) fail('hintavirhe');
+    await page.screenshot({path: page.__shot('hintavirhe')});
+    await ev(() => { window.__rc.offFail = false; }); await page.click('#psRetry'); await page.waitForTimeout(400);
+    if((await page.$$('.ps-prod')).length !== 3) fail('uusi yritys ei tuonut hintoja');
+    // hälytysten odotus: ennen RevenueCatin vastausta alertsSync palaa heti
+    const g = await ev(async () => { RC.known = false; let ran = false; const orig = AuroraCore.alertTopicDiff;
+      AuroraCore.alertTopicDiff = (...a) => { ran = true; return orig(...a); };
+      try{ await alertsSync(); }finally{ AuroraCore.alertTopicDiff = orig; RC.known = true; } return ran; });
+    if(g) fail('hälytykset eivät odottaneet');
+    console.log('maksut-kauppa: OK');
+  },
+  // Kauppaversio ilman RevenueCatin avainta: maksumuuri pois, kaikki auki (ei lukita ilman ostomahdollisuutta).
+  'maksut-ilman-avainta': async page => {
+    const st = await page.evaluate(() => ({on: Features.paywallOn(), pro: Features.isPro(), cl: Features.canUse('cloudLayers')}));
+    if(st.on || !st.pro || !st.cl) throw new Error('maksut-ilman-avainta: ' + JSON.stringify(st));
+    console.log('maksut-ilman-avainta: OK');
+  },
   // Omat paikat rajalla 2/2 (Ilmainen, päätös 45): 3. tallennus avaa Pro-ikkunan; yli rajan säilyvät.
   'paikat-raja': async page => {
     const fail = m => { throw new Error('paikat-raja: ' + m); };
@@ -3186,6 +3238,34 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
+    if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta') await ctx.addInitScript(withKey => {
+      if(withKey) window.__RV_RC_TEST_KEYS = {ios: 'appl_testi'};
+      const pkg = (id, type, pid, price) => ({identifier: id, packageType: type, product: {identifier: pid, priceString: price}});
+      const PASS = 'fi.suni.auroraweather.pro.pass7';
+      const free = () => ({entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: []});
+      const R = window.__rc = {calls: [], mode: 'ok', offFail: false, ci: free(), lis: null,
+        emit(){ R.lis && R.lis(R.ci); }};
+      const rec = (fn, f) => async arg => { R.calls.push({fn, arg}); return f ? f(arg) : undefined; };
+      const purchases = {
+        configure: rec('configure'),
+        addCustomerInfoUpdateListener: async cb => { R.lis = cb; return 'cb1'; },
+        getCustomerInfo: rec('getCustomerInfo', () => ({customerInfo: R.ci})),
+        getOfferings: rec('getOfferings', () => { if(R.offFail) throw {code: '10', message: 'offline'};
+          return {current: {identifier: 'default', availablePackages: [pkg('$rc_weekly', 'WEEKLY', PASS, '4,49 €'),
+            pkg('$rc_six_month', 'SIX_MONTH', 'fi.suni.auroraweather.pro.6m', '10,99 €'), pkg('$rc_annual', 'ANNUAL', 'fi.suni.auroraweather.pro.1y', '19,99 €')]}}; }),
+        purchasePackage: rec('purchasePackage', ({aPackage}) => {
+          if(R.mode === 'cancel') throw {code: '1', message: 'cancelled'};
+          if(aPackage.product.identifier === PASS) R.ci = {...free(), nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: Date.now(), transactionIdentifier: 't1'}]};
+          return {productIdentifier: aPackage.product.identifier, customerInfo: R.ci}; }),
+        restorePurchases: rec('restorePurchases', () => { R.ci = {entitlements: {active: {pro: {identifier: 'pro', isActive: true, store: 'APP_STORE',
+          productIdentifier: 'fi.suni.auroraweather.pro.1y', expirationDateMillis: Date.now() + 300 * 864e5}}, all: {}}, nonSubscriptionTransactions: []};
+          return {customerInfo: R.ci}; }),
+      };
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Purchases',
+        registerPlugin: name => name === 'Purchases' ? purchases : name !== 'Preferences' ? {} : {
+          get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
+          set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+    }, state === 'maksut-kauppa');
     if(state === 'reitti-ios' || state === 'reitti-android') await ctx.addInitScript(plat => {
       window.__open = [];
       const launcher = {canOpenUrl: async ({url}) => ({value: url.startsWith('comgooglemaps')}),
@@ -3217,7 +3297,8 @@ for(const size of sizes){
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
-      : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"' : '';
+      : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"'
+      : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' ? ' data-native="1"' : '';
     if(htmlAttr) await ctx.route(/\/index\.html(\?|$)/, async r => {
       const resp = await r.fetch();
       r.fulfill({response: resp, body: (await resp.text()).replace('<html lang="fi">', '<html lang="fi"' + htmlAttr + '>')});

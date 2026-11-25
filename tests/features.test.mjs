@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 const F = createRequire(import.meta.url)('../features.js');
 
-test('maksut eivät ole käytössä: kaikki auki, rajat Pron', () => {
-  assert.equal(F.PAYWALL_ENABLED, false);
+test('maksumuuri pois, kunnes enablePaywall: kaikki auki, rajat Pron', () => {
+  assert.equal(F.PAYWALL_ENABLED, true);   // päätös 68: kauppaversiossa maksumuuri
+  assert.equal(F.paywallOn(), false);
   assert.equal(F.isPro(), true);
   for(const {id} of F.list()) assert.equal(F.canUse(id), true, id);
   for(const m of ['ecmwf', 'harmonie', 'icon_eu', 'edited']) assert.equal(F.canUseModel(m), true, m);
@@ -120,12 +121,142 @@ test('paikkaraja: yli rajan säilyy, tuodut eivät kuulu rajaan', () => {
 });
 
 test('päätös 46: tuotteet ja etuluettelo', () => {
-  assert.deepEqual(F.PRODUCTS.map(p => [p.period, p.price, p.renews]), [['pass7d', 3.99, false], ['m6', 9.99, true], ['y1', 17.99, true]]);
-  for(const p of F.PRODUCTS) assert.equal(p.currency, 'EUR');
+  assert.deepEqual(F.PRODUCTS.map(p => [p.period, p.renews]), [['pass7d', false], ['m6', true], ['y1', true]]);
   const b = F.proBenefits();
   for(const id of b){ assert.equal(F.FEATURES[id].tier, 'pro', id); assert.ok(['live', 'fieldtest'].includes(F.FEATURES[id].status), id); }
   assert.equal(b[0], 'alerts');   // fieldtest, ensimmäisenä
   assert.ok(b.includes('satelliteClouds'));
   assert.ok(!b.includes('alertQuiet') && !b.includes('alertThresholds'));   // planned / osa hälytyksiä (päätös 56)
   assert.equal(F.FEATURES.alertThresholds.tier, 'pro');
+});
+
+// ── RevenueCat (päätös 68, 2026-11-23) ──
+const NOW = Date.parse('2026-12-01T12:00:00Z'), D = 864e5;
+const ent = (o) => ({entitlements: {active: {pro: {identifier: 'pro', isActive: true, store: 'APP_STORE', ...o}}, all: {}},
+  nonSubscriptionTransactions: []});
+
+test('enablePaywall + vanheneva oikeus: Pro vain voimassa ollessa', () => {
+  try{
+    assert.equal(F.enablePaywall(), true);
+    F.setEntitlement({pro: true, expires: Date.now() + 60e3}); assert.equal(F.isPro(), true);
+    assert.equal(F.hasProSubscription(), true);
+    F.setEntitlement({pro: true, expires: Date.now() - 1}); assert.equal(F.isPro(), false);
+    F.setEntitlement({pro: true}); assert.equal(F.isPro(), true);   // ei päättymisaikaa
+    F.setEntitlement(null); assert.equal(F.isPro(), false);
+  }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
+});
+
+test('CustomerInfo: uusiutuva tilaus oikeudesta', () => {
+  const r = F.entitlementFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.1y', expirationDateMillis: NOW + 300 * D}), NOW);
+  assert.deepEqual(r, {pro: true, expires: NOW + 300 * D, source: 'APP_STORE', product: 'fi.suni.auroraweather.pro.1y'});
+  // ISO-aika, kun millisekunnit puuttuvat
+  const r2 = F.entitlementFromCustomerInfo(ent({productIdentifier: 'pro:p6m', expirationDate: '2026-12-05T00:00:00Z', store: 'PLAY_STORE'}), NOW);
+  assert.equal(r2.expires, Date.parse('2026-12-05T00:00:00Z'));
+  // vanhentunut mutta vielä "active"-listassa (välimuisti) -> ei Prota
+  assert.equal(F.entitlementFromCustomerInfo(ent({productIdentifier: 'x', expirationDateMillis: NOW - 1}), NOW).pro, false);
+  assert.equal(F.entitlementFromCustomerInfo(null, NOW).pro, false);
+  assert.equal(F.entitlementFromCustomerInfo({entitlements: {active: {}, all: {}}}, NOW).pro, false);
+});
+
+test('CustomerInfo: iOS-passi lasketaan ostoajasta (7 vrk), ei pysyvä', () => {
+  const ci = {entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: [
+    {productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDate: new Date(NOW - 2 * D).toISOString(), transactionIdentifier: 'a'}]};
+  const r = F.entitlementFromCustomerInfo(ci, NOW);
+  assert.equal(r.pro, true); assert.equal(r.source, 'pass'); assert.equal(r.expires, NOW + 5 * D);
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW + 5 * D + 1).pro, false);   // päättynyt
+  // kaksi passia (päätös 90): jälkimmäinen ostettiin edellisen ollessa voimassa -> jatkuu sen päättymisestä
+  ci.nonSubscriptionTransactions.push({productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - D});
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW + 12 * D);
+  // muu kertaosto ei avaa Prota
+  assert.equal(F.entitlementFromCustomerInfo({nonSubscriptionTransactions: [{productIdentifier: 'muu', purchaseDateMillis: NOW}]}, NOW).pro, false);
+});
+
+test('CustomerInfo: väärin oikeuteen liitetty iOS-passi ei jää voimaan pysyvästi', () => {
+  const ci = ent({productIdentifier: 'fi.suni.auroraweather.pro.pass7', expirationDate: null, expirationDateMillis: null});
+  ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - 10 * D}];
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).pro, false);
+  ci.nonSubscriptionTransactions[0].purchaseDateMillis = NOW - D;
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW + 6 * D);
+});
+
+test('CustomerInfo: passi + tilaus -> myöhäisempi päättyminen', () => {
+  const ci = ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', expirationDateMillis: NOW + 2 * D});
+  ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW}];
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW + 7 * D);
+  const life = ent({productIdentifier: 'x', expirationDateMillis: null});
+  life.nonSubscriptionTransactions = ci.nonSubscriptionTransactions;
+  assert.equal(F.entitlementFromCustomerInfo(life, NOW).expires, null);   // ei päättymisaikaa voittaa
+});
+
+test('tuotteet: ei kiinteitä hintoja, tunnukset molemmille kaupoille', () => {
+  for(const p of F.PRODUCTS){
+    assert.equal(p.price, undefined, p.id); assert.equal(p.currency, undefined, p.id);
+    assert.match(p.ios, /^fi\.suni\.auroraweather\.pro\./); assert.match(p.android, /^pro:[a-z0-9-]+$/);
+  }
+  assert.ok(F.PASS_IDS.includes('fi.suni.auroraweather.pro.pass7'));
+});
+
+test('matchPackages: kaupan tunnus, paketin tunnus, puuttuva pois', () => {
+  const off = {availablePackages: [
+    {identifier: '$rc_annual', product: {identifier: 'pro:p1y', priceString: '17,99 €'}},
+    {identifier: 'oma', product: {identifier: 'pro:pass-7d', priceString: '3,99 €'}},
+  ]};
+  const m = F.matchPackages(off, 'android');
+  assert.equal(m.pro_1y.product.priceString, '17,99 €');
+  assert.equal(m.pro_pass_7d.identifier, 'oma');
+  assert.equal(m.pro_6m, undefined);
+  assert.equal(F.matchPackages({availablePackages: [{identifier: '$rc_six_month', product: {identifier: 'zz'}}]}, 'ios').pro_6m.identifier, '$rc_six_month');
+  assert.deepEqual(F.matchPackages(null, 'ios'), {});
+});
+
+test('ostovirheen laji', () => {
+  assert.equal(F.purchaseErrorKind({code: '1'}), 'cancelled');
+  assert.equal(F.purchaseErrorKind({userCancelled: true, code: '99'}), 'cancelled');
+  assert.equal(F.purchaseErrorKind({data: {code: 20}}), 'pending');
+  assert.equal(F.purchaseErrorKind({code: '10'}), 'network');
+  assert.equal(F.purchaseErrorKind({code: '6'}), 'already');
+  assert.equal(F.purchaseErrorKind({code: '3'}), 'store');
+  assert.equal(F.purchaseErrorKind({code: 'UNIMPLEMENTED'}), 'other');
+  assert.equal(F.purchaseErrorKind(null), 'other');
+});
+
+// Päätös 90 (2026-11-25): passin päättyminen palvelimen ajasta ja peräkkäiset passit.
+const PASS = 'fi.suni.auroraweather.pro.pass7';
+test('passi: palvelimen aika (requestDate) ratkaisee, laitteen kellon siirto taaksepäin ei pidennä', () => {
+  const ci = {requestDate: new Date(NOW).toISOString(), entitlements: {active: {}, all: {}},
+    nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: NOW - 8 * D}]};
+  // laitteen kello 3 vrk jäljessä: ilman palvelimen aikaa passi näyttäisi voimassa olevalta
+  assert.equal(F.entitlementFromCustomerInfo({...ci, requestDate: undefined}, NOW - 3 * D).pro, true);
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW - 3 * D).pro, false);
+  // requestDateMillis kelpaa myös; voimassa oleva passi saa serverTime-kentän
+  const ok = F.entitlementFromCustomerInfo({...ci, requestDate: undefined, requestDateMillis: NOW,
+    nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: NOW - 2 * D}]}, NOW - 3 * D);
+  assert.deepEqual(ok, {pro: true, expires: NOW + 5 * D, source: 'pass', product: PASS, serverTime: NOW});
+  // vanha requestDate (välimuisti) ei pidennä: laitteen kello on myöhäisempi -> se ratkaisee
+  const old = {...ci, requestDate: new Date(NOW - 5 * D).toISOString()};
+  assert.equal(F.entitlementFromCustomerInfo(old, NOW).pro, false);
+  // ilman requestDatea laitteen kello (ennallaan)
+  assert.equal(F.ciServerTime({}), null); assert.equal(F.ciServerTime({requestDate: 'x'}), null);
+  assert.equal(F.ciServerTime({requestDate: new Date(NOW).toISOString()}), NOW);
+});
+
+test('passi: uusi passi jatkuu edellisen päättymisestä, päättyneen jälkeen alkaa ostosta', () => {
+  const tx = ats => ({entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: ats.map(a => ({productIdentifier: PASS, purchaseDateMillis: a}))});
+  // kolme peräkkäistä, järjestys taulukossa sekaisin
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - D, NOW - 3 * D, NOW]), NOW).expires, NOW - 3 * D + 21 * D);
+  // edellinen päättyi ennen uutta ostoa -> uusi alkaa ostohetkestä
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - 20 * D, NOW - D]), NOW).expires, NOW + 6 * D);
+  // ketju päättynyt
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - 20 * D, NOW - 15 * D]), NOW).pro, false);
+});
+
+test('isPro: palvelimen aika on alaraja laitteen kellolle', () => {
+  try{
+    F._setPaywallForTest(true);
+    const now = Date.now();
+    F.setEntitlement({pro: true, expires: now + 60e3, serverTime: now + 120e3});   // kello jäljessä palvelimesta
+    assert.equal(F.isPro(), false);
+    F.setEntitlement({pro: true, expires: now + 60e3, serverTime: now - 120e3});
+    assert.equal(F.isPro(), true);
+  }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
 });

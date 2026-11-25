@@ -120,6 +120,13 @@ D-U-N-S-numero on saatu.
 - Play App Signing: Google allekirjoittaa julkaistavan sovelluksen omalla avaimellaan; latausavaimen
   voi katoamisen jälkeen vaihtaa Play Consolen kautta.
 - Ilman salaisuuksia työnkulku tekee allekirjoittamattoman AAB:n (koekäännös).
+- **Tarkistukset (2026-11-23):** latausavaimen kanssa `jarsigner -verify` + varmenteen SHA-256 lokiin, notice
+  "AAB allekirjoitettu latausavaimella". Ilman avainta tiedoston nimi `*-ALLEKIRJOITTAMATON.aab` + varoitus (Play Console
+  hylkää sen: "Kaikki ladatut paketit on allekirjoitettava"). Salaisuuksia ei ollut asetettu 23.11.2026, joten kaikki
+  siihenastiset AAB:t olivat allekirjoittamattomia.
+- **Mainostunnus:** `AndroidManifest.xml` poistaa `com.google.android.gms.permission.AD_ID` (tools:node="remove");
+  työnkulku tulostaa manifest-raportista luvan lisänneen kirjaston ja epäonnistuu, jos lupa on valmiissa AAB:ssä.
+  Play Consolen mainostunnusilmoitus: "Ei käytä mainostunnusta".
 - Avoinna: tabletin vaaka-asento (nyt sallittu kaikilla Android-laitteilla, myös puhelimilla).
 
 ## Kehitysversio "Aurora Dev" (2026-10-30, lataa sovelluksen verkosta)

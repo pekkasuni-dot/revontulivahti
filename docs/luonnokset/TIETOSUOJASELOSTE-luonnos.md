@@ -42,7 +42,7 @@ lähetetään Google Firebase Cloud Messagingin (FCM) kautta. Näistä kerrotaan
 | Välimuisti (säädata, karttatiilet) | Nopeampi avautuminen, varalla katkoksen aikana | Ei minnekään | Laitteessa, korvautuu uudella | Oikeutettu etu |
 | IP-osoite ja tekniset pyyntötiedot (laitetyyppi, pyydetty osoite) | Datan ja karttojen hakeminen | Jokaiselle palvelulle, josta sovellus hakee dataa (kohta 4) | Palveluiden omien käytäntöjen mukaan (tyypillisesti lyhytaikaiset palvelinlokit); tekijä ei kokoa niitä | Oikeutettu etu (palvelun tekninen toimitus) |
 | Ohjelmavirheen ilmoitus (päätös 84): virheteksti, ohjelman pino (kooditiedostojen nimet ja rivinumerot), sovelluksen versio ja alusta (iOS / Android). Tekstistä poistetaan ennen lähetystä osoitteiden kyselyosat, desimaaliluvut (esim. koordinaatit) ja pitkät numerosarjat. **Ei** laitetunnistetta, sijaintia, paikkoja eikä muuta käyttäjän dataa | Sovelluksen virheiden löytäminen ja korjaaminen | Cloudflare (Worker `aurora-virheet`), vain kun sovelluksessa tapahtuu ohjelmavirhe; enintään 3 ilmoitusta / käynnistys ja 10 / vrk laitteelta | 30 vrk, samanlaiset virheet koostetaan päivittäin yhdeksi riviksi (määrä). IP-osoitetta ei tallenneta; sen tiiviste on käytössä vain lähetysrajan laskurissa 2 vrk | Oikeutettu etu (sovelluksen toimivuus) |
-| Ostotiedot (**kun maksut otetaan käyttöön**): ostohistoria, tilauksen tila, RevenueCatin satunnainen käyttäjätunniste | Pro-oikeuden tarkistus ja palautus ("Palauta ostot") | Apple / Google (maksu), RevenueCat (oikeuksien hallinta) | Kauppojen ja RevenueCatin käytäntöjen mukaan; kirjanpitolain vaatima aika | Sopimus |
+| Ostotiedot (päätös 68): RevenueCatin satunnainen käyttäjätunniste (`$RCAnonymousID:…`, luodaan sovelluksen ensimmäisellä käynnistyksellä, ei kirjautumista eikä nimeä), kaupan ostokuitti ja ostohistoria (tuote, ostoaika, hinta ja valuutta, kaupan tapahtumatunniste, tilauksen tila ja päättymisaika), kaupan maa, sovelluksen ja käyttöjärjestelmän versio, laitteen kieli. **Ei** mainostunnistetta (IDFA / Google-mainostunnus), sijaintia, paikkoja eikä nimeä tai sähköpostia | Pro-oikeuden tarkistus, ostojen palautus ("Palauta ostot") ja tilausten tila | Apple / Google (maksu, kaupan omat ehdot), RevenueCat, Inc. (oikeuksien hallinta tekijän puolesta) – kaikkien käyttäjien laitteilta käynnistyksessä (oikeuden tarkistus), ostot vain ostettaessa | RevenueCatin ehtojen mukaan niin kauan kuin tekijän RevenueCat-projekti on olemassa tai kunnes tiedot poistetaan pyynnöstä; kirjanpitoaineisto kirjanpitolain mukaan (kauppojen tilitykset). TARKISTA RevenueCatin säilytysaika | Sopimus (ostot) / oikeutettu etu (oikeuden tarkistus) |
 
 Sovellus **ei** lähetä tarkkaa sijaintia, omia paikkoja, paikkojen nimiä eikä koordinaatteja
 millekään palvelimelle. Hälytyksen palvelin (GitHub Actions -ajo) tietää vain, mitkä aiheet
@@ -71,7 +71,8 @@ ellei taulukossa toisin sanota.
 | YouTube (Google) | Kamerakortin video: YouTuben virallinen upotettu soitin osoitteesta `www.youtube-nocookie.com` (Android suoraan sovelluksesta, iPhone sovelluksen omassa soitinnäkymässä; YouTube IFrame Player API `www.youtube.com/iframe_api`); kameroiden nimet oEmbedistä; pikkukuvat `i.ytimg.com`. **Kun kamerataso on päällä, sovellus avaa valmiiksi yhteyden YouTuben/Googlen palvelimiin (`www.youtube-nocookie.com`, `www.youtube.com`, `i.ytimg.com`; vain yhteyden avaus, ei videota), joten Google näkee laitteen IP-osoitteen jo silloin, vaikka kamerakorttia ei avattaisi** (päätös 80) | Video käynnistyy automaattisesti mykistettynä, kun kamerakortti avataan (päätös 66); ruudukossa vain pikkukuvat. Kameratason saa pois tasovalikosta, jolloin yhteyksiä ei avata. Googlen tietosuojakäytäntö: https://policies.google.com/privacy |
 | Kameroiden omistajat | Still-kuvat suoraan omistajan palvelimelta (esim. IRF Kiiruna, National Park Service) | Vain kamerakorttia tai ruudukkoa avattaessa |
 | Karttasovellukset (Applen Kartat, Google Maps, Waze, Androidin oma valinta) | Reittiohjeen kohteen koordinaatit (Androidilla myös paikan nimi) | Vain kun käyttäjä painaa reittiohjenappia; tieto siirtyy käyttäjän valitsemalle sovellukselle, jonka omat ehdot pätevät |
-| Apple App Store / Google Play, RevenueCat | Ostot ja tilaukset | **Kun maksut otetaan käyttöön** (päätös 68) |
+| Apple App Store / Google Play | Ostot ja tilaukset (maksu, kuitti) | Kauppojen omat ehdot; tekijä ei näe maksutietoja |
+| RevenueCat (RevenueCat, Inc., Yhdysvallat) | Satunnainen käyttäjätunniste, ostokuitit ja ostohistoria, kaupan maa, sovelluksen versio (kohta 3) | Päätös 68. Oikeuden tarkistus jokaisella käynnistyksellä (kauppaversio). Ei analytiikkaa, ei mainostunnisteita (`collectDeviceIdentifiers` ja attribuutiot eivät ole käytössä). Tietosuojakäytäntö: https://www.revenuecat.com/privacy |
 
 Sovellus ei käytä YouTube-tiliä, ei pyydä kirjautumista eikä käsittele käyttäjän YouTube-tietoja.
 Linkki "Katso YouTubessa" avaa YouTuben.
@@ -93,9 +94,12 @@ karkea alue, IP-osoite) käsittelevät palvelut ja niiden siirtoperusteet palvel
   tarvittaessa lisäsuojatoimia. Lähteet: [Cloudflare Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/),
   [Cloudflare Customer SCC](https://www.cloudflare.com/cloudflare-customer-scc),
   [Cloudflare Trust Hub: GDPR](https://www.cloudflare.com/trust-hub/gdpr/).
-- **Muut palvelut** (Apple, GitHub Pages, OpenFreeMap, AWS-maastotiilet, NOAA, YouTube, RevenueCat kun
-  maksut tulevat käyttöön) näkevät IP-osoitteen tavallisessa verkkoliikenteessä. TARKISTA niiden
-  siirtoperusteet erikseen, jos ne halutaan luetella.
+- **RevenueCat (ostojen oikeuksien hallinta).** RevenueCat, Inc. toimii tekijän henkilötietojen käsittelijänä;
+  siirtoperusteena sen tietojenkäsittelysopimus (DPA) ja komission vakiosopimuslausekkeet. TARKISTA ennen julkaisua:
+  hyväksy RevenueCatin DPA hallintapaneelissa ja tarkista, onko RevenueCat Data Privacy Framework -listalla
+  (https://www.revenuecat.com/dpa, https://www.revenuecat.com/privacy; sivuja ei voitu avata työympäristöstä 23.11.).
+- **Muut palvelut** (Apple, GitHub Pages, OpenFreeMap, AWS-maastotiilet, NOAA, YouTube) näkevät IP-osoitteen
+  tavallisessa verkkoliikenteessä. TARKISTA niiden siirtoperusteet erikseen, jos ne halutaan luetella.
 
 TARKISTA: lähteet haettu 22.11.2026 hakupalvelun kautta (sivuja ei voitu avata suoraan työympäristöstä).
 Varmista ennen julkaisua, että Google LLC ja Cloudflare, Inc. ovat aktiivisina
@@ -129,8 +133,10 @@ Koska tiedot ovat pääosin vain laitteessa, käyttäjä hallitsee niitä itse:
 - Sovelluksen poistaminen poistaa kaikki laitteeseen tallennetut tiedot ja raukeuttaa
   FCM-tunnuksen.
 - Sijainti- ja ilmoitusluvan voi perua laitteen asetuksista.
-- Ostotiedot (kun käytössä): ostot hallitaan Applen tai Googlen tilillä; RevenueCatin tietoja
-  koskevat pyynnöt tekijän kautta (yhteystiedot kohdassa 1).
+- Ostotiedot: ostot ja tilaukset hallitaan ja perutaan Applen tai Googlen tilillä. RevenueCatin tietoja
+  koskevat pyynnöt (pääsy, poisto) tekijän kautta (yhteystiedot kohdassa 1); tekijä poistaa asiakkaan
+  RevenueCatin hallintapaneelista, kun käyttäjä kertoo sovelluksen tunnisteen tai ostokuitin tiedot.
+  TARKISTA: miten käyttäjä löytää tunnisteensa (esim. Tietoja-ikkunaan näytettäväksi).
 
 Käyttäjällä on oikeus saada tietoa, pyytää tietojen oikaisua tai poistoa ja tehdä valitus
 tietosuojavaltuutetulle (tietosuoja.fi). Tekijä ei pysty yhdistämään FCM-aiheita tai
@@ -150,7 +156,8 @@ muutoksista kerrotaan sovelluksen päivitystiedoissa.
 ## Avoimet kohdat (ennen julkaisua)
 
 - Julkaisuosoite (suniapps.com, päätös 54; `PRO_LINKS`).
-- RevenueCatin ja maksujen kohdat tarkennetaan, kun toteutus on valmis (päätös 68).
+- RevenueCat (päätös 68, toteutettu 23.11.2026): säilytysaika, DPA ja DPF-tila tarkistetaan; käyttäjätunnisteen
+  näyttäminen poistopyyntöä varten.
 - EUMETView-varapolku: `SAT_DIRECT` on päällä myös `data-testbuild`-käännöksessä. Jos
   TestFlight-binääri = kauppabinääri (päätös 53), varapolku voi olla käytössä kauppaversiossa
   -> mainitaan yllä varmuuden vuoksi. TARKISTA.

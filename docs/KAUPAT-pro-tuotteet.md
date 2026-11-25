@@ -20,15 +20,15 @@ sen voimassaolon ostoajasta (7 vrk). Passi lisätään silti `default`-tarjoukse
 
 ## App Store Connect
 
-### Tilausryhmä "Pro" – ryhmän näyttönimi (Subscription Group Display Name)
+### Tilausryhmä "Pro" – ryhmän näyttönimi (Subscription Group Display Name): Aurora Atlas Pro (päätös 93, 25.11.)
 
 | Kieli | Teksti |
 |---|---|
-| fi | Aurora Pro |
-| en | Aurora Pro |
-| zh-Hans | Aurora Pro |
-| es | Aurora Pro |
-| fr | Aurora Pro |
+| fi | Aurora Atlas Pro |
+| en | Aurora Atlas Pro |
+| zh-Hans | Aurora Atlas Pro |
+| es | Aurora Atlas Pro |
+| fr | Aurora Atlas Pro |
 
 ### 7 päivän passi (`fi.suni.auroraweather.pro.pass7`)
 
@@ -60,18 +60,18 @@ sen voimassaolon ostoajasta (7 vrk). Passi lisätään silti `default`-tarjoukse
 | es | Pro 1 año | Todas las funciones Pro. Se renueva cada año |
 | fr | Pro 1 an | Toutes les fonctions Pro. Renouvelé chaque année |
 
-## Google Play Console – tilaus `pro`
+## Google Play Console – tilaus `pro` (näyttönimi Aurora Atlas Pro, päätös 93)
 
 Googlen tilauksella on yksi nimi ja edut kaikille perussuunnitelmille. Perussuunnitelmien kesto ja hinta näkyvät
 Googlen ostoikkunassa automaattisesti.
 
 | Kieli | Nimi | Edut (enintään 4) |
 |---|---|---|
-| fi | Aurora Pro | Revontulihälytykset · Ala-, keski- ja yläpilvet sekä sumu · Kaikki säämallit kartalle · 50 omaa paikkaa |
-| en | Aurora Pro | Aurora alerts · Low, mid and high clouds and fog · All weather models on the map · 50 saved places |
-| zh-Hans | Aurora Pro | 极光提醒 · 低、中、高云和雾 · 地图上的全部天气模型 · 50 个收藏地点 |
-| es | Aurora Pro | Alertas de auroras · Nubes bajas, medias y altas y niebla · Todos los modelos en el mapa · 50 lugares guardados |
-| fr | Aurora Pro | Alertes aurores · Nuages bas, moyens, hauts et brouillard · Tous les modèles sur la carte · 50 lieux enregistrés |
+| fi | Aurora Atlas Pro | Revontulihälytykset · Ala-, keski- ja yläpilvet sekä sumu · Kaikki säämallit kartalle · 50 omaa paikkaa |
+| en | Aurora Atlas Pro | Aurora alerts · Low, mid and high clouds and fog · All weather models on the map · 50 saved places |
+| zh-Hans | Aurora Atlas Pro | 极光提醒 · 低、中、高云和雾 · 地图上的全部天气模型 · 50 个收藏地点 |
+| es | Aurora Atlas Pro | Alertas de auroras · Nubes bajas, medias y altas y niebla · Todos los modelos en el mapa · 50 lugares guardados |
+| fr | Aurora Atlas Pro | Alertes aurores · Nuages bas, moyens, hauts et brouillard · Tous les modèles sur la carte · 50 lieux enregistrés |
 
 (Edut erotettu tässä merkillä ·; syötä konsoliin kukin omaan kenttäänsä.)
 

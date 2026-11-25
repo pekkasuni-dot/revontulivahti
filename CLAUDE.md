@@ -15,6 +15,7 @@ revontulioppaat ja -harrastajat. Julkaistaan GitHub Pagesissa.
 yläreuna (`<h1 data-i18n="app.name">`) ja Tietoja-ikkunan versiorivi; manifest `name` "Aurora Weather by
 Suni", `short_name` "Aurora" (+ `apple-mobile-web-app-title` "Aurora"). Kauppanimet (molemmat kaupat,
 kieliversion mukaan): englanti "Aurora Weather by Suni" (ensisijainen), suomi "Aurora Weather – Suni"; tunniste `fi.suni.auroraweather` -> OHJE-kaupat.md.
+**Päätös 93 (25.11.2026): sovellus Aurora Atlas, Pro-tilaus Aurora Atlas Pro (`pro.buy.title`, docs/KAUPAT-pro-tuotteet.md); tunnisteet ennallaan, suomenkielinen nimi ja kotivalikon nimi päätetään kauppakuvausten yhteydessä (ks. ARCHITECTURE.md).**
 Repon nimi, osoite, sw.js:n välimuistinimi, localStorage-avaimet (`rv-*`) ja Cloudflare Worker
 `auroraawesome-ajastin` pysyvät ennallaan. Kenttätestin ilmoitusotsikko "AuroraAwesome · kenttätesti"
 6.11. asti (vaihto 7.11., MUISTIO-halytykset.md). **Logo (2026-10-28, KORVASI A-monogrammin):** Suni-design systemin

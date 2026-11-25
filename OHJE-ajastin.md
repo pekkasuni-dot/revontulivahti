@@ -163,7 +163,7 @@ ajanut vahdin raja-ajan sisällä):
 | pilvidata-ecmwf, wind-ecmwf | 6 h (päätös 86: 01.15, 08.30, 13.15, 20.30) | 6 h | **2x vrk** (08.27/08.32, 20.27/20.32 UTC) | 540 min |
 | ecmwf-7d | 12 h | 12 h | **1x vrk** (08 UTC) | 1080 min |
 | pilvidata-/wind-harmonie, -icon_eu | 3 h (päätös 86: HARMONIE + R+3 h 35 min, ICON-EU pääajot + R+3 h 05 / 3 h 20 min) | 3 h | **6 h** (02, 08, 14, 20 UTC) | 270 min |
-| pilvidata-edited (2026-10-27) | 1 h (päätös 86: xx.25 + xx.50) | - (uusi) | **6 h** (xx.25: 00, 06, 12, 18 UTC) | 90 min |
+| pilvidata-edited (2026-10-27) | 1 h (xx.25; päätös 86: xx.50 poistettu 25.11.) | - (uusi) | **6 h** (xx.25: 00, 06, 12, 18 UTC) | 90 min |
 | ennustevertailu (2026-10-27, väliaikainen) | 1 h (xx.30) | - (uusi) | **1 h** (xx.45) | 50 min |
 
 **Vahdin raja-ajat ennallaan (tarkistettu):** raja kertoo, kuinka tuore AJASTIMEN ajo riittää

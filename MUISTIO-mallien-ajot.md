@@ -52,7 +52,7 @@ Esimerkki ICON-EU: 22.11. klo 08.56 haussa 06-ajosta puuttui 30 tiedostoa 124:st
 | ECMWF tuuli | 01.20, 07.20, 13.20, 19.20 | 01.20, **08.35**, 13.20, **20.35** |
 | HARMONIE pilvet | 02/05/…/23.25 | samat + **00/03/…/21.35** (~R+3 h 35 min) |
 | HARMONIE tuuli | 02/05/…/23.35 | samat + **00/03/…/21.45** |
-| IL editoitu | xx.25 | xx.25 + **xx.50** |
+| IL editoitu | xx.25 | xx.25 + ~~xx.50~~ (poistettu 25.11., xx.25 ainoa haku) |
 | ICON-EU | 02/05/…/23.55 | samat + **03/09/15/21.05 ja .20** (pääajot R+3 h 05 / 3 h 20 min, 24.11.) |
 | ECMWF 7 vrk | 08.25, 20.25 | ennallaan |
 
@@ -104,4 +104,6 @@ samalla kaavalla (saapumisviive + puolet ajovälistä), joka antaa jälkeen-jaks
 - **IL: xx.50-tarkistus ei tuonut yhtään ajoa aiemmin** - ajo xx.40 ei ollut vielä saatavilla 10 min kohdalla, vaan tuli
   xx.25-haulla kuten ennen (24 ajoa, 45–46 min). Selvityksen "saatavilla ~15 min" oli tunnin tarkkuudella mitattu.
   Ehdotus (Pekan päätettävä): siirto xx.50 -> xx.00 (R+20 min) tai mittaus kuten ICON-EU:lla.
+  **Päätös 25.11. (Pekka): xx.50-tarkistus poistetaan, xx.25 jää ainoaksi hauksi. Mittausta ei tehdä nyt; IL:n tarkempi
+  hakuaika selvitetään tarvittaessa julkaisun jälkeen (päätös 86 kohta 3).**
 - ICON-EU: pääajot eivät tulleet lainkaan (4 ajoa / vrk); korjaus kohta 4 (PR #279) -> arvio ~3 h 05 min, ikä ~4,6 h.

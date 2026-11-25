@@ -8,11 +8,12 @@
    ÄLÄ kirjoita "if pro" -ehtoja muualle.
    Jako: ARCHITECTURE.md päätös 45 (2026-11-11), tuotteet ja hinnat päätös 46 (PRODUCTS).
 
-   MAKSUT EIVÄT OLE KÄYTÖSSÄ: PAYWALL_ENABLED = false -> isPro() = true ja
-   kaikki ominaisuudet ovat auki kaikille. Käyttäjä ei näe muutosta.
-   Käyttöönotto (myöhemmin, ks. MUISTIO-pro.md): PAYWALL_ENABLED = true ja
-   ostokirjasto kutsuu setEntitlement({pro: true|false, ...}) käynnistyksessä
-   ja oston/palautuksen jälkeen.
+   MAKSUT (2026-11-23, päätös 68): PAYWALL_ENABLED = true = kauppaversiossa on maksumuuri.
+   Maksumuuri on kuitenkin pois, kunnes index.html kutsuu enablePaywall() (vain kauppaversio ja
+   RevenueCatin julkinen avain olemassa). Siihen asti isPro() = true ja kaikki auki (verkko, testit).
+   RevenueCatin CustomerInfo -> entitlementFromCustomerInfo() -> setEntitlement({pro, source, expires}).
+   iOS:n 7 päivän passi (uusiutumaton tilaus) EI ole oikeudessa 'pro': sen päättyminen lasketaan
+   ostoajasta (PASS_DAYS), ks. MUISTIO-pro.md "Maksut RevenueCatilla".
 
    Lataus: selain <script src="features.js"> (globalThis.Features),
    Node require() (module.exports). Ei riippuvuuksia.
@@ -20,7 +21,10 @@
 (function(root){
 'use strict';
 
-const PAYWALL_ENABLED = false;
+const PAYWALL_ENABLED = true;
+// RevenueCatin oikeus (entitlement), jonka kaikki Pro-tuotteet avaavat.
+const ENTITLEMENT_ID = 'pro';
+const DAY_MS = 864e5;
 
 // Ilmaisversion oletusmalli (sama kuin index.html DEFAULT_CLOUD_MODEL).
 const FREE_MODELS = ['ecmwf'];
@@ -75,17 +79,26 @@ const LIMITS = {
   places:      {free: 2, pro: 50},   // vain itse tallennetut; linkistä tuodut eivät kuulu rajaan (päätös 45)
 };
 
-/* Pro-tuotteet (päätös 46, 2026-11-11). Kaikki avaavat saman Pro-oikeuden. Hinnat YHDESSÄ paikassa; oikeat
-   (paikalliset) hinnat tulevat myöhemmin kaupasta (RevenueCat), nämä ovat oletuksia ostonäkymään.
-   renews false = 7 päivän passi (Apple non-renewing subscription, Google prepaid plan). */
+/* Pro-tuotteet (päätös 46, 2026-11-11; kauppojen tunnukset 2026-11-23, päätös 68). Kaikki avaavat saman Pro-oikeuden.
+   EI hintoja: hinnat tulevat aina kaupasta (RevenueCat, paikallinen valuutta). Dev-version testiostolla on omat
+   testihinnat index.html:ssä (DEV_TEST_PRICES).
+   renews false = 7 päivän passi (Apple non-renewing subscription, Google prepaid plan).
+   ios = App Store Connectin tuotetunnus, android = Google Playn tilaus:perussuunnitelma (RevenueCatin muoto),
+   pkg = RevenueCatin tarjouksen 'default' paketti. Tunnukset: toimeksianto "RevenueCat-maksut" (Pekka 23.11.). */
+const PASS_DAYS = 7;
 const PRODUCTS = [
-  {id: 'pro_pass_7d',  period: 'pass7d', price: 3.99,  currency: 'EUR', renews: false},
-  {id: 'pro_6m',       period: 'm6',     price: 9.99,  currency: 'EUR', renews: true},
-  {id: 'pro_1y',       period: 'y1',     price: 17.99, currency: 'EUR', renews: true},
+  {id: 'pro_pass_7d', period: 'pass7d', renews: false, days: PASS_DAYS,
+    ios: 'fi.suni.auroraweather.pro.pass7', android: 'pro:pass-7d', pkg: '$rc_weekly'},
+  {id: 'pro_6m',      period: 'm6',     renews: true,
+    ios: 'fi.suni.auroraweather.pro.6m',    android: 'pro:p6m',     pkg: '$rc_six_month'},
+  {id: 'pro_1y',      period: 'y1',     renews: true,
+    ios: 'fi.suni.auroraweather.pro.1y',    android: 'pro:p1y',     pkg: '$rc_annual'},
 ];
+// Passin tunnukset, joilla ostoaika luetaan nonSubscriptionTransactionsista (iOS; testikaupassa sisäinen tunnus).
+const PASS_IDS = PRODUCTS.filter(p => !p.renews).flatMap(p => [p.ios, p.id]);
 
 let entitlement = {pro: false, source: null, expires: null};
-let paywall = PAYWALL_ENABLED;
+let paywall = false;   // enablePaywall() kytkee päälle (vain kun PAYWALL_ENABLED)
 
 /* Testitila (2026-10-28, VAIN testaukseen: ?debug tai TestFlight-käännös, ks. index.html PRO_TEST_UI):
    'open' = normaali (maksut pois -> kaikki auki), 'free' = ilmaisversio lukituksineen,
@@ -98,15 +111,24 @@ function getTestMode(){ return testMode; }
 function isPro(){
   if(testMode === 'free') return false;
   if(testMode === 'pro') return true;
-  return !paywall || entitlement.pro === true;
+  return !paywall || entActive();
 }
+// Nykyhetki = laitteen kello, mutta ei koskaan aiempi kuin palvelimen aika viimeisimmässä CustomerInfossa
+// (entitlement.serverTime): kellon siirto taaksepäin ei pidennä passia tai tilausta.
+function entActive(now = Date.now()){
+  const t = Math.max(now, entitlement.serverTime || 0);
+  return entitlement.pro === true && (entitlement.expires == null || entitlement.expires > t);
+}
+// Kauppaversio: maksumuuri päälle (index.html, kun RevenueCat on käytössä). Palauttaa tilan.
+function enablePaywall(){ paywall = PAYWALL_ENABLED; return paywall; }
+function paywallOn(){ return paywall; }
 // VAIN testeille: maksumuurin tila ilman tiedoston muokkausta.
 function _setPaywallForTest(on){ paywall = !!on; }
 // Onko käyttäjällä Pro-TILAUS (ei pelkkä "kaikki auki" maksujen ollessa pois): yläreunan Pro-kyltti.
 function hasProSubscription(){
   if(testMode === 'pro') return true;
   if(testMode === 'free') return false;
-  return paywall && entitlement.pro === true;
+  return paywall && entActive();
 }
 function tierOf(id){
   const f = FEATURES[id];
@@ -152,10 +174,87 @@ function limit(id){
   if(!l) return Infinity;
   return isPro() ? l.pro : l.free;
 }
-// Ostokirjasto (tuleva) asettaa tilan; ilman PAYWALL_ENABLED ei vaikutusta.
+// RevenueCat (index.html) asettaa tilan; ilman maksumuuria (enablePaywall) ei vaikutusta.
+// expires = päättymisaika ms (null = ei päättymisaikaa tiedossa, voimassa kunnes uusi tieto tulee).
 function setEntitlement(e){
-  entitlement = {pro: !!(e && e.pro), source: (e && e.source) || null, expires: (e && e.expires) || null};
+  const x = e && Number(e.expires);
+  const st = e && Number(e.serverTime);
+  entitlement = {pro: !!(e && e.pro), source: (e && e.source) || null, expires: x > 0 ? x : null,
+    product: (e && e.product) || null, serverTime: st > 0 ? st : null};
   return isPro();
+}
+function getEntitlement(){ return {...entitlement, active: entActive()}; }
+
+/* RevenueCatin CustomerInfo -> oikeus. Puhdas funktio (testit tests/features.test.mjs).
+   1) Oikeus 'pro' aktiivinen (uusiutuvat tilaukset; Googlen passi = prepaid, kauppa päättää sen) -> Pro, expires =
+      expirationDateMillis. Jos oikeuden tuote on iOS:n passi (väärin liitetty, ei päättymisaikaa), sitä EI hyväksytä
+      sellaisenaan vaan päättyminen lasketaan ostoajasta kuten kohdassa 2.
+   2) iOS:n passi: nonSubscriptionTransactions, tuote PASS_IDS -> PASS_DAYS vrk ostoajasta. Päätös 90 (2026-11-25):
+      uusi passi jatkuu edellisen päättymisestä, jos edellinen oli vielä voimassa ostohetkellä (ostot aikajärjestyksessä,
+      alku = max(ostoaika, edellisen päättyminen)) -> kaksi peräkkäistä passia = 14 vrk.
+   Kun molemmat voimassa, myöhäisempi päättyminen voittaa (null = ei päättymisaikaa = voittaa aina).
+   Nykyhetki (päätös 90): palvelimen aika CustomerInfon requestDate(Millis), jos se on saatavilla, mutta ei koskaan
+   laitteen kelloa aiempi (välimuistista tullut vanha requestDate ei pidennä passia); muuten laitteen kello.
+   deviceNow = laitteen kello (testit antavat sen). Tulos: serverTime = palvelimen aika (vain jos tiedossa). */
+function ciServerTime(ci){
+  if(!ci) return null;
+  const m = ci.requestDateMillis != null ? Number(ci.requestDateMillis) : (ci.requestDate ? Date.parse(ci.requestDate) : NaN);
+  return m > 0 ? m : null;
+}
+function entitlementFromCustomerInfo(ci, deviceNow = Date.now()){
+  const none = {pro: false, source: null, expires: null, product: null};
+  if(!ci || typeof ci !== 'object') return none;
+  const server = ciServerTime(ci);
+  const now = server != null ? Math.max(server, deviceNow) : deviceNow;
+  const withServer = r => server != null ? {...r, serverTime: server} : r;
+  const ents = ci.entitlements || {};
+  let e = (ents.active || {})[ENTITLEMENT_ID] || null;
+  if(!e && ents.all && ents.all[ENTITLEMENT_ID] && ents.all[ENTITLEMENT_ID].isActive) e = ents.all[ENTITLEMENT_ID];
+  const cands = [];
+  if(e && e.isActive !== false && !(PASS_IDS.includes(e.productIdentifier) && e.expirationDate == null && e.expirationDateMillis == null)){
+    const ms = e.expirationDateMillis != null ? Number(e.expirationDateMillis)
+      : (e.expirationDate ? Date.parse(e.expirationDate) : null);
+    if(ms == null || !(ms > 0) || ms > now) cands.push({expires: ms > 0 ? ms : null, source: e.store || 'revenuecat', product: e.productIdentifier || null});
+  }
+  const passes = [];
+  for(const tx of ci.nonSubscriptionTransactions || []){
+    if(!tx || !PASS_IDS.includes(tx.productIdentifier)) continue;
+    const at = tx.purchaseDateMillis != null ? Number(tx.purchaseDateMillis) : Date.parse(tx.purchaseDate);
+    if(at > 0) passes.push({at, product: tx.productIdentifier});
+  }
+  passes.sort((a, b) => a.at - b.at);
+  let end = 0, last = null;
+  for(const p of passes){ end = Math.max(p.at, end) + PASS_DAYS * DAY_MS; last = p.product; }
+  if(end > now) cands.push({expires: end, source: 'pass', product: last});
+  if(!cands.length) return withServer(none);
+  cands.sort((a, b) => (b.expires == null ? Infinity : b.expires) - (a.expires == null ? Infinity : a.expires));
+  return withServer({pro: true, ...cands[0]});
+}
+
+// Tarjouksen paketit -> tuotteet. Ensin kaupan tuotetunnus (ios / android), sitten paketin tunnus (pkg) ja
+// sisäinen tunnus (testikauppa). Palauttaa {tuotteen id: paketti}. Puuttuva tuote jää pois (ei näytetä).
+function matchPackages(offering, platform){
+  const out = {}, pkgs = (offering && offering.availablePackages) || [];
+  for(const p of PRODUCTS){
+    const sid = platform === 'android' ? p.android : p.ios;
+    const hit = pkgs.find(k => k && k.product && (k.product.identifier === sid || k.product.identifier === p.id))
+      || pkgs.find(k => k && k.identifier === p.pkg);
+    if(hit) out[p.id] = hit;
+  }
+  return out;
+}
+
+// Ostovirheen laji (RevenueCatin PURCHASES_ERROR_CODE): cancelled (1) ei näytä virhettä, pending (20) = odottaa
+// hyväksyntää (esim. lapsen ostopyyntö), network (10, 35), already (6), store (2, 3, 5, 15, 16), other.
+function purchaseErrorKind(err){
+  if(!err) return 'other';
+  const c = String(err.code != null ? err.code : (err.data && err.data.code) != null ? err.data.code : '');
+  if(err.userCancelled === true || c === '1') return 'cancelled';
+  if(c === '20') return 'pending';
+  if(c === '10' || c === '35') return 'network';
+  if(c === '6') return 'already';
+  if(['2', '3', '5', '15', '16'].includes(c)) return 'store';
+  return 'other';
 }
 function list(filter = {}){
   return Object.entries(FEATURES)
@@ -164,7 +263,8 @@ function list(filter = {}){
 }
 
 root.Features = {
-  PAYWALL_ENABLED, FREE_MODELS, NIGHT_FREE_MODEL, FEATURES, LIMITS, PRODUCTS, TEST_MODES, setTestMode, getTestMode,
+  PAYWALL_ENABLED, ENTITLEMENT_ID, PASS_DAYS, PASS_IDS, ciServerTime, enablePaywall, paywallOn, getEntitlement,
+  entitlementFromCustomerInfo, matchPackages, purchaseErrorKind, FREE_MODELS, NIGHT_FREE_MODEL, FEATURES, LIMITS, PRODUCTS, TEST_MODES, setTestMode, getTestMode,
   isPro, hasProSubscription, tierOf, canUse, modelFeature, canUseModel, nightModel, limit, placesCounted, canAddPlace,
   proBenefits, setEntitlement, list, _setPaywallForTest,
 };

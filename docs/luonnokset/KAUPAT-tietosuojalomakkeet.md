@@ -16,8 +16,12 @@
   YouTube, kameroiden omistajat). Tekijä ei kokoa eikä käytä niitä.
 - **Reittiohje**: koordinaatit annetaan käyttäjän valitsemalle karttasovellukselle vain
   napautuksesta (käyttäjän pyytämä siirto toiseen sovellukseen).
-- **Ostot** (kun maksut otetaan käyttöön, päätös 68): RevenueCat käsittelee ostohistorian ja
-  satunnaisen sovelluskäyttäjätunnisteen (`$RCAnonymousID`).
+- **Ostot** (päätös 68, toteutettu 23.11.2026): RevenueCat-kirjasto (`@revenuecat/purchases-capacitor`)
+  luo satunnaisen sovelluskäyttäjätunnisteen (`$RCAnonymousID`) ja lähettää RevenueCatille kaupan
+  ostokuitin ja ostohistorian, kaupan maan, sovelluksen ja käyttöjärjestelmän version ja kielen. Ei
+  mainostunnistetta: `collectDeviceIdentifiers()` ja attribuutio-/integraatiotunnisteet eivät ole käytössä.
+  Oikeus tarkistetaan jokaisella käynnistyksellä -> tunniste lähtee kaikilta kauppaversion käyttäjiltä, ei
+  vain ostajilta.
 - **JS-virheilmoitukset** (päätös 84): virheteksti, pino, sovelluksen versio ja alusta omalle
   Cloudflare Workerille (`aurora-virheet`); ei laitetunnistetta eikä sijaintia, tekstit siistitään
   (osoitteiden kyselyosat, desimaaliluvut ja pitkät numerot pois). Säilytys 30 vrk koostettuna.
@@ -37,8 +41,8 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
 | Location > Precise Location | Ei | – (vain laitteessa) | – | – |
 | Location > Coarse Location | **Kyllä** (vain kun hälytys päällä) | App Functionality | Ei | Ei |
 | Identifiers > Device ID | **Kyllä** (FCM-tunnus) | App Functionality | Ei | Ei |
-| Identifiers > User ID | **Kyllä, kun maksut käytössä** (RevenueCatin satunnainen tunniste) – TARKISTA | App Functionality | TARKISTA (ks. alla) | Ei |
-| Purchases > Purchase History | **Kyllä, kun maksut käytössä** | App Functionality | TARKISTA | Ei |
+| Identifiers > User ID | **Kyllä** (RevenueCatin satunnainen tunniste, päätös 68) | App Functionality | **Kyllä** (ehdotus, ks. alla) | Ei |
+| Purchases > Purchase History | **Kyllä** (päätös 68) | App Functionality | **Kyllä** (ehdotus) | Ei |
 | Contact Info, Health & Fitness, Financial Info, Contacts, User Content, Browsing History, Search History, Sensitive Info, Other Data | Ei | – | – | – |
 | Usage Data (Product Interaction, Advertising Data, Other Usage Data) | Ei | – | – | – |
 | Diagnostics > Other Diagnostic Data (JS-virheteksti ja pino, päätös 84) | **Kyllä** | App Functionality | Ei | Ei |
@@ -61,7 +65,9 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
 - *Ostot:* RevenueCatin oma ohje App Privacyyn: Purchases > Purchase History (App Functionality),
   ja jos käytetään omaa tai anonyymiä käyttäjätunnistetta, Identifiers > User ID.
   RevenueCat ohjeistaa usein merkitsemään nämä "linkitetyiksi", koska ostot sidotaan
-  Apple-tilin kuittiin. TARKISTA RevenueCatin ajantasainen ohje ennen täyttöä.
+  Apple-tilin kuittiin. Ehdotus 23.11.: **Linked to You** molemmille (varovaisempi; satunnainen tunniste on
+  Applen määritelmän "assigned user ID"). Sovelluksen `PrivacyInfo.xcprivacy` on päivitetty samoin.
+  TARKISTA RevenueCatin ajantasainen ohje ennen täyttöä (revenuecat.com ei auennut työympäristöstä).
 - *IP-osoite:* palvelinlokeja ei koota eikä käytetä, joten niitä ei ilmoiteta erikseen
   (Applen ohje: ei tarvitse ilmoittaa, jos tietoa ei käytetä eikä säilytetä palvelun
   toimittamisen jälkeen). TARKISTA, jos Cloudflare- tai GitHub-lokeja aletaan käyttää.
@@ -92,8 +98,8 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 |---|---|---|---|---|---|---|
 | Location > Approximate location | Kerätään, ei jaeta | **Valinnainen** (vain kun hälytys kytketään päälle, Pro) | App functionality | **Ei** (tilaus säilyy, kunnes hälytys pois) | Kyllä | Kyllä (hälytys pois / sovelluksen poisto) |
 | Location > Precise location | Ei kerätä (vain laitteessa) | – | – | – | – | – |
-| Device or other IDs | Kerätään, ei jaeta (FCM-tunnus; kun maksut käytössä myös RevenueCatin tunniste) | TARKISTA: FCM-tunnus luodaan Firebase-kirjaston käynnistyessä -> todennäköisesti **pakollinen**; jos tunnus haetaan vasta hälytyksiä kytkettäessä (`PUSH.getToken()` vasta tilattaessa), **valinnainen** | App functionality | Ei | Kyllä | Kyllä (sovelluksen poisto raukeuttaa) |
-| Financial info > Purchase history | **Kun maksut käytössä:** kerätään, ei jaeta | Valinnainen (vain ostettaessa) | App functionality | Ei | Kyllä | TARKISTA (RevenueCatin poistotoiminto; ostokuitit kaupan tilillä) |
+| Device or other IDs | Kerätään, ei jaeta (FCM-tunnus; RevenueCatin satunnainen tunniste, päätös 68) | TARKISTA: FCM-tunnus luodaan Firebase-kirjaston käynnistyessä -> todennäköisesti **pakollinen**; jos tunnus haetaan vasta hälytyksiä kytkettäessä (`PUSH.getToken()` vasta tilattaessa), **valinnainen** | App functionality | Ei | Kyllä | Kyllä (sovelluksen poisto raukeuttaa) |
+| Financial info > Purchase history | Kerätään, ei jaeta (päätös 68) | Valinnainen (vain ostettaessa) | App functionality | Ei | Kyllä | TARKISTA (RevenueCatin poistotoiminto; ostokuitit kaupan tilillä) |
 | App info and performance > Crash logs (JS-virheteksti ja pino, päätös 84) | Kerätään, ei jaeta | **Pakollinen** (käyttäjä ei voi kytkeä pois) | App functionality | Ei (30 vrk) | Kyllä | Ei yksilöitävissä (ei tunnistetta); poistuu automaattisesti 30 vrk:ssa |
 | App info and performance > Diagnostics, App activity | Ei kerätä | – | – | – | – | – |
 | Personal info, Financial info (muut), Health, Messages, Photos/videos, Audio, Files, Calendar, Contacts, Web browsing | Ei kerätä | – | – | – | – | – |
@@ -120,8 +126,9 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
    sama URL molempiin konsoleihin ja sovelluksen `PRO_LINKS.privacy`-linkkiin.
 2. Päätös 73 toteutettu: palaute-Workerin osoite (`ALERT_FB.url`) ja lähetyskoodi poistettu
    kauppaversiosta. Tätä kirjoitettaessa koodi oli vielä index.html:ssä (toinen istunto poistaa).
-3. RevenueCat: ajantasainen App Privacy / Data safety -ohje, käytetäänkö anonyymiä tunnistetta,
-   "linked to you" -valinta, tarkoitukset (App functionality / Analytics).
+3. RevenueCat: ajantasainen App Privacy / Data safety -ohje. Toteutus 23.11.: anonyymi tunniste (ei logIn),
+   ei mainostunnisteita, tarkoitus App functionality; "Linked to You" -ehdotus User ID:lle ja Purchase Historylle.
+   RevenueCat-SDK:n oma PrivacyInfo.xcprivacy näkyy Xcoden Privacy Reportissa -> vertaa vastauksiin.
 4. Firebase: varmista, ettei käännökseen tule Firebase Analyticsia (`FirebaseAnalytics` /
    `firebase-analytics`) tai muuta kirjastoa, joka kerää enemmän; tarkista iOS:n Privacy
    Manifest (`PrivacyInfo.xcprivacy`) Firebase- ja Capacitor-kirjastoista – Xcoden "Privacy

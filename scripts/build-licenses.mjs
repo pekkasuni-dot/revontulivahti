@@ -93,6 +93,10 @@ const manual = [
     url: 'https://github.com/ionic-team/capacitor-swift-pm', text: pkgs.get('@capacitor/ios').text},
   {name: 'Firebase Apple SDK (Cloud Messaging)', version: '', license: 'Apache-2.0', url: 'https://github.com/firebase/firebase-ios-sdk', text: apache},
   {name: 'Firebase Android SDK (firebase-messaging)', version: fbVer, license: 'Apache-2.0', url: 'https://firebase.google.com/docs/android/setup', text: apache},
+  // RevenueCat-lisäosan natiivit SDK:t (2026-11-23, päätös 68): purchases-hybrid-common, purchases-ios, purchases-android.
+  // Kaikki MIT, sama tekijä kuin npm-paketissa -> sama lisenssiteksti.
+  {name: 'RevenueCat SDK (purchases-ios, purchases-android, purchases-hybrid-common)', version: '', license: 'MIT',
+    url: 'https://github.com/RevenueCat/purchases-hybrid-common', text: pkgs.get('@revenuecat/purchases-capacitor').text},
   {name: 'AndroidX', version: '', license: 'Apache-2.0', url: 'https://developer.android.com/jetpack/androidx', text: apache},
 ];
 

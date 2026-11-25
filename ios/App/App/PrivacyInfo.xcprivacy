@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Tietosuojamanifesti (Julkaisutarkistus 2, kohta 4.3, 21.11.2026). UserDefaults: CA92.1 = sovelluksen omat asetukset (Capacitor Preferences), 1C8F.1 = App Group, jonka kautta paikkojen nimet välitetään NotificationService-laajennukselle (AlertActionsPlugin.setAlertNames). Kerätyt tiedot = docs/luonnokset/KAUPAT-tietosuojalomakkeet.md: karkea sijainti (hälytysten FCM-aihe) ja laitetunniste (FCM-tunnus), päätös 84 (22.11.2026): JS-virheilmoitukset = muu diagnostiikkatieto; ei linkitetty käyttäjään, ei seurantaa. -->
+<!-- Tietosuojamanifesti (Julkaisutarkistus 2, kohta 4.3, 21.11.2026). UserDefaults: CA92.1 = sovelluksen omat asetukset (Capacitor Preferences), 1C8F.1 = App Group, jonka kautta paikkojen nimet välitetään NotificationService-laajennukselle (AlertActionsPlugin.setAlertNames). Kerätyt tiedot = docs/luonnokset/KAUPAT-tietosuojalomakkeet.md: karkea sijainti (hälytysten FCM-aihe) ja laitetunniste (FCM-tunnus), päätös 84 (22.11.2026): JS-virheilmoitukset = muu diagnostiikkatieto; ei linkitetty käyttäjään, ei seurantaa. Päätös 68 (23.11.2026): RevenueCat = ostohistoria + käyttäjätunniste (satunnainen $RCAnonymousID), linkitetty (varovaisempi valinta, TARKISTA RevenueCatin ohje), vain sovelluksen toimintaan. -->
 <plist version="1.0">
 <dict>
 	<key>NSPrivacyTracking</key>
@@ -38,6 +38,30 @@
 			<string>NSPrivacyCollectedDataTypeOtherDiagnosticData</string>
 			<key>NSPrivacyCollectedDataTypeLinked</key>
 			<false/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypePurchaseHistory</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
+			<key>NSPrivacyCollectedDataTypeTracking</key>
+			<false/>
+			<key>NSPrivacyCollectedDataTypePurposes</key>
+			<array>
+				<string>NSPrivacyCollectedDataTypePurposeAppFunctionality</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyCollectedDataType</key>
+			<string>NSPrivacyCollectedDataTypeUserID</string>
+			<key>NSPrivacyCollectedDataTypeLinked</key>
+			<true/>
 			<key>NSPrivacyCollectedDataTypeTracking</key>
 			<false/>
 			<key>NSPrivacyCollectedDataTypePurposes</key>

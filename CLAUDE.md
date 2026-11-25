@@ -81,7 +81,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   MUISTIO-pro.md. Testit `tests/features.test.mjs`.
   **MAKSUT RevenueCatilla (2026-11-23, päätökset 68, 87–89, KORVAA yllä olevan "PAYWALL_ENABLED = false"):** `PAYWALL_ENABLED`
   true, mutta maksumuuri päälle vain `Features.enablePaywall()`:lla = kauppaversio (data-native ilman data-dev) + julkinen avain
-  `RC_KEYS[alusta]` (index.html; tyhjä -> kaikki auki) + lisäosa `Purchases` käännöksessä. Oikeus `pro` CustomerInfosta
+  `RC_KEYS[alusta]` (index.html; julkiset avaimet ios/android lisätty 25.11.2026 -> maksumuuri PÄÄLLÄ kauppaversiossa; tyhjä -> kaikki auki) + lisäosa `Purchases` käännöksessä. Oikeus `pro` CustomerInfosta
   (`Features.entitlementFromCustomerInfo`; iOS-passi ostoajasta + 7 vrk, päätös 88 = EHDOTUS), välimuisti `rv-pro-ent`, hinnat
   AINA kaupasta (`priceString`, `Features.matchPackages`), ei kiinteitä euroja. Pro-tilan muutos -> `proStateChanged(was)` (EI
   omia downgrade-ketjuja). Hälytysaiheet vasta `RC.known` jälkeen. SALAISIA avaimia (`sk_`) EI KOSKAAN sovellukseen/repoon.

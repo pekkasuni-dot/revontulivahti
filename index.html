@@ -2067,7 +2067,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.423';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.424';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2594,7 +2594,7 @@ if(DEV_BUILD){ let m = null; try{ m = localStorage.getItem(PRO_TEST_KEY); }catch
    Avain puuttuu -> maksumuuri pois, kaikki auki kuten ennen (ei lukita ketään ulos ilman ostomahdollisuutta).
    Viimeksi tunnettu oikeus muistetaan (rv-pro-ent: pro, expires, at), jotta Pro-valinnat säilyvät käynnistyksessä
    ja ilman yhteyttä. Hälytysten tilaukset muuttuvat vasta, kun RevenueCat on vastannut (RC.known, raportti 4.12). */
-const RC_KEYS = Object.assign({ios: '', android: '', test: ''},
+const RC_KEYS = Object.assign({ios: 'appl_aNPRNbwrUYxkkTBszXAxTGqOEay', android: 'goog_XieLengYsZnJZvZcWnNjjqLXoDL', test: ''},   // julkiset SDK-avaimet 25.11.2026
   window.__RV_RC_TEST_KEYS || {});   // __RV_RC_TEST_KEYS: vain scripts/screenshots.mjs (simuloitu kauppaversio)
 const RC_CACHE_KEY = 'rv-pro-ent', RC_DEV_KEY = 'rv-dev-rc';
 const RC_PLATFORM = (() => { const c = window.Capacitor; return c && c.getPlatform ? c.getPlatform() : 'web'; })();

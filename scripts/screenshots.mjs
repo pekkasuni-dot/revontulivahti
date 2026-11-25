@@ -3239,7 +3239,7 @@ for(const size of sizes){
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
     if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta') await ctx.addInitScript(withKey => {
-      if(withKey) window.__RV_RC_TEST_KEYS = {ios: 'appl_testi'};
+      window.__RV_RC_TEST_KEYS = withKey ? {ios: 'appl_testi'} : {ios: '', android: ''};   // ilman avainta: oikeat avaimet tyhjiksi
       const pkg = (id, type, pid, price) => ({identifier: id, packageType: type, product: {identifier: pid, priceString: price}});
       const PASS = 'fi.suni.auroraweather.pro.pass7';
       const free = () => ({entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: []});

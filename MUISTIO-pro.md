@@ -296,7 +296,7 @@ Haara `claude/nifty-sagan-7fl1t1`, PR odottaa Pekan hyväksyntää.
 - Pro alkaa (osto / palautus / välimuistiton käynnistys) -> tallennettu Pro-malli palautetaan kartalle, jos kartalla on
   vielä oletusmalli.
 
-### iOS-passin vanheneminen (päätös 88, EHDOTUS)
+### iOS-passin vanheneminen (päätös 88, HYVÄKSYTTY 25.11. vaihtoehto 1, täsmennys päätös 90)
 RevenueCatin ohje (non-subscription purchases, selvitys 11.11. ja toimeksiannon luku 7): Applen uusiutumaton tilaus ei kerro
 päättymisaikaa, ja oikeuteen liitettynä se olisi voimassa pysyvästi. Vaihtoehdot:
 1. **Laskenta sovelluksessa (toteutettu haarassa, suositus):** ostoaika `nonSubscriptionTransactions`ista + 7 vrk. Kaikki
@@ -306,7 +306,10 @@ päättymisaikaa, ja oikeuteen liitettynä se olisi voimassa pysyvästi. Vaihtoe
 2. **Worker + promootio-oikeus:** RevenueCatin webhook (INITIAL_PURCHASE / NON_RENEWING_PURCHASE) -> Cloudflare Worker
    myöntää oikeuden `pro` 7 päiväksi REST-rajapinnalla (salainen `sk_`-avain Cloudflaren salaisuuksiin). Päättyminen
    palvelimella, kello ei vaikuta. Vaatii uuden Workerin, webhookin ja avaimen; myöntäminen viivästyy webhookin verran.
-Valitse 1 tai 2 ennen yhdistämistä. Varmistettava TestFlightissa: passin palautus toisella laitteella.
+Valittu 1 (25.11.). **Päätös 90:** nykyhetki CustomerInfon `requestDate`sta (palvelimen aika), ei koskaan laitteen kelloa
+aiempi, ja se jää alarajaksi `isPro`-tarkistukseen -> kellon siirto taaksepäin ei pidennä passia (heikkous poistui, paitsi
+ilman `requestDate`a). Uusi passi jatkuu edellisen päättymisestä (alku = max(ostoaika, edellisen päättyminen)).
+Testit `tests/features.test.mjs`. Varmistettava TestFlightissa: passin palautus toisella laitteella ja kaksi peräkkäistä passia.
 
 ### Ostojen testaus (päätös 89)
 - **Dev-versio** (`fi.suni.auroraweather.dev`): kaupoissa ei ole tuotteita tälle tunnisteelle. Testiosto ja Pro-tilan kytkin

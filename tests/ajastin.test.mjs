@@ -19,13 +19,14 @@ test('käynnistyskerrat vuorokaudessa vastaavat pyydettyjä välejä', () => {
   assert.deepEqual(day('pilvidata-ecmwf.yml'), ['01:15', '08:30', '13:15', '20:30'], 'päätös 86');
   assert.deepEqual(day('wind-ecmwf.yml'), ['01:20', '08:35', '13:20', '20:35'], 'päätös 86');
   assert.deepEqual(day('ecmwf-7d.yml'), ['08:25', '20:25']);
-  assert.equal(day('wind-icon_eu.yml').length, 8);
+  assert.equal(day('wind-icon_eu.yml').length, 16, 'päätös 86 kohta 4: + R+3 h 05 min ja R+3 h 20 min pääajoille');
+  assert.deepEqual(day('pilvidata-icon_eu.yml').slice(0, 4), ['02:55', '03:05', '03:20', '05:55']);
   assert.deepEqual(day('pilvidata-harmonie.yml').slice(0, 4), ['00:35', '02:25', '03:35', '05:25'], 'päätös 86: lisähaku R+3 h 35 min');
   assert.equal(day('pilvidata-harmonie.yml').length, 16);
   assert.ok(day('pilvidata-harmonie.yml').includes('23:25'), 'ajon 21 haku säilyy');
   assert.deepEqual(day('wind-harmonie.yml').slice(0, 3), ['00:45', '02:35', '03:45']);
-  assert.equal(day('pilvidata-edited.yml').length, 48, 'IL xx.25 + xx.50 (päätös 86)');
-  assert.deepEqual(day('pilvidata-edited.yml').slice(0, 2), ['00:25', '00:50']);
+  assert.equal(day('pilvidata-edited.yml').length, 24, 'IL vain xx.25 (päätös 86 kohta 3, xx.50 poistettu 25.11.)');
+  assert.deepEqual(day('pilvidata-edited.yml').slice(0, 2), ['00:25', '01:25']);
 });
 
 test('välit tasaiset: hälytysajo 30 min, kamerat 15 min (pimeä)', () => {

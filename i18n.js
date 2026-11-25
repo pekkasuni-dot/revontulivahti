@@ -238,7 +238,7 @@ const I18N = {
     'pro.noPurchases': 'Ostot eivät ole vielä käytössä',
     'pro.back': 'Takaisin',
     'pro.seePlans': 'Katso Pro-vaihtoehdot',
-    'pro.buy.title': 'Aurora Pro',
+    'pro.buy.title': 'Aurora Atlas Pro',
     'pro.buy.fine': 'Kaikki vaihtoehdot avaavat samat Pro-ominaisuudet. Tilauksen voi perua milloin tahansa kaupan asetuksista.',
     'pro.terms': 'Käyttöehdot',
     'pro.privacy': 'Tietosuojaseloste',
@@ -823,7 +823,7 @@ const I18N = {
     'pro.noPurchases': 'Purchases are not available yet',
     'pro.back': 'Back',
     'pro.seePlans': 'See Pro options',
-    'pro.buy.title': 'Aurora Pro',
+    'pro.buy.title': 'Aurora Atlas Pro',
     'pro.buy.fine': 'All options unlock the same Pro features. You can cancel a subscription at any time in the store settings.',
     'pro.terms': 'Terms of use',
     'pro.privacy': 'Privacy policy',
@@ -1411,7 +1411,7 @@ const I18N = {
     'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.back': '返回',   // TARKISTAMATON
     'pro.seePlans': '查看 Pro 方案',   // TARKISTAMATON
-    'pro.buy.title': 'Aurora Pro',   // TARKISTAMATON
+    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTAMATON
     'pro.buy.fine': '所有方案均解锁相同的 Pro 功能。可随时在应用商店设置中取消订阅。',   // TARKISTAMATON
     'pro.terms': '使用条款',   // TARKISTAMATON
     'pro.privacy': '隐私政策',   // TARKISTAMATON
@@ -1997,7 +1997,7 @@ const I18N = {
     'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.back': 'Atrás',   // TARKISTA
     'pro.seePlans': 'Ver opciones Pro',   // TARKISTA
-    'pro.buy.title': 'Aurora Pro',   // TARKISTA
+    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
     'pro.buy.fine': 'Todas las opciones desbloquean las mismas funciones Pro. Puedes cancelar la suscripción en cualquier momento desde los ajustes de la tienda.',   // TARKISTA
     'pro.terms': 'Condiciones de uso',   // TARKISTA
     'pro.privacy': 'Política de privacidad',   // TARKISTA
@@ -2583,7 +2583,7 @@ const I18N = {
     'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
     'pro.back': 'Retour',   // TARKISTA
     'pro.seePlans': 'Voir les offres Pro',   // TARKISTA
-    'pro.buy.title': 'Aurora Pro',   // TARKISTA
+    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
     'pro.buy.fine': 'Toutes les offres débloquent les mêmes fonctions Pro. Vous pouvez résilier l’abonnement à tout moment dans les réglages de la boutique.',   // TARKISTA
     'pro.terms': 'Conditions d’utilisation',   // TARKISTA
     'pro.privacy': 'Politique de confidentialité',   // TARKISTA

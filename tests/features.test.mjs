@@ -164,9 +164,9 @@ test('CustomerInfo: iOS-passi lasketaan ostoajasta (7 vrk), ei pysyvä', () => {
   const r = F.entitlementFromCustomerInfo(ci, NOW);
   assert.equal(r.pro, true); assert.equal(r.source, 'pass'); assert.equal(r.expires, NOW + 5 * D);
   assert.equal(F.entitlementFromCustomerInfo(ci, NOW + 5 * D + 1).pro, false);   // päättynyt
-  // kaksi passia: uusin ratkaisee
+  // kaksi passia (päätös 90): jälkimmäinen ostettiin edellisen ollessa voimassa -> jatkuu sen päättymisestä
   ci.nonSubscriptionTransactions.push({productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - D});
-  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW + 6 * D);
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW + 12 * D);
   // muu kertaosto ei avaa Prota
   assert.equal(F.entitlementFromCustomerInfo({nonSubscriptionTransactions: [{productIdentifier: 'muu', purchaseDateMillis: NOW}]}, NOW).pro, false);
 });
@@ -218,4 +218,45 @@ test('ostovirheen laji', () => {
   assert.equal(F.purchaseErrorKind({code: '3'}), 'store');
   assert.equal(F.purchaseErrorKind({code: 'UNIMPLEMENTED'}), 'other');
   assert.equal(F.purchaseErrorKind(null), 'other');
+});
+
+// Päätös 90 (2026-11-25): passin päättyminen palvelimen ajasta ja peräkkäiset passit.
+const PASS = 'fi.suni.auroraweather.pro.pass7';
+test('passi: palvelimen aika (requestDate) ratkaisee, laitteen kellon siirto taaksepäin ei pidennä', () => {
+  const ci = {requestDate: new Date(NOW).toISOString(), entitlements: {active: {}, all: {}},
+    nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: NOW - 8 * D}]};
+  // laitteen kello 3 vrk jäljessä: ilman palvelimen aikaa passi näyttäisi voimassa olevalta
+  assert.equal(F.entitlementFromCustomerInfo({...ci, requestDate: undefined}, NOW - 3 * D).pro, true);
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW - 3 * D).pro, false);
+  // requestDateMillis kelpaa myös; voimassa oleva passi saa serverTime-kentän
+  const ok = F.entitlementFromCustomerInfo({...ci, requestDate: undefined, requestDateMillis: NOW,
+    nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: NOW - 2 * D}]}, NOW - 3 * D);
+  assert.deepEqual(ok, {pro: true, expires: NOW + 5 * D, source: 'pass', product: PASS, serverTime: NOW});
+  // vanha requestDate (välimuisti) ei pidennä: laitteen kello on myöhäisempi -> se ratkaisee
+  const old = {...ci, requestDate: new Date(NOW - 5 * D).toISOString()};
+  assert.equal(F.entitlementFromCustomerInfo(old, NOW).pro, false);
+  // ilman requestDatea laitteen kello (ennallaan)
+  assert.equal(F.ciServerTime({}), null); assert.equal(F.ciServerTime({requestDate: 'x'}), null);
+  assert.equal(F.ciServerTime({requestDate: new Date(NOW).toISOString()}), NOW);
+});
+
+test('passi: uusi passi jatkuu edellisen päättymisestä, päättyneen jälkeen alkaa ostosta', () => {
+  const tx = ats => ({entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: ats.map(a => ({productIdentifier: PASS, purchaseDateMillis: a}))});
+  // kolme peräkkäistä, järjestys taulukossa sekaisin
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - D, NOW - 3 * D, NOW]), NOW).expires, NOW - 3 * D + 21 * D);
+  // edellinen päättyi ennen uutta ostoa -> uusi alkaa ostohetkestä
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - 20 * D, NOW - D]), NOW).expires, NOW + 6 * D);
+  // ketju päättynyt
+  assert.equal(F.entitlementFromCustomerInfo(tx([NOW - 20 * D, NOW - 15 * D]), NOW).pro, false);
+});
+
+test('isPro: palvelimen aika on alaraja laitteen kellolle', () => {
+  try{
+    F._setPaywallForTest(true);
+    const now = Date.now();
+    F.setEntitlement({pro: true, expires: now + 60e3, serverTime: now + 120e3});   // kello jäljessä palvelimesta
+    assert.equal(F.isPro(), false);
+    F.setEntitlement({pro: true, expires: now + 60e3, serverTime: now - 120e3});
+    assert.equal(F.isPro(), true);
+  }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
 });

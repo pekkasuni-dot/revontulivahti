@@ -1198,9 +1198,11 @@ const STATES = {
       cache: JSON.parse(localStorage.getItem('rv-pro-ent'))}));
     if(!e1.pro || e1.e.source !== 'pass' || Math.abs(e1.e.expires - Date.now() - 7 * 864e5) > 60e3 || !e1.chip || !e1.cache.pro) fail('passi ' + JSON.stringify(e1));
     if(e1.msg !== 'Kiitos! Pro on nyt käytössä.') fail('viesti ' + e1.msg);
-    // virhe 4 (26.11.): onnistunut osto sulkee ikkunan
-    if(await ev(() => document.body.classList.contains('pro-sheet'))) fail('ikkuna jäi auki oston jälkeen');
+    // virhe 4 (26.11.) + tarkennus 27.11.: kiitosviesti näkyy ikkunassa ~1,5 s, sitten ikkuna sulkeutuu
+    if(!await ev(() => document.body.classList.contains('pro-sheet'))) fail('ikkuna sulkeutui ennen kiitosviestiä');
     await page.screenshot({path: page.__shot('ostettu')});
+    await page.waitForTimeout(1400);
+    if(await ev(() => document.body.classList.contains('pro-sheet'))) fail('ikkuna jäi auki oston jälkeen');
     // passi päättyy (ostoaika 8 vrk sitten, kuuntelija) -> lukitus palaa
     await ev(() => { window.__rc.ci.nonSubscriptionTransactions[0].purchaseDateMillis = Date.now() - 8 * 864e5; window.__rc.emit(); });
     await page.waitForTimeout(200);
@@ -1208,6 +1210,8 @@ const STATES = {
     // palautus: vuositilaus toiselta laitteelta
     await ev(() => openProBuy()); await page.waitForTimeout(300);
     await page.click('#psRestore'); await page.waitForTimeout(400);
+    if(!await ev(() => document.body.classList.contains('pro-sheet'))) fail('palautus: ikkuna sulkeutui ennen viestiä');
+    await page.waitForTimeout(1400);
     const e2 = await ev(() => ({pro: Features.isPro(), e: Features.getEntitlement(), msg: $('psBuyMsg').textContent, open: document.body.classList.contains('pro-sheet')}));
     if(!e2.pro || e2.e.product !== 'fi.suni.auroraweather.pro.1y' || e2.msg !== 'Ostot palautettu. Pro on käytössä.' || e2.open) fail('palautus ' + JSON.stringify(e2));
     // hintoja ei saada -> virhe + uusi yritys
@@ -1240,6 +1244,10 @@ const STATES = {
     await ev(() => setCloudLayer('low')); await page.waitForTimeout(300);
     if(await ev(() => !document.body.classList.contains('pro-sheet'))) fail('lukittu kerros ei avannut Pro-ikkunaa');
     await page.click('#proSheetRestore'); await page.waitForTimeout(500);
+    const r0b = await ev(() => ({open: document.body.classList.contains('pro-sheet'), msg: $('proSheetMsg').textContent, layer: state.cloudLayer}));
+    if(!r0b.open || r0b.msg !== 'Ostot palautettu. Pro on käytössä.' || r0b.layer === 'low') fail('kiitosviesti ennen sulkua ' + JSON.stringify(r0b));
+    await page.screenshot({path: page.__shot('palautettu')});
+    await page.waitForTimeout(1300);
     const r1 = await ev(() => ({open: document.body.classList.contains('pro-sheet'), layer: state.cloudLayer, on: state.cloudsOn, chip: !$('proChip').hidden}));
     if(r1.open || r1.layer !== 'low' || !r1.on || !r1.chip) fail('palautuksen jälkeen ' + JSON.stringify(r1));
     // tilaus: rivi "Uusiutuu", logon napautus avaa näkymän, Hallitse tilausta = StoreKit-lisäosa

@@ -266,7 +266,7 @@ test('Pro-näkymä: uusiutuva iOS-tilaus, peruttu tilaus ja Google Play', () => 
   const s = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.1y', willRenew: true,
     latestPurchaseDateMillis: NOW - 10 * D, expirationDateMillis: NOW + 355 * D}), NOW);
   assert.deepEqual(s, {pro: true, kind: 'sub', product: 'pro_1y', purchased: NOW - 10 * D, expires: NOW + 355 * D,
-    willRenew: true, sku: null, store: 'APP_STORE'});
+    willRenew: true, sku: null, store: 'APP_STORE', passUntil: null});
   const c = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: false,
     unsubscribeDetectedAtMillis: NOW - D, latestPurchaseDateMillis: NOW - 20 * D, expirationDateMillis: NOW + 160 * D}), NOW);
   assert.equal(c.kind, 'sub'); assert.equal(c.product, 'pro_6m'); assert.equal(c.willRenew, false);
@@ -295,4 +295,20 @@ test('Pro-näkymä: passit (iOS ostoista, Google prepaid) ja ilmainen', () => {
   const f = F.proStatusFromCustomerInfo({entitlements: {active: {}, all: {}}}, NOW);
   assert.equal(f.pro, false); assert.equal(f.kind, null);
   assert.equal(F.proStatusFromCustomerInfo(null, NOW).pro, false);
+});
+
+// 26.11.2026: passi + 6 kk ostettuna peräkkäin -> näkymä näyttää tilauksen (uusiutuu, hallinta) ja passin päivät erikseen,
+// vaikka passi päättyy myöhemmin (TestFlightin nopeutettu tilaus).
+test('Pro-näkymä: tilaus ensisijaisesti, kun myös passi on voimassa', () => {
+  const ci = ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: true, latestPurchaseDateMillis: NOW - 60e3,
+    expirationDateMillis: NOW + D});
+  ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - 3600e3}];
+  const s = F.proStatusFromCustomerInfo(ci, NOW);
+  assert.equal(s.kind, 'sub'); assert.equal(s.product, 'pro_6m'); assert.equal(s.willRenew, true);
+  assert.equal(s.expires, NOW + D); assert.equal(s.passUntil, NOW - 3600e3 + 7 * D);
+  // Pro-oikeus kestää silti pidempään voimassa olevan mukaan
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW).expires, NOW - 3600e3 + 7 * D);
+  // ilman passia passUntil puuttuu
+  assert.equal(F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: true,
+    expirationDateMillis: NOW + D}), NOW).passUntil, null);
 });

@@ -2097,7 +2097,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.428';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.429';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5681,7 +5681,8 @@ const proDate = ms => fmtDate(new Date(ms), {day: 'numeric', month: 'numeric', y
 function proStatusLine(st){
   if(!st.pro) return t('pro.status.off');
   if(!st.expires) return t('pro.status.on');
-  return t(st.willRenew ? 'pro.status.renews' : 'pro.status.until', {date: proDate(st.expires)});
+  // Peruttu tilaus + voimassa oleva passi: Pro kestää myöhemmän päättymisen mukaan.
+  return t(st.willRenew ? 'pro.status.renews' : 'pro.status.until', {date: proDate(st.willRenew ? st.expires : Math.max(st.expires, st.passUntil || 0))});
 }
 function renderProNav(){
   const row = $('proNavRow'); if(!row) return;
@@ -5709,6 +5710,8 @@ function renderProView(fresh){
     if(st.purchased) rows.push([t('pro.view.purchased'), proDate(st.purchased)]);
     if(st.expires) rows.push([t(st.willRenew ? 'pro.view.renews' : 'pro.view.expires'), proDate(st.expires)]);
     if(st.kind === 'sub') rows.push([t('pro.view.renewal'), t(st.willRenew ? 'pro.view.autoRenew' : 'pro.view.cancelled')]);
+    // Passi ostettu ennen tilausta (26.11.): passin päivät omalla rivillään, tilaus näkyy ylempänä.
+    if(st.kind === 'sub' && st.passUntil) rows.push([t('pro.prod.pass7d.name'), t('pro.status.until', {date: proDate(st.passUntil)})]);
   }
   let h = '<dl class="pv-info">' + rows.map(([k, v]) => '<dt>' + escHtml(k) + '</dt><dd>' + escHtml(v) + '</dd>').join('') + '</dl>';
   const prods = ids => {

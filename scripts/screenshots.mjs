@@ -2205,9 +2205,11 @@ const STATES = {
     await page.evaluate(() => setLanguage('en')); await settle();
     tp = await topics(); if(JSON.stringify(tp) !== '["al2_en_310_205"]') fail('kieli: ' + JSON.stringify(tp));
     nm = await names(); if(nm['310_205'][0] !== 'Your location') fail('nimitaulu kielellä en: ' + JSON.stringify(nm));
-    // es ja fr -> englannin aihe (päätös 36): en -> es ei muuta tilausta, ei tuplia
+    // es ja fr omina aiheinaan (26.11.2026): en -> es vaihtaa tilauksen, ei tuplia
     await page.evaluate(() => setLanguage('es')); await settle();
-    tp = await topics(); if(JSON.stringify(tp) !== '["al2_en_310_205"]') fail('es -> en: ' + JSON.stringify(tp));
+    tp = await topics(); if(JSON.stringify(tp) !== '["al2_es_310_205"]') fail('es: ' + JSON.stringify(tp));
+    await page.evaluate(() => setLanguage('fr')); await settle();
+    tp = await topics(); if(JSON.stringify(tp) !== '["al2_fr_310_205"]') fail('fr: ' + JSON.stringify(tp));
     await page.evaluate(() => setLanguage('zh-Hans')); await settle();
     tp = await topics(); if(JSON.stringify(tp) !== '["al2_zh_310_205"]') fail('zh: ' + JSON.stringify(tp));
     await page.evaluate(() => setLanguage('fi')); await settle();

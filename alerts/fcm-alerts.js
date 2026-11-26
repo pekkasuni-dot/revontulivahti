@@ -2,7 +2,7 @@
    Revontulihälytykset ruututasolla, vaihe 2 = Aurora Dev -testi (päätökset 34 ja 36, 7.11.2026)
    ──────────────────────────────────────────────────────────────
    Palvelin arvioi jokaisen sijaintiruudun (0,5° × 1°, aurora-core.js ALERT_CELL) alueella REGION ja lähettää
-   hälytyksen ruudun FCM-aiheisiin (al1_<fi|en|zh>_<i>_<j>). Palvelin ei tiedä käyttäjiä eikä koordinaatteja.
+   hälytyksen ruudun FCM-aiheisiin (al2_<fi|en|zh|es|fr>_<i>_<j>_<now|bz>_<h|n|v>). Palvelin ei tiedä käyttäjiä eikä koordinaatteja.
    Tyypit (Nyt-raja FCM_ALERT_CFG.nowMin = 12 %, päätös 51; pilvisääntö goodMin = VIS_CLASSES.good = 40):
    - now:     nykyhetken näkyvyys-% = OVATION × läpäisy(pilvisyys) × pimeys.
    - coming:  Bz laukaisee tarkistuksen (siirtymä: Bz-ehto ei voimassa edellisellä ajolla -> voimassa; ehto:

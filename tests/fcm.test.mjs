@@ -29,7 +29,7 @@ test('viesti: aihe, data merkkijonoina, Android-kanava ja iOS-ääni', () => {
   assert.deepEqual(m.message.data, {rv: '1', ver: '2', cell: '310_205', view: 'night', kind: 'test'});
   assert.equal(m.message.android.notification.channel_id, 'aurora');
   assert.equal(m.message.apns.payload.aps.sound, 'default');
-  assert.equal(fcm.testMessages(core, 65, 25).length, 3);   // fi, en, zh (päätös 36)
+  assert.equal(fcm.testMessages(core, 65, 25).length, 5);   // fi, en, zh (päätös 36) + es, fr (26.11.2026)
   assert.throws(() => fcm.buildMessage({topic: 'ei sallittu', title: 'a', body: 'b'}), /aihe/);
 });
 test('lähetys: OAuth2-tunnus ja FCM-kutsu (simuloitu verkko)', async () => {
@@ -65,7 +65,7 @@ const mkAlert = (type, night = '2026-11-11', lv = 'h') => {
     report: {pct: 62, at: '2026-11-11T19:00:00.000Z', cloud: 20, ok: 2, avail: 3, bz: -6.4, bzm: -5.9, bt: 8.2, kp: 3.7},
     cell: {...c, tz: core.cellTimeZone(c.center.lat, c.center.lon), mlat: core.magLat(c.center.lat, c.center.lon)}};
 };
-test('alertMessages = oikean ajon entinen rakennus (sama sisältö, kielet fi/en/zh)', async () => {
+test('alertMessages = oikean ajon entinen rakennus (sama sisältö, kielet fi/en/zh/es/fr)', async () => {
   const a = mkAlert('now'), sentAt = '2026-11-11T14:05:00.000Z', key = 'testiavain';
   const got = await fcm.alertMessages({core, texts, alerts, alert: a, sentAt, key});
   const aid = alerts.alertId(a), sig = await fcm.signAlert(key, aid, sentAt);
@@ -75,7 +75,7 @@ test('alertMessages = oikean ajon entinen rakennus (sama sisältö, kielet fi/en
   // apns-expiration riippuu kellosta -> vertaillaan ilman sitä
   const strip = ms => ms.map(m => { const c = JSON.parse(JSON.stringify(m)); delete c.message.apns.headers['apns-expiration']; return c; });
   assert.deepEqual(strip(got), strip(legacy));
-  assert.deepEqual(got.map(m => m.message.topic), ['al2_fi_309_205_now_h', 'al2_en_309_205_now_h', 'al2_zh_309_205_now_h']);
+  assert.deepEqual(got.map(m => m.message.topic), ['al2_fi_309_205_now_h', 'al2_en_309_205_now_h', 'al2_zh_309_205_now_h', 'al2_es_309_205_now_h', 'al2_fr_309_205_now_h']);
   // Päätös 56: tiukin ylittynyt luokka ja laukaisin aiheessa
   const v = await fcm.alertMessages({core, texts, alerts, alert: mkAlert('coming', '2026-11-11', 'v'), sentAt, key, langs: ['fi']});
   assert.equal(v[0].message.topic, 'al2_fi_309_205_bz_v');

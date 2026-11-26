@@ -133,13 +133,15 @@ test('tekstit: Nyt ja Bz (fi/en/zh), päätös 52: ei numeroita; 18.11.: Bz-otsi
   assert.equal(en.body, 'Tap to open the aurora report.');
   assert.equal(F.alertTexts(T, {...a, type: 'coming'}, 'fi').title, 'Revontulia voi näkyä alueellasi pian');
   assert.equal(F.alertTexts(T, {...a, type: 'coming'}, 'en').title, 'The aurora may be visible in your area soon');
-  for(const l of ['fi', 'en', 'zh']){
+  for(const l of ['fi', 'en', 'zh', 'es', 'fr']){
     const c = F.alertTexts(T, {...a, type: 'coming'}, l), n = F.alertTexts(T, a, l);
     assert.equal(c.body, n.body, l); assert.notEqual(c.title, n.title, l);
     assert.doesNotMatch(n.body, /Nyt tai pian|Now or soon|现在或稍后/, l);
   }
   assert.doesNotMatch(fi.title + fi.body, /Bz|Tänä yönä/);
-  assert.equal(F.alertTexts(T, a, 'es').title, en.title, 'es -> en');
+  assert.equal(F.alertTexts(T, a, 'es').title, 'Las auroras podrían verse en tu zona');   // 26.11.2026: es/fr omina
+  assert.equal(F.alertTexts(T, {...a, type: 'coming'}, 'fr').title, 'Des aurores pourraient bientôt être visibles dans votre zone');
+  assert.equal(F.alertTexts(T, a, 'de').title, en.title, 'tuntematon -> en');
   assert.equal(F.alertId(a), 'now-' + cell.key + '-2026-11-10');
 });
 

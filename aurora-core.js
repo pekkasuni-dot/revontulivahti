@@ -1039,9 +1039,10 @@ function nearestRoadPoint(features, lat, lon, maxKm = 50, classes = ROAD_SNAP.cl
    valmiin tekstin (sovellus voi olla suljettu). RUUDUN KOKO ON ALUSTAVA (päätös 29: lopullinen vaiheessa 2
    kenttätestin datalla). Koon muutos -> nosta ver: vanhat tilaukset poistuvat ja uudet tilataan itsestään.
    EI hälytyslaskentaa: ALERT_CFG ja aurora-alerts.js ennallaan 7.11. asti. */
-// Kielet (päätös 36, 7.11.): fi, en, zh(-Hans); sovelluksen es ja fr -> en-aihe (defLang). Sama lista: alert-texts.js LANGS.
+// Kielet (päätös 36, 7.11.): fi, en, zh(-Hans); 26.11.2026 myös es ja fr omina aiheinaan (ennen -> en). Tuntematon -> en-aihe
+// (defLang). Sama lista: alert-texts.js LANGS. Vanhat kauppaversiot tilaavat es/fr-käyttäjille yhä en-aiheen, joka lähetetään edelleen.
 // Päätös 56 (15.11.2026): ver 2 = aiheessa myös laukaisin ja herkkyysluokka (al2_<kieli>_<i>_<j>_<now|bz>_<h|n|v>).
-const ALERT_CELL = {ver: 2, dLat: 0.5, dLon: 1, langs: ['fi', 'en', 'zh'], defLang: 'en'};
+const ALERT_CELL = {ver: 2, dLat: 0.5, dLon: 1, langs: ['fi', 'en', 'zh', 'es', 'fr'], defLang: 'en'};
 /* Hälytysalue (Julkaisutarkistus 2 kohta 4.9, 22.11.2026): ruudut, joille hälytysajo laskee (HARMONIEn alue,
    revontulivyöhyke). YKSI vakio sovellukselle ja hälytysajolle (alerts/fcm-alerts.js FCM_ALERT_CFG.region).
    Ruutu kuuluu alueeseen, kun sen eteläreuna on [lat0, lat1) ja länsireuna [lon0, lon1) -> samat ruudut kuin

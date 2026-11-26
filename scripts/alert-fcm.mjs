@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Revontulihälytykset ruututasolla, Aurora Dev -testi (päätökset 34 ja 36, 7.11.2026).
 // Hakee datan (OVATION, Bz/Bt, Kp, pilvimallit HARMONIE / ICON-EU / ECMWF / IL editoitu), arvioi alueen ruudut
-// (alerts/fcm-alerts.js) ja lähettää hälytykset ruutujen FCM-aiheisiin kielillä fi/en/zh (alert-texts.js).
+// (alerts/fcm-alerts.js) ja lähettää hälytykset ruutujen FCM-aiheisiin kielillä fi/en/zh/es/fr (alert-texts.js).
 // Kolme vaihetta (päätös 38, työnkulku .github/workflows/alert-fcm.yml): laske -> tallenna tila ja pushaa -> lähetä.
 //   node scripts/alert-fcm.mjs --out <tila> --gate                 esitarkistus: pimeää tai Tänä yönä -ikkuna?
 //                                                                   (GITHUB_OUTPUT run=true|false), ei verkkohakuja

@@ -3052,7 +3052,7 @@ const I18N = {
 };
 
 // Hälytysten tekstit (päätös 36): alert-texts.js (ladattu ennen tätä) -> avaimet 'alert.*' kaikille kielille,
-// es/fr englanniksi. Sama tiedosto on hälytysajon mallipohjien lähde.
+// myös es/fr (26.11.2026). Sama tiedosto on hälytysajon mallipohjien lähde.
 if(typeof AlertTexts !== 'undefined') AlertTexts.mergeInto(I18N);
 
 // Valittu kieli: tallennettu valinta, muuten käyttöjärjestelmän kieli

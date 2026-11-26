@@ -1266,8 +1266,20 @@ const STATES = {
     await page.click('#proViewBody .ps-prod[data-prod="pro_pass_7d"]'); await page.waitForTimeout(500);
     const r4 = await ev(() => ({x: Features.getEntitlement().expires, view: !$('proView').hidden, msg: $('pvMsg').textContent}));
     if(Math.abs(r4.x - Date.now() - 13 * 864e5) > 60e3 || !r4.view || r4.msg !== 'Kiitos! Pro on nyt käytössä.') fail('lisää päiviä ' + JSON.stringify(r4));
+    // 26.11.: passi ja perään 6 kk -tilaus (TestFlightissa tilaus "päättyy" passia aiemmin) -> tilaus näkyy + passin rivi
+    await ev(() => { const P = 'fi.suni.auroraweather.pro.pass7';
+      window.__rc.ci = {entitlements: {active: {pro: {identifier: 'pro', isActive: true, store: 'APP_STORE', productIdentifier: 'fi.suni.auroraweather.pro.6m',
+        willRenew: true, latestPurchaseDateMillis: Date.now(), expirationDateMillis: Date.now() + 864e5}}, all: {}},
+        nonSubscriptionTransactions: [{productIdentifier: P, purchaseDateMillis: Date.now() - 3600e3}]}; window.__rc.emit(); });
+    await page.waitForTimeout(300);
+    const r45 = await ev(() => ({sum: $('proNavSum').textContent, body: $('proViewBody').textContent, manage: !!$('pvManage'),
+      prods: document.querySelectorAll('#proViewBody .ps-prod').length}));
+    if(!/^Uusiutuu/.test(r45.sum) || !r45.manage || r45.prods || !/6 kuukautta/.test(r45.body) || !/7 päivän passiVoimassa/.test(r45.body))
+      fail('passi + tilaus ' + JSON.stringify(r45));
+    await page.screenshot({path: page.__shot('passi-tilaus')});
     // virhe 5: passi päättyy sovelluksen ollessa auki ilman uutta RevenueCat-vastausta -> kyltti pois, Pro-tasot pois
     await ev(() => { closeMenu(); switchCloudModel('harmonie'); setWindLevel('500');
+      window.__rc.ci.entitlements = {active: {}, all: {}};
       window.__rc.ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: Date.now() - 7 * 864e5 + 1500}];
       rcApply(window.__rc.ci); });
     await page.waitForTimeout(300);

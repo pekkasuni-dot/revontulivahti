@@ -244,28 +244,43 @@ function productOf(id, plan){
   return PRODUCTS.find(p => p.ios === id || p.id === id || p.android === full || p.android === id) || null;
 }
 function proStatusFromCustomerInfo(ci, deviceNow = Date.now()){
-  const off = {pro: false, kind: null, product: null, purchased: null, expires: null, willRenew: false, sku: null, store: null};
+  const off = {pro: false, kind: null, product: null, purchased: null, expires: null, willRenew: false, sku: null, store: null, passUntil: null};
   const e = entitlementFromCustomerInfo(ci, deviceNow);
   if(!e.pro) return off;
+  const server = ciServerTime(ci), now = server != null ? Math.max(server, deviceNow) : deviceNow;
   const ents = (ci && ci.entitlements) || {};
   const ent = (ents.active || {})[ENTITLEMENT_ID] || (ents.all || {})[ENTITLEMENT_ID] || null;
   const ms = (m, iso) => { const v = m != null ? Number(m) : (iso ? Date.parse(iso) : NaN); return v > 0 ? v : null; };
-  if(e.source === 'pass'){
-    let at = null;
-    for(const tx of ci.nonSubscriptionTransactions || []){
-      if(!tx || !PASS_IDS.includes(tx.productIdentifier)) continue;
-      const v = ms(tx.purchaseDateMillis, tx.purchaseDate); if(v && (!at || v > at)) at = v;
-    }
-    return {...off, pro: true, kind: 'pass', product: 'pro_pass_7d', purchased: at, expires: e.expires, store: 'APP_STORE'};
+  // iOS-passit (nonSubscriptionTransactions): ketjun päättyminen (päätös 90) ja viimeisin ostoaika.
+  let passEnd = 0, passAt = null;
+  const passes = [];
+  for(const tx of (ci && ci.nonSubscriptionTransactions) || []){
+    if(!tx || !PASS_IDS.includes(tx.productIdentifier)) continue;
+    const v = ms(tx.purchaseDateMillis, tx.purchaseDate); if(v) passes.push(v);
   }
-  const p = ent ? productOf(ent.productIdentifier, ent.productPlanIdentifier) : productOf(e.product);
-  const renews = p ? p.renews : !!(ent && ent.willRenew);
-  const cancelled = !!(ent && (ent.unsubscribeDetectedAtMillis != null || ent.unsubscribeDetectedAt));
-  const store = (ent && ent.store) || e.source || null;
-  const sku = ent && /PLAY/i.test(String(store || '')) ? String(ent.productIdentifier || '').split(':')[0] || null : null;
-  return {...off, pro: true, kind: renews ? 'sub' : 'pass', product: p ? p.id : null,
-    purchased: ent ? ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate) : null, expires: e.expires,
-    willRenew: renews && !!(ent && ent.willRenew) && !cancelled, sku, store};
+  passes.sort((a, b) => a - b);
+  for(const at of passes){ passEnd = Math.max(at, passEnd) + PASS_DAYS * DAY_MS; passAt = at; }
+  const passUntil = passEnd > now ? passEnd : null;
+  // Voimassa oleva uusiutuva tilaus näytetään AINA ensisijaisesti (26.11.2026: passi + 6 kk ostettuna peräkkäin näytti
+  // vain passin, koska TestFlightin nopeutettu tilaus päättyi passia aiemmin). Passin päivät omalla rivillään (passUntil).
+  if(ent && ent.isActive !== false){
+    const p = productOf(ent.productIdentifier, ent.productPlanIdentifier);
+    const x = ms(ent.expirationDateMillis, ent.expirationDate);
+    const live = x == null || x > now;
+    const renews = p ? p.renews : !!ent.willRenew;
+    if(live && renews){
+      const cancelled = ent.unsubscribeDetectedAtMillis != null || !!ent.unsubscribeDetectedAt;
+      const store = ent.store || null;
+      const sku = /PLAY/i.test(String(store || '')) ? String(ent.productIdentifier || '').split(':')[0] || null : null;
+      return {...off, pro: true, kind: 'sub', product: p ? p.id : null, purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate),
+        expires: x, willRenew: !!ent.willRenew && !cancelled, sku, store, passUntil};
+    }
+    if(live && !passUntil && e.source !== 'pass'){   // Googlen passi (prepaid) oikeudesta
+      return {...off, pro: true, kind: 'pass', product: p ? p.id : 'pro_pass_7d', purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate),
+        expires: x, store: ent.store || null};
+    }
+  }
+  return {...off, pro: true, kind: 'pass', product: 'pro_pass_7d', purchased: passAt, expires: e.expires, store: 'APP_STORE'};
 }
 
 // Tarjouksen paketit -> tuotteet. Ensin kaupan tuotetunnus (ios / android), sitten paketin tunnus (pkg) ja

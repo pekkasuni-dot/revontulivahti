@@ -124,7 +124,7 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 ## 3. Tarkistettavaa ennen konsolien täyttöä (Pekka)
 
 1. Tietosuojaselosteen osoite päätetty (päätös 94): https://suniapps.com/aurora/privacy/ molempiin
-   konsoleihin; `PRO_LINKS` päivitetään, kun sivut on julkaistu `suniapps-site`-reposta.
+   konsoleihin; sivut julkaistu 26.11.2026 ja `PRO_LINKS` päivitetty.
 2. Päätös 73 toteutettu: palaute-Workerin osoite (`ALERT_FB.url`) ja lähetyskoodi poistettu
    kauppaversiosta. Tätä kirjoitettaessa koodi oli vielä index.html:ssä (toinen istunto poistaa).
 3. RevenueCat: ajantasainen App Privacy / Data safety -ohje (DPA ja siirtoperuste ratkaistu, päätös 94). Toteutus 23.11.: anonyymi tunniste (ei logIn),

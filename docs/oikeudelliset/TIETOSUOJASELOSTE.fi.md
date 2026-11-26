@@ -1,6 +1,6 @@
 # Tietosuojaseloste – Aurora Atlas
 
-Voimassa 2026-xx-xx
+Voimassa 2026-11-26
 
 Tämä seloste koskee Aurora Atlas -sovellusta iPhonelle ja Androidille (App Store ja Google Play,
 sovellustunniste `fi.suni.auroraweather`). Sovelluksen kehitys- ja testiversiot eivät kuulu tämän

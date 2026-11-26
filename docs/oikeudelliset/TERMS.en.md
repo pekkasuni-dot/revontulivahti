@@ -1,6 +1,6 @@
 # Terms of Use – Aurora Atlas
 
-Effective 2026-xx-xx
+Effective 2026-11-26
 
 ## 1. Provider
 

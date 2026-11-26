@@ -1,6 +1,6 @@
 # Privacy Policy – Aurora Atlas
 
-Effective 2026-xx-xx
+Effective 2026-11-26
 
 This policy applies to the Aurora Atlas app for iPhone and Android (App Store and Google Play,
 app identifier `fi.suni.auroraweather`). Development and test versions of the app are not covered

@@ -2067,7 +2067,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.424';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.425';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5409,12 +5409,14 @@ const PRO_BUY_UI = () => DEV_BUILD || Features.paywallOn();
 // Dev-version testiosto (maksumuuri pois): testihinnat vain näyttöön, ei veloitusta. Kauppaversiossa hinnat AINA
 // kaupasta (RevenueCat, paikallinen valuutta), ei kiinteitä euroja (päätös 68).
 const DEV_TEST_PRICES = {pro_pass_7d: 3.99, pro_6m: 9.99, pro_1y: 17.99};
-// Käyttöehdot ja tietosuojaseloste: LUONNOKSET (docs/luonnokset/) julkisessa repossa, kunnes julkaistut sivut ovat
-// olemassa. Vaihda oikeisiin osoitteisiin ennen maksujen käyttöönottoa (myös kaupan tietoihin, Apple 3.1.2).
+// Käyttöehdot ja tietosuojaseloste suniapps.comissa (päätös 94). Kieli valitaan ostoikkunan avautuessa sovelluksen
+// sen hetkisestä kielestä: fi -> /fi/-sivut, muut kielet -> englanninkieliset. Linkit ovat target="_blank" kuten
+// muutkin ulkoiset linkit -> Capacitor avaa ne järjestelmäselaimessa (iOS ja Android), ei WebView'ssä.
 const PRO_LINKS = {
-  terms: 'https://github.com/pekkasuni-dot/revontulivahti/blob/main/docs/luonnokset/KAYTTOEHDOT-luonnos.md',
-  privacy: 'https://github.com/pekkasuni-dot/revontulivahti/blob/main/docs/luonnokset/TIETOSUOJASELOSTE-luonnos.md',
+  terms: {fi: 'https://suniapps.com/fi/aurora/terms/', en: 'https://suniapps.com/aurora/terms/'},
+  privacy: {fi: 'https://suniapps.com/fi/aurora/privacy/', en: 'https://suniapps.com/aurora/privacy/'},
 };
+const proLink = k => PRO_LINKS[k][LANG === 'fi' ? 'fi' : 'en'];
 // Pron edut: Features.proBenefits() (Pro + live) + paikkaraja LIMITSistä.
 // Pilvikerrokset ja sumu yhdellä rivillä (2026-11-11): "Ala-, keski- ja yläpilvet sekä sumu".
 function proBenefitsHTML(){
@@ -5472,7 +5474,7 @@ function openProBuy(){
   if(Features.paywallOn() && !Object.keys(RC.pkgs).length) rcLoadOfferings();
   renderProProducts();
   if(!RC.busy){ $('psBuyMsg').textContent = ''; $('psBuyMsg').classList.remove('ok'); }
-  $('psTerms').href = PRO_LINKS.terms; $('psPrivacy').href = PRO_LINKS.privacy;
+  $('psTerms').href = proLink('terms'); $('psPrivacy').href = proLink('privacy');
   proSheetView(true);
   $('proSheetBack').focus({preventScroll: true});
   return true;

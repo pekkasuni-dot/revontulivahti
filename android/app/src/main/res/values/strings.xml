@@ -4,4 +4,7 @@
     <string name="title_activity_main">Aurora</string>
     <string name="package_name">fi.suni.auroraweather</string>
     <string name="custom_url_scheme">fi.suni.auroraweather</string>
+    <!-- Hälytysilmoitusten kanavan ja ryhmän varanimi (26.11.2026), kun sovellus ei ole vielä tallentanut kielen
+         mukaista nimeä (rv-alert-native). Sama teksti kuin alert-texts.js 'channel'. Käännökset values-fi/-es/-fr/-b+zh+Hans. -->
+    <string name="alert_channel">Aurora alerts</string>
 </resources>

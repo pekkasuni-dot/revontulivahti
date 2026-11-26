@@ -104,11 +104,13 @@ public class AlertMessagingService extends MessagingService {
         int id = tag.hashCode();
         JSONObject cfg = nativeConfig(ctx);
         JSONObject labels = cfg.optJSONObject("labels");
+        // Varanimi puhelimen kielellä (res/values*/strings.xml, 26.11.2026), kunnes sovellus on tallentanut oman nimensä.
+        String fallback = ctx.getString(R.string.alert_channel);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         // Ilmoitukset estetty (Android 13+ lupa tai sovelluksen ilmoitukset pois) -> ei näytetä eikä tallenneta.
         if (!NotificationManagerCompat.from(ctx).areNotificationsEnabled()) return;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm.getNotificationChannel(CHANNEL) == null) {
-            String name = labels != null ? labels.optString("channel", "Aurora alerts") : "Aurora alerts";
+            String name = labels != null ? labels.optString("channel", fallback) : fallback;
             nm.createNotificationChannel(new NotificationChannel(CHANNEL, name, NotificationManager.IMPORTANCE_HIGH));
         }
         // Kanava "aurora" suljettu asetuksista -> sama kuin estetty.
@@ -147,7 +149,7 @@ public class AlertMessagingService extends MessagingService {
         // Päätös 58 (16.11.2026): ei palautepainikkeita ilmoituksessa; päätös 73 (21.11.2026): ei palautetta lainkaan.
         NotificationManagerCompat.from(ctx).notify(tag, id, b.build());
         // Yhteenveto ryhmälle (päätös 60): napautus avaa sovelluksen ilman hälytyksen dataa (ei raporttia).
-        String groupTitle = labels != null ? labels.optString("group", "Aurora alerts") : "Aurora alerts";
+        String groupTitle = labels != null ? labels.optString("group", fallback) : fallback;
         Intent openApp = new Intent(ctx, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         NotificationCompat.Builder sum = new NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_aurora)

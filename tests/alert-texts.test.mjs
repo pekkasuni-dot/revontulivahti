@@ -52,3 +52,14 @@ test('päätös 73: ei palautetta sovelluksessa, Androidissa eikä iOS:ssä; ryh
   assert.ok(!/UNNotificationAction|RV_FEEDBACK"|setCategory"/.test(swift), 'iOS: ei palautekategoriaa');
   for(const l of ['fi', 'en', 'zh']) assert.equal(T.TEXTS[l]['answer.seen'], undefined, l);
 });
+// 26.11.2026: Androidin hälytyskanavan varanimi (res/values*/strings.xml alert_channel) = alert-texts.js 'channel' jokaisella kielellä.
+test('Androidin kanavan varanimi kaikilla hälytyskielillä', async () => {
+  const fs = await import('node:fs');
+  const dir = {fi: 'values-fi', en: 'values', zh: 'values-b+zh+Hans', es: 'values-es', fr: 'values-fr'};
+  for(const l of T.LANGS){
+    const xml = fs.readFileSync(new URL('../android/app/src/main/res/' + dir[l] + '/strings.xml', import.meta.url), 'utf8');
+    assert.equal(/<string name="alert_channel">([^<]*)<\/string>/.exec(xml)?.[1], T.TEXTS[l].channel, l);
+  }
+  const java = fs.readFileSync(new URL('../android/app/src/main/java/fi/suni/auroraweather/AlertMessagingService.java', import.meta.url), 'utf8');
+  assert.match(java, /getString\(R\.string\.alert_channel\)/); assert.doesNotMatch(java, /"Aurora alerts"/);
+});

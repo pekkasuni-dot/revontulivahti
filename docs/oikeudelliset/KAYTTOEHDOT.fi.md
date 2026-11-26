@@ -1,6 +1,6 @@
 # Käyttöehdot – Aurora Atlas
 
-Voimassa 2026-xx-xx
+Voimassa 2026-11-26
 
 ## 1. Palveluntarjoaja
 

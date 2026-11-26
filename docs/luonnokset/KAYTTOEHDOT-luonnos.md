@@ -1,3 +1,5 @@
+> **Korvattu: lopullinen versio docs/oikeudelliset/**
+
 > **LUONNOS, ei voimassa.** Ei julkaistu sovelluksessa eikä verkossa.
 
 # Käyttöehdot – LUONNOS (Revontuliennuste / Aurora Weather)

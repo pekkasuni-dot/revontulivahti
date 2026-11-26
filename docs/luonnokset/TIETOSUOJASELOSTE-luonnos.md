@@ -1,3 +1,5 @@
+> **Korvattu: lopullinen versio docs/oikeudelliset/**
+
 > **LUONNOS – ei voimassa.** Ei julkaistu sovelluksessa eikä verkossa. Ei juridisesti tarkistettu.
 
 # Tietosuojaseloste – LUONNOS (Aurora Weather by Suni)

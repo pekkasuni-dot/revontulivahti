@@ -1237,7 +1237,8 @@
   #proSheet .ps-ben{margin:0 0 14px;padding-left:18px;font-size:14px;line-height:1.5}
   #proSheetTry{display:block;width:100%;min-height:48px;border-radius:24px;font:700 15px var(--font-body)}
   #proSheetMsg,#psBuyMsg{min-height:18px;margin:8px 0 0;text-align:center;font-size:13px;color:var(--info)}
-  #psBuyMsg.ok{color:var(--accent)}
+  #psBuyMsg.ok,#proSheetMsg.ok{color:var(--accent)}
+  body.pro-done #proSheet :is(.ps-prod,#proSheetTry,#proSheetRestore,#psRestore,#proSheetBack){pointer-events:none}
   #proSheet .ps-row{display:flex;justify-content:center}
   #proSheet :is(.ps-row,.ps-links) :is(button,a){background:none;border:0;color:var(--dim);font:13px var(--font-body);min-height:44px;min-width:44px;
     padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:2px}
@@ -2097,7 +2098,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.429';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.431';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2634,7 +2635,7 @@ const RC_CACHE_KEY = 'rv-pro-ent', RC_DEV_KEY = 'rv-dev-rc';
 const RC_PLATFORM = (() => { const c = window.Capacitor; return c && c.getPlatform ? c.getPlatform() : 'web'; })();
 const STORE_BUILD = !!document.documentElement.dataset.native && !DEV_LOADER;
 const RC_DEV_MODE = (() => { if(!DEV_LOADER || !RC_KEYS.test) return false; try{ return localStorage.getItem(RC_DEV_KEY) === '1'; }catch(e){ return false; } })();
-const RC = {plugin: null, key: '', known: false, ci: null, offering: null, pkgs: {}, offLoading: false, offErr: false, busy: false, timer: 0};
+const RC = {plugin: null, key: '', known: false, refreshing: null, ci: null, offering: null, pkgs: {}, offLoading: false, offErr: false, busy: false, timer: 0};
 (function rcSetup(){
   const cap = window.Capacitor;
   const key = STORE_BUILD ? (RC_KEYS[RC_PLATFORM] || '') : RC_DEV_MODE ? RC_KEYS.test : '';
@@ -5498,7 +5499,7 @@ function openProSheet(id, after){
   $('proSheetTitle').textContent = t('pro.f.' + k + '.name');
   $('proSheetDesc').textContent = t('pro.f.' + k + '.desc', {n: Features.LIMITS.places.free, max: Features.LIMITS.places.pro});
   $('proSheetBenefits').innerHTML = proBenefitsHTML();
-  $('proSheetMsg').textContent = '';
+  $('proSheetMsg').textContent = ''; $('proSheetMsg').classList.remove('ok');
   proSheetView(false);
   document.body.classList.add('pro-sheet');
   $('proSheetBackdrop').classList.add('open');
@@ -5575,14 +5576,26 @@ function rcBusy(on){
 }
 // Osto tai palautus onnistui (virhe 4, 26.11.2026). Ostoikkunasta: ikkuna kiinni, viesti kartalle ja ominaisuus auki
 // (proSheetAfter, esim. pilvikerros päälle). Pro-näkymästä (päätös 95): näkymä päivittyy, viesti jää näkymään.
+// Tarkennus 27.11.2026: kiitosviesti näkyy ikkunassa PRO_DONE_MS (1,5 s), sitten ikkuna sulkeutuu ja ominaisuus avautuu.
+// Odotuksen ajan painikkeet eivät ota napautuksia (body.pro-done). Käyttäjän oma sulku (X, Esc) odotuksen aikana avaa
+// ominaisuuden heti (closeProSheet -> proSheetFinish).
+const PRO_DONE_MS = 1500;
+let proDone = null;   // {after, timer}
 function proPurchaseDone(msgId, key, was){
+  if(!was) proCheck();   // varmistus: tila ja kyltti päivittyvät ennen ominaisuuden avausta
   if(msgId !== 'pvMsg' && document.body.classList.contains('pro-sheet')){
-    const after = proSheetAfter;
-    closeProSheet(); note(t(key));
-    if(!was) proCheck();   // varmistus: tila ja kyltti päivittyvät ennen ominaisuuden avausta
-    if(after){ try{ after(); }catch(e){ console.warn('Pro: ominaisuuden avaus', e); } }
+    clearTimeout(proDone && proDone.timer);
+    proDone = {after: proSheetAfter, timer: setTimeout(closeProSheet, PRO_DONE_MS)};
+    document.body.classList.add('pro-done');
   }
   renderProNav(); if(!$('proView').hidden) renderProView();
+}
+function proSheetFinish(){
+  const d = proDone; proDone = null;
+  document.body.classList.remove('pro-done');
+  if(!d) return;
+  clearTimeout(d.timer);
+  if(d.after){ try{ d.after(); }catch(e){ console.warn('Pro: ominaisuuden avaus', e); } }
 }
 // CustomerInfo -> oikeus (features.js) + välimuisti + muutosten seuraukset. Passin/tilauksen päättyminen ajastetaan
 // (enintään 24 h kerrallaan); RevenueCat päivittää tiedon myös itse sovelluksen palatessa etualalle (kuuntelija).
@@ -5623,6 +5636,7 @@ function closeProSheet(){
   proSheetAfter = null;
   document.body.classList.remove('pro-sheet');
   $('proSheetBackdrop').classList.remove('open');
+  proSheetFinish();
 }
 $('proSheetClose').addEventListener('click', closeProSheet);
 // Tasovalikon kosketus sulkee Pro-ikkunan (2026-11-11, käyttäjän havainto videolta).
@@ -5762,10 +5776,22 @@ async function proManage(){
   const q = st.sku ? 'sku=' + encodeURIComponent(st.sku) + '&package=' + encodeURIComponent(PLAY_PACKAGE) : '';
   open('https://play.google.com/store/account/subscriptions' + (q ? '?' + q : ''));
 }
-// Hallintaikkunan jälkeen tuore tieto (peruminen näkyy heti): getCustomerInfo -> rcApply.
-async function proRefreshCi(){
-  if(!RC.plugin) return;
-  try{ const r = await RC.plugin.getCustomerInfo(); if(r && r.customerInfo) rcApply(r.customerInfo); }catch(e){}
+/* Päätös 96 (27.11.2026): tilauksen tila ja uusiutumistieto haetaan uudelleen AINA, kun sovellus palaa etualalle ja kun
+   Aurora Atlas Pro -näkymä avataan (myös Hallitse tilausta -ikkunan jälkeen). Applen tilausten hallinnassa tehty peruutus
+   ei tuota ostotapahtumaa, eikä RevenueCatin SDK:n välimuisti (n. 5 min) tiedä siitä -> välimuisti mitätöidään ennen hakua.
+   Yksi haku kerrallaan (RC.refreshing), ei oston/palautuksen aikana. Verkkovirhe -> vanha tieto säilyy. */
+function proRefreshCi(){
+  if(!RC.plugin || RC.busy) return Promise.resolve();
+  if(RC.refreshing) return RC.refreshing;
+  RC.refreshing = (async () => {
+    try{
+      if(RC.plugin.invalidateCustomerInfoCache) await RC.plugin.invalidateCustomerInfoCache();
+      const r = await RC.plugin.getCustomerInfo();
+      if(r && r.customerInfo) rcApply(r.customerInfo);
+    }catch(e){ console.warn('RevenueCat: tilan päivitys', e && (e.code || ''), e && (e.message || '')); }
+    finally{ RC.refreshing = null; }
+  })();
+  return RC.refreshing;
 }
 $('proNavRow').addEventListener('click', () => { if(Features.isPro()) openProView(); else openProBuy(); });
 $('proViewBody').addEventListener('click', e => {
@@ -5792,7 +5818,7 @@ function proTimerSet(){
   const ends = [x, Features.getTestMode() === 'pro' ? d : null].filter(v => v > Date.now());
   if(ends.length) RC.timer = setTimeout(() => { proTestExpire(); proCheck(); proTimerSet(); }, Math.min(Math.min(...ends) - Date.now() + 1000, 864e5));
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); if(RC.known) proRefreshCi(); } });
 proTimerSet();   // Dev-testipassin päättyminen (kauppaversiossa ajastin asetetaan rcApplyssa)
 function proStateChanged(was){
   proShown = Features.isPro();
@@ -8702,7 +8728,7 @@ function setLmView(id){
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
   if(id === 'devView'){ renderProTest(); renderDevRow(); }
   if(id === 'settingsPanel') renderProNav();
-  if(id === 'proView') renderProView(true);
+  if(id === 'proView'){ renderProView(true); proRefreshCi(); }   // päätös 96: tuore tila näkymän avautuessa
   $(id).scrollTop = 0;
   const back = $(id).querySelector('.lm-back');
   if(back && state.openMenu === 'layerMenu') back.focus({preventScroll: true});

@@ -31,8 +31,7 @@ in app updates.
 
 - **Subscriptions (6 months and 1 year)** renew automatically for the same period until you
   cancel the subscription in your Apple or Google account at least 24 hours before the end of
-  the current period. The new period is charged to your store account within 24 hours before
-  the end of the current period. Cancellation takes effect at the end of the current period, and
+  the current period. The new period is charged to your store account according to the store's practice: on the App Store within 24 hours before the end of the current period, on Google Play on the renewal date. Cancellation takes effect at the end of the current period, and
   Pro remains available until then.
 - **The 7-day pass** is a one-time purchase that does not renew. If you buy a new pass while the
   previous one is still active, the new pass starts when the previous one ends.

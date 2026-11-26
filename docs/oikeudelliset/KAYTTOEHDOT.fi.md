@@ -32,7 +32,7 @@ Ominaisuudet voivat kehittyä sovelluksen päivityksissä.
 
 - **Tilaukset (6 kuukautta ja 1 vuosi)** uusiutuvat automaattisesti saman pituiseksi jaksoksi,
   kunnes perut tilauksen Apple- tai Google-tililläsi vähintään 24 tuntia ennen kuluvan jakson
-  loppua. Uusi jakso veloitetaan kaupan tililtäsi 24 tunnin aikana ennen kuluvan jakson loppua. Peruutus astuu voimaan kuluvan jakson päättyessä, ja Pro on käytössäsi siihen asti.
+  loppua. Uusi jakso veloitetaan kaupan tililtäsi kaupan käytännön mukaan: App Storessa 24 tunnin aikana ennen kuluvan jakson loppua, Google Playssa uusiutumispäivänä. Peruutus astuu voimaan kuluvan jakson päättyessä, ja Pro on käytössäsi siihen asti.
 - **7 päivän passi** on kertaostos, joka ei jatku itsestään. Jos ostat uuden passin edellisen
   ollessa voimassa, uusi passi alkaa edellisen päättymisestä.
 - **Maksu** veloitetaan Apple- tai Google-tilisi kautta, kun vahvistat ostoksen. Hinnat näytetään

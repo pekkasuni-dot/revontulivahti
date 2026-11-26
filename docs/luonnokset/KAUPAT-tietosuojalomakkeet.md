@@ -1,7 +1,7 @@
 > **LUONNOS – ei voimassa.** Ehdotetut vastaukset App Store Connectin App Privacy- ja Google Play
-> Consolen Data safety -lomakkeisiin. Päivitetty 2026-11-22 (päätös 84: JS-virheilmoitukset). Perusta: `TIETOSUOJASELOSTE-luonnos.md`.
+> Consolen Data safety -lomakkeisiin. Päivitetty 2026-11-26 (päätös 94: nimi Aurora Atlas, Device or other IDs pakollinen, Privacy Policy URL, RevenueCatin DPA ja siirtoperuste). Perusta: `docs/oikeudelliset/TIETOSUOJASELOSTE.fi.md`.
 
-# Kauppojen tietosuojalomakkeet – Aurora Weather (`fi.suni.auroraweather`)
+# Kauppojen tietosuojalomakkeet – Aurora Atlas (`fi.suni.auroraweather`)
 
 ## Lähtötiedot (mitä laitteesta lähtee)
 
@@ -67,7 +67,8 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
   RevenueCat ohjeistaa usein merkitsemään nämä "linkitetyiksi", koska ostot sidotaan
   Apple-tilin kuittiin. Ehdotus 23.11.: **Linked to You** molemmille (varovaisempi; satunnainen tunniste on
   Applen määritelmän "assigned user ID"). Sovelluksen `PrivacyInfo.xcprivacy` on päivitetty samoin.
-  TARKISTA RevenueCatin ajantasainen ohje ennen täyttöä (revenuecat.com ei auennut työympäristöstä).
+  RevenueCatin tietojenkäsittelysopimus (DPA) on osa sen vakioehtoja (ei erillistä hyväksyntää); siirto
+  Yhdysvaltoihin EU:n vakiosopimuslausekkeilla (2021/914, moduuli 2), RevenueCat ei ole DPF-listalla (päätös 94).
 - *IP-osoite:* palvelinlokeja ei koota eikä käytetä, joten niitä ei ilmoiteta erikseen
   (Applen ohje: ei tarvitse ilmoittaa, jos tietoa ei käytetä eikä säilytetä palvelun
   toimittamisen jälkeen). TARKISTA, jos Cloudflare- tai GitHub-lokeja aletaan käyttää.
@@ -75,7 +76,7 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
 - *Optional disclosure* -poikkeus (harvoin kerätty, käyttäjän erikseen valitsema) ei sovi
   sijaintiin, koska tilaus on pysyvä -> ilmoitetaan.
 
-**Privacy Policy URL:** [suniapps.com/… – Pekka täydentää, päätös 54]
+**Privacy Policy URL:** https://suniapps.com/aurora/privacy/ (päätös 94; sama Play Consoleen)
 
 ## 2. Google Play Console – Data safety
 
@@ -98,8 +99,8 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 |---|---|---|---|---|---|---|
 | Location > Approximate location | Kerätään, ei jaeta | **Valinnainen** (vain kun hälytys kytketään päälle, Pro) | App functionality | **Ei** (tilaus säilyy, kunnes hälytys pois) | Kyllä | Kyllä (hälytys pois / sovelluksen poisto) |
 | Location > Precise location | Ei kerätä (vain laitteessa) | – | – | – | – | – |
-| Device or other IDs | Kerätään, ei jaeta (FCM-tunnus; RevenueCatin satunnainen tunniste, päätös 68) | TARKISTA: FCM-tunnus luodaan Firebase-kirjaston käynnistyessä -> todennäköisesti **pakollinen**; jos tunnus haetaan vasta hälytyksiä kytkettäessä (`PUSH.getToken()` vasta tilattaessa), **valinnainen** | App functionality | Ei | Kyllä | Kyllä (sovelluksen poisto raukeuttaa) |
-| Financial info > Purchase history | Kerätään, ei jaeta (päätös 68) | Valinnainen (vain ostettaessa) | App functionality | Ei | Kyllä | TARKISTA (RevenueCatin poistotoiminto; ostokuitit kaupan tilillä) |
+| Device or other IDs | Kerätään, ei jaeta (FCM-tunnus; RevenueCatin satunnainen tunniste, päätös 68) | **Pakollinen** (päätös 94): Firebase Messagingin automaattista käynnistystä ei ole kytketty pois, joten FCM-tunnus luodaan kaikille asennuksille, ja RevenueCatin anonyymi tunniste luodaan kaikille käynnistyksessä | App functionality | Ei | Kyllä | Kyllä (sovelluksen poisto raukeuttaa) |
+| Financial info > Purchase history | Kerätään, ei jaeta (päätös 68) | Valinnainen (vain ostettaessa) | App functionality | Ei | Kyllä | Kyllä (tilausnumero osoitteeseen support@suniapps.com -> poisto RevenueCatin hallintapaneelista tai compliance@revenuecat.comin kautta; ostokuitit kaupan tilillä) |
 | App info and performance > Crash logs (JS-virheteksti ja pino, päätös 84) | Kerätään, ei jaeta | **Pakollinen** (käyttäjä ei voi kytkeä pois) | App functionality | Ei (30 vrk) | Kyllä | Ei yksilöitävissä (ei tunnistetta); poistuu automaattisesti 30 vrk:ssa |
 | App info and performance > Diagnostics, App activity | Ei kerätä | – | – | – | – | – |
 | Personal info, Financial info (muut), Health, Messages, Photos/videos, Audio, Files, Calendar, Contacts, Web browsing | Ei kerätä | – | – | – | – | – |
@@ -122,11 +123,11 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 
 ## 3. Tarkistettavaa ennen konsolien täyttöä (Pekka)
 
-1. Rekisterinpitäjän tiedot ja tietosuojaselosteen julkinen osoite (suniapps.com) –
-   sama URL molempiin konsoleihin ja sovelluksen `PRO_LINKS.privacy`-linkkiin.
+1. Tietosuojaselosteen osoite päätetty (päätös 94): https://suniapps.com/aurora/privacy/ molempiin
+   konsoleihin; `PRO_LINKS` päivitetään, kun sivut on julkaistu `suniapps-site`-reposta.
 2. Päätös 73 toteutettu: palaute-Workerin osoite (`ALERT_FB.url`) ja lähetyskoodi poistettu
    kauppaversiosta. Tätä kirjoitettaessa koodi oli vielä index.html:ssä (toinen istunto poistaa).
-3. RevenueCat: ajantasainen App Privacy / Data safety -ohje. Toteutus 23.11.: anonyymi tunniste (ei logIn),
+3. RevenueCat: ajantasainen App Privacy / Data safety -ohje (DPA ja siirtoperuste ratkaistu, päätös 94). Toteutus 23.11.: anonyymi tunniste (ei logIn),
    ei mainostunnisteita, tarkoitus App functionality; "Linked to You" -ehdotus User ID:lle ja Purchase Historylle.
    RevenueCat-SDK:n oma PrivacyInfo.xcprivacy näkyy Xcoden Privacy Reportissa -> vertaa vastauksiin.
 4. Firebase: varmista, ettei käännökseen tule Firebase Analyticsia (`FirebaseAnalytics` /
@@ -134,9 +135,8 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
    Manifest (`PrivacyInfo.xcprivacy`) Firebase- ja Capacitor-kirjastoista – Xcoden "Privacy
    Report" kokoaa ne, ja App Privacy -vastausten pitää olla linjassa.
 5. Linkitetty / ei linkitetty -valinta (Coarse Location, Device ID) johdonmukaisesti.
-6. FCM-tunnus: haetaanko se aina käynnistyksessä vai vasta hälytyksiä kytkettäessä ->
-   Playn "valinnainen / pakollinen".
-7. EUMETView-varapolku (`SAT_DIRECT`, myös `data-testbuild`): onko käytössä kauppabinäärissä.
+6. (Ratkaistu, päätös 94: Device or other IDs = pakollinen.)
+7. (Ratkaistu, päätös 85: kauppabinääri ei hae EUMETViewistä.)
 8. Ikäraja ja Play Target audience; Applen ikäluokitus.
 9. EU:n ulkopuolelle siirrot (Google, Apple, GitHub, Cloudflare, AWS, NOAA, RevenueCat):
    maininta selosteessa riittää, vai tarvitaanko tarkempi luettelo.

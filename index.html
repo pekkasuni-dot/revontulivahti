@@ -2097,7 +2097,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.429';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.430';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2634,7 +2634,7 @@ const RC_CACHE_KEY = 'rv-pro-ent', RC_DEV_KEY = 'rv-dev-rc';
 const RC_PLATFORM = (() => { const c = window.Capacitor; return c && c.getPlatform ? c.getPlatform() : 'web'; })();
 const STORE_BUILD = !!document.documentElement.dataset.native && !DEV_LOADER;
 const RC_DEV_MODE = (() => { if(!DEV_LOADER || !RC_KEYS.test) return false; try{ return localStorage.getItem(RC_DEV_KEY) === '1'; }catch(e){ return false; } })();
-const RC = {plugin: null, key: '', known: false, ci: null, offering: null, pkgs: {}, offLoading: false, offErr: false, busy: false, timer: 0};
+const RC = {plugin: null, key: '', known: false, refreshing: null, ci: null, offering: null, pkgs: {}, offLoading: false, offErr: false, busy: false, timer: 0};
 (function rcSetup(){
   const cap = window.Capacitor;
   const key = STORE_BUILD ? (RC_KEYS[RC_PLATFORM] || '') : RC_DEV_MODE ? RC_KEYS.test : '';
@@ -5762,10 +5762,22 @@ async function proManage(){
   const q = st.sku ? 'sku=' + encodeURIComponent(st.sku) + '&package=' + encodeURIComponent(PLAY_PACKAGE) : '';
   open('https://play.google.com/store/account/subscriptions' + (q ? '?' + q : ''));
 }
-// Hallintaikkunan jälkeen tuore tieto (peruminen näkyy heti): getCustomerInfo -> rcApply.
-async function proRefreshCi(){
-  if(!RC.plugin) return;
-  try{ const r = await RC.plugin.getCustomerInfo(); if(r && r.customerInfo) rcApply(r.customerInfo); }catch(e){}
+/* Päätös 96 (27.11.2026): tilauksen tila ja uusiutumistieto haetaan uudelleen AINA, kun sovellus palaa etualalle ja kun
+   Aurora Atlas Pro -näkymä avataan (myös Hallitse tilausta -ikkunan jälkeen). Applen tilausten hallinnassa tehty peruutus
+   ei tuota ostotapahtumaa, eikä RevenueCatin SDK:n välimuisti (n. 5 min) tiedä siitä -> välimuisti mitätöidään ennen hakua.
+   Yksi haku kerrallaan (RC.refreshing), ei oston/palautuksen aikana. Verkkovirhe -> vanha tieto säilyy. */
+function proRefreshCi(){
+  if(!RC.plugin || RC.busy) return Promise.resolve();
+  if(RC.refreshing) return RC.refreshing;
+  RC.refreshing = (async () => {
+    try{
+      if(RC.plugin.invalidateCustomerInfoCache) await RC.plugin.invalidateCustomerInfoCache();
+      const r = await RC.plugin.getCustomerInfo();
+      if(r && r.customerInfo) rcApply(r.customerInfo);
+    }catch(e){ console.warn('RevenueCat: tilan päivitys', e && (e.code || ''), e && (e.message || '')); }
+    finally{ RC.refreshing = null; }
+  })();
+  return RC.refreshing;
 }
 $('proNavRow').addEventListener('click', () => { if(Features.isPro()) openProView(); else openProBuy(); });
 $('proViewBody').addEventListener('click', e => {
@@ -5792,7 +5804,7 @@ function proTimerSet(){
   const ends = [x, Features.getTestMode() === 'pro' ? d : null].filter(v => v > Date.now());
   if(ends.length) RC.timer = setTimeout(() => { proTestExpire(); proCheck(); proTimerSet(); }, Math.min(Math.min(...ends) - Date.now() + 1000, 864e5));
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); if(RC.known) proRefreshCi(); } });
 proTimerSet();   // Dev-testipassin päättyminen (kauppaversiossa ajastin asetetaan rcApplyssa)
 function proStateChanged(was){
   proShown = Features.isPro();
@@ -8702,7 +8714,7 @@ function setLmView(id){
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
   if(id === 'devView'){ renderProTest(); renderDevRow(); }
   if(id === 'settingsPanel') renderProNav();
-  if(id === 'proView') renderProView(true);
+  if(id === 'proView'){ renderProView(true); proRefreshCi(); }   // päätös 96: tuore tila näkymän avautuessa
   $(id).scrollTop = 0;
   const back = $(id).querySelector('.lm-back');
   if(back && state.openMenu === 'layerMenu') back.focus({preventScroll: true});

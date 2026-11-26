@@ -1250,9 +1250,16 @@ const STATES = {
     await page.screenshot({path: page.__shot('tilaus')});
     await page.click('#pvManage'); await page.waitForTimeout(300);
     if(!await ev(() => window.__rc.calls.some(c => c.fn === 'manage'))) fail('Hallitse tilausta ei avannut Applen ikkunaa');
-    // peruttu tilaus: "Voimassa ... asti"
-    await ev(() => { const e = window.__rc.ci.entitlements.active.pro; e.willRenew = false; e.unsubscribeDetectedAtMillis = Date.now(); window.__rc.emit(); });
-    await page.waitForTimeout(200);
+    // peruttu tilaus Applen hallinnassa (ei ostotapahtumaa, ei kuuntelijaa): päätös 96 -> tila haetaan etualalle palatessa
+    const inv0 = await ev(() => window.__rc.calls.filter(c => c.fn === 'invalidateCustomerInfoCache').length);
+    await ev(() => { const e = window.__rc.ci.entitlements.active.pro; e.willRenew = false; e.unsubscribeDetectedAtMillis = Date.now();
+      document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(300);
+    if(await ev(() => window.__rc.calls.filter(c => c.fn === 'invalidateCustomerInfoCache').length) <= inv0) fail('välimuistia ei mitätöity etualalla');
+    // näkymän avaus hakee myös
+    const g0 = await ev(() => window.__rc.calls.filter(c => c.fn === 'getCustomerInfo').length);
+    await ev(() => { setLmView('settingsPanel'); setLmView('proView'); }); await page.waitForTimeout(300);
+    if(await ev(() => window.__rc.calls.filter(c => c.fn === 'getCustomerInfo').length) <= g0) fail('näkymän avaus ei hakenut tilaa');
     if(!/^Voimassa \d.* asti$/.test(await page.textContent('#proNavSum')) || !/Peruttu/.test(await page.textContent('#proViewBody'))) fail('peruttu tilaus');
     // passi: Osta lisää päiviä + tilaukset, osto jatkaa päättymistä (päätös 90)
     await ev(() => { const P = 'fi.suni.auroraweather.pro.pass7';
@@ -3334,6 +3341,7 @@ for(const size of sizes){
       const rec = (fn, f) => async arg => { R.calls.push({fn, arg}); return f ? f(arg) : undefined; };
       const purchases = {
         configure: rec('configure'),
+        invalidateCustomerInfoCache: rec('invalidateCustomerInfoCache'),
         addCustomerInfoUpdateListener: async cb => { R.lis = cb; return 'cb1'; },
         getCustomerInfo: rec('getCustomerInfo', () => ({customerInfo: R.ci})),
         getOfferings: rec('getOfferings', () => { if(R.offFail) throw {code: '10', message: 'offline'};

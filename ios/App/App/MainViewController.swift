@@ -8,5 +8,6 @@ class MainViewController: CAPBridgeViewController {
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(AlertActionsPlugin())   // hälytysten ilmoituskeskus ja paikannimet (päätökset 61, 62)
         bridge?.registerPluginInstance(YouTubePlayerPlugin())  // YouTube-soitin kamerakortissa (päätös 79)
+        bridge?.registerPluginInstance(ManageSubscriptionsPlugin())  // Applen tilausten hallinta (päätös 95)
     }
 }

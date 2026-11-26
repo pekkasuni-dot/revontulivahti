@@ -260,3 +260,39 @@ test('isPro: palvelimen aika on alaraja laitteen kellolle', () => {
     assert.equal(F.isPro(), true);
   }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
 });
+
+// Päätös 95 (2026-11-26): Aurora Atlas Pro -näkymän tiedot CustomerInfosta.
+test('Pro-näkymä: uusiutuva iOS-tilaus, peruttu tilaus ja Google Play', () => {
+  const s = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.1y', willRenew: true,
+    latestPurchaseDateMillis: NOW - 10 * D, expirationDateMillis: NOW + 355 * D}), NOW);
+  assert.deepEqual(s, {pro: true, kind: 'sub', product: 'pro_1y', purchased: NOW - 10 * D, expires: NOW + 355 * D,
+    willRenew: true, sku: null, store: 'APP_STORE'});
+  const c = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: false,
+    unsubscribeDetectedAtMillis: NOW - D, latestPurchaseDateMillis: NOW - 20 * D, expirationDateMillis: NOW + 160 * D}), NOW);
+  assert.equal(c.kind, 'sub'); assert.equal(c.product, 'pro_6m'); assert.equal(c.willRenew, false);
+  // willRenew true mutta perumisaika tiedossa -> peruttu
+  assert.equal(F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: true,
+    unsubscribeDetectedAt: '2026-11-30T00:00:00Z', expirationDateMillis: NOW + D}), NOW).willRenew, false);
+  // Google Play: tilaus + perussuunnitelma erikseen, sku = tilaustunnus Hallitse tilausta -linkkiin
+  const g = F.proStatusFromCustomerInfo(ent({productIdentifier: 'pro', productPlanIdentifier: 'p1y', store: 'PLAY_STORE',
+    willRenew: true, latestPurchaseDate: '2026-11-26T08:00:00Z', expirationDateMillis: NOW + 300 * D}), NOW);
+  assert.equal(g.product, 'pro_1y'); assert.equal(g.sku, 'pro'); assert.equal(g.purchased, Date.parse('2026-11-26T08:00:00Z'));
+  assert.equal(F.proStatusFromCustomerInfo(ent({productIdentifier: 'pro:p6m', store: 'PLAY_STORE', willRenew: true,
+    expirationDateMillis: NOW + D}), NOW).sku, 'pro');
+});
+
+test('Pro-näkymä: passit (iOS ostoista, Google prepaid) ja ilmainen', () => {
+  const ci = {entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: [
+    {productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - 2 * D},
+    {productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - D}]};
+  const p = F.proStatusFromCustomerInfo(ci, NOW);
+  assert.equal(p.kind, 'pass'); assert.equal(p.product, 'pro_pass_7d'); assert.equal(p.purchased, NOW - D);
+  assert.equal(p.expires, NOW - 2 * D + 14 * D);   // päätös 90: toinen passi jatkuu ensimmäisen päättymisestä
+  assert.equal(p.willRenew, false);
+  const a = F.proStatusFromCustomerInfo(ent({productIdentifier: 'pro:pass-7d', store: 'PLAY_STORE', willRenew: false,
+    expirationDateMillis: NOW + 3 * D}), NOW);
+  assert.equal(a.kind, 'pass'); assert.equal(a.product, 'pro_pass_7d'); assert.equal(a.willRenew, false);
+  const f = F.proStatusFromCustomerInfo({entitlements: {active: {}, all: {}}}, NOW);
+  assert.equal(f.pro, false); assert.equal(f.kind, null);
+  assert.equal(F.proStatusFromCustomerInfo(null, NOW).pro, false);
+});

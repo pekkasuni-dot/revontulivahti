@@ -1256,6 +1256,19 @@
   .ps-retry.btn{display:block;margin:0 auto;min-height:44px;padding:0 18px;border-radius:22px;font:600 14px var(--font-body)}
   .ps-prod.btn:disabled{opacity:.6}
   @media (max-width:699px){ #proSheet{height:auto;max-height:var(--sheet-max)} }
+  /* Aurora Atlas Pro -näkymä (päätös 95): tietorivit, painikkeet >= 44 px (päätös 28). */
+  #proView .pv-info{margin:4px 0 12px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:14px;line-height:1.35}
+  #proView .pv-info dt{color:var(--dim)}
+  #proView .pv-info dd{margin:0;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  #proView h4{margin:16px 0 8px;font:600 15px/1.3 var(--font-sans)}
+  #proView .pv-note{margin:8px 0 0;font-size:12px;line-height:1.4;color:var(--dim)}
+  #proView .pv-btn.btn{display:block;width:100%;min-height:48px;border-radius:24px;font:700 15px var(--font-body);margin-top:4px}
+  #pvMsg{min-height:18px;margin:10px 0 0;text-align:center;font-size:13px;color:var(--info)}
+  #pvMsg.ok{color:var(--accent)}
+  #proView .pv-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;padding-bottom:4px}
+  #proView .pv-links :is(button,a){background:none;border:0;color:var(--dim);font:13px var(--font-body);min-height:44px;min-width:44px;
+    padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:2px}
+  header.pro-tap{cursor:pointer}
   #placeDlgBg{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);display:none}
   #placeDlg{position:fixed;z-index:56;left:50%;top:calc(var(--btn-top) + var(--btn) + 16px);transform:translateX(-50%);
     width:min(340px, calc(100% - 32px));box-sizing:border-box;padding:16px;border-radius:var(--sheet-r);color:var(--ink);display:none;
@@ -1476,6 +1489,12 @@
   </div>
   <div class="lm-view" id="settingsPanel" role="group" aria-labelledby="settingsTitle" hidden>
     <div class="panel-head lm-vhead"><button class="lm-back gbtn-sm" type="button" data-act="back"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="lm.title">Tasot</span></button><h3 class="panel-title" id="settingsTitle" data-i18n="settings.title">Asetukset</h3></div>
+    <!-- Aurora Atlas Pro (päätös 95, 2026-11-26): ylin rivi, tila oikealla. Ilmainen -> ostoikkuna, Pro -> #proView.
+         Näkyy vain, kun ostot ovat käytössä (PRO_BUY_UI: kauppaversio RevenueCatin kanssa tai Dev). -->
+    <button class="set-row al-nav" id="proNavRow" type="button" hidden>
+      <span class="al-nav-l" data-i18n="pro.buy.title">Aurora Atlas Pro</span>
+      <span class="al-sum" id="proNavSum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+    </button>
     <!-- Tiivis asetusikkuna (2026-10): yksi rivi per asetus, valinnat
          segmenttinappeina (role=radiogroup). -->
     <!-- Kieli (2026-10): pudotusvalikko samalla ilmeellä kuin säämallin
@@ -1592,6 +1611,17 @@
       <h4 class="lmi-h" data-lmi="models"></h4><div id="modelsInfoBody"></div>
       <h4 class="lmi-h" data-lmi="sat" hidden></h4><div id="satInfoBody" hidden></div>
       <h4 class="lmi-h" data-lmi="cameras"></h4><div id="camInfoBody"></div>
+    </div>
+  </div>
+  <!-- Aurora Atlas Pro -näkymä (päätös 95): sisältö RevenueCatin CustomerInfosta (renderProView). Takaisin = Asetukset. -->
+  <div class="lm-view" id="proView" role="group" aria-labelledby="proViewTitle" hidden>
+    <div class="panel-head lm-vhead"><button class="lm-back gbtn-sm" type="button" data-act="back" data-back="settingsPanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="settings.title">Asetukset</span></button><h3 class="panel-title" id="proViewTitle" data-i18n="pro.buy.title">Aurora Atlas Pro</h3></div>
+    <div id="proViewBody"></div>
+    <p id="pvMsg" role="status" aria-live="polite"></p>
+    <div class="pv-links">
+      <button id="pvRestore" type="button" data-i18n="pro.restore">Palauta ostot</button>
+      <a id="pvTerms" target="_blank" rel="noopener" data-i18n="pro.terms">Käyttöehdot</a>
+      <a id="pvPrivacy" target="_blank" rel="noopener" data-i18n="pro.privacy">Tietosuojaseloste</a>
     </div>
   </div>
   <!-- Revontulihälytykset (päätös 39): Asetusten alanäkymä. Takaisin = Asetukset, X = kaikki kiinni (päätös 26). -->
@@ -2067,7 +2097,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.425';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.426';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2585,7 +2615,11 @@ const PRO_TEST_KEY = 'rv-pro-test';
 if(/[?&](debug|kaista)\b/.test(location.search)) document.body.classList.add('edge-guard-show');
 // Pro-tila Dev-käännöksessä: tallennettu tila, oletus Ilmainen (= kauppaversion näkymä uudelle käyttäjälle).
 // Kauppaversiossa tilaa ei lueta (aina 'open' = features.js).
-if(DEV_BUILD){ let m = null; try{ m = localStorage.getItem(PRO_TEST_KEY); }catch(e){} Features.setTestMode(m || 'free'); }
+if(DEV_BUILD){ let m = null; try{ m = localStorage.getItem(PRO_TEST_KEY);
+  // Dev-testipassi päättyi sovelluksen ollessa kiinni (päätös 95, proTestExpire) -> Ilmainen jo käynnistyksessä.
+  const d = JSON.parse(localStorage.getItem('rv-dev-pro-test') || '{}');
+  if(m === 'pro' && d && d.expires > 0 && d.expires <= Date.now()){ m = 'free'; localStorage.setItem(PRO_TEST_KEY, m); localStorage.setItem('rv-dev-pro-test', '{}'); }
+}catch(e){} Features.setTestMode(m || 'free'); }
 /* ── Maksut RevenueCatilla (2026-11-23, päätös 68) ──────────────────
    Kauppaversio (data-native ilman data-dev) + julkinen avain alustalle -> maksumuuri päälle (Features.enablePaywall).
    Dev-versio: testiosto ja Pro-tilan kytkin ennallaan (päätös 53); Kehittäjä-näkymän kytkin "RevenueCat-testikauppa"
@@ -5391,9 +5425,9 @@ function setWindOn(on){
    (Features.paywallOn(), päätös 68); muuten aina true.
    Lukittu ominaisuus -> Pro-alaikkuna, pääpainike "Katso Pro-vaihtoehdot" -> ostonäkymä (päätös 46).
    Ilmaista kokeilua ei ole eikä sitä mainita missään tekstissä (päätös 46). */
-function proGate(id){
+function proGate(id, after){
   if(Features.canUse(id)) return true;
-  openProSheet(id);
+  openProSheet(id, after);
   return false;
 }
 function placesMax(){ return Features.limit('places'); }
@@ -5454,8 +5488,12 @@ function proSheetView(buy){
   $('psFeature').hidden = buy; $('psBuy').hidden = !buy; $('proSheetBack').hidden = !buy;
   $('proSheet').querySelector('.rv-modal-body').scrollTop = 0;
 }
-function openProSheet(id){
+// after = toiminto, joka ajetaan, kun osto tai palautus onnistuu tästä ikkunasta (virhe 4, 26.11.: ikkuna sulkeutuu ja
+// ominaisuus avautuu, esim. pilvikerros päälle). Ilman toimintoa (yleinen ikkuna) vain sulku.
+let proSheetAfter = null;
+function openProSheet(id, after){
   const k = PRO_SHEET_KEYS.includes(id) ? id : 'generic';
+  proSheetAfter = typeof after === 'function' ? after : null;
   closeMenu(); if(modelQuickOpen) setModelQuickOpen(false);
   $('proSheetTitle').textContent = t('pro.f.' + k + '.name');
   $('proSheetDesc').textContent = t('pro.f.' + k + '.desc', {n: Features.LIMITS.places.free, max: Features.LIMITS.places.pro});
@@ -5481,27 +5519,36 @@ function openProBuy(){
 }
 // Osto (päätös 68): kauppaversiossa RevenueCat purchasePackage; Dev-versiossa ilman maksumuuria testiosto
 // (Pro-tila = Pro, ei veloitusta, palautus Ilmaiseen Kehittäjä > Pro-tila).
-async function proPurchase(productId){
+async function proPurchase(productId, msgId = 'psBuyMsg'){
   const p = Features.PRODUCTS.find(x => x.id === productId); if(!p || RC.busy) return;
   for(const b of document.querySelectorAll('.ps-prod')) b.classList.toggle('sel', b.dataset.prod === productId);
-  const msg = $('psBuyMsg');
+  const msg = $(msgId);
   if(!Features.paywallOn()){
-    if(DEV_BUILD){ setProTestMode('pro'); msg.textContent = t('pro.testPurchase'); msg.classList.add('ok'); }
+    if(DEV_BUILD){
+      // Dev-testiosto: passi jatkaa testipäättymistä 7 vrk (päätös 90), tilaus uusiutuu (näkymän kokeiluun).
+      const base = Math.max(Date.now(), devProTest.expires || 0);
+      devProTest = p.renews ? {product: p.id, purchased: Date.now(), expires: Date.now() + (p.period === 'y1' ? 365 : 182) * 864e5, willRenew: true}
+        : {product: p.id, purchased: Date.now(), expires: base + Features.PASS_DAYS * 864e5, willRenew: false};
+      const was = Features.isPro();
+      setProTestMode('pro'); msg.textContent = t('pro.testPurchase'); msg.classList.add('ok');
+      proPurchaseDone(msgId, 'pro.testPurchase', was);
+    }
     else { msg.textContent = t('pro.noPurchases'); msg.classList.remove('ok'); }
     return;
   }
+  const was = Features.isPro();
   const pkg = RC.pkgs[productId];
   if(!pkg){ msg.textContent = t('pro.pricesFailed'); msg.classList.remove('ok'); return; }
   rcBusy(true); msg.classList.remove('ok'); msg.textContent = t('pro.buying');
   try{
     const r = await RC.plugin.purchasePackage({aPackage: pkg});
     if(r && r.customerInfo) rcApply(r.customerInfo);
-    if(Features.isPro()){ msg.textContent = t('pro.bought'); msg.classList.add('ok'); try{ haptic.impact(); }catch(e){} }
+    if(Features.isPro()){ msg.textContent = t('pro.bought'); msg.classList.add('ok'); try{ haptic.impact(); }catch(e){} proPurchaseDone(msgId, 'pro.bought', was); }
     else msg.textContent = t('pro.err.notActive');
   }catch(e){
     const k = Features.purchaseErrorKind(e);
     console.warn('RevenueCat: osto', k, e && (e.code || ''), e && (e.message || ''));
-    if(k === 'already'){ rcBusy(false); return proRestore('psBuyMsg'); }
+    if(k === 'already'){ rcBusy(false); return proRestore(msgId); }
     msg.textContent = k === 'cancelled' ? '' : t('pro.err.' + k);
   }finally{ rcBusy(false); }
 }
@@ -5510,10 +5557,11 @@ async function proRestore(msgId){
   const msg = $(msgId); msg.classList.remove('ok');
   if(!Features.paywallOn() || RC.busy){ if(!Features.paywallOn()) msg.textContent = t('pro.noPurchases'); return; }
   rcBusy(true); msg.textContent = t('pro.restoring');
+  const was = Features.isPro();
   try{
     const r = await RC.plugin.restorePurchases();
     if(r && r.customerInfo) rcApply(r.customerInfo);
-    if(Features.isPro()){ msg.textContent = t('pro.restored'); msg.classList.add('ok'); }
+    if(Features.isPro()){ msg.textContent = t('pro.restored'); msg.classList.add('ok'); proPurchaseDone(msgId, 'pro.restored', was); }
     else msg.textContent = t('pro.restoreNone');
   }catch(e){
     const k = Features.purchaseErrorKind(e);
@@ -5523,7 +5571,18 @@ async function proRestore(msgId){
 }
 function rcBusy(on){
   RC.busy = on;
-  for(const b of document.querySelectorAll('.ps-prod, #psRestore, #proSheetRestore')) b.disabled = on;
+  for(const b of document.querySelectorAll('.ps-prod, #psRestore, #proSheetRestore, #pvRestore, .pv-btn')) b.disabled = on;
+}
+// Osto tai palautus onnistui (virhe 4, 26.11.2026). Ostoikkunasta: ikkuna kiinni, viesti kartalle ja ominaisuus auki
+// (proSheetAfter, esim. pilvikerros päälle). Pro-näkymästä (päätös 95): näkymä päivittyy, viesti jää näkymään.
+function proPurchaseDone(msgId, key, was){
+  if(msgId !== 'pvMsg' && document.body.classList.contains('pro-sheet')){
+    const after = proSheetAfter;
+    closeProSheet(); note(t(key));
+    if(!was) proCheck();   // varmistus: tila ja kyltti päivittyvät ennen ominaisuuden avausta
+    if(after){ try{ after(); }catch(e){ console.warn('Pro: ominaisuuden avaus', e); } }
+  }
+  renderProNav(); if(!$('proView').hidden) renderProView();
 }
 // CustomerInfo -> oikeus (features.js) + välimuisti + muutosten seuraukset. Passin/tilauksen päättyminen ajastetaan
 // (enintään 24 h kerrallaan); RevenueCat päivittää tiedon myös itse sovelluksen palatessa etualalle (kuuntelija).
@@ -5533,9 +5592,9 @@ function rcApply(ci){
   const e = Features.entitlementFromCustomerInfo(ci);
   Features.setEntitlement(e); RC.known = true;
   try{ localStorage.setItem(RC_CACHE_KEY, JSON.stringify(e.pro ? {pro: true, expires: e.expires, source: e.source, at: Date.now()} : {pro: false, at: Date.now()})); }catch(x){}
-  clearTimeout(RC.timer);
-  if(e.pro && e.expires) RC.timer = setTimeout(() => rcApply(RC.ci), Math.min(Math.max(e.expires - Date.now() + 1000, 1000), 864e5));
-  if(first || was !== Features.isPro()) proStateChanged(was);
+  proTimerSet();
+  if(first) proStateChanged(was); else proCheck();
+  renderProNav(); if(!$('proView').hidden) renderProView();
 }
 async function rcLoadOfferings(){
   if(!RC.plugin || RC.offLoading) return;
@@ -5548,6 +5607,7 @@ async function rcLoadOfferings(){
   }catch(e){ RC.offErr = true; console.warn('RevenueCat: tarjoukset', e && (e.code || ''), e && (e.message || '')); }
   RC.offLoading = false;
   if(!$('psBuy').hidden) renderProProducts();
+  if(!$('proView').hidden) renderProView();
 }
 async function rcInit(){
   if(!RC.plugin) return;
@@ -5560,6 +5620,7 @@ async function rcInit(){
   rcLoadOfferings();
 }
 function closeProSheet(){
+  proSheetAfter = null;
   document.body.classList.remove('pro-sheet');
   $('proSheetBackdrop').classList.remove('open');
 }
@@ -5586,7 +5647,152 @@ function setProTestMode(m){
 }
 // Pro-tila muuttui (testikytkin tai RevenueCat): Pro päättyi -> Pro-valinnat ilmaisiin ja hälytysaiheet perutaan
 // (alertsSync); Pro alkoi -> tallennettu Pro-malli takaisin, jos kartalla on vielä oletusmalli.
+/* ── Aurora Atlas Pro -näkymä (päätös 95, 2026-11-26) ─────────────────
+   Asetusten ylin rivi #proNavRow: ilmainen "Ei käytössä" (avaa ostoikkunan), Pro "Voimassa [pvm] asti" (passi tai
+   peruttu tilaus) / "Uusiutuu [pvm]" (avaa #proView). Logon PRO-merkki avaa saman näkymän. Sisältö CustomerInfosta
+   (Features.proStatusFromCustomerInfo), ei omaa tallennusta; ennen RevenueCatin vastausta viimeksi tunnettu oikeus.
+   Passin aikana: Osta lisää päiviä (jatkuu edellisen päättymisestä, päätös 90) + tilaukset (alkavat heti). Tilauksen
+   aikana: Hallitse tilausta (iOS: StoreKit-ikkuna sovelluksen sisällä, lisäosa ManageSubscriptions; Android: Play
+   Kaupan tilausasetukset tähän tilaukseen). Passia ei tarjota tilauksen aikana. Kaikissa tiloissa Palauta ostot.
+   Dev-versio ilman maksumuuria: testiosto tallentaa testitilan (devProTest, rv-dev-pro-test), jotta näkymän ja
+   päättymisen (virhe 5) voi kokeilla ilman kauppaa. */
+const DEV_PRO_TEST_KEY = 'rv-dev-pro-test';
+let devProTest = (() => { if(!DEV_BUILD) return {}; try{ return JSON.parse(localStorage.getItem(DEV_PRO_TEST_KEY) || '{}') || {}; }catch(e){ return {}; } })();
+function devProTestSet(v){ devProTest = v || {}; try{ localStorage.setItem(DEV_PRO_TEST_KEY, JSON.stringify(devProTest)); }catch(e){} }
+// Dev-testipassi päättyi -> Ilmainen (sama polku kuin oikea päättyminen: proCheck).
+function proTestExpire(){
+  if(!DEV_BUILD || Features.paywallOn() || Features.getTestMode() !== 'pro' || !(devProTest.expires > 0) || devProTest.expires > Date.now()) return;
+  devProTestSet({}); Features.setTestMode('free');
+  try{ localStorage.setItem(PRO_TEST_KEY, 'free'); }catch(e){}
+}
+function proStatus(){
+  if(!Features.isPro()) return {pro: false};
+  if(!Features.paywallOn()){
+    const p = Features.PRODUCTS.find(x => x.id === devProTest.product);
+    return {pro: true, kind: p ? (p.renews ? 'sub' : 'pass') : null, product: p ? p.id : null, purchased: devProTest.purchased || null,
+      expires: devProTest.expires || null, willRenew: !!devProTest.willRenew, sku: p && p.renews ? 'pro' : null};
+  }
+  if(RC.ci){ const st = Features.proStatusFromCustomerInfo(RC.ci); if(st.pro) return st; }
+  const e = Features.getEntitlement();   // välimuisti ennen RevenueCatin vastausta
+  return {pro: true, kind: e.source === 'pass' ? 'pass' : null, product: e.source === 'pass' ? 'pro_pass_7d' : null,
+    purchased: null, expires: e.expires, willRenew: false, sku: null};
+}
+const proDate = ms => fmtDate(new Date(ms), {day: 'numeric', month: 'numeric', year: 'numeric'});
+function proStatusLine(st){
+  if(!st.pro) return t('pro.status.off');
+  if(!st.expires) return t('pro.status.on');
+  return t(st.willRenew ? 'pro.status.renews' : 'pro.status.until', {date: proDate(st.expires)});
+}
+function renderProNav(){
+  const row = $('proNavRow'); if(!row) return;
+  row.hidden = !PRO_BUY_UI();
+  if(!row.hidden) $('proNavSum').textContent = proStatusLine(proStatus());
+}
+function proProductBtn(p){
+  const price = proPriceText(p);
+  return '<button type="button" class="btn ps-prod" data-prod="' + p.id + '" aria-label="' + escHtml(t('pro.prod.' + p.period + '.name') + ', '
+      + price + ', ' + t('pro.prod.' + p.period + '.sub')) + '"' + (RC.busy ? ' disabled' : '') + '>'
+    + '<span class="pp-txt"><span class="pp-name">' + escHtml(t('pro.prod.' + p.period + '.name')) + '</span>'
+    + '<span class="pp-sub">' + escHtml(t('pro.prod.' + p.period + '.sub')) + '</span></span>'
+    + '<span class="pp-price">' + escHtml(price) + '<span class="pp-per">' + escHtml(t('pro.prod.' + p.period + '.per')) + '</span></span>'
+    + '</button>';
+}
+function renderProView(fresh){
+  const st = proStatus(), box = $('proViewBody');
+  if(fresh){ $('pvMsg').textContent = ''; $('pvMsg').classList.remove('ok'); }
+  $('pvTerms').href = proLink('terms'); $('pvPrivacy').href = proLink('privacy');
+  if(fresh && Features.paywallOn() && st.pro && st.kind !== 'sub' && !Object.keys(RC.pkgs).length && !RC.offErr) rcLoadOfferings();
+  const prod = Features.PRODUCTS.find(p => p.id === st.product);
+  const rows = [[t('pro.view.status'), proStatusLine(st)]];
+  if(st.pro){
+    rows.push([t('pro.view.product'), prod ? t('pro.prod.' + prod.period + '.name') : '–']);
+    if(st.purchased) rows.push([t('pro.view.purchased'), proDate(st.purchased)]);
+    if(st.expires) rows.push([t(st.willRenew ? 'pro.view.renews' : 'pro.view.expires'), proDate(st.expires)]);
+    if(st.kind === 'sub') rows.push([t('pro.view.renewal'), t(st.willRenew ? 'pro.view.autoRenew' : 'pro.view.cancelled')]);
+  }
+  let h = '<dl class="pv-info">' + rows.map(([k, v]) => '<dt>' + escHtml(k) + '</dt><dd>' + escHtml(v) + '</dd>').join('') + '</dl>';
+  const prods = ids => {
+    const list = Features.PRODUCTS.filter(p => ids.includes(p.id) && proPriceText(p));
+    if(list.length) return '<div class="ps-prods">' + list.map(proProductBtn).join('') + '</div>';
+    return '<p class="pv-note">' + escHtml(t(RC.offLoading || !Features.paywallOn() ? 'pro.pricesLoading' : 'pro.pricesFailed')) + '</p>'
+      + (RC.offLoading || !Features.paywallOn() ? '' : '<button type="button" class="btn ps-retry" id="pvRetry">' + escHtml(t('pro.retry')) + '</button>');
+  };
+  if(!st.pro){
+    h += '<button type="button" class="btn primary pv-btn" id="pvPlans">' + escHtml(t('pro.seePlans')) + '</button>';
+  }else if(st.kind === 'sub'){
+    h += '<button type="button" class="btn primary pv-btn" id="pvManage">' + escHtml(t('pro.view.manage')) + '</button>'
+      + '<p class="pv-note">' + escHtml(t(RC_PLATFORM === 'android' ? 'pro.view.manageNote.android' : 'pro.view.manageNote.ios')) + '</p>';
+  }else{
+    // Passi (tai tuote tuntematon, esim. välimuisti ennen RevenueCatin vastausta): lisää päiviä + tilaukset.
+    h += '<h4>' + escHtml(t('pro.view.morePass')) + '</h4>' + prods(['pro_pass_7d'])
+      + '<p class="pv-note">' + escHtml(t('pro.view.morePassNote')) + '</p>'
+      + '<h4>' + escHtml(t('pro.view.subscribe')) + '</h4>' + prods(['pro_6m', 'pro_1y'])
+      + '<p class="pv-note">' + escHtml(t('pro.view.overlap')) + '</p>'
+      + '<p class="pv-note">' + escHtml(t(RC_PLATFORM === 'android' ? 'pro.buy.renew.android' : 'pro.buy.renew.ios')) + '</p>';
+  }
+  box.innerHTML = h;
+}
+function openProView(){
+  if(!PRO_BUY_UI()) return;
+  if(document.body.classList.contains('pro-sheet')) closeProSheet();
+  if(state.openMenu !== 'layerMenu'){ closeMenu(); openMenu('layerMenu'); }
+  setLmView('proView'); updateActionStates();
+}
+// Hallitse tilausta (päätös 95). iOS: Applen ikkuna sovelluksen sisällä (TestFlightissa ainoa tapa perua),
+// varalla RevenueCatin managementURL. Android: Play Kaupan tilausasetukset tähän tilaukseen (sku + package).
+const PLAY_PACKAGE = 'fi.suni.auroraweather' + (DEV_LOADER ? '.dev' : '');
+async function proManage(){
+  const st = proStatus(), msg = $('pvMsg'); msg.classList.remove('ok'); msg.textContent = '';
+  const cap = window.Capacitor;
+  const open = url => {
+    const AL = cap && cap.registerPlugin && (!cap.isPluginAvailable || cap.isPluginAvailable('AppLauncher')) ? cap.registerPlugin('AppLauncher') : null;
+    if(AL) return AL.openUrl({url}).catch(() => { window.open(url, '_blank'); });
+    window.open(url, '_blank');
+  };
+  if(RC_PLATFORM === 'ios'){
+    if(cap && cap.registerPlugin && (!cap.isPluginAvailable || cap.isPluginAvailable('ManageSubscriptions'))){
+      try{ await cap.registerPlugin('ManageSubscriptions').show(); proRefreshCi(); return; }
+      catch(e){ console.warn('Hallitse tilausta (iOS)', e && (e.message || e)); }
+    }
+    return open((RC.ci && RC.ci.managementURL) || 'https://apps.apple.com/account/subscriptions');
+  }
+  const q = st.sku ? 'sku=' + encodeURIComponent(st.sku) + '&package=' + encodeURIComponent(PLAY_PACKAGE) : '';
+  open('https://play.google.com/store/account/subscriptions' + (q ? '?' + q : ''));
+}
+// Hallintaikkunan jälkeen tuore tieto (peruminen näkyy heti): getCustomerInfo -> rcApply.
+async function proRefreshCi(){
+  if(!RC.plugin) return;
+  try{ const r = await RC.plugin.getCustomerInfo(); if(r && r.customerInfo) rcApply(r.customerInfo); }catch(e){}
+}
+$('proNavRow').addEventListener('click', () => { if(Features.isPro()) openProView(); else openProBuy(); });
+$('proViewBody').addEventListener('click', e => {
+  if(e.target.closest('#pvPlans')) return openProBuy();
+  if(e.target.closest('#pvManage')) return proManage();
+  if(e.target.closest('#pvRetry')) return rcLoadOfferings();
+  const b = e.target.closest('.ps-prod'); if(b) proPurchase(b.dataset.prod, 'pvMsg');
+});
+$('pvRestore').addEventListener('click', () => proRestore('pvMsg'));
+/* Virhe 5 (26.11.2026): Pro päättyi sovelluksen ollessa auki -> PRO-kyltti jäi. Syy: rcApply vertasi tilaa
+   Features.isPro()-arvoon, joka lasketaan kellosta ja oli päättymishetkellä jo false -> "ei muutosta". Nyt viimeksi
+   NÄYTETTY tila on proShown; proCheck() vertaa siihen. Kevyt tarkistus (päätös 72): ajastin päättymishetkeen
+   (proTimerSet, enintään 24 h kerrallaan) + sovelluksen palatessa etualalle (visibilitychange; Androidilla ajastin ei
+   välttämättä laukea taustalla). Ei kyselyä RevenueCatille: kello ja tallennettu päättymisaika riittävät. */
+let proShown = Features.isPro();
+function proCheck(){
+  if(proShown === null){ proShown = Features.isPro(); return; }
+  if(proShown !== Features.isPro()) proStateChanged(proShown);
+  else { renderProChip(); renderProNav(); }
+}
+function proTimerSet(){
+  clearTimeout(RC.timer);
+  const x = Features.getEntitlement().expires, d = devProTest.expires;
+  const ends = [x, Features.getTestMode() === 'pro' ? d : null].filter(v => v > Date.now());
+  if(ends.length) RC.timer = setTimeout(() => { proTestExpire(); proCheck(); proTimerSet(); }, Math.min(Math.min(...ends) - Date.now() + 1000, 864e5));
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); } });
+proTimerSet();   // Dev-testipassin päättyminen (kauppaversiossa ajastin asetetaan rcApplyssa)
 function proStateChanged(was){
+  proShown = Features.isPro();
   if(!was && Features.isPro() && state.cloudModel === DEFAULT_CLOUD_MODEL){
     let v = null; try{ v = localStorage.getItem(CLOUD_MODEL_KEY); }catch(e){}
     if(v && v !== state.cloudModel && CLOUD_MODELS[v] && Features.canUseModel(v)) switchCloudModel(v);
@@ -5597,11 +5803,21 @@ function proStateChanged(was){
     if(state.windOn) setWindLevel('surface');   // setWindLevel kytkisi tuulen päälle, jos se on pois
     else { state.windLevel = 'surface'; saveWindLevel('surface'); state.windGrid = null; }
   }
-  renderProTest(); renderProChip(); renderLayerMenu(); renderPlacesList();
+  renderProTest(); renderProChip(); renderProNav(); renderLayerMenu(); renderPlacesList();
+  if(!$('proView').hidden) renderProView();
+  proTimerSet();
   try{ renderAlerts(); alertsSync(); }catch(e){}   // Ilmainen-tila -> hälytystilaukset pois
 }
-function renderProChip(){ $('proChip').hidden = !Features.hasProSubscription(); }
+function renderProChip(){
+  const on = Features.hasProSubscription();
+  $('proChip').hidden = !on;
+  // Logon napautuksella ei ole muuta toimintoa (2026-10-31): PRO-merkin kanssa logo avaa Aurora Atlas Pro -näkymän (päätös 95).
+  $('logoBtn').classList.toggle('pro-tap', on);
+  if(on){ $('logoBtn').setAttribute('role', 'button'); $('logoBtn').setAttribute('aria-label', t('pro.buy.title')); }
+  else { $('logoBtn').removeAttribute('role'); $('logoBtn').removeAttribute('aria-label'); }
+}
 renderProChip();
+$('logoBtn').addEventListener('click', () => { if(Features.hasProSubscription()) openProView(); });
 // Kehittäjä-rivi (11.11.2026; 2026-11-15 päätös 53): vain kun kehittäjätyökalut ovat päällä (DEV_TOOLS). Kauppaversiossa ei koskaan.
 const DEV_UI = DEV_TOOLS;
 function renderProTest(){
@@ -5650,7 +5866,7 @@ $('devRcSwitch').addEventListener('click', () => {
   try{ localStorage.setItem(RC_DEV_KEY, RC_DEV_MODE ? '0' : '1'); }catch(e){}
   location.reload();
 });
-$('proTestSwitch').addEventListener('click', () => { if(DEV_BUILD) setProTestMode(Features.getTestMode() === 'pro' ? 'free' : 'pro'); });
+$('proTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'pro' ? 'free' : 'pro'); } });
 // Kehittäjätyökalut päälle/pois: tallennus + uudelleenlataus (latain lisää/poistaa ?debug, DEV_TOOLS luetaan käynnistyksessä).
 function setDevTools(on){
   if(!DEV_LOADER) return;
@@ -5697,7 +5913,7 @@ $('errTestRow').addEventListener('click', () => errTest());
 $('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!D.debug); });
 // Korkeuden vaihto (tasovalikko). Tuuli kytkeytyy päälle.
 function setWindLevel(lvl){
-  if(lvl !== 'surface' && !proGate('windLevels')) return;
+  if(lvl !== 'surface' && !proGate('windLevels', () => setWindLevel(lvl))) return;
   if(!windLevelAvailable(state.cloudModel, lvl)) return;
   const changed = lvl !== state.windLevel;
   if(changed){ state.windLevel = lvl; saveWindLevel(lvl); state.windGrid = null; }
@@ -5787,7 +6003,7 @@ function populateCloudLayerPanel(){
   renderLayerMenu();
 }
 function setCloudLayer(l){
-  if(l !== 'total' && !proGate(cloudFeature(l))) return;
+  if(l !== 'total' && !proGate(cloudFeature(l), () => { if(!state.cloudsOn) toggleClouds(); setCloudLayer(l); })) return;
   if(!cloudOptionAvailable(l)) return;
   if(l === state.cloudLayer) return;
   state.cloudLayer = l;
@@ -6167,13 +6383,13 @@ async function lmAction(act, v){
   // 2026-10-31); kytkinten haptiikka tulee yhteisestä [role=switch]-käsittelijästä (hapticSwitch).
   else if(act === 'cloud'){
     // Lukitus ennen saatavuutta (2026-11-11): lukittu + "Ei saatavilla" (esim. Sumu ECMWF:llä) avaa Pro-ikkunan.
-    if((v !== 'total' && !proGate(cloudFeature(v))) || !cloudOptionAvailable(v)) return;
+    if((v !== 'total' && !proGate(cloudFeature(v), () => { if(!cloudOptionAvailable(v)) return; if(!state.cloudsOn) toggleClouds(); setCloudLayer(v); updateActionStates(); })) || !cloudOptionAvailable(v)) return;
     if(v === state.cloudLayer) toggleClouds();
     else { if(!state.cloudsOn) toggleClouds(); setCloudLayer(v); }
   }
   else if(act === 'windToggle') setWindOn(!state.windOn);
   else if(act === 'wind'){
-    if((v !== 'surface' && !proGate('windLevels')) || !windLevelAvailable(state.cloudModel, v)) return;
+    if((v !== 'surface' && !proGate('windLevels', () => { if(windLevelAvailable(state.cloudModel, v)) setWindLevel(v); updateActionStates(); })) || !windLevelAvailable(state.cloudModel, v)) return;
     if(v === state.windLevel) setWindOn(!state.windOn);
     else setWindLevel(v);
   }
@@ -8455,6 +8671,7 @@ function setLanguage(code){
   if(!$('lmInfoView').hidden) renderLmInfo();
   if(state.flagEl) state.flagEl.querySelector('.cf-close').setAttribute('aria-label', t('common.close'));
   if(!$('placesView').hidden) renderPlacesList();
+  renderProNav(); renderProChip(); if(!$('proView').hidden) renderProView();
   try{ renderAlerts(); alertsSync(); fbSyncNative(); }catch(e){}   // aiheessa kieli -> tilaukset ja painikkeiden otsikot uudelle kielelle
   update();
   updateFlag();
@@ -8469,7 +8686,7 @@ updateActionStates();
 /* Tasovalikon näkymät (2026-10-24/25).
    setLmView: Tasot / Asetukset / Tietoja ja lähteet / Tietoa tasoista paneelin
    sisällä ("‹ Tasot" palaa). Tietonäkymä avataan otsikon i-napista. */
-const LM_VIEWS = ['lmMain', 'settingsPanel', 'aboutPanel', 'lmInfoView', 'placesView', 'alertsView', 'devView'];
+const LM_VIEWS = ['lmMain', 'settingsPanel', 'aboutPanel', 'lmInfoView', 'placesView', 'alertsView', 'devView', 'proView'];
 function setLmView(id){
   closePop();
   if(lmInfoFromModel){ lmInfoFromModel = null; lmInfoBackLabel(); }
@@ -8481,6 +8698,8 @@ function setLmView(id){
   if(id === 'placesView') renderPlacesList();
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
   if(id === 'devView'){ renderProTest(); renderDevRow(); }
+  if(id === 'settingsPanel') renderProNav();
+  if(id === 'proView') renderProView(true);
   $(id).scrollTop = 0;
   const back = $(id).querySelector('.lm-back');
   if(back && state.openMenu === 'layerMenu') back.focus({preventScroll: true});
@@ -9192,7 +9411,7 @@ async function alertsPermission(){
 }
 async function alertsToggle(){
   // Lukittu (Ilmainen): Pro-ikkuna, valinta säilyy (Pron palatessa hälytykset jatkuvat ilman uutta lupaa).
-  if(!proGate('alerts')) return;
+  if(!proGate('alerts', () => { if(!alerts.on) alertsToggle(); })) return;
   if(alerts.on){ alerts.on = false; alertsSave(); alertsSync(); renderAlerts(); return; }
   if(!PUSH){ note(t('alerts.appOnly')); return; }
   let st = await alertsPermission();
@@ -9657,7 +9876,7 @@ function alertsOpen(d){
 // Ensimmäinen piirto alertsLoadin lopussa (escHtml määritellään myöhemmin tiedostossa).
 function openPlaceSave(lat, lon){
   // Raja (päätös 45): vain itse tallennetut lasketaan, tuodut eivät (Features.canAddPlace).
-  if(!Features.canAddPlace(places.list)){ if(Features.isPro()) note(t('places.full', {n: placesMax()})); else openProSheet('places'); return; }
+  if(!Features.canAddPlace(places.list)){ if(Features.isPro()) note(t('places.full', {n: placesMax()})); else openProSheet('places', () => openPlaceSave(lat, lon)); return; }
   const coordName = fmtCoordsShort(lat, lon);
   const req = openPlaceDlg({title: t('places.saveTitle'), value: coordName, ok: t('places.save')}, name => {
     const r = AuroraCore.placesAdd(places.list, {name: name.trim() || coordName, lat, lon},
@@ -10054,7 +10273,7 @@ function renderModelRun(){ if(modelQuickOpen) renderModelQuick(); }
 let cloudModelLoadSeq = 0;
 async function switchCloudModel(id){
   if(!CLOUD_MODELS[id]) return;
-  if(!proGate(Features.modelFeature(id))) return;
+  if(!proGate(Features.modelFeature(id), () => switchCloudModel(id))) return;
   if(id === state.cloudModel && state.cloudGrid) return;
   state.cloudModel = id;
   saveCloudModel(id);
@@ -10534,7 +10753,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.nt-src-btn');
   if(!b) return;
   e.stopPropagation();
-  if(!proGate('modelsAll')) return;
+  if(!proGate('modelsAll', () => setModelQuickOpen(true, false, b))) return;
   setModelQuickOpen(!modelQuickOpen, false, b);
 });
 // Yön tunneista käytetty pilvilähde (meteorologien ennuste tai varamalli): yleisin src, muuten nightModelId().

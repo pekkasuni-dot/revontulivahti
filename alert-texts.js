@@ -120,9 +120,12 @@ function modelsKey(ok, avail){
 }
 // Sovellus: liitä avaimet 'alert.<avain>' I18N-olioon kaikille sovelluksen kielille.
 // Päätös 52: sovelluksen es/fr-kielille oma raportin nimi (ilmoitukset yhä fi/en/zh). TARKISTA käännökset
-// (myös report.place / report.own / report.ownLast, 15.11.).
-const APP_EXTRA = {es: {'report.title': 'Informe de auroras', 'report.place': 'Lugar', 'report.own': 'Tu ubicación', 'report.ownLast': 'Tu ubicación (última conocida)', 'report.south': 'Bz hacia el sur', 'report.cloud': 'Nubosidad (mediana)'},
-  fr: {'report.title': 'Rapport d’aurores', 'report.place': 'Lieu', 'report.own': 'Votre position', 'report.ownLast': 'Votre position (dernière connue)', 'report.south': 'Bz vers le sud', 'report.cloud': 'Nébulosité (médiane)'}};
+// (myös report.place / report.own / report.ownLast, 15.11.; report.sent / report.vis / report.at ja Androidin kanavan nimi
+// channel 26.11.2026). Ilmoitusten otsikko ja teksti (title/body/type/models) jäävät englanniksi: es/fr saavat en-hälytykset.
+const APP_EXTRA = {es: {'report.title': 'Informe de auroras', 'report.place': 'Lugar', 'report.own': 'Tu ubicación', 'report.ownLast': 'Tu ubicación (última conocida)', 'report.south': 'Bz hacia el sur', 'report.cloud': 'Nubosidad (mediana)',
+    'report.sent': 'Enviado a las {time}', 'report.vis': 'Posibilidad', 'report.at': 'Hora estimada', 'channel': 'Alertas de auroras'},
+  fr: {'report.title': 'Rapport d’aurores', 'report.place': 'Lieu', 'report.own': 'Votre position', 'report.ownLast': 'Votre position (dernière connue)', 'report.south': 'Bz vers le sud', 'report.cloud': 'Nébulosité (médiane)',
+    'report.sent': 'Envoyé à {time}', 'report.vis': 'Chances', 'report.at': 'Heure estimée', 'channel': 'Alertes aurores'}};
 function mergeInto(I18N){
   for(const appLang of Object.keys(I18N)){
     const src = TEXTS[alertLangOf(appLang)] || TEXTS[DEF_LANG];

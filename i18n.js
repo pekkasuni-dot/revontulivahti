@@ -1327,13 +1327,13 @@ const I18N = {
     'sat.loading': '卫星：加载中…',   // TARKISTAMATON
     'sat.error': '卫星：无法获取图像',   // TARKISTAMATON
     'sat.noData': '该区域无卫星数据',   // TARKISTAMATON
-    'sat.flag': 'Satellite {time}',
-    'sat.license': 'Contains modified EUMETSAT Meteosat data 2026',
-    'cloud.layer.sat.long': 'Satellite',   // KÄÄNTÄMÄTTÄ (englanti)
-    'sat.info.p1': 'The Meteosat infrared image shows the observed cloud situation, not a forecast. A new image arrives every 10 minutes, and its time is shown in place of the timeline at the bottom of the map (the satellite is an observation, so the timeline and weather model are hidden). Cold clouds appear white. Hatched grey area: no satellite data.',   // TARKISTAMATON
+    'sat.flag': '卫星 {time}',   // TARKISTAMATON (käännetty 26.11.)
+    'sat.license': '包含经修改的 EUMETSAT Meteosat 数据 2026',   // TARKISTAMATON (käännetty 26.11.)
+    'cloud.layer.sat.long': '卫星',   // TARKISTAMATON (käännetty 26.11.)
+    'sat.info.p1': 'Meteosat 红外图像显示的是观测到的云况，而不是预报。每 10 分钟更新一张新图像，图像时间显示在地图底部时间轴的位置（卫星图像是观测，因此不显示时间轴和天气模型）。冷云显示为白色。带斜线的灰色区域：没有卫星数据。',   // TARKISTAMATON (käännetty 26.11.)
     'sat.info.cold': '严寒时，晴朗的积雪地面可能显示为云，低云可能显示为空隙。在拉普兰卫星视角较斜，云的位置会略偏南。',   // TARKISTAMATON
-    'sat.info.lic': 'Contains modified EUMETSAT Meteosat data 2026 (CC BY 4.0).',   // TARKISTAMATON
-    'about.eumetsat': 'Contains modified EUMETSAT Meteosat data 2026: satellite image',   // TARKISTAMATON
+    'sat.info.lic': '包含经修改的 EUMETSAT Meteosat 数据 2026（CC BY 4.0）。',   // TARKISTAMATON (käännetty 26.11.)
+    'about.eumetsat': '包含经修改的 EUMETSAT Meteosat 数据 2026：卫星图像',   // TARKISTAMATON (käännetty 26.11.)
     'cloud.layer.fog.long': '雾',   // TARKISTAMATON
     'fog.cls.fog': '雾',   // TARKISTAMATON
     'fog.cls.none': '无雾',   // TARKISTAMATON
@@ -1361,27 +1361,27 @@ const I18N = {
     'btnName.locate': '我的位置',   // TARKISTAMATON
     'btnName.aurora': '极光',   // TARKISTAMATON
     'btnName.cameras': '摄像头',   // TARKISTAMATON
-    'places.title': 'My places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'btn.places': 'My places on or off',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.list': 'My places list',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.empty': 'No saved places. Save a place by tapping the map and then the star {star} on the flag, or by long-pressing the map.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.count': '{n}/{max}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'settings.testing': 'Testing',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.proMode': 'Pro mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.title': 'Development build',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.source': 'Source',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.debug': 'Debug mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.developer': '开发者',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.hapticTest': 'Haptics test',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'dev.errTest': 'Send test error',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
+    'places.title': '我的地点',   // TARKISTAMATON (käännetty 26.11.)
+    'btn.places': '开启或关闭我的地点',   // TARKISTAMATON (käännetty 26.11.)
+    'places.list': '我的地点列表',   // TARKISTAMATON (käännetty 26.11.)
+    'places.empty': '没有已保存的地点。点按地图，再点按旗标上的星标 {star}，或长按地图，即可保存地点。',   // TARKISTAMATON (käännetty 26.11.)
+    'places.count': '{n}/{max}',   // sama kaikilla kielillä
+    'settings.testing': '测试',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.proMode': 'Pro 模式',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.title': '开发版',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.source': '来源',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.debug': '调试模式',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.developer': '开发者',   // TARKISTAMATON
+    'settings.proTest': 'Pro 模式（测试）',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.devTools': '开发者工具',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.devRc': 'RevenueCat 测试商店',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.unlocked': '“开发者工具”开关现已显示在设置中',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.locked': '开发者工具已隐藏',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.hapticTest': '触感测试',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.errTest': '发送测试错误',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.errTest.ok': '已发送（HTTP 200）',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.errTest.fail': '未发送（{code}）',   // TARKISTAMATON (käännetty 26.11.)
+    'dev.errTest.off': '错误报告已关闭（ERR_API 为空）',   // TARKISTAMATON (käännetty 26.11.)
     'pro.mode.open': '开放',   // TARKISTAMATON (käännetty 26.11.)
     'pro.mode.free': '免费版',   // TARKISTAMATON (käännetty 26.11.)
     'pro.mode.pro': 'Pro',   // TARKISTAMATON (käännetty 26.11.)
@@ -1508,23 +1508,23 @@ const I18N = {
     'pro.b.places': '{n} 个收藏地点',   // TARKISTAMATON
     'pro.f.satelliteClouds.name': '卫星云图',   // TARKISTAMATON
     'pro.f.satelliteClouds.desc': '最新卫星图像显示此刻云的位置。',   // TARKISTAMATON
-    'places.save': 'Save',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.cancel': 'Cancel',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.delete': 'Delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.rename': 'Rename',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saveTitle': 'Save place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.renameTitle': 'Rename place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteTitle': 'Delete place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteConfirm': 'Delete "{name}" from my places?',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.searching': 'Looking up place name…',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.noName': 'No place name found, coordinates suggested.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saved': 'Saved: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleted': 'Deleted: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.full': 'Up to {n} places. Delete one before saving a new one.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSave': 'Save to my places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSaved': 'Saved place {name}, delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.storeErr': 'Could not save the place.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.readOnly': 'My places were saved by a newer version and cannot be edited in this version.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
+    'places.save': '保存',   // TARKISTAMATON (käännetty 26.11.)
+    'places.cancel': '取消',   // TARKISTAMATON (käännetty 26.11.)
+    'places.delete': '删除',   // TARKISTAMATON (käännetty 26.11.)
+    'places.rename': '重命名',   // TARKISTAMATON (käännetty 26.11.)
+    'places.saveTitle': '保存地点',   // TARKISTAMATON (käännetty 26.11.)
+    'places.renameTitle': '重命名地点',   // TARKISTAMATON (käännetty 26.11.)
+    'places.deleteTitle': '删除地点',   // TARKISTAMATON (käännetty 26.11.)
+    'places.deleteConfirm': '要从我的地点中删除“{name}”吗？',   // TARKISTAMATON (käännetty 26.11.)
+    'places.searching': '正在查找地名…',   // TARKISTAMATON (käännetty 26.11.)
+    'places.noName': '未找到地名，建议使用坐标。',   // TARKISTAMATON (käännetty 26.11.)
+    'places.saved': '已保存：{name}',   // TARKISTAMATON (käännetty 26.11.)
+    'places.deleted': '已删除：{name}',   // TARKISTAMATON (käännetty 26.11.)
+    'places.full': '最多 {n} 个地点。保存新地点前请先删除一个。',   // TARKISTAMATON (käännetty 26.11.)
+    'places.flagSave': '保存到我的地点',   // TARKISTAMATON (käännetty 26.11.)
+    'places.flagSaved': '已保存的地点 {name}，删除',   // TARKISTAMATON (käännetty 26.11.)
+    'places.storeErr': '无法保存该地点。',   // TARKISTAMATON (käännetty 26.11.)
+    'places.readOnly': '我的地点由较新版本保存，无法在此版本中编辑。',   // TARKISTAMATON (käännetty 26.11.)
     'settings.clock': '时间格式',   // TARKISTAMATON
     'settings.distance': '距离单位',   // TARKISTAMATON
 
@@ -1723,19 +1723,19 @@ const I18N = {
     'week.col.kp': 'Kp',   // TARKISTAMATON
     'week.col.moon': '月亮',   // TARKISTAMATON
     'week.approxSep': '仅供参考 · Kp 来自 27 天展望',   // TARKISTAMATON
-    'wind.levelsNa': 'Upper winds: not available for this model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'night.cloudSrc': '云量：{src}',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.change': 'change weather model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'wind.levelsNa': '高空风：此模型不提供',   // TARKISTAMATON (käännetty 26.11.)
+    'night.cloudSrc': '云量：{src}',   // TARKISTAMATON
+    'model.change': '更换天气模型',   // TARKISTAMATON (käännetty 26.11.)
     'model.edited': 'FMI（订正）',   // TARKISTAMATON
     'model.edited.src': 'FMI · 订正',   // TARKISTAMATON
     'model.name.edited': 'FMI 订正预报',   // TARKISTAMATON
-    'model.name.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.name.harmonie': 'HARMONIE 模型',   // TARKISTAMATON (käännetty 26.11.)
+    'model.name.icon_eu': 'ICON-EU 模型',   // TARKISTAMATON (käännetty 26.11.)
+    'model.name.ecmwf': 'ECMWF 模型',   // TARKISTAMATON (käännetty 26.11.)
     'model.legend.edited': '芬兰气象局订正预报（预报员）',   // TARKISTAMATON
-    'model.legend.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.legend.harmonie': 'HARMONIE 模型',   // TARKISTAMATON (käännetty 26.11.)
+    'model.legend.icon_eu': 'ICON-EU 模型',   // TARKISTAMATON (käännetty 26.11.)
+    'model.legend.ecmwf': 'ECMWF 模型',   // TARKISTAMATON (käännetty 26.11.)
     'week.srcLegend': '云量：{list}',   // TARKISTAMATON
     'week.tap': '点按夜晚查看逐小时图表。',   // TARKISTAMATON
     'week.src': '机会取当晚最佳小时。云量为最佳时段（最佳小时 ±1 小时）平均值，Kp 为当晚最高预报值。极光依据 NOAA Kp 预报：前三晚为 3 小时时段，之后来自 27 天展望。仅供参考。',   // TARKISTAMATON
@@ -1932,13 +1932,13 @@ const I18N = {
     'sat.loading': 'Satélite: cargando…',   // TARKISTA
     'sat.error': 'Satélite: imagen no disponible',   // TARKISTA
     'sat.noData': 'Sin datos de satélite en esta zona',   // TARKISTA
-    'sat.flag': 'Satellite {time}',
-    'sat.license': 'Contains modified EUMETSAT Meteosat data 2026',
-    'cloud.layer.sat.long': 'Satellite',   // KÄÄNTÄMÄTTÄ (englanti)
-    'sat.info.p1': 'The Meteosat infrared image shows the observed cloud situation, not a forecast. A new image arrives every 10 minutes, and its time is shown in place of the timeline at the bottom of the map (the satellite is an observation, so the timeline and weather model are hidden). Cold clouds appear white. Hatched grey area: no satellite data.',   // TARKISTA
+    'sat.flag': 'Satélite {time}',   // TARKISTA (käännetty 26.11.)
+    'sat.license': 'Contiene datos modificados de EUMETSAT Meteosat 2026',   // TARKISTA (käännetty 26.11.)
+    'cloud.layer.sat.long': 'Satélite',   // TARKISTA (käännetty 26.11.)
+    'sat.info.p1': 'La imagen infrarroja de Meteosat muestra la nubosidad observada, no una previsión. Llega una imagen nueva cada 10 minutos y su hora aparece en lugar de la línea de tiempo, en la parte inferior del mapa (el satélite es una observación, así que la línea de tiempo y el modelo meteorológico se ocultan). Las nubes frías se ven blancas. Zona gris rayada: sin datos de satélite.',   // TARKISTA (käännetty 26.11.)
     'sat.info.cold': 'Con heladas intensas, el suelo nevado despejado puede parecer nube y una nube baja un hueco. En Laponia el satélite ve con ángulo bajo, por lo que las nubes aparecen algo al sur de su posición real.',   // TARKISTA
-    'sat.info.lic': 'Contains modified EUMETSAT Meteosat data 2026 (CC BY 4.0).',   // TARKISTA
-    'about.eumetsat': 'Contains modified EUMETSAT Meteosat data 2026: satellite image',   // TARKISTA
+    'sat.info.lic': 'Contiene datos modificados de EUMETSAT Meteosat 2026 (CC BY 4.0).',   // TARKISTA (käännetty 26.11.)
+    'about.eumetsat': 'Contiene datos modificados de EUMETSAT Meteosat 2026: imagen de satélite',   // TARKISTA (käännetty 26.11.)
     'cloud.layer.fog.long': 'Niebla',   // TARKISTA
     'fog.cls.fog': 'Niebla',   // TARKISTA
     'fog.cls.none': 'Sin niebla',   // TARKISTA
@@ -1966,27 +1966,27 @@ const I18N = {
     'btnName.locate': 'Mi ubicación',
     'btnName.aurora': 'Auroras',
     'btnName.cameras': 'Cámaras',
-    'places.title': 'My places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'btn.places': 'My places on or off',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.list': 'My places list',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.empty': 'No saved places. Save a place by tapping the map and then the star {star} on the flag, or by long-pressing the map.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.count': '{n}/{max}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'settings.testing': 'Testing',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.proMode': 'Pro mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.title': 'Development build',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.source': 'Source',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.debug': 'Debug mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.developer': 'Desarrollador',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest': 'Send test error',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'places.title': 'Mis lugares',   // TARKISTA (käännetty 26.11.)
+    'btn.places': 'Activar o desactivar Mis lugares',   // TARKISTA (käännetty 26.11.)
+    'places.list': 'Lista de Mis lugares',   // TARKISTA (käännetty 26.11.)
+    'places.empty': 'No hay lugares guardados. Guarda un lugar tocando el mapa y después la estrella {star} de la bandera, o manteniendo pulsado el mapa.',   // TARKISTA (käännetty 26.11.)
+    'places.count': '{n}/{max}',   // sama kaikilla kielillä
+    'settings.testing': 'Pruebas',   // TARKISTA (käännetty 26.11.)
+    'settings.proMode': 'Modo Pro',   // TARKISTA (käännetty 26.11.)
+    'dev.title': 'Versión de desarrollo',   // TARKISTA (käännetty 26.11.)
+    'dev.source': 'Fuente',   // TARKISTA (käännetty 26.11.)
+    'dev.debug': 'Modo de depuración',   // TARKISTA (käännetty 26.11.)
+    'settings.developer': 'Desarrollador',   // TARKISTA
+    'settings.proTest': 'Modo Pro (prueba)',   // TARKISTA (käännetty 26.11.)
+    'settings.devTools': 'Herramientas de desarrollo',   // TARKISTA (käännetty 26.11.)
+    'settings.devRc': 'Tienda de prueba de RevenueCat',   // TARKISTA (käännetty 26.11.)
+    'dev.unlocked': 'El interruptor Herramientas de desarrollo ya aparece en Ajustes',   // TARKISTA (käännetty 26.11.)
+    'dev.locked': 'Herramientas de desarrollo ocultas',   // TARKISTA (käännetty 26.11.)
+    'dev.hapticTest': 'Prueba de háptica',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest': 'Enviar error de prueba',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.ok': 'Enviado (HTTP 200)',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.fail': 'No enviado ({code})',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.off': 'Informe de errores desactivado (ERR_API vacío)',   // TARKISTA (käännetty 26.11.)
     'pro.mode.open': 'Abierto',   // TARKISTA (käännetty 26.11.)
     'pro.mode.free': 'Gratis',   // TARKISTA (käännetty 26.11.)
     'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
@@ -2020,19 +2020,19 @@ const I18N = {
     'alerts.permOk': 'Continuar',   // TARKISTA
     'alerts.ok': 'OK',   // TARKISTA
     'alerts.status': 'Zonas suscritas: {n}',   // TARKISTA
-    'alerts.sum.on1': 'On · 1 place',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.onN': 'On · {n} places',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.off': 'Off',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.denied': 'Notifications blocked',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.noLoc': 'Location missing',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.places': 'Places',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.locUnknown': 'Location unknown',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.sum.on1': 'Activadas · 1 lugar',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.onN': 'Activadas · {n} lugares',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.off': 'Desactivadas',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.denied': 'Notificaciones bloqueadas',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.noLoc': 'Falta la ubicación',   // TARKISTA (käännetty 26.11.)
+    'alerts.places': 'Lugares',   // TARKISTA (käännetty 26.11.)
+    'alerts.locUnknown': 'Ubicación desconocida',   // TARKISTA (käännetty 26.11.)
     'alerts.outside': 'Fuera de la zona de avisos · sin avisos',   // TARKISTA
     'alerts.region': 'Por ahora los avisos cubren {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
-    'alerts.locLast': 'Location unknown · alerts for the last known area',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.addPlace': 'Add a place with the star',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.locLast': 'Ubicación desconocida · alertas para la última zona conocida',   // TARKISTA (käännetty 26.11.)
+    'alerts.openSettings': 'Abrir ajustes',   // TARKISTA (käännetty 26.11.)
+    'alerts.openSettingsAndroid': 'Abre Ajustes del teléfono > Aplicaciones > Aurora.',   // TARKISTA (käännetty 26.11.)
+    'alerts.addPlace': 'Añade un lugar con la estrella',   // TARKISTA (käännetty 26.11.)
     'alerts.sens.title': 'Sensibilidad',   // TARKISTA
     'alerts.sens.now': 'Posibilidad ahora',   // TARKISTA
     'alerts.sens.bz': 'Viento solar (Bz)',   // TARKISTA
@@ -2113,23 +2113,23 @@ const I18N = {
     'pro.b.places': '{n} lugares guardados',   // TARKISTA
     'pro.f.satelliteClouds.name': 'Nubes por satélite',   // TARKISTA
     'pro.f.satelliteClouds.desc': 'La imagen de satélite más reciente muestra dónde están las nubes ahora mismo.',   // TARKISTA
-    'places.save': 'Save',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.cancel': 'Cancel',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.delete': 'Delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.rename': 'Rename',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saveTitle': 'Save place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.renameTitle': 'Rename place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteTitle': 'Delete place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteConfirm': 'Delete "{name}" from my places?',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.searching': 'Looking up place name…',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.noName': 'No place name found, coordinates suggested.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saved': 'Saved: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleted': 'Deleted: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.full': 'Up to {n} places. Delete one before saving a new one.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSave': 'Save to my places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSaved': 'Saved place {name}, delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.storeErr': 'Could not save the place.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.readOnly': 'My places were saved by a newer version and cannot be edited in this version.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
+    'places.save': 'Guardar',   // TARKISTA (käännetty 26.11.)
+    'places.cancel': 'Cancelar',   // TARKISTA (käännetty 26.11.)
+    'places.delete': 'Eliminar',   // TARKISTA (käännetty 26.11.)
+    'places.rename': 'Cambiar nombre',   // TARKISTA (käännetty 26.11.)
+    'places.saveTitle': 'Guardar lugar',   // TARKISTA (käännetty 26.11.)
+    'places.renameTitle': 'Cambiar nombre del lugar',   // TARKISTA (käännetty 26.11.)
+    'places.deleteTitle': 'Eliminar lugar',   // TARKISTA (käännetty 26.11.)
+    'places.deleteConfirm': '¿Eliminar «{name}» de Mis lugares?',   // TARKISTA (käännetty 26.11.)
+    'places.searching': 'Buscando el nombre del lugar…',   // TARKISTA (käännetty 26.11.)
+    'places.noName': 'No se encontró el nombre del lugar; se sugieren las coordenadas.',   // TARKISTA (käännetty 26.11.)
+    'places.saved': 'Guardado: {name}',   // TARKISTA (käännetty 26.11.)
+    'places.deleted': 'Eliminado: {name}',   // TARKISTA (käännetty 26.11.)
+    'places.full': 'Máximo {n} lugares. Elimina uno antes de guardar otro.',   // TARKISTA (käännetty 26.11.)
+    'places.flagSave': 'Guardar en Mis lugares',   // TARKISTA (käännetty 26.11.)
+    'places.flagSaved': 'Lugar guardado {name}, eliminar',   // TARKISTA (käännetty 26.11.)
+    'places.storeErr': 'No se pudo guardar el lugar.',   // TARKISTA (käännetty 26.11.)
+    'places.readOnly': 'Mis lugares se guardaron con una versión más reciente y no se pueden editar en esta versión.',   // TARKISTA (käännetty 26.11.)
     'settings.clock': 'Formato de hora',
     'settings.distance': 'Distancias',
 
@@ -2235,7 +2235,7 @@ const I18N = {
     'net.bar.offStale': 'Sin conexión a internet – datos de las {when}',   // TARKISTA
     'net.bar.back': 'Conexión recuperada – actualizando datos',   // TARKISTA
     'net.bar.close': 'Cerrar',
-    'net.at': '{time}',
+    'net.at': '{time}',   // sama kuin en: net.partial sisältää jo 'de las'
     'net.atDay': '{time} ({day})',
     'net.src.clouds': 'Nubes',
     'net.src.wind': 'Viento',
@@ -2328,19 +2328,19 @@ const I18N = {
     'week.col.kp': 'Kp',   // TARKISTA
     'week.col.moon': 'Luna',   // TARKISTA
     'week.approxSep': 'Orientativo · Kp de la previsión a 27 días',   // TARKISTA
-    'wind.levelsNa': 'Upper winds: not available for this model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'night.cloudSrc': 'Nubosidad: {src}',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.change': 'change weather model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'wind.levelsNa': 'Vientos en altura: no disponibles con este modelo',   // TARKISTA (käännetty 26.11.)
+    'night.cloudSrc': 'Nubosidad: {src}',   // TARKISTA
+    'model.change': 'cambiar modelo meteorológico',   // TARKISTA (käännetty 26.11.)
     'model.edited': 'FMI (editado)',   // TARKISTA
     'model.edited.src': 'FMI · editado',   // TARKISTA
     'model.name.edited': 'previsión editada del FMI',   // TARKISTA
-    'model.name.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.name.harmonie': 'Modelo HARMONIE',   // TARKISTA (käännetty 26.11.)
+    'model.name.icon_eu': 'Modelo ICON-EU',   // TARKISTA (käännetty 26.11.)
+    'model.name.ecmwf': 'Modelo ECMWF',   // TARKISTA (käännetty 26.11.)
     'model.legend.edited': 'Previsión editada del FMI (meteorólogos)',   // TARKISTA
-    'model.legend.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.legend.harmonie': 'Modelo HARMONIE',   // TARKISTA (käännetty 26.11.)
+    'model.legend.icon_eu': 'Modelo ICON-EU',   // TARKISTA (käännetty 26.11.)
+    'model.legend.ecmwf': 'Modelo ECMWF',   // TARKISTA (käännetty 26.11.)
     'week.srcLegend': 'Nubosidad: {list}',   // TARKISTA
     'week.tap': 'Toca una noche para ver el gráfico por horas.',   // TARKISTA
     'week.src': 'Posibilidad en la mejor hora de la noche. Nubosidad media del mejor momento (mejor hora ±1 h), Kp el valor previsto más alto de la noche. Auroras según la previsión Kp de NOAA: las tres primeras noches en periodos de 3 horas, después según la previsión a 27 días. Orientativo.',   // TARKISTA
@@ -2538,12 +2538,12 @@ const I18N = {
     'sat.error': 'Satellite : image indisponible',   // TARKISTA
     'sat.noData': 'Pas de données satellite dans cette zone',   // TARKISTA
     'sat.flag': 'Satellite {time}',
-    'sat.license': 'Contains modified EUMETSAT Meteosat data 2026',
-    'cloud.layer.sat.long': 'Satellite',   // KÄÄNTÄMÄTTÄ (englanti)
-    'sat.info.p1': 'The Meteosat infrared image shows the observed cloud situation, not a forecast. A new image arrives every 10 minutes, and its time is shown in place of the timeline at the bottom of the map (the satellite is an observation, so the timeline and weather model are hidden). Cold clouds appear white. Hatched grey area: no satellite data.',   // TARKISTA
+    'sat.license': 'Contient des données EUMETSAT Meteosat modifiées 2026',   // TARKISTA (käännetty 26.11.)
+    'cloud.layer.sat.long': 'Satellite',   // ranskaksi sama kuin englanniksi
+    'sat.info.p1': 'L’image infrarouge Meteosat montre la couverture nuageuse observée, pas une prévision. Une nouvelle image arrive toutes les 10 minutes et son heure s’affiche à la place de la frise temporelle, en bas de la carte (le satellite est une observation, donc la frise et le modèle météo sont masqués). Les nuages froids apparaissent en blanc. Zone grise hachurée : pas de données satellite.',   // TARKISTA (käännetty 26.11.)
     'sat.info.cold': 'Par grand froid, un sol enneigé dégagé peut ressembler à un nuage et un nuage bas à une trouée. En Laponie, le satellite voit sous un angle faible : les nuages apparaissent un peu au sud de leur position réelle.',   // TARKISTA
-    'sat.info.lic': 'Contains modified EUMETSAT Meteosat data 2026 (CC BY 4.0).',   // TARKISTA
-    'about.eumetsat': 'Contains modified EUMETSAT Meteosat data 2026: satellite image',   // TARKISTA
+    'sat.info.lic': 'Contient des données EUMETSAT Meteosat modifiées 2026 (CC BY 4.0).',   // TARKISTA (käännetty 26.11.)
+    'about.eumetsat': 'Contient des données EUMETSAT Meteosat modifiées 2026 : image satellite',   // TARKISTA (käännetty 26.11.)
     'cloud.layer.fog.long': 'Brouillard',   // TARKISTA
     'fog.cls.fog': 'Brouillard',   // TARKISTA
     'fog.cls.none': 'Pas de brouillard',   // TARKISTA
@@ -2571,27 +2571,27 @@ const I18N = {
     'btnName.locate': 'Ma position',
     'btnName.aurora': 'Aurores boréales',
     'btnName.cameras': 'Caméras',
-    'places.title': 'My places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'btn.places': 'My places on or off',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.list': 'My places list',   // KÄÄNTÄMÄTTÄ (englanti)
-    'places.empty': 'No saved places. Save a place by tapping the map and then the star {star} on the flag, or by long-pressing the map.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.count': '{n}/{max}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'settings.testing': 'Testing',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.proMode': 'Pro mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.title': 'Development build',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.source': 'Source',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.debug': 'Debug mode',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.developer': 'Développeur',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'settings.proTest': 'Pro mode (test)',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devTools': 'Developer tools',   // KÄÄNTÄMÄTTÄ (englanti)
-    'settings.devRc': 'RevenueCat test store',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.unlocked': 'Developer tools switch is now shown in Settings',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.locked': 'Developer tools hidden',   // KÄÄNTÄMÄTTÄ (englanti)
-    'dev.hapticTest': 'Haptics test',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest': 'Send test error',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
+    'places.title': 'Mes lieux',   // TARKISTA (käännetty 26.11.)
+    'btn.places': 'Activer ou désactiver Mes lieux',   // TARKISTA (käännetty 26.11.)
+    'places.list': 'Liste Mes lieux',   // TARKISTA (käännetty 26.11.)
+    'places.empty': 'Aucun lieu enregistré. Enregistrez un lieu en touchant la carte puis l’étoile {star} du drapeau, ou par un appui long sur la carte.',   // TARKISTA (käännetty 26.11.)
+    'places.count': '{n}/{max}',   // sama kaikilla kielillä
+    'settings.testing': 'Tests',   // TARKISTA (käännetty 26.11.)
+    'settings.proMode': 'Mode Pro',   // TARKISTA (käännetty 26.11.)
+    'dev.title': 'Version de développement',   // TARKISTA (käännetty 26.11.)
+    'dev.source': 'Source',   // TARKISTA (käännetty 26.11.)
+    'dev.debug': 'Mode débogage',   // TARKISTA (käännetty 26.11.)
+    'settings.developer': 'Développeur',   // TARKISTA
+    'settings.proTest': 'Mode Pro (test)',   // TARKISTA (käännetty 26.11.)
+    'settings.devTools': 'Outils de développement',   // TARKISTA (käännetty 26.11.)
+    'settings.devRc': 'Boutique de test RevenueCat',   // TARKISTA (käännetty 26.11.)
+    'dev.unlocked': 'Le commutateur Outils de développement est maintenant affiché dans Réglages',   // TARKISTA (käännetty 26.11.)
+    'dev.locked': 'Outils de développement masqués',   // TARKISTA (käännetty 26.11.)
+    'dev.hapticTest': 'Test haptique',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest': 'Envoyer une erreur de test',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.ok': 'Envoyé (HTTP 200)',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.fail': 'Non envoyé ({code})',   // TARKISTA (käännetty 26.11.)
+    'dev.errTest.off': 'Signalement des erreurs désactivé (ERR_API vide)',   // TARKISTA (käännetty 26.11.)
     'pro.mode.open': 'Ouvert',   // TARKISTA (käännetty 26.11.)
     'pro.mode.free': 'Gratuit',   // TARKISTA (käännetty 26.11.)
     'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
@@ -2625,19 +2625,19 @@ const I18N = {
     'alerts.permOk': 'Continuer',   // TARKISTA
     'alerts.ok': 'OK',   // TARKISTA
     'alerts.status': 'Zones abonnées : {n}',   // TARKISTA
-    'alerts.sum.on1': 'On · 1 place',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.onN': 'On · {n} places',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.off': 'Off',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.denied': 'Notifications blocked',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.sum.noLoc': 'Location missing',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.places': 'Places',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.locUnknown': 'Location unknown',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.sum.on1': 'Activées · 1 lieu',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.onN': 'Activées · {n} lieux',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.off': 'Désactivées',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.denied': 'Notifications bloquées',   // TARKISTA (käännetty 26.11.)
+    'alerts.sum.noLoc': 'Position manquante',   // TARKISTA (käännetty 26.11.)
+    'alerts.places': 'Lieux',   // TARKISTA (käännetty 26.11.)
+    'alerts.locUnknown': 'Position inconnue',   // TARKISTA (käännetty 26.11.)
     'alerts.outside': 'Hors de la zone d’alertes · aucune alerte',   // TARKISTA
     'alerts.region': 'Pour l’instant, les alertes couvrent {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
-    'alerts.locLast': 'Location unknown · alerts for the last known area',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.openSettings': 'Open settings',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.openSettingsAndroid': 'Open your phone\'s Settings > Apps > Aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'alerts.addPlace': 'Add a place with the star',   // KÄÄNTÄMÄTTÄ (englanti)
+    'alerts.locLast': 'Position inconnue · alertes pour la dernière zone connue',   // TARKISTA (käännetty 26.11.)
+    'alerts.openSettings': 'Ouvrir les réglages',   // TARKISTA (käännetty 26.11.)
+    'alerts.openSettingsAndroid': 'Ouvrez Paramètres du téléphone > Applications > Aurora.',   // TARKISTA (käännetty 26.11.)
+    'alerts.addPlace': 'Ajoutez un lieu avec l’étoile',   // TARKISTA (käännetty 26.11.)
     'alerts.sens.title': 'Sensibilité',   // TARKISTA
     'alerts.sens.now': 'Chances maintenant',   // TARKISTA
     'alerts.sens.bz': 'Vent solaire (Bz)',   // TARKISTA
@@ -2718,23 +2718,23 @@ const I18N = {
     'pro.b.places': '{n} lieux enregistrés',   // TARKISTA
     'pro.f.satelliteClouds.name': 'Nuages satellite',   // TARKISTA
     'pro.f.satelliteClouds.desc': 'La dernière image satellite montre où sont les nuages en ce moment.',   // TARKISTA
-    'places.save': 'Save',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.cancel': 'Cancel',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.delete': 'Delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.rename': 'Rename',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saveTitle': 'Save place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.renameTitle': 'Rename place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteTitle': 'Delete place',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleteConfirm': 'Delete "{name}" from my places?',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.searching': 'Looking up place name…',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.noName': 'No place name found, coordinates suggested.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.saved': 'Saved: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.deleted': 'Deleted: {name}',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.full': 'Up to {n} places. Delete one before saving a new one.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSave': 'Save to my places',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.flagSaved': 'Saved place {name}, delete',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.storeErr': 'Could not save the place.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
-    'places.readOnly': 'My places were saved by a newer version and cannot be edited in this version.',   // KÄÄNTÄMÄTTÄ (englanti, vaihe 1: fi/en)
+    'places.save': 'Enregistrer',   // TARKISTA (käännetty 26.11.)
+    'places.cancel': 'Annuler',   // TARKISTA (käännetty 26.11.)
+    'places.delete': 'Supprimer',   // TARKISTA (käännetty 26.11.)
+    'places.rename': 'Renommer',   // TARKISTA (käännetty 26.11.)
+    'places.saveTitle': 'Enregistrer le lieu',   // TARKISTA (käännetty 26.11.)
+    'places.renameTitle': 'Renommer le lieu',   // TARKISTA (käännetty 26.11.)
+    'places.deleteTitle': 'Supprimer le lieu',   // TARKISTA (käännetty 26.11.)
+    'places.deleteConfirm': 'Supprimer « {name} » de Mes lieux ?',   // TARKISTA (käännetty 26.11.)
+    'places.searching': 'Recherche du nom du lieu…',   // TARKISTA (käännetty 26.11.)
+    'places.noName': 'Aucun nom de lieu trouvé, coordonnées proposées.',   // TARKISTA (käännetty 26.11.)
+    'places.saved': 'Enregistré : {name}',   // TARKISTA (käännetty 26.11.)
+    'places.deleted': 'Supprimé : {name}',   // TARKISTA (käännetty 26.11.)
+    'places.full': '{n} lieux au maximum. Supprimez-en un avant d’en enregistrer un nouveau.',   // TARKISTA (käännetty 26.11.)
+    'places.flagSave': 'Enregistrer dans Mes lieux',   // TARKISTA (käännetty 26.11.)
+    'places.flagSaved': 'Lieu enregistré {name}, supprimer',   // TARKISTA (käännetty 26.11.)
+    'places.storeErr': 'Impossible d’enregistrer le lieu.',   // TARKISTA (käännetty 26.11.)
+    'places.readOnly': 'Mes lieux ont été enregistrés par une version plus récente et ne peuvent pas être modifiés dans cette version.',   // TARKISTA (käännetty 26.11.)
     'settings.clock': 'Format de l\'heure',
     'settings.distance': 'Distances',
 
@@ -2840,7 +2840,7 @@ const I18N = {
     'net.bar.offStale': 'Pas de connexion internet – données de {when}',   // TARKISTA
     'net.bar.back': 'Connexion rétablie – mise à jour des données',   // TARKISTA
     'net.bar.close': 'Fermer',
-    'net.at': '{time}',
+    'net.at': '{time}',   // sama kuin en: net.partial sisältää jo 'de'
     'net.atDay': '{day} {time}',
     'net.src.clouds': 'Nuages',
     'net.src.wind': 'Vent',
@@ -2933,19 +2933,19 @@ const I18N = {
     'week.col.kp': 'Kp',   // TARKISTA
     'week.col.moon': 'Lune',   // TARKISTA
     'week.approxSep': 'Indicatif · Kp de la prévision à 27 jours',   // TARKISTA
-    'wind.levelsNa': 'Upper winds: not available for this model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'night.cloudSrc': 'Nébulosité : {src}',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.change': 'change weather model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'wind.levelsNa': 'Vents en altitude : non disponibles avec ce modèle',   // TARKISTA (käännetty 26.11.)
+    'night.cloudSrc': 'Nébulosité : {src}',   // TARKISTA
+    'model.change': 'changer de modèle météo',   // TARKISTA (käännetty 26.11.)
     'model.edited': 'FMI (édité)',   // TARKISTA
     'model.edited.src': 'FMI · édité',   // TARKISTA
     'model.name.edited': 'prévision éditée du FMI',   // TARKISTA
-    'model.name.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.name.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.name.harmonie': 'Modèle HARMONIE',   // TARKISTA (käännetty 26.11.)
+    'model.name.icon_eu': 'Modèle ICON-EU',   // TARKISTA (käännetty 26.11.)
+    'model.name.ecmwf': 'Modèle ECMWF',   // TARKISTA (käännetty 26.11.)
     'model.legend.edited': 'Prévision éditée du FMI (prévisionnistes)',   // TARKISTA
-    'model.legend.harmonie': 'HARMONIE model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.icon_eu': 'ICON-EU model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
-    'model.legend.ecmwf': 'ECMWF model',   // KÄÄNTÄMÄTTÄ (fi/en 2026-10-27)
+    'model.legend.harmonie': 'Modèle HARMONIE',   // TARKISTA (käännetty 26.11.)
+    'model.legend.icon_eu': 'Modèle ICON-EU',   // TARKISTA (käännetty 26.11.)
+    'model.legend.ecmwf': 'Modèle ECMWF',   // TARKISTA (käännetty 26.11.)
     'week.srcLegend': 'Nébulosité : {list}',   // TARKISTA
     'week.tap': 'Touchez une nuit pour voir le graphique horaire.',   // TARKISTA
     'week.src': 'Chances à la meilleure heure de la nuit. Nébulosité moyenne du meilleur moment (meilleure heure ±1 h), Kp la valeur prévue la plus élevée de la nuit. Aurores selon la prévision Kp de la NOAA : les trois premières nuits par périodes de 3 heures, ensuite selon la prévision à 27 jours. Indicatif.',   // TARKISTA

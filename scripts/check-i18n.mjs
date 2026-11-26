@@ -4,7 +4,8 @@
 //    data-i18n-aria, data-i18n-title) löytyy i18n.js:stä,
 // 3) jokaisen käännöksen paikkamerkit ovat samat kuin englanninkielisessä.
 // 4) (26.11.2026, virhe 3) ostoikkunan ja Pro-tekstit (pro.*) on käännetty: arvo ei saa olla sama kuin englanniksi
-//    (paitsi nimet PRO_SAME_OK). Muiden avainten englanninkieliset arvot vain varoituksena (määrä per kieli).
+//    (paitsi nimet SAME_OK). 26.11.2026 laajennettu: myös places.* ja alerts.* (käännetty, ei saa palata englanniksi).
+//    Muiden avainten englanninkieliset arvot vain varoituksena (määrä per kieli).
 // Dynaamisesti kootut avaimet (t('verdict.' + k + '.title')) jäävät tarkistamatta.
 // Palauttaa virhekoodin 1, jos jotain puuttuu.
 import fs from 'fs';
@@ -29,14 +30,15 @@ const vars = v => [...String(v).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().jo
 for (const l of langs) for (const k of Object.keys(I18N[l])) {
   if (k in I18N.en && vars(I18N[l][k]) !== vars(I18N.en[k])) { bad++; console.log(`${l}: ${k} paikkamerkit {${vars(I18N[l][k])}} != en {${vars(I18N.en[k])}}`); }
 }
-// 4) Pro-tekstit käännetty (fi ja en ovat lähdekieliä)
-const PRO_PREFIXES = ['pro.'];
-const PRO_SAME_OK = new Set(['pro.mode.pro', 'pro.buy.title']);   // "Pro", "Aurora Atlas Pro" = nimiä
+// 4) Pro-, paikka- ja hälytystekstit käännetty (fi ja en ovat lähdekieliä)
+const STRICT_PREFIXES = ['pro.', 'places.', 'alerts.'];
+// Saa olla sama kuin englanniksi: nimet ("Pro", "Aurora Atlas Pro"), pelkät paikkamerkit ja kielessä samat sanat (es/fr "Normal").
+const SAME_OK = new Set(['pro.mode.pro', 'pro.buy.title', 'places.count', 'alerts.sens.aria', 'alerts.sens.n']);
 for (const l of langs) {
   if (l === 'en' || l === 'fi') continue;
   const same = Object.keys(I18N.en).filter(k => k in I18N[l] && I18N[l][k] === I18N.en[k] && /[A-Za-z]{3}/.test(I18N.en[k]));
-  const pro = same.filter(k => PRO_PREFIXES.some(p => k.startsWith(p)) && !PRO_SAME_OK.has(k));
-  if (pro.length) { bad++; console.log(`${l}: Pro-tekstejä englanniksi ${pro.length}: ${pro.join(', ')}`); }
+  const pro = same.filter(k => STRICT_PREFIXES.some(p => k.startsWith(p)) && !SAME_OK.has(k));
+  if (pro.length) { bad++; console.log(`${l}: kääntämättä (pro./places./alerts.) ${pro.length}: ${pro.join(', ')}`); }
   const other = same.length - pro.length;
   if (other) console.log(`(varoitus) ${l}: ${other} muuta tekstiä on sama kuin englanniksi`);
 }

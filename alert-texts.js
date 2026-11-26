@@ -3,21 +3,22 @@
    ──────────────────────────────────────────────────────────────
    Lukevat: hälytysajo (scripts/alert-fcm.mjs, alerts/fcm-alerts.js; Node/Worker) ja sovellus (i18n.js liittää
    avaimet muotoon 'alert.<avain>' kaikille sovelluksen kielille; es/fr saavat englannin).
-   - Kielet LANGS = fi, en, zh (= sovelluksen zh-Hans). Sama lista kuin aurora-core.js ALERT_CELL.langs (testi).
+   - Kielet LANGS = fi, en, zh (= sovelluksen zh-Hans), es, fr (es/fr 26.11.2026, ennen englanniksi). Sama lista kuin
+     aurora-core.js ALERT_CELL.langs (testi).
    - Puuttuva käännös -> englanti. Paikkamerkit {nimi} samat kaikilla kielillä (tests/alert-texts.test.mjs).
    - Päätös 52 (15.11.2026): ilmoituksessa EI numeroita (ei näkyvyys-%:ia); luvut vain sovelluksen revontuliraportissa.
-     Raportin nimi "Revontuliraportti" kaikilla kielillä (es/fr: APP_EXTRA, muut alert.* englanniksi).
+     Raportin nimi "Revontuliraportti" kaikilla kielillä.
    - 18.11.2026: Bz-ennakkohälytys (coming) otsikolla title.coming ("... pian"), Nyt otsikolla title; teksti (body) sama.
    - Päätös 42 (11.11.2026): yksi ilmoitusteksti (title/body) Nyt ja Tulossa; Tänä yönä -tekstit poistettu;
      report.* = sovelluksen sääraporttiikkuna.
-   - Prosentti: fi "62 %" (sitova välilyönti), en ja zh "62%".
+   - Prosentti: fi, es ja fr "62 %" (sitova välilyönti), en ja zh "62%".
    - zh: natiivilukijan tarkistus ennen kauppaversiota (päätös 36).
    Lataus: selain <script src="alert-texts.js"> ENNEN i18n.js:ää (globalThis.AlertTexts), Node require().
    ══════════════════════════════════════════════════════════════ */
 (function(root){
 'use strict';
 
-const LANGS = ['fi', 'en', 'zh'];
+const LANGS = ['fi', 'en', 'zh', 'es', 'fr'];   // 26.11.2026: es ja fr omiksi hälytyskieliksi (päätös 69)
 const DEF_LANG = 'en';
 
 const TEXTS = {
@@ -89,6 +90,50 @@ const TEXTS = {
     'report.at': '预计时间',
     'report.cloud': '云量（中位数）',
   },
+  es: {   // TARKISTA (26.11.2026; ennen es-käyttäjät saivat englanninkieliset hälytykset)
+    'type.now': 'Auroras ahora',
+    'type.coming': 'Auroras pronto',
+    'title': 'Las auroras podrían verse en tu zona',
+    'title.coming': 'Las auroras podrían verse pronto en tu zona',
+    'body': 'Toca para abrir el informe de auroras.',
+    'models.all': 'Todos los modelos meteorológicos prevén cielos lo bastante despejados.',
+    'models.most': 'La mayoría de los modelos meteorológicos prevén cielos lo bastante despejados.',
+    'models.half': 'Los modelos meteorológicos no coinciden en la nubosidad.',
+    'kp': 'Kp {range}.',
+    'channel': 'Alertas de auroras',
+    'report.title': 'Informe de auroras',
+    'report.sent': 'Enviado a las {time}',
+    'report.place': 'Lugar',
+    'report.south': 'Bz hacia el sur',
+    'report.southVal': '{min} min',
+    'report.own': 'Tu ubicación',
+    'report.ownLast': 'Tu ubicación (última conocida)',
+    'report.vis': 'Posibilidad',
+    'report.at': 'Hora estimada',
+    'report.cloud': 'Nubosidad (mediana)',
+  },
+  fr: {   // TARKISTA (26.11.2026; ennen fr-käyttäjät saivat englanninkieliset hälytykset)
+    'type.now': 'Aurores maintenant',
+    'type.coming': 'Aurores bientôt',
+    'title': 'Des aurores pourraient être visibles dans votre zone',
+    'title.coming': 'Des aurores pourraient bientôt être visibles dans votre zone',
+    'body': 'Touchez pour ouvrir le rapport d’aurores.',
+    'models.all': 'Tous les modèles météo prévoient un ciel assez dégagé.',
+    'models.most': 'La plupart des modèles météo prévoient un ciel assez dégagé.',
+    'models.half': 'Les modèles météo divergent sur la nébulosité.',
+    'kp': 'Kp {range}.',
+    'channel': 'Alertes aurores',
+    'report.title': 'Rapport d’aurores',
+    'report.sent': 'Envoyé à {time}',
+    'report.place': 'Lieu',
+    'report.south': 'Bz vers le sud',
+    'report.southVal': '{min} min',
+    'report.own': 'Votre position',
+    'report.ownLast': 'Votre position (dernière connue)',
+    'report.vis': 'Chances',
+    'report.at': 'Heure estimée',
+    'report.cloud': 'Nébulosité (médiane)',
+  },
 };
 
 // Sovelluksen kielikoodi (i18n.js: fi, en, zh-Hans, es, fr) -> hälytyskieli. Tuntematon -> en.
@@ -102,10 +147,10 @@ function text(lang, key, vars){
   if(vars) s = s.replace(/\{(\w+)\}/g, (m, k) => vars[k] != null ? String(vars[k]) : '');
   return s.replace(/ {2,}/g, ' ').trim();
 }
-// Prosentti kielen mukaan: fi "62 %" (sitova välilyönti U+00A0), en/zh "62%".
+// Prosentti kielen mukaan: fi/es/fr "62 %" (sitova välilyönti U+00A0), en/zh "62%".
 function pct(lang, n){
   const v = Math.round(n);
-  return alertLangOf(lang) === 'fi' ? v + ' %' : v + '%';
+  return ['fi', 'es', 'fr'].includes(alertLangOf(lang)) ? v + ' %' : v + '%';
 }
 // Kp haarukkana (päätös 36): kokonaisluvut, alaraja alas ja yläraja ylös pyöristettynä ("2–3"); sama -> yksi luku.
 function kpRange(lo, hi){
@@ -118,19 +163,12 @@ function modelsKey(ok, avail){
   if(!avail) return null;
   return ok >= avail ? 'models.all' : ok * 2 > avail ? 'models.most' : 'models.half';
 }
-// Sovellus: liitä avaimet 'alert.<avain>' I18N-olioon kaikille sovelluksen kielille.
-// Päätös 52: sovelluksen es/fr-kielille oma raportin nimi (ilmoitukset yhä fi/en/zh). TARKISTA käännökset
-// (myös report.place / report.own / report.ownLast, 15.11.; report.sent / report.vis / report.at ja Androidin kanavan nimi
-// channel 26.11.2026). Ilmoitusten otsikko ja teksti (title/body/type/models) jäävät englanniksi: es/fr saavat en-hälytykset.
-const APP_EXTRA = {es: {'report.title': 'Informe de auroras', 'report.place': 'Lugar', 'report.own': 'Tu ubicación', 'report.ownLast': 'Tu ubicación (última conocida)', 'report.south': 'Bz hacia el sur', 'report.cloud': 'Nubosidad (mediana)',
-    'report.sent': 'Enviado a las {time}', 'report.vis': 'Posibilidad', 'report.at': 'Hora estimada', 'channel': 'Alertas de auroras'},
-  fr: {'report.title': 'Rapport d’aurores', 'report.place': 'Lieu', 'report.own': 'Votre position', 'report.ownLast': 'Votre position (dernière connue)', 'report.south': 'Bz vers le sud', 'report.cloud': 'Nébulosité (médiane)',
-    'report.sent': 'Envoyé à {time}', 'report.vis': 'Chances', 'report.at': 'Heure estimée', 'channel': 'Alertes aurores'}};
+// Sovellus: liitä avaimet 'alert.<avain>' I18N-olioon kaikille sovelluksen kielille (APP_EXTRA poistettu 26.11.2026:
+// es/fr ovat nyt omia hälytyskieliä, tekstit TEXTS.es / TEXTS.fr).
 function mergeInto(I18N){
   for(const appLang of Object.keys(I18N)){
     const src = TEXTS[alertLangOf(appLang)] || TEXTS[DEF_LANG];
     for(const k of Object.keys(TEXTS[DEF_LANG])) I18N[appLang]['alert.' + k] = src[k] != null ? src[k] : TEXTS[DEF_LANG][k];
-    for(const [k, v] of Object.entries(APP_EXTRA[appLang] || {})) I18N[appLang]['alert.' + k] = v;
   }
   return I18N;
 }

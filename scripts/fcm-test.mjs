@@ -4,7 +4,7 @@
 // iOS-kategoria RV_FEEDBACK ja Androidin data-viesti palautepainikkeineen, tyyppi, ruutu, lähetysaika, tunniste ja
 // allekirjoitus (PALAUTE_AVAIN_FCM) -> palautepainikkeen vastaus tallentuu Workeriin. Otsikon perässä "(testi)".
 //   FCM_SERVICE_ACCOUNT=... PALAUTE_AVAIN_FCM=... node scripts/fcm-test.mjs --lat 64.75 --lon 25.5 \
-//     [--lang all|fi|en|zh] [--type now|coming] [--pct 62] [--survey] [--dry]
+//     [--lang all|fi|en|zh|es|fr] [--type now|coming] [--pct 62] [--survey] [--dry]
 // --survey: lippu data.survey = '1' -> sovellus näyttää varakyselyn napautuksesta aikaikkunasta riippumatta
 // (vain testiviestit; oikeat hälytykset eivät käytä lippua).
 // --dry: tulostaa viestit lähettämättä (ei tarvitse avainta). Avaimia ei koskaan tulosteta.

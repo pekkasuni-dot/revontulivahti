@@ -209,7 +209,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `@capacitor-firebase/messaging` (iOS SPM symlink `capacitor.config.json experimental`, AppDelegate välittää APNs-tunnuksen,
   `App.entitlements` aps-environment, build-vaihe "Firebase-asetukset" kopioi `GoogleService-Info.plist`in VAIN jos käännös
   kirjoitti sen salaisuudesta; Android `google-services.json` salaisuudesta, kuvake `ic_stat_aurora`, kanava `aurora`).
-  Sijaintiruutu = FCM-aihe `al<ver>_<kieli>_<i>_<j>` (`AuroraCore.ALERT_CELL` alustava 0,5° × 1°, `alertCell/alertTopic/
+  Sijaintiruutu = FCM-aihe `al<ver>_<kieli>_<i>_<j>` (kielet fi/en/zh/es/fr, es ja fr omina 26.11.2026) (`AuroraCore.ALERT_CELL` alustava 0,5° × 1°, `alertCell/alertTopic/
   alertTopicsFor/alertTopicDiff`, testit `tests/alert-cells.test.mjs`); koon muutos -> nosta `ver`. Puhelin tilaa aiheet itse
   (`alertsSync`), palvelimelle EI paikkoja, koordinaatteja eikä tunnusta. Asetukset > Revontulihälytykset (`#alertsSection`,
   `renderAlerts`, Pro `Features.canUse('alerts')`, lupaselitys `openPlaceDlg` + `onCancel`, oma sijainti + Omat paikat kytkimillä,

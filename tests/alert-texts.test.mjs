@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import T from '../alert-texts.js';
 import C from '../aurora-core.js';
 
-test('kielet = ALERT_CELL.langs; es/fr/tuntematon -> en; zh-Hans -> zh', () => {
+test('kielet = ALERT_CELL.langs; es/fr omina (26.11.2026), tuntematon -> en; zh-Hans -> zh', () => {
   assert.deepEqual(T.LANGS, C.ALERT_CELL.langs);
-  assert.equal(T.alertLangOf('zh-Hans'), 'zh'); assert.equal(T.alertLangOf('es'), 'en'); assert.equal(T.alertLangOf('fr'), 'en');
-  assert.equal(C.alertLang('zh-Hans'), 'zh'); assert.equal(C.alertLang('es'), 'en'); assert.equal(C.alertLang('fr-FR'), 'en');
+  assert.equal(T.alertLangOf('zh-Hans'), 'zh'); assert.equal(T.alertLangOf('es'), 'es'); assert.equal(T.alertLangOf('fr-FR'), 'fr'); assert.equal(T.alertLangOf('de'), 'en');
+  assert.equal(C.alertLang('zh-Hans'), 'zh'); assert.equal(C.alertLang('es'), 'es'); assert.equal(C.alertLang('fr-FR'), 'fr'); assert.equal(C.alertLang('sv'), 'en');
 });
 test('jokaisella kielellä samat avaimet ja paikkamerkit kuin englanniksi', () => {
   const vars = s => [...s.matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
@@ -21,15 +21,15 @@ test('vain "hyvä": ei vahvempia sanoja', () => {
   assert.doesNotMatch(all, /erinomai|loistav|excellent|great|amazing/i);
 });
 test('prosentti, Kp-haarukka ja mallisanat', () => {
-  assert.equal(T.pct('fi', 62), '62 %'); assert.equal(T.pct('en', 61.6), '62%'); assert.equal(T.pct('zh-Hans', 5), '5%');
+  assert.equal(T.pct('fi', 62), '62 %'); assert.equal(T.pct('en', 61.6), '62%'); assert.equal(T.pct('zh-Hans', 5), '5%'); assert.equal(T.pct('es', 40), '40\u00a0%'); assert.equal(T.pct('fr', 40), '40\u00a0%');
   assert.equal(T.kpRange(2.7, 2.7), '2–3'); assert.equal(T.kpRange(3, 3), '3'); assert.equal(T.kpRange(1.3, 4.7), '1–5');
   assert.equal(T.modelsKey(3, 3), 'models.all'); assert.equal(T.modelsKey(2, 3), 'models.most'); assert.equal(T.modelsKey(2, 4), 'models.half');
 });
-test('i18n-liitos: alert.*-avaimet kaikille sovelluksen kielille, es/fr englanniksi', () => {
+test('i18n-liitos: alert.*-avaimet kaikille sovelluksen kielille, es/fr omilla teksteillä', () => {
   const I = {fi: {}, en: {}, 'zh-Hans': {}, es: {}, fr: {}};
   T.mergeInto(I);
   assert.equal(I.fi['alert.report.title'], 'Revontuliraportti'); assert.ok(I['zh-Hans']['alert.report.title']);
-  assert.equal(I.es['alert.title'], I.en['alert.title']); assert.equal(I.fi['alert.survey.tonight'], undefined);
+  assert.equal(I.es['alert.title'], T.TEXTS.es.title); assert.notEqual(I.es['alert.title'], I.en['alert.title']); assert.equal(I.fr['alert.report.title'], 'Rapport d’aurores'); assert.equal(I.fi['alert.survey.tonight'], undefined);
   assert.equal(I.fi['alert.answer.seen'], undefined); assert.equal(I.fi['alert.survey.now'], undefined);   // päätös 73
 });
 // Päätös 73 (21.11.2026): revontulikysymys poistettu sovelluksesta ja natiivista. Palvelin ei lähetä iOS-kategoriaa

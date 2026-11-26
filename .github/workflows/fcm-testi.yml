@@ -18,9 +18,9 @@ on:
         description: 'Pituusaste (esim. 25.47)'
         default: '25.47'
       lang:
-        description: 'Kieli (all = kaikki kolme: fi, en, zh)'
+        description: 'Kieli (all = kaikki viisi: fi, en, zh, es, fr)'
         type: choice
-        options: [all, fi, en, zh]
+        options: [all, fi, en, zh, es, fr]
         default: all
       type:
         description: 'Hälytyksen tyyppi (now = Nyt, coming = Tulossa; sama ilmoitus, päätös 42)'

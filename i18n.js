@@ -268,6 +268,25 @@ const I18N = {
     'pro.prod.y1.name': '1 vuosi',
     'pro.prod.y1.sub': 'Uusiutuu vuosittain, peru milloin tahansa',
     'pro.prod.y1.per': '/ vuosi',
+    'pro.status.off': 'Ei käytössä',
+    'pro.status.on': 'Käytössä',
+    'pro.status.until': 'Voimassa {date} asti',
+    'pro.status.renews': 'Uusiutuu {date}',
+    'pro.view.status': 'Tila',
+    'pro.view.product': 'Tuote',
+    'pro.view.purchased': 'Ostettu',
+    'pro.view.expires': 'Päättyy',
+    'pro.view.renews': 'Uusiutuu',
+    'pro.view.renewal': 'Uusiutuminen',
+    'pro.view.autoRenew': 'Uusiutuu automaattisesti',
+    'pro.view.cancelled': 'Peruttu, ei uusiudu',
+    'pro.view.manage': 'Hallitse tilausta',
+    'pro.view.manageNote.ios': 'Voit perua tai vaihtaa tilauksen Applen tilausten hallinnassa.',
+    'pro.view.manageNote.android': 'Voit perua tai vaihtaa tilauksen Google Play -kaupan tilausasetuksissa.',
+    'pro.view.morePass': 'Osta lisää päiviä',
+    'pro.view.morePassNote': 'Uusi passi jatkuu nykyisen päättymisestä.',
+    'pro.view.subscribe': 'Tai tilaa',
+    'pro.view.overlap': 'Tilaus alkaa heti ostohetkellä. Passin jäljellä olevat päivät menevät tilauksen kanssa päällekkäin, eikä niitä hyvitetä.',
     'pro.b.alerts': 'Revontulihälytykset',
     'pro.b.cloudLayers': 'Ala-, keski- ja yläpilvet',
     'pro.b.fog': 'Sumu kartalla',
@@ -853,6 +872,25 @@ const I18N = {
     'pro.prod.y1.name': '1 year',
     'pro.prod.y1.sub': 'Renews yearly, cancel anytime',
     'pro.prod.y1.per': '/ year',
+    'pro.status.off': 'Not active',
+    'pro.status.on': 'Active',
+    'pro.status.until': 'Active until {date}',
+    'pro.status.renews': 'Renews {date}',
+    'pro.view.status': 'Status',
+    'pro.view.product': 'Product',
+    'pro.view.purchased': 'Purchased',
+    'pro.view.expires': 'Ends',
+    'pro.view.renews': 'Renews',
+    'pro.view.renewal': 'Renewal',
+    'pro.view.autoRenew': 'Renews automatically',
+    'pro.view.cancelled': 'Cancelled, will not renew',
+    'pro.view.manage': 'Manage subscription',
+    'pro.view.manageNote.ios': 'You can cancel or change the subscription in Apple’s subscription management.',
+    'pro.view.manageNote.android': 'You can cancel or change the subscription in Google Play’s subscription settings.',
+    'pro.view.morePass': 'Buy more days',
+    'pro.view.morePassNote': 'A new pass continues from the end of the current one.',
+    'pro.view.subscribe': 'Or subscribe',
+    'pro.view.overlap': 'The subscription starts immediately. Any days left on your pass overlap with the subscription and are not refunded.',
     'pro.b.alerts': 'Aurora alerts',
     'pro.b.cloudLayers': 'Low, mid and high clouds',
     'pro.b.fog': 'Fog on the map',
@@ -1344,21 +1382,21 @@ const I18N = {
     'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
     'dev.errTest.fail': 'Not sent ({code})',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
     'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTAMATON / KÄÄNTÄMÄTTÄ
-    'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.name': 'Cloud layers',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.desc': 'See whether clouds are low, mid or high. Thin high cloud doesn’t always hide the aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.name': 'Fog',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.desc': 'See where fog blocks the view even when the sky is otherwise clear.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.name': 'Winds by altitude',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.desc': 'See which way clouds are moving at different altitudes.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.name': 'All weather models',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU and the Finnish Meteorological Institute’s edited forecast: sharper cloud forecasts for the Nordics.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.places.name': 'My places',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.mode.open': '开放',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.mode.free': '免费版',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.mode.pro': 'Pro',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.cloudLayers.name': '云层',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.cloudLayers.desc': '查看云是低云、中云还是高云。薄薄的高云不一定会遮挡极光。',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.fog.name': '雾',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.fog.desc': '查看即使天空晴朗，哪里仍有雾遮挡视线。',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.windLevels.name': '不同高度的风',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.windLevels.desc': '查看云在不同高度向哪个方向移动。',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.modelsAll.name': '所有天气模型',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.modelsAll.desc': 'HARMONIE、ICON-EU 和芬兰气象研究所的订正预报：更精确的北欧云量预报。',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.places.name': '我的地点',   // TARKISTAMATON (käännetty 26.11.)
     'pro.f.places.desc': '免费版可保存 {n} 个地点，Pro 版 {max} 个。',   // TARKISTAMATON
-    'pro.f.generic.name': 'Pro feature',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.generic.desc': 'This feature is part of Pro.',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.f.generic.name': 'Pro 功能',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.f.generic.desc': '此功能属于 Pro 版。',   // TARKISTAMATON (käännetty 26.11.)
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
     'alerts.title': '极光提醒',   // TARKISTAMATON
     'alerts.enable': '极光出现时通知我',   // TARKISTAMATON
@@ -1407,8 +1445,8 @@ const I18N = {
     'alert.report.next': '下一条提醒',   // TARKISTAMATON
     'pro.f.alerts.name': '极光提醒',   // TARKISTAMATON
     'pro.f.alerts.desc': '当你的位置或你的地点可能看到极光时发送通知。',   // TARKISTAMATON
-    'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.restore': '恢复购买',   // TARKISTAMATON (käännetty 26.11.)
+    'pro.noPurchases': '暂不支持购买',   // TARKISTAMATON (käännetty 26.11.)
     'pro.back': '返回',   // TARKISTAMATON
     'pro.seePlans': '查看 Pro 方案',   // TARKISTAMATON
     'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTAMATON
@@ -1441,6 +1479,25 @@ const I18N = {
     'pro.prod.y1.name': '1 年',   // TARKISTAMATON
     'pro.prod.y1.sub': '每年自动续订，可随时取消',   // TARKISTAMATON
     'pro.prod.y1.per': '/ 年',   // TARKISTAMATON
+    'pro.status.off': '未启用',   // TARKISTAMATON
+    'pro.status.on': '已启用',   // TARKISTAMATON
+    'pro.status.until': '有效期至 {date}',   // TARKISTAMATON
+    'pro.status.renews': '{date} 续订',   // TARKISTAMATON
+    'pro.view.status': '状态',   // TARKISTAMATON
+    'pro.view.product': '产品',   // TARKISTAMATON
+    'pro.view.purchased': '购买日期',   // TARKISTAMATON
+    'pro.view.expires': '到期',   // TARKISTAMATON
+    'pro.view.renews': '续订日期',   // TARKISTAMATON
+    'pro.view.renewal': '自动续订',   // TARKISTAMATON
+    'pro.view.autoRenew': '自动续订',   // TARKISTAMATON
+    'pro.view.cancelled': '已取消，不会续订',   // TARKISTAMATON
+    'pro.view.manage': '管理订阅',   // TARKISTAMATON
+    'pro.view.manageNote.ios': '可在 Apple 的订阅管理中取消或更改订阅。',   // TARKISTAMATON
+    'pro.view.manageNote.android': '可在 Google Play 的订阅设置中取消或更改订阅。',   // TARKISTAMATON
+    'pro.view.morePass': '购买更多天数',   // TARKISTAMATON
+    'pro.view.morePassNote': '新通行证从当前通行证到期后开始。',   // TARKISTAMATON
+    'pro.view.subscribe': '或订阅',   // TARKISTAMATON
+    'pro.view.overlap': '订阅购买后立即开始。通行证剩余天数与订阅重叠，不予退款。',   // TARKISTAMATON
     'pro.b.alerts': '极光提醒',   // TARKISTAMATON
     'pro.b.cloudLayers': '低云、中云和高云',   // TARKISTAMATON
     'pro.b.fog': '地图上的雾',   // TARKISTAMATON
@@ -1930,21 +1987,21 @@ const I18N = {
     'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.name': 'Cloud layers',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.desc': 'See whether clouds are low, mid or high. Thin high cloud doesn’t always hide the aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.name': 'Fog',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.desc': 'See where fog blocks the view even when the sky is otherwise clear.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.name': 'Winds by altitude',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.desc': 'See which way clouds are moving at different altitudes.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.name': 'All weather models',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU and the Finnish Meteorological Institute’s edited forecast: sharper cloud forecasts for the Nordics.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.places.name': 'My places',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.mode.open': 'Abierto',   // TARKISTA (käännetty 26.11.)
+    'pro.mode.free': 'Gratis',   // TARKISTA (käännetty 26.11.)
+    'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
+    'pro.f.cloudLayers.name': 'Capas de nubes',   // TARKISTA (käännetty 26.11.)
+    'pro.f.cloudLayers.desc': 'Mira si las nubes son bajas, medias o altas. Las nubes altas y finas no siempre ocultan la aurora.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.fog.name': 'Niebla',   // TARKISTA (käännetty 26.11.)
+    'pro.f.fog.desc': 'Mira dónde la niebla tapa la vista aunque el cielo esté despejado.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.windLevels.name': 'Vientos por altitud',   // TARKISTA (käännetty 26.11.)
+    'pro.f.windLevels.desc': 'Mira hacia dónde se mueven las nubes a distintas altitudes.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.modelsAll.name': 'Todos los modelos',   // TARKISTA (käännetty 26.11.)
+    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU y el pronóstico editado del Instituto Meteorológico de Finlandia: pronósticos de nubes más precisos para los países nórdicos.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.places.name': 'Mis lugares',   // TARKISTA (käännetty 26.11.)
     'pro.f.places.desc': 'La versión gratuita guarda {n} lugares; Pro, {max}.',   // TARKISTA
-    'pro.f.generic.name': 'Pro feature',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.generic.desc': 'This feature is part of Pro.',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.f.generic.name': 'Función Pro',   // TARKISTA (käännetty 26.11.)
+    'pro.f.generic.desc': 'Esta función forma parte de Pro.',   // TARKISTA (käännetty 26.11.)
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
     'alerts.title': 'Alertas de auroras',   // TARKISTA
     'alerts.enable': 'Avisarme de auroras',   // TARKISTA
@@ -1993,8 +2050,8 @@ const I18N = {
     'alert.report.next': 'Alerta siguiente',   // TARKISTA
     'pro.f.alerts.name': 'Alertas de auroras',   // TARKISTA
     'pro.f.alerts.desc': 'Una notificación cuando puedan verse auroras en tu ubicación o en tus lugares.',   // TARKISTA
-    'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.restore': 'Restaurar compras',   // TARKISTA (käännetty 26.11.)
+    'pro.noPurchases': 'Las compras aún no están disponibles',   // TARKISTA (käännetty 26.11.)
     'pro.back': 'Atrás',   // TARKISTA
     'pro.seePlans': 'Ver opciones Pro',   // TARKISTA
     'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
@@ -2027,6 +2084,25 @@ const I18N = {
     'pro.prod.y1.name': '1 año',   // TARKISTA
     'pro.prod.y1.sub': 'Se renueva cada año, cancela cuando quieras',   // TARKISTA
     'pro.prod.y1.per': '/ año',   // TARKISTA
+    'pro.status.off': 'No activo',   // TARKISTA
+    'pro.status.on': 'Activo',   // TARKISTA
+    'pro.status.until': 'Activo hasta el {date}',   // TARKISTA
+    'pro.status.renews': 'Se renueva el {date}',   // TARKISTA
+    'pro.view.status': 'Estado',   // TARKISTA
+    'pro.view.product': 'Producto',   // TARKISTA
+    'pro.view.purchased': 'Comprado',   // TARKISTA
+    'pro.view.expires': 'Termina',   // TARKISTA
+    'pro.view.renews': 'Se renueva',   // TARKISTA
+    'pro.view.renewal': 'Renovación',   // TARKISTA
+    'pro.view.autoRenew': 'Se renueva automáticamente',   // TARKISTA
+    'pro.view.cancelled': 'Cancelada, no se renovará',   // TARKISTA
+    'pro.view.manage': 'Gestionar suscripción',   // TARKISTA
+    'pro.view.manageNote.ios': 'Puedes cancelar o cambiar la suscripción en la gestión de suscripciones de Apple.',   // TARKISTA
+    'pro.view.manageNote.android': 'Puedes cancelar o cambiar la suscripción en los ajustes de suscripciones de Google Play.',   // TARKISTA
+    'pro.view.morePass': 'Comprar más días',   // TARKISTA
+    'pro.view.morePassNote': 'El nuevo pase continúa desde el final del actual.',   // TARKISTA
+    'pro.view.subscribe': 'O suscríbete',   // TARKISTA
+    'pro.view.overlap': 'La suscripción empieza en el momento de la compra. Los días que queden del pase se solapan con la suscripción y no se reembolsan.',   // TARKISTA
     'pro.b.alerts': 'Alertas de auroras',   // TARKISTA
     'pro.b.cloudLayers': 'Nubes bajas, medias y altas',   // TARKISTA
     'pro.b.fog': 'Niebla en el mapa',   // TARKISTA
@@ -2516,21 +2592,21 @@ const I18N = {
     'dev.errTest.ok': 'Sent (HTTP 200)',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'dev.errTest.fail': 'Not sent ({code})',   // TARKISTA / KÄÄNTÄMÄTTÄ
     'dev.errTest.off': 'Error reporting off (ERR_API empty)',   // TARKISTA / KÄÄNTÄMÄTTÄ
-    'pro.mode.open': 'Open',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.free': 'Free',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.mode.pro': 'Pro',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.name': 'Cloud layers',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.cloudLayers.desc': 'See whether clouds are low, mid or high. Thin high cloud doesn’t always hide the aurora.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.name': 'Fog',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.fog.desc': 'See where fog blocks the view even when the sky is otherwise clear.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.name': 'Winds by altitude',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.windLevels.desc': 'See which way clouds are moving at different altitudes.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.name': 'All weather models',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU and the Finnish Meteorological Institute’s edited forecast: sharper cloud forecasts for the Nordics.',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.places.name': 'My places',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.mode.open': 'Ouvert',   // TARKISTA (käännetty 26.11.)
+    'pro.mode.free': 'Gratuit',   // TARKISTA (käännetty 26.11.)
+    'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
+    'pro.f.cloudLayers.name': 'Couches nuageuses',   // TARKISTA (käännetty 26.11.)
+    'pro.f.cloudLayers.desc': 'Voyez si les nuages sont bas, moyens ou hauts. Un voile de nuages hauts ne cache pas toujours l’aurore.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.fog.name': 'Brouillard',   // TARKISTA (käännetty 26.11.)
+    'pro.f.fog.desc': 'Voyez où le brouillard masque la vue même par ciel dégagé.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.windLevels.name': 'Vents par altitude',   // TARKISTA (käännetty 26.11.)
+    'pro.f.windLevels.desc': 'Voyez dans quelle direction les nuages se déplacent selon l’altitude.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.modelsAll.name': 'Tous les modèles',   // TARKISTA (käännetty 26.11.)
+    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU et la prévision éditée de l’Institut météorologique finlandais : des prévisions nuageuses plus précises pour les pays nordiques.',   // TARKISTA (käännetty 26.11.)
+    'pro.f.places.name': 'Mes lieux',   // TARKISTA (käännetty 26.11.)
     'pro.f.places.desc': 'La version gratuite enregistre {n} lieux, Pro {max}.',   // TARKISTA
-    'pro.f.generic.name': 'Pro feature',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.f.generic.desc': 'This feature is part of Pro.',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.f.generic.name': 'Fonction Pro',   // TARKISTA (käännetty 26.11.)
+    'pro.f.generic.desc': 'Cette fonction fait partie de Pro.',   // TARKISTA (käännetty 26.11.)
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
     'alerts.title': 'Alertes aurores',   // TARKISTA
     'alerts.enable': 'M’avertir des aurores',   // TARKISTA
@@ -2579,8 +2655,8 @@ const I18N = {
     'alert.report.next': 'Alerte suivante',   // TARKISTA
     'pro.f.alerts.name': 'Alertes aurores',   // TARKISTA
     'pro.f.alerts.desc': 'Une notification quand des aurores peuvent être visibles à votre position ou dans vos lieux.',   // TARKISTA
-    'pro.restore': 'Restore purchases',   // KÄÄNTÄMÄTTÄ (englanti)
-    'pro.noPurchases': 'Purchases are not available yet',   // KÄÄNTÄMÄTTÄ (englanti)
+    'pro.restore': 'Restaurer les achats',   // TARKISTA (käännetty 26.11.)
+    'pro.noPurchases': 'Les achats ne sont pas encore disponibles',   // TARKISTA (käännetty 26.11.)
     'pro.back': 'Retour',   // TARKISTA
     'pro.seePlans': 'Voir les offres Pro',   // TARKISTA
     'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
@@ -2613,6 +2689,25 @@ const I18N = {
     'pro.prod.y1.name': '1 an',   // TARKISTA
     'pro.prod.y1.sub': 'Renouvelé chaque année, résiliable à tout moment',   // TARKISTA
     'pro.prod.y1.per': '/ an',   // TARKISTA
+    'pro.status.off': 'Inactif',   // TARKISTA
+    'pro.status.on': 'Actif',   // TARKISTA
+    'pro.status.until': 'Actif jusqu’au {date}',   // TARKISTA
+    'pro.status.renews': 'Renouvellement le {date}',   // TARKISTA
+    'pro.view.status': 'État',   // TARKISTA
+    'pro.view.product': 'Produit',   // TARKISTA
+    'pro.view.purchased': 'Acheté le',   // TARKISTA
+    'pro.view.expires': 'Fin',   // TARKISTA
+    'pro.view.renews': 'Renouvellement',   // TARKISTA
+    'pro.view.renewal': 'Renouvellement auto',   // TARKISTA
+    'pro.view.autoRenew': 'Se renouvelle automatiquement',   // TARKISTA
+    'pro.view.cancelled': 'Annulé, ne sera pas renouvelé',   // TARKISTA
+    'pro.view.manage': 'Gérer l’abonnement',   // TARKISTA
+    'pro.view.manageNote.ios': 'Vous pouvez annuler ou modifier l’abonnement dans la gestion des abonnements d’Apple.',   // TARKISTA
+    'pro.view.manageNote.android': 'Vous pouvez annuler ou modifier l’abonnement dans les paramètres d’abonnement de Google Play.',   // TARKISTA
+    'pro.view.morePass': 'Acheter plus de jours',   // TARKISTA
+    'pro.view.morePassNote': 'Le nouveau pass prend le relais à la fin du pass actuel.',   // TARKISTA
+    'pro.view.subscribe': 'Ou abonnez-vous',   // TARKISTA
+    'pro.view.overlap': 'L’abonnement commence dès l’achat. Les jours restants du pass se chevauchent avec l’abonnement et ne sont pas remboursés.',   // TARKISTA
     'pro.b.alerts': 'Alertes aurores',   // TARKISTA
     'pro.b.cloudLayers': 'Nuages bas, moyens et hauts',   // TARKISTA
     'pro.b.fog': 'Brouillard sur la carte',   // TARKISTA

@@ -1198,17 +1198,20 @@ const STATES = {
       cache: JSON.parse(localStorage.getItem('rv-pro-ent'))}));
     if(!e1.pro || e1.e.source !== 'pass' || Math.abs(e1.e.expires - Date.now() - 7 * 864e5) > 60e3 || !e1.chip || !e1.cache.pro) fail('passi ' + JSON.stringify(e1));
     if(e1.msg !== 'Kiitos! Pro on nyt käytössä.') fail('viesti ' + e1.msg);
+    // virhe 4 (26.11.): onnistunut osto sulkee ikkunan
+    if(await ev(() => document.body.classList.contains('pro-sheet'))) fail('ikkuna jäi auki oston jälkeen');
     await page.screenshot({path: page.__shot('ostettu')});
     // passi päättyy (ostoaika 8 vrk sitten, kuuntelija) -> lukitus palaa
     await ev(() => { window.__rc.ci.nonSubscriptionTransactions[0].purchaseDateMillis = Date.now() - 8 * 864e5; window.__rc.emit(); });
     await page.waitForTimeout(200);
     if(await ev(() => Features.isPro() || Features.canUse('cloudLayers'))) fail('passi ei päättynyt');
     // palautus: vuositilaus toiselta laitteelta
+    await ev(() => openProBuy()); await page.waitForTimeout(300);
     await page.click('#psRestore'); await page.waitForTimeout(400);
-    const e2 = await ev(() => ({pro: Features.isPro(), e: Features.getEntitlement(), msg: $('psBuyMsg').textContent}));
-    if(!e2.pro || e2.e.product !== 'fi.suni.auroraweather.pro.1y' || e2.msg !== 'Ostot palautettu. Pro on käytössä.') fail('palautus ' + JSON.stringify(e2));
+    const e2 = await ev(() => ({pro: Features.isPro(), e: Features.getEntitlement(), msg: $('psBuyMsg').textContent, open: document.body.classList.contains('pro-sheet')}));
+    if(!e2.pro || e2.e.product !== 'fi.suni.auroraweather.pro.1y' || e2.msg !== 'Ostot palautettu. Pro on käytössä.' || e2.open) fail('palautus ' + JSON.stringify(e2));
     // hintoja ei saada -> virhe + uusi yritys
-    await ev(() => { window.__rc.offFail = true; RC.pkgs = {}; proSheetView(false); }); await page.click('#proSheetTry'); await page.waitForTimeout(400);
+    await ev(() => { window.__rc.offFail = true; RC.pkgs = {}; openProSheet('generic'); }); await page.click('#proSheetTry'); await page.waitForTimeout(400);
     if(!/Hintoja ei saatu/.test(await page.textContent('#psProducts')) || !await page.$('#psRetry')) fail('hintavirhe');
     await page.screenshot({path: page.__shot('hintavirhe')});
     await ev(() => { window.__rc.offFail = false; }); await page.click('#psRetry'); await page.waitForTimeout(400);
@@ -1219,6 +1222,75 @@ const STATES = {
       try{ await alertsSync(); }finally{ AuroraCore.alertTopicDiff = orig; RC.known = true; } return ran; });
     if(g) fail('hälytykset eivät odottaneet');
     console.log('maksut-kauppa: OK');
+  },
+  // Aurora Atlas Pro -näkymä (päätös 95) ja testiostojen virheet 3-5 (26.11.2026), simuloitu iOS-kauppaversio.
+  'kauppa-pro-nakyma': async page => {
+    const fail = m => { throw new Error('kauppa-pro-nakyma: ' + m); };
+    const ev = (f, a) => page.evaluate(f, a);
+    await page.waitForTimeout(500);
+    // ilmainen: Asetusten ylin rivi "Ei käytössä" -> ostoikkuna
+    await ev(() => { openMenu('layerMenu'); setLmView('settingsPanel'); }); await page.waitForTimeout(300);
+    const r0 = await ev(() => ({first: $('settingsPanel').querySelector('.set-row, .sw-row').id, txt: $('proNavSum').textContent, hid: $('proNavRow').hidden}));
+    if(r0.hid || r0.first !== 'proNavRow' || r0.txt !== 'Ei käytössä') fail('rivi ilmaisena ' + JSON.stringify(r0));
+    await page.screenshot({path: page.__shot('asetukset-ilmainen')});
+    await page.click('#proNavRow'); await page.waitForTimeout(400);
+    if(await ev(() => !document.body.classList.contains('pro-sheet') || $('psBuy').hidden)) fail('rivi ei avannut ostoikkunaa');
+    await ev(() => closeProSheet());
+    // virhe 4: lukittu pilvikerros -> palautus -> ikkuna kiinni ja kerros päälle
+    await ev(() => setCloudLayer('low')); await page.waitForTimeout(300);
+    if(await ev(() => !document.body.classList.contains('pro-sheet'))) fail('lukittu kerros ei avannut Pro-ikkunaa');
+    await page.click('#proSheetRestore'); await page.waitForTimeout(500);
+    const r1 = await ev(() => ({open: document.body.classList.contains('pro-sheet'), layer: state.cloudLayer, on: state.cloudsOn, chip: !$('proChip').hidden}));
+    if(r1.open || r1.layer !== 'low' || !r1.on || !r1.chip) fail('palautuksen jälkeen ' + JSON.stringify(r1));
+    // tilaus: rivi "Uusiutuu", logon napautus avaa näkymän, Hallitse tilausta = StoreKit-lisäosa
+    await page.click('#logoBtn'); await page.waitForTimeout(400);
+    const r2 = await ev(() => ({view: !$('proView').hidden, sum: $('proNavSum').textContent, body: $('proViewBody').textContent,
+      pass: !!document.querySelector('#proViewBody .ps-prod'), manage: !!$('pvManage')}));
+    if(!r2.view || !/^Uusiutuu \d/.test(r2.sum) || !r2.manage || r2.pass || !/1 vuosi/.test(r2.body) || !/Uusiutuu automaattisesti/.test(r2.body)) fail('tilaus ' + JSON.stringify(r2));
+    await page.screenshot({path: page.__shot('tilaus')});
+    await page.click('#pvManage'); await page.waitForTimeout(300);
+    if(!await ev(() => window.__rc.calls.some(c => c.fn === 'manage'))) fail('Hallitse tilausta ei avannut Applen ikkunaa');
+    // peruttu tilaus: "Voimassa ... asti"
+    await ev(() => { const e = window.__rc.ci.entitlements.active.pro; e.willRenew = false; e.unsubscribeDetectedAtMillis = Date.now(); window.__rc.emit(); });
+    await page.waitForTimeout(200);
+    if(!/^Voimassa \d.* asti$/.test(await page.textContent('#proNavSum')) || !/Peruttu/.test(await page.textContent('#proViewBody'))) fail('peruttu tilaus');
+    // passi: Osta lisää päiviä + tilaukset, osto jatkaa päättymistä (päätös 90)
+    await ev(() => { const P = 'fi.suni.auroraweather.pro.pass7';
+      window.__rc.ci = {entitlements: {active: {}, all: {}}, nonSubscriptionTransactions: [{productIdentifier: P, purchaseDateMillis: Date.now() - 864e5}]}; window.__rc.emit(); });
+    await page.waitForTimeout(500);
+    const r3 = await ev(() => ({prods: [...document.querySelectorAll('#proViewBody .ps-prod')].map(b => b.dataset.prod), manage: !!$('pvManage'), sum: $('proNavSum').textContent}));
+    if(JSON.stringify(r3.prods) !== '["pro_pass_7d","pro_6m","pro_1y"]' || r3.manage || !/^Voimassa/.test(r3.sum)) fail('passi ' + JSON.stringify(r3));
+    await page.screenshot({path: page.__shot('passi')});
+    await ev(() => { const v = $('proView'); v.scrollTop = v.scrollHeight; }); await page.waitForTimeout(150);
+    await page.screenshot({path: page.__shot('passi-ala')});
+    await page.click('#proViewBody .ps-prod[data-prod="pro_pass_7d"]'); await page.waitForTimeout(500);
+    const r4 = await ev(() => ({x: Features.getEntitlement().expires, view: !$('proView').hidden, msg: $('pvMsg').textContent}));
+    if(Math.abs(r4.x - Date.now() - 13 * 864e5) > 60e3 || !r4.view || r4.msg !== 'Kiitos! Pro on nyt käytössä.') fail('lisää päiviä ' + JSON.stringify(r4));
+    // virhe 5: passi päättyy sovelluksen ollessa auki ilman uutta RevenueCat-vastausta -> kyltti pois, Pro-tasot pois
+    await ev(() => { closeMenu(); switchCloudModel('harmonie'); setWindLevel('500');
+      window.__rc.ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: Date.now() - 7 * 864e5 + 1500}];
+      rcApply(window.__rc.ci); });
+    await page.waitForTimeout(300);
+    if(await ev(() => !Features.isPro() || state.cloudModel !== 'harmonie' || state.windLevel !== '500')) fail('valmistelu');
+    await page.waitForTimeout(3000);
+    const r5 = await ev(() => ({pro: Features.isPro(), chip: !$('proChip').hidden, model: state.cloudModel, layer: state.cloudLayer, wind: state.windLevel}));
+    if(r5.pro || r5.chip || r5.model !== 'ecmwf' || r5.layer !== 'total' || r5.wind !== 'surface') fail('päättyminen ajastimella ' + JSON.stringify(r5));
+    // sama etualalle palatessa (ajastin ei lauennut taustalla)
+    await ev(() => { window.__rc.ci.nonSubscriptionTransactions[0].purchaseDateMillis = Date.now(); rcApply(window.__rc.ci); setCloudLayer('fog'); });
+    await page.waitForTimeout(200);
+    await ev(() => { clearTimeout(RC.timer); window.__rc.ci.nonSubscriptionTransactions[0].purchaseDateMillis = Date.now() - 8 * 864e5;
+      Features.setEntitlement(Features.entitlementFromCustomerInfo(window.__rc.ci));   // kello kulki, ei uutta vastausta
+      document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(200);
+    const r6 = await ev(() => ({chip: !$('proChip').hidden, layer: state.cloudLayer, sum: $('proNavSum').textContent}));
+    if(r6.chip || r6.layer !== 'total' || r6.sum !== 'Ei käytössä') fail('päättyminen etualalla ' + JSON.stringify(r6));
+    // virhe 3: kiinaksi ostoikkunan tekstit kiinaksi
+    await ev(() => setLanguage('zh-Hans')); await ev(() => openProSheet('cloudLayers')); await page.waitForTimeout(300);
+    const r7 = await ev(() => ({t: $('proSheetTitle').textContent, d: $('proSheetDesc').textContent, r: $('proSheetRestore').textContent}));
+    if(r7.t !== '云层' || /[A-Za-z]{4}/.test(r7.d) || r7.r !== '恢复购买') fail('kiina ' + JSON.stringify(r7));
+    await page.screenshot({path: page.__shot('kiina')});
+    await ev(() => setLanguage('fi'));
+    console.log('kauppa-pro-nakyma: OK');
   },
   // Kauppaversio ilman RevenueCatin avainta: maksumuuri pois, kaikki auki (ei lukita ilman ostomahdollisuutta).
   'maksut-ilman-avainta': async page => {
@@ -3238,7 +3310,7 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
-    if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta') await ctx.addInitScript(withKey => {
+    if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma') await ctx.addInitScript(withKey => {
       window.__RV_RC_TEST_KEYS = withKey ? {ios: 'appl_testi'} : {ios: '', android: ''};   // ilman avainta: oikeat avaimet tyhjiksi
       const pkg = (id, type, pid, price) => ({identifier: id, packageType: type, product: {identifier: pid, priceString: price}});
       const PASS = 'fi.suni.auroraweather.pro.pass7';
@@ -3255,17 +3327,18 @@ for(const size of sizes){
             pkg('$rc_six_month', 'SIX_MONTH', 'fi.suni.auroraweather.pro.6m', '10,99 €'), pkg('$rc_annual', 'ANNUAL', 'fi.suni.auroraweather.pro.1y', '19,99 €')]}}; }),
         purchasePackage: rec('purchasePackage', ({aPackage}) => {
           if(R.mode === 'cancel') throw {code: '1', message: 'cancelled'};
-          if(aPackage.product.identifier === PASS) R.ci = {...free(), nonSubscriptionTransactions: [{productIdentifier: PASS, purchaseDateMillis: Date.now(), transactionIdentifier: 't1'}]};
+          if(aPackage.product.identifier === PASS) R.ci = {...free(), nonSubscriptionTransactions: [...(R.ci.nonSubscriptionTransactions || []), {productIdentifier: PASS, purchaseDateMillis: Date.now(), transactionIdentifier: 't1'}]};
           return {productIdentifier: aPackage.product.identifier, customerInfo: R.ci}; }),
         restorePurchases: rec('restorePurchases', () => { R.ci = {entitlements: {active: {pro: {identifier: 'pro', isActive: true, store: 'APP_STORE',
-          productIdentifier: 'fi.suni.auroraweather.pro.1y', expirationDateMillis: Date.now() + 300 * 864e5}}, all: {}}, nonSubscriptionTransactions: []};
+          productIdentifier: 'fi.suni.auroraweather.pro.1y', willRenew: true, latestPurchaseDateMillis: Date.now() - 65 * 864e5, expirationDateMillis: Date.now() + 300 * 864e5}}, all: {}}, nonSubscriptionTransactions: []};
           return {customerInfo: R.ci}; }),
       };
-      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Purchases',
-        registerPlugin: name => name === 'Purchases' ? purchases : name !== 'Preferences' ? {} : {
+      const manage = {show: rec('manage')};   // päätös 95: Applen tilausten hallinta (ManageSubscriptionsPlugin)
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'ios', isPluginAvailable: n => n === 'Purchases' || n === 'ManageSubscriptions',
+        registerPlugin: name => name === 'Purchases' ? purchases : name === 'ManageSubscriptions' ? manage : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
-    }, state === 'maksut-kauppa');
+    }, state === 'maksut-kauppa' || state === 'kauppa-pro-nakyma');
     if(state === 'reitti-ios' || state === 'reitti-android') await ctx.addInitScript(plat => {
       window.__open = [];
       const launcher = {canOpenUrl: async ({url}) => ({value: url.startsWith('comgooglemaps')}),
@@ -3298,7 +3371,7 @@ for(const size of sizes){
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
       : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"'
-      : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' ? ' data-native="1"' : '';
+      : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' ? ' data-native="1"' : '';
     if(htmlAttr) await ctx.route(/\/index\.html(\?|$)/, async r => {
       const resp = await r.fetch();
       r.fulfill({response: resp, body: (await resp.text()).replace('<html lang="fi">', '<html lang="fi"' + htmlAttr + '>')});
@@ -3332,7 +3405,7 @@ for(const size of sizes){
     await page.waitForFunction(() => document.getElementById('toast')?.classList.contains('hide'), null, {timeout: 30000})
       .catch(() => problems.push(`${size.id}/${state}: latausilmoitus ei poistunut 30 s:ssa`));
     await page.waitForTimeout(1200);
-    try{ await STATES[state](page); }catch(e){ problems.push(`${size.id}/${state}: ${e.message.split('\n')[0]}`); }
+    try{ await STATES[state](page); }catch(e){ problems.push(`${size.id}/${state}: ${(process.env.FULLERR ? e.message : e.message.split('\n')[0])}`); }
     await page.waitForTimeout(1500);
     for(const view of VIEWS){
       const key = view ? `${state}-z${view.zoom}` : state;

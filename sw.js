@@ -1,9 +1,9 @@
-/* Revontulivahti service worker — v436
+/* Revontulivahti service worker — v438
    Sovelluksen runko välimuistiin. Data haetaan sivulta suoraan verkosta;
    sivu tallentaa sen itse omaan 'rv-data'-välimuistiinsa (ks. index.html NET). */
-const CACHE = 'revontulivahti-v436';
+const CACHE = 'revontulivahti-v438';
 const SHELL = ['./', 'index.html', 'i18n.js', 'alert-texts.js', 'aurora-core.js', 'features.js', 'manifest.webmanifest',
-               'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.svg',
+               'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.png',
                'lib/maplibre-gl.js', 'lib/maplibre-gl.css',   // MapLibre omana (2026-10)
                'vendor/suni-ui/suni-ui.css', 'vendor/suni-ui/suni-ui.js', 'vendor/suni-ui/themes/aurora.css',   // suni-ui (päätös 31)
                'vendor/suni-ui/fonts/sora-latin-wght-normal.woff2', 'vendor/suni-ui/fonts/sora-latin-ext-wght-normal.woff2'];

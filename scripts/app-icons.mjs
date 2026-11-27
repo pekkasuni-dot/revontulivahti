@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Sovelluksen kuvakkeet YHDESTÄ lähdekuvasta (2026-10-27, ks. OHJE-kaupat.md "Kuvakkeen vaihto"):
-//   assets/kuvake.png  1024 x 1024 PNG, ei läpinäkyvyyttä.
+//   design/icon/aurora_atlas_master.png  1024 x 1024 PNG, ei läpinäkyvyyttä (Aurora Atlas, 27.11.2026; ennen assets/kuvake.png).
 // Luo: iOS-kuvake + käynnistyskuva (ios/), Android-kuvakkeet (myös adaptiivinen) + käynnistyskuva
 // (android/) sekä PWA-kuvakkeet icons/icon-192.png, icon-512.png ja icon-512-maskable.png.
 // Android rajaa kuvakkeen ympyräksi tai pyöreäkulmaiseksi: tärkeä sisältö keskelle (halkaisija
@@ -17,7 +17,7 @@ import {execFileSync} from 'node:child_process';
 
 const ARGS = process.argv.slice(2);
 const DEV_ONLY = ARGS.includes('--dev-only');
-const SRC = ARGS.find(a => !a.startsWith('--')) || 'assets/kuvake.png';
+const SRC = ARGS.find(a => !a.startsWith('--')) || 'design/icon/aurora_atlas_master.png';
 const TMP = 'build/app-icons';
 const BG = '#070E20';   // käynnistyskuvan tausta = sovelluksen tausta (manifest background_color)
 
@@ -109,7 +109,8 @@ execFileSync('npx', ['capacitor-assets', 'generate', '--ios', '--android', '--as
   '--iconBackgroundColor', BG, '--splashBackgroundColor', BG, '--splashBackgroundColorDark', BG], {stdio: 'inherit'});
 
 // PWA (verkkoversio): maskable-kuvakkeen turva-alue on keskimmäinen 80 %.
-for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512]])
+for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512],
+                    ['icons/logo.png', 96]])   // logo.png (27.11.2026): välilehtikuvake + yläreunan logo (30 px @3x)
   await sharp(src).resize(n, n, {kernel: 'lanczos3'}).png({compressionLevel: 9}).toFile(f);
 fs.rmSync(TMP, {recursive: true, force: true});
-console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png');
+console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png, icons/logo.png');

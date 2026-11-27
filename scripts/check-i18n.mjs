@@ -41,7 +41,7 @@ const SAME_OK = new Set([
   // kielessä sama sana (tarkistettu 27.11.2026)
   'alerts.sens.n',                                   // es/fr "Normal"
   'geo.asia',                                        // es "Asia"
-  'geo.europe', 'lm.sat', 'cloud.layer.sat.long', 'sat.chip', 'sat.flag', 'dev.source', 'settings.distance', // fr
+  'geo.europe', 'wind.surface.name', 'lm.sat', 'cloud.layer.sat.long', 'sat.chip', 'sat.flag', 'dev.source', 'settings.distance', // fr
 ]);
 // Kiinankielisessä tekstissä sallitut latinalaiset sanat (nimet, lyhenteet, yksiköt).
 const LATIN_OK = /\b(Aurora|Atlas|Pro|PRO|ECMWF|ICON-EU|ICON|EU|HARMONIE|FMI|NOAA|SWPC|OVATION|DWD|EUMETSAT|EUMETView|Meteosat|MTG|FCI|IR|Esri|OpenStreetMap|OpenFreeMap|OpenMapTiles|OSM|MapLibre|Natural|Earth|AWS|Terrain|Tiles|Terrarium|YouTube|Google|Play|Apple|App|Store|iCloud|iPhone|Android|Waze|Maps|Kp|Bz|Bt|GW|nT|hPa|km|mi|m\/s|ft|min|km\/s|cm|UTC|GPS|ID|IL|ISC|MIT|CC|BY|SA|ODbL|Lucide|Feather|Sora|RevenueCat|Firebase|FCM|ACE|DSCOVR|SCN|GRIB|JSON|PNG|Tilastokeskus|SCB|Kartverket|Lantmäteriet|Statistics|Finland|Sweden|Norway|Twitch|IRF|Kiruna|Sodankylä|Lyngen|Utsjoki|Kilpisjärvi|Levi|Oulu|Rovaniemi|Abisko|SGO|HH|mm|AM|PM|am|pm|Dev|main|debug|Debug|WebGL|API|ERR_API|URL|SVG|HTTP|https|Safari|Brave|CDN|IFS|v\d+)\b/g;

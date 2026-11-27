@@ -27,6 +27,11 @@ const LANG_FALLBACK = 'en';
 const I18N = {
   // ────────────────────────────────────────────── suomi
   fi: {
+    // Päätös 69 (27.11.2026): kamerakortin esikatseluvirhe ja käännettävät lisenssitekstit (ABOUT_SOURCES '@avain').
+    'cam.thumbFail': 'Esikatselu ei ole saatavilla juuri nyt — käytä yllä olevaa YouTube-linkkiä.',
+    'about.lic.pd': 'Vapaa käyttö (public domain)',
+    'about.lic.ytTos': 'YouTuben käyttöehdot',
+    'about.lic.kunnatFi': 'CC BY 4.0 (pohja: Maanmittauslaitos)',
     'meta.desc': 'Näenkö revontulet tästä pisteestä tänä yönä? Revontulien ennuste, pilvisyys ja pimeys yhdessä kartassa.',
     'app.name': 'Aurora Atlas',
     'app.loading': 'Haetaan revontuli- ja säätietoja…',
@@ -385,7 +390,7 @@ const I18N = {
     'aurora.info.p2': 'OVATION on lyhyen aikavälin ennuste noin 30–90 minuutiksi eteenpäin (NOAA SWPC, päivittyy noin 5 minuutin välein). {updated} Sovellus ei jatka sitä pidemmälle: kun siirrät aikajanaa, revontulet näyttävät yhä tämän ennusteen, pilvet valitun hetken.',
     'wind.info.btn': 'Tietoa tuulesta',
     'wind.info.title': 'Tuuli kartalla',
-    'wind.info.p1': 'Liikkuvat viivat näyttävät, mihin suuntaan tuuli puhaltaa: mitä nopeammin ja pidempinä ne kulkevat, sitä kovempi tuuli. Tuuli tulee samasta säämallista kuin pilvet ({model}), joten pilvien liike ja tuuli sopivat yhteen. Aikajanalla näet tuulen tulevina tunteina. Korkeuden valitset tuulinapin alta.',
+    'wind.info.p1': 'Liikkuvat viivat näyttävät, mihin suuntaan tuuli puhaltaa: mitä nopeammin ja pidempinä ne kulkevat, sitä kovempi tuuli. Tuuli tulee samasta säämallista kuin pilvet ({model}), joten pilvien liike ja tuuli sopivat yhteen. Aikajanalla näet tuulen tulevina tunteina. Korkeuden valitset Tasot-valikon Tuuli-kohdasta.',
     'wind.info.surface': 'Maanpinnan tuuli. Kertoo, miltä sää tuntuu kuvauspaikalla: pakkasen purevuus, kameran tärinä jalustalla ja sumun tai matalan pilven liikkuminen.',
     'wind.info.850': 'Matalien pilvien korkeus. Näyttää, mistä suunnasta pilvet ja lumikuurot ovat tulossa lähituntien aikana – hyvä apu, kun arvioit, aukeaako vai sulkeutuuko taivas.',
     'wind.info.500': 'Keskikorkeat pilvet ja sään yleinen virtaus. Matalapaineet ja niiden laajat pilvialueet kulkevat suunnilleen tämän tuulen mukana.',
@@ -541,7 +546,7 @@ const I18N = {
     'chip.auroraSrc': 'NOAA:n havaintomalli',
     'gl.idx': 'Mahdollisuus % kertoo, kuinka hyvin revontulia voi nähdä juuri tässä paikassa. Se yhdistää revontuliarvion, pilvisyyden ja pimeyden: jos jokin niistä on nolla, myös mahdollisuus on nolla. Nyt-välilehdellä revontuliarvio tulee NOAA:n OVATION-ennusteesta (noin tunti eteenpäin), Tänä yönä- ja 7 vrk -välilehdillä Kp-ennusteesta. Yli 40 % on hyvä mahdollisuus. Paras aika on yön suurin mahdollisuus ja tunti molemmin puolin.',
     'gl.aurora': 'Revontulet % – NOAA:n OVATION-mallin todennäköisyys revontulille tämän paikan yläpuolella seuraavan noin tunnin aikana. Tulevat tunnit ja yöt arvioidaan Kp-ennusteesta ja paikan geomagneettisesta leveysasteesta.',
-    'gl.clouds': 'Pilvisyys – kuinka suuri osa taivaasta on pilvessä. Ennuste tulee asetuksissa valitusta säämallista (ECMWF, ICON-EU tai HARMONIE). Kun valitun mallin ennuste loppuu, käytetään ECMWF:ää.',
+    'gl.clouds': 'Pilvisyys – kuinka suuri osa taivaasta on pilvessä. Ennuste tulee aikajanan oikeasta reunasta valitusta säämallista (ECMWF, ICON-EU, HARMONIE tai IL). Kun valitun mallin ennuste loppuu, käytetään ECMWF:ää.',
     'gl.cloudsMedian': 'Revontuliraportin pilvisyys on säämallien mediaani. Bz-hälytys vaatii, että mediaani on enintään 61,25 %.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',
@@ -634,6 +639,11 @@ const I18N = {
 
   // ────────────────────────────────────────────── English
   en: {
+    // Päätös 69 (27.11.2026): kamerakortin esikatseluvirhe ja käännettävät lisenssitekstit (ABOUT_SOURCES '@avain').
+    'cam.thumbFail': 'Preview not available right now — use the YouTube link above.',
+    'about.lic.pd': 'Public domain',
+    'about.lic.ytTos': 'YouTube Terms of Service',
+    'about.lic.kunnatFi': 'CC BY 4.0 (base: National Land Survey of Finland)',
     'meta.desc': 'Can I see the northern lights from here tonight? Aurora forecast, cloud cover and darkness on one map.',
     'app.name': 'Aurora Atlas',
     'app.loading': 'Loading aurora and weather data…',
@@ -992,7 +1002,7 @@ const I18N = {
     'aurora.info.p2': 'OVATION is a short-term forecast about 30–90 minutes ahead (NOAA SWPC, updated about every 5 minutes). {updated} The app does not extend it further: when you move the timeline, the northern lights keep showing this forecast while clouds show the selected time.',
     'wind.info.btn': 'About wind',
     'wind.info.title': 'Wind on the map',
-    'wind.info.p1': 'The moving streaks show which way the wind blows: the faster and longer they travel, the stronger the wind. Wind comes from the same weather model as the clouds ({model}), so cloud movement and wind match. Use the timeline to see the wind in the coming hours. Choose the height below the wind button.',
+    'wind.info.p1': 'The moving streaks show which way the wind blows: the faster and longer they travel, the stronger the wind. Wind comes from the same weather model as the clouds ({model}), so cloud movement and wind match. Use the timeline to see the wind in the coming hours. Choose the height under Wind in the Layers menu.',
     'wind.info.surface': 'Wind at ground level. Tells how it feels at your shooting spot: wind chill, tripod shake and how fog or low cloud drifts.',
     'wind.info.850': 'Height of low clouds. Shows where clouds and snow showers are coming from in the next few hours – useful for judging whether the sky will open up or close in.',
     'wind.info.500': 'Mid-level clouds and the general flow of the weather. Low-pressure systems and their large cloud areas move roughly with this wind.',
@@ -1148,7 +1158,7 @@ const I18N = {
     'chip.auroraSrc': 'NOAA nowcast',
     'gl.idx': 'Chance % tells how well auroras can be seen at this exact place. It combines the aurora estimate, cloud cover and darkness: if any of them is zero, chance is zero too. On the Now tab the aurora estimate comes from NOAA’s OVATION forecast (about an hour ahead); on the Tonight and 7 days tabs from the Kp forecast. Over 40 % is a good chance. The best time is the night’s highest chance and an hour on either side.',
     'gl.aurora': 'Aurora % – the NOAA OVATION model’s probability of auroras overhead at this place within roughly the next hour. Later hours and nights are estimated from the Kp forecast and the place’s geomagnetic latitude.',
-    'gl.clouds': 'Cloud cover – how much of the sky is covered by clouds. The forecast comes from the weather model chosen in settings (ECMWF, ICON-EU or HARMONIE). Where the chosen model’s forecast ends, ECMWF is used.',
+    'gl.clouds': 'Cloud cover – how much of the sky is covered by clouds. The forecast comes from the weather model chosen at the right end of the timeline (ECMWF, ICON-EU, HARMONIE or FMI). Where the chosen model’s forecast ends, ECMWF is used.',
     'gl.cloudsMedian': 'Cloud cover in the aurora report is the median of the weather models. A Bz alert requires the median to be at most 61.25%.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',
@@ -1240,679 +1250,685 @@ const I18N = {
   },
 
   // ────────────────────────────────────────────── 简体中文
-  // HUOM: KIINANKIELISET KÄÄNNÖKSET OVAT TARKISTAMATTOMIA (konekäännöstasoa).
-  // Tarkistetaan erikseen ennen kuin niihin luotetaan - älä poista tätä
-  // merkintää ennen tarkistusta.
   'zh-Hans': {
-    'meta.desc': '今晚能在这里看到极光吗？极光预报、云量和天空暗度汇集在一张地图上。',   // TARKISTAMATON
+    // Päätös 69 (27.11.2026): kamerakortin esikatseluvirhe ja käännettävät lisenssitekstit (ABOUT_SOURCES '@avain').
+    'cam.thumbFail': '暂时无法预览——请使用上方的 YouTube 链接。',
+    'about.lic.pd': '公有领域',
+    'about.lic.ytTos': 'YouTube 服务条款',
+    'about.lic.kunnatFi': 'CC BY 4.0（底图：芬兰国家土地测量局）',
+    'meta.desc': '今晚在这里能看到极光吗？极光预报、云量和天黑情况尽在一张地图上。',
     'app.name': 'Aurora Atlas',
-    'app.loading': '正在加载极光和天气数据…',   // TARKISTAMATON
-    'app.update': '有新版本可用 — 点击更新',   // TARKISTAMATON
-    'map.aria': '极光地图',   // TARKISTAMATON
-    'common.close': '关闭',   // TARKISTAMATON
-    'sheet.resize': '全屏或半屏',   // TARKISTAMATON
+    'app.loading': '正在加载极光和天气数据…',
+    'app.update': '有新版本——点按更新',
+    'map.aria': '极光地图',
+    'common.close': '关闭',
+    'sheet.resize': '全屏或半屏',
 
-    'btn.locate': '显示我的位置',   // TARKISTAMATON
-    'btn.menu': '图层和设置',   // TARKISTAMATON
-    'btn.cloudsCur': '开关云层（{name}）',   // TARKISTAMATON
-    'btnName.clouds': '云',   // TARKISTAMATON
-    'lm.title': '图层',   // TARKISTAMATON
-    'lm.clouds': '云和雾',   // TARKISTAMATON
-    'lm.wind': '风',   // TARKISTAMATON
-    'lm.off': '关闭',   // TARKISTAMATON
-    'lm.other': '其他',   // TARKISTAMATON
-    'lm.layersNone': '云层：不可用',   // TARKISTAMATON
-    'lm.infoAria': '说明：{name}',   // TARKISTAMATON
-    'btn.wind': '开关风层',   // TARKISTAMATON
-    'settings.view': '显示',   // TARKISTAMATON
-    'settings.quickbar': '显示快捷栏',   // TARKISTAMATON
-    'settings.intro': '显示指南',   // TARKISTAMATON
-    'intro.aria': '指南',   // TARKISTAMATON
-    'intro.welcome.title': '欢迎',   // TARKISTAMATON
-    'intro.welcome.text': '{app}显示在哪里、何时可以看到极光。要快速了解各项信息的位置吗？',   // TARKISTAMATON
-    'intro.show': '演示一下',   // TARKISTAMATON
-    'intro.skip': '跳过',   // TARKISTAMATON
-    'intro.next': '下一步',   // TARKISTAMATON
-    'intro.done': '完成',   // TARKISTAMATON
-    'intro.notNow': '暂不',   // TARKISTAMATON
-    'intro.allowLoc': '允许定位',   // TARKISTAMATON
-    'intro.count': '{n}/{total}',   // TARKISTAMATON
-    'intro.s.map': '点击地图，查看所选位置的云量和极光机会。',   // TARKISTAMATON
-    'intro.s.pill': '底部栏显示实时情况。点击即可打开信息面板。',   // TARKISTAMATON
-    'intro.s.info': '信息面板显示现在、下一个夜晚以及未来一周的极光机会。',   // TARKISTAMATON
-    'intro.s.time': '开启云层后，时间轴按小时显示云量预报。右侧可选择天气模型。',   // TARKISTAMATON
-    'intro.s.bar': '☰打开图层和设置。快捷栏：云、地点、摄像头和定位。',   // TARKISTAMATON
-    'intro.s.done': '完成！可在设置中重新查看本指南。',   // TARKISTAMATON
-    'intro.s.loc': '完成！允许定位，信息面板即可显示您所在位置的情况。',   // TARKISTAMATON
-    'lm.infoTitle': '图层说明',   // TARKISTAMATON
-    'lm.info.link': '云层与风的高度相互对应：低云大约位于 {low} 风层，中云位于 {mid}，高云位于 {high}。选择相同的高度，即可看到该层云的移动方向和速度。',   // TARKISTAMATON
-    'lm.info.cameras': '地图上的极光摄像头。点击摄像头可查看最新图像或视频。灰色摄像头表示当前未直播或图像未更新。',   // TARKISTAMATON
-    'mi.title': '天气模型',   // TARKISTAMATON
-    'mi.aria': '天气模型说明',   // TARKISTAMATON
-    'mi.by.harmonie': '芬兰气象研究所',   // TARKISTAMATON
-    'mi.by.icon_eu': '德国气象局 DWD',   // TARKISTAMATON
-    'mi.by.ecmwf': '欧洲中期天气预报中心',   // TARKISTAMATON
-    'mi.by.edited': '芬兰气象研究所气象员',   // TARKISTAMATON
+    'btn.locate': '显示我的位置',
+    'btn.menu': '图层和设置',
+    'btn.cloudsCur': '开启或关闭云层（{name}）',
+    'btnName.clouds': '云',
+    'lm.title': '图层',
+    'lm.clouds': '云和雾',
+    'lm.wind': '风',
+    'lm.off': '关闭',
+    'lm.other': '其他',
+    'lm.layersNone': '云层：不可用',
+    'lm.infoAria': '说明：{name}',
+    'btn.wind': '开启或关闭风',
+    'settings.view': '显示',
+    'settings.quickbar': '显示快捷栏',
+    'settings.intro': '查看导览',
+    'intro.aria': '导览',
+    'intro.welcome.title': '欢迎',
+    'intro.welcome.text': '{app}告诉你何时何地可以看到极光。要快速了解一下界面吗？',
+    'intro.show': '带我看看',
+    'intro.skip': '跳过',
+    'intro.next': '下一步',
+    'intro.done': '完成',
+    'intro.notNow': '以后再说',
+    'intro.allowLoc': '允许定位',
+    'intro.count': '{n}/{total}',
+    'intro.s.map': '点按地图，查看所选位置的云量和极光机会。',
+    'intro.s.pill': '底部栏显示实时情况。点按即可打开信息面板。',
+    'intro.s.info': '信息面板显示现在、下一个夜晚以及未来一周的极光机会。',
+    'intro.s.time': '开启云层后，时间轴按小时显示云量预报。右侧可选择天气模型。',
+    'intro.s.bar': '☰打开图层和设置。快捷栏：云、地点、摄像头和定位。',
+    'intro.s.done': '完成！可在设置中重新查看本导览。',
+    'intro.s.loc': '完成！允许定位后，信息面板会显示你所在位置的情况。',
+    'lm.infoTitle': '图层说明',
+    'lm.info.link': '云层与风的高度相互对应：低云大约位于 {low} 风层，中云位于 {mid}，高云位于 {high}。选择相同的高度，即可看到该层云的移动方向和速度。',
+    'lm.info.cameras': '地图上的极光摄像头。点按摄像头可查看最新图像或视频。灰色摄像头表示当前未直播或图像未更新。',
+    'mi.title': '天气模型',
+    'mi.aria': '天气模型说明',
+    'mi.by.harmonie': '芬兰气象研究所',
+    'mi.by.icon_eu': '德国气象局 DWD',
+    'mi.by.ecmwf': '欧洲中期天气预报中心',
+    'mi.by.edited': '芬兰气象研究所预报员',
     'mi.len': '预报时长 {h} 小时',
-    'mi.res': '分辨率 {res}',   // TARKISTAMATON   // TARKISTAMATON
-    'mi.run': '每 {h} 小时新一轮',   // TARKISTAMATON
-    'mi.runEdited': '每 1⁠–⁠2 小时更新',   // TARKISTAMATON
-    'mi.sep': ' · ',   // TARKISTAMATON
-    'mi.editedHow': '由芬兰气象研究所气象员制作的预报。它不是单一的天气模型：气象员将多个模型的结果与最新观测结合，并手动修正预报。白天每小时更新，傍晚和夜间每两小时更新，覆盖约 {h} 小时。',   // TARKISTAMATON
-    'cloud.info.title': '地图上的云和雾',   // TARKISTAMATON
-    'cloud.info.p1': '地图显示所选天气模式在时间轴时刻的预报。在图层菜单中一次选择一项：云、单个云层或雾。',   // TARKISTAMATON
-    'cloud.info.low': '约 2 公里以下。低云通常完全遮蔽天空。',   // TARKISTAMATON
-    'cloud.info.mid': '约 2–6 公里。厚的中云会遮住极光，薄云时可能透过。',   // TARKISTAMATON
-    'cloud.info.high': '约 6 公里以上。透过薄的高云通常仍能看到较暗的极光。',   // TARKISTAMATON
-    'cloud.info.vis': '机会百分比始终根据总云量计算。云层信息有助于判断是否值得出门。',   // TARKISTAMATON
-    'btn.clouds': '开启或关闭云层',   // TARKISTAMATON
-    'btn.aurora': '开启或关闭极光预报',   // TARKISTAMATON
-    'btn.mapStyle': '底图',   // TARKISTAMATON
-    'btn.mapStyleCur': '底图：{name}',   // TARKISTAMATON
-    'btn.cameras': '开启或关闭极光摄像头',   // TARKISTAMATON
-    'btn.settings': '设置',   // TARKISTAMATON
+    'mi.res': '分辨率 {res}',
+    'mi.run': '每 {h} 小时运行一次',
+    'mi.runEdited': '每 1⁠–⁠2 小时更新',
+    'mi.sep': ' · ',
+    'mi.editedHow': '由芬兰气象研究所预报员制作的预报。它不是单一的天气模型：预报员结合多个模型的结果和最新观测，并手动修正预报。白天每小时更新，傍晚和夜间每两小时更新，覆盖约 {h} 小时。',
+    'cloud.info.title': '地图上的云和雾',
+    'cloud.info.p1': '地图显示所选天气模型在时间轴所示时刻的预报。在图层菜单中一次选择一项：云、单个云层或雾。',
+    'cloud.info.low': '约 2 公里以下。低云通常完全遮蔽天空。',
+    'cloud.info.mid': '约 2–6 公里。厚的中云会遮住极光；云层较薄时，极光可能透过云层显现。',
+    'cloud.info.high': '约 6 公里以上。透过薄的高云通常仍能看到极光，只是较暗。',
+    'cloud.info.vis': '机会百分比始终根据总云量计算。各云层信息可帮助你判断是否值得出门。',
+    'btn.clouds': '开启或关闭云层',
+    'btn.aurora': '开启或关闭极光预报',
+    'btn.mapStyle': '底图',
+    'btn.mapStyleCur': '底图：{name}',
+    'btn.cameras': '开启或关闭极光摄像头',
+    'btn.settings': '设置',
 
-    'menu.mapStyle': '选择底图',   // TARKISTAMATON
-    'style.general': '标准地图',   // TARKISTAMATON
-    'menu.wind': '风的高度',   // TARKISTAMATON
-    'menu.cloudLayer': '云层',   // TARKISTAMATON
-    'cloud.layer.total': '全部',   // TARKISTAMATON
-    'cloud.layer.low': '低',   // TARKISTAMATON
-    'cloud.layer.mid': '中',   // TARKISTAMATON
-    'cloud.layer.high': '高',   // TARKISTAMATON
-    'cloud.layer.total.long': '云',   // TARKISTAMATON
-    'cloud.layer.low.long': '低云',   // TARKISTAMATON
-    'cloud.layer.mid.long': '中云',   // TARKISTAMATON
-    'cloud.layer.high.long': '高云',   // TARKISTAMATON
-    'cloud.layer.none': '不可用',   // TARKISTAMATON
-    'cloud.layer.unavail': '{name}：此模式不可用',   // TARKISTAMATON
-    'lm.sat': '卫星',   // TARKISTAMATON
-    'sat.chip': '卫星 {time} · {ago}',   // TARKISTAMATON
-    'sat.agoMin': '{n} 分钟前',   // TARKISTAMATON
-    'sat.agoH': '{h} 小时 {m} 分钟前',   // TARKISTAMATON
-    'sat.loading': '卫星：加载中…',   // TARKISTAMATON
-    'sat.error': '卫星：无法获取图像',   // TARKISTAMATON
-    'sat.noData': '该区域无卫星数据',   // TARKISTAMATON
-    'sat.flag': '卫星 {time}',   // TARKISTAMATON (käännetty 26.11.)
-    'sat.license': '包含经修改的 EUMETSAT Meteosat 数据 2026',   // TARKISTAMATON (käännetty 26.11.)
-    'cloud.layer.sat.long': '卫星',   // TARKISTAMATON (käännetty 26.11.)
-    'sat.info.p1': 'Meteosat 红外图像显示的是观测到的云况，而不是预报。每 10 分钟更新一张新图像，图像时间显示在地图底部时间轴的位置（卫星图像是观测，因此不显示时间轴和天气模型）。冷云显示为白色。带斜线的灰色区域：没有卫星数据。',   // TARKISTAMATON (käännetty 26.11.)
-    'sat.info.cold': '严寒时，晴朗的积雪地面可能显示为云，低云可能显示为空隙。在拉普兰卫星视角较斜，云的位置会略偏南。',   // TARKISTAMATON
-    'sat.info.lic': '包含经修改的 EUMETSAT Meteosat 数据 2026（CC BY 4.0）。',   // TARKISTAMATON (käännetty 26.11.)
-    'about.eumetsat': '包含经修改的 EUMETSAT Meteosat 数据 2026：卫星图像',   // TARKISTAMATON (käännetty 26.11.)
-    'cloud.layer.fog.long': '雾',   // TARKISTAMATON
-    'fog.cls.fog': '雾',   // TARKISTAMATON
-    'fog.cls.none': '无雾',   // TARKISTAMATON
-    'cloud.info.icons': '图标：云 = 全部云（总云量），带 L、M 或 H 的云 = 低云、中云或高云，横线 = 雾。',   // TARKISTAMATON
-    'cloud.info.total': '总云量，即所有云层合计。',   // TARKISTAMATON
-    'cloud.info.fog': '雾基于模式的能见度预报：区域越白，能见度越差。降雨或降雪也会使能见度下降。山谷、湖泊和河流上的小范围雾可能缺失。雾不影响极光可见度百分比。ECMWF 不提供雾预报。',   // TARKISTAMATON
-    'wind.surface.aria': '地面风，{h}',   // TARKISTAMATON
-    'wind.850.aria': '850 百帕风，约 {h}',   // TARKISTAMATON
-    'wind.500.aria': '500 百帕风，约 {h}',   // TARKISTAMATON
-    'wind.300.aria': '300 百帕风，约 {h}',   // TARKISTAMATON
-    'wind.surface.name': '地面（{h}）', 'wind.850.name': '850 百帕（约 {h}）',   // TARKISTAMATON
-    'wind.500.name': '500 百帕（约 {h}）', 'wind.300.name': '300 百帕（约 {h}）',   // TARKISTAMATON
-    'wind.unavailable': '{model} 不提供此高度',   // TARKISTAMATON
-    'wind.loading': '正在加载风数据：{level}…',   // TARKISTAMATON
-    'wind.failed': '风数据加载失败。',   // TARKISTAMATON
-    'menu.aurora': '极光',   // TARKISTAMATON
-    'aurora.infoBtn': '极光图例和说明',   // TARKISTAMATON
-    'aurora.infoBtnTitle': '说明',   // TARKISTAMATON
-    'menu.cameras': '摄像头',   // TARKISTAMATON
+    'menu.mapStyle': '选择底图',
+    'style.general': '标准地图',
+    'menu.wind': '风层高度',
+    'menu.cloudLayer': '云层',
+    'cloud.layer.total': '全部',
+    'cloud.layer.low': '低',
+    'cloud.layer.mid': '中',
+    'cloud.layer.high': '高',
+    'cloud.layer.total.long': '云',
+    'cloud.layer.low.long': '低云',
+    'cloud.layer.mid.long': '中云',
+    'cloud.layer.high.long': '高云',
+    'cloud.layer.none': '不可用',
+    'cloud.layer.unavail': '{name}：此模型不提供',
+    'lm.sat': '卫星',
+    'sat.chip': '卫星 {time} · {ago}',
+    'sat.agoMin': '{n} 分钟前',
+    'sat.agoH': '{h} 小时 {m} 分钟前',
+    'sat.loading': '卫星：加载中…',
+    'sat.error': '卫星：无法获取图像',
+    'sat.noData': '该区域无卫星数据',
+    'sat.flag': '卫星 {time}',
+    'sat.license': '包含经修改的 EUMETSAT Meteosat 数据 2026',
+    'cloud.layer.sat.long': '卫星',
+    'sat.info.p1': 'Meteosat 红外图像显示的是观测到的云况，而不是预报。每 10 分钟更新一张新图像，图像时间显示在地图底部时间轴的位置（卫星图像是观测，因此不显示时间轴和天气模型）。冷云显示为白色。带斜线的灰色区域：没有卫星数据。',
+    'sat.info.cold': '严寒时，晴朗的积雪地面可能看起来像云，低云则可能像云隙。在拉普兰，卫星观测角度较低，云的位置会显得比实际略偏南。',
+    'sat.info.lic': '包含经修改的 EUMETSAT Meteosat 数据 2026（CC BY 4.0）。',
+    'about.eumetsat': '包含经修改的 EUMETSAT Meteosat 数据 2026：卫星图像',
+    'cloud.layer.fog.long': '雾',
+    'fog.cls.fog': '雾',
+    'fog.cls.none': '无雾',
+    'cloud.info.icons': '图标：云 = 全部云（总云量），带 L、M 或 H 的云 = 低云、中云或高云，横线 = 雾。',
+    'cloud.info.total': '总云量，即所有云层合计。',
+    'cloud.info.fog': '雾基于模型的能见度预报：区域越白，能见度越差。降雨或降雪也会降低能见度。山谷、湖泊和河流上的小范围雾可能无法显示。雾不影响极光机会百分比。ECMWF 不提供雾预报。',
+    'wind.surface.aria': '地面风，{h}',
+    'wind.850.aria': '850 百帕风，约 {h}',
+    'wind.500.aria': '500 百帕风，约 {h}',
+    'wind.300.aria': '300 百帕风，约 {h}',
+    'wind.surface.name': '地面（{h}）', 'wind.850.name': '850 百帕（约 {h}）',
+    'wind.500.name': '500 百帕（约 {h}）', 'wind.300.name': '300 百帕（约 {h}）',
+    'wind.unavailable': '{model} 不提供此高度',
+    'wind.loading': '正在加载风数据：{level}…',
+    'wind.failed': '风数据加载失败。',
+    'menu.aurora': '极光',
+    'aurora.infoBtn': '极光图例和说明',
+    'aurora.infoBtnTitle': '说明',
+    'menu.cameras': '摄像头',
 
-    'settings.title': '设置',   // TARKISTAMATON
-    'settings.language': '语言',   // TARKISTAMATON
-    'settings.haptics': '触感反馈',   // TARKISTAMATON
-    'settings.buttons': '显示的按钮',   // TARKISTAMATON
-    'btnName.locate': '我的位置',   // TARKISTAMATON
-    'btnName.aurora': '极光',   // TARKISTAMATON
-    'btnName.cameras': '摄像头',   // TARKISTAMATON
-    'places.title': '我的地点',   // TARKISTAMATON (käännetty 26.11.)
-    'btn.places': '开启或关闭我的地点',   // TARKISTAMATON (käännetty 26.11.)
-    'places.list': '我的地点列表',   // TARKISTAMATON (käännetty 26.11.)
-    'places.empty': '没有已保存的地点。点按地图，再点按旗标上的星标 {star}，或长按地图，即可保存地点。',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.title': '设置',
+    'settings.language': '语言',
+    'settings.haptics': '触感反馈',
+    'settings.buttons': '显示的按钮',
+    'btnName.locate': '我的位置',
+    'btnName.aurora': '极光',
+    'btnName.cameras': '摄像头',
+    'places.title': '我的地点',
+    'btn.places': '开启或关闭我的地点',
+    'places.list': '我的地点列表',
+    'places.empty': '还没有保存的地点。点按地图后再点按旗标上的星标 {star}，或长按地图，即可保存地点。',
     'places.count': '{n}/{max}',   // sama kaikilla kielillä
-    'settings.testing': '测试',   // TARKISTAMATON (käännetty 26.11.)
-    'settings.proMode': 'Pro 模式',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.title': '开发版',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.source': '来源',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.debug': '调试模式',   // TARKISTAMATON (käännetty 26.11.)
-    'settings.developer': '开发者',   // TARKISTAMATON
-    'settings.proTest': 'Pro 模式（测试）',   // TARKISTAMATON (käännetty 26.11.)
-    'settings.devTools': '开发者工具',   // TARKISTAMATON (käännetty 26.11.)
-    'settings.devRc': 'RevenueCat 测试商店',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.unlocked': '“开发者工具”开关现已显示在设置中',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.locked': '开发者工具已隐藏',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.hapticTest': '触感测试',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.errTest': '发送测试错误',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.errTest.ok': '已发送（HTTP 200）',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.errTest.fail': '未发送（{code}）',   // TARKISTAMATON (käännetty 26.11.)
-    'dev.errTest.off': '错误报告已关闭（ERR_API 为空）',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.mode.open': '开放',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.mode.free': '免费版',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.mode.pro': 'Pro',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.cloudLayers.name': '云层',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.cloudLayers.desc': '查看云是低云、中云还是高云。薄薄的高云不一定会遮挡极光。',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.fog.name': '雾',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.fog.desc': '查看即使天空晴朗，哪里仍有雾遮挡视线。',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.windLevels.name': '不同高度的风',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.windLevels.desc': '查看云在不同高度向哪个方向移动。',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.modelsAll.name': '所有天气模型',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.modelsAll.desc': 'HARMONIE、ICON-EU 和芬兰气象研究所的订正预报：更精确的北欧云量预报。',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.places.name': '我的地点',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.places.desc': '免费版可保存 {n} 个地点，Pro 版 {max} 个。',   // TARKISTAMATON
-    'pro.f.generic.name': 'Pro 功能',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.f.generic.desc': '此功能属于 Pro 版。',   // TARKISTAMATON (käännetty 26.11.)
+    'settings.testing': '测试',
+    'settings.proMode': 'Pro 模式',
+    'dev.title': '开发版',
+    'dev.source': '来源',
+    'dev.debug': '调试模式',
+    'settings.developer': '开发者',
+    'settings.proTest': 'Pro 模式（测试）',
+    'settings.devTools': '开发者工具',
+    'settings.devRc': 'RevenueCat 测试商店',
+    'dev.unlocked': '“开发者工具”开关现已显示在设置中',
+    'dev.locked': '开发者工具已隐藏',
+    'dev.hapticTest': '触感测试',
+    'dev.errTest': '发送测试错误',
+    'dev.errTest.ok': '已发送（HTTP 200）',
+    'dev.errTest.fail': '未发送（{code}）',
+    'dev.errTest.off': '错误报告已关闭（ERR_API 为空）',
+    'pro.mode.open': '全部开放',
+    'pro.mode.free': '免费版',
+    'pro.mode.pro': 'Pro',
+    'pro.f.cloudLayers.name': '云层',
+    'pro.f.cloudLayers.desc': '查看云是低云、中云还是高云。薄薄的高云不一定会遮挡极光。',
+    'pro.f.fog.name': '雾',
+    'pro.f.fog.desc': '即使天空晴朗，也能看到哪里有雾遮挡视线。',
+    'pro.f.windLevels.name': '不同高度的风',
+    'pro.f.windLevels.desc': '查看不同高度的云朝哪个方向移动。',
+    'pro.f.modelsAll.name': '所有天气模型',
+    'pro.f.modelsAll.desc': 'HARMONIE、ICON-EU 和芬兰气象研究所的订正预报：北欧地区更精细的云量预报。',
+    'pro.f.places.name': '我的地点',
+    'pro.f.places.desc': '免费版可保存 {n} 个地点，Pro 版 {max} 个。',
+    'pro.f.generic.name': 'Pro 功能',
+    'pro.f.generic.desc': '此功能属于 Pro 版。',
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
-    'alerts.title': '极光提醒',   // TARKISTAMATON
-    'alerts.enable': '极光出现时通知我',   // TARKISTAMATON
-    'alerts.own': '我的位置',   // TARKISTAMATON
-    'alerts.ownSub': '打开应用时更新',   // TARKISTAMATON
-    'alerts.ownUnknown': '位置未知：请允许应用使用位置',   // TARKISTAMATON
-    'alerts.noPlaces': '用快捷栏中的星标把地点添加到“我的地点”。',   // TARKISTAMATON
-    'alerts.phase': '测试阶段：提醒及其阈值将根据测试者的反馈进行调整。',   // TARKISTAMATON
-    'alerts.appOnly': '提醒仅在应用中可用。',   // TARKISTAMATON
-    'alerts.unavailable': '此版本不提供通知服务。',   // TARKISTAMATON
-    'alerts.err': '提醒订阅失败。打开应用时将重试。',   // TARKISTAMATON
-    'alerts.denied': '通知已在手机设置中被阻止。请允许 Aurora 发送通知以接收提醒。',   // TARKISTAMATON
-    'alerts.notAllowed': '未允许通知，提醒保持关闭。',   // TARKISTAMATON
-    'alerts.permTitle': '允许通知',   // TARKISTAMATON
-    'alerts.permText': '当你所在位置或你选择的地点可能看到极光时，Aurora 会通知你。位置和地点不会保存在服务器上。为发送提醒，手机会通过 Google 的通知服务订阅所在区域（约 50 公里）的提醒，因此 Google 能看到这个大致区域。',   // TARKISTAMATON
-    'alerts.permOk': '继续',   // TARKISTAMATON
-    'alerts.ok': '确定',   // TARKISTAMATON
-    'alerts.status': '已订阅区域：{n}',   // TARKISTAMATON
-    'alerts.sum.on1': '已开启 · 1 个地点',   // TARKISTAMATON
-    'alerts.sum.onN': '已开启 · {n} 个地点',   // TARKISTAMATON
-    'alerts.sum.off': '已关闭',   // TARKISTAMATON
-    'alerts.sum.denied': '通知已被阻止',   // TARKISTAMATON
-    'alerts.sum.noLoc': '缺少位置',   // TARKISTAMATON
-    'alerts.places': '地点',   // TARKISTAMATON
-    'alerts.locUnknown': '位置未知',   // TARKISTAMATON
-    'alerts.outside': '不在提醒范围内 · 无提醒',   // TARKISTAMATON
-    'alerts.region': '提醒目前覆盖北纬 {lat0}–{lat1}°，{lon0} – {lon1}。',   // TARKISTAMATON
-    'alerts.locLast': '位置未知 · 提醒发送到上次已知的区域',   // TARKISTAMATON
-    'alerts.openSettings': '打开设置',   // TARKISTAMATON
-    'alerts.openSettingsAndroid': '请打开手机的“设置 > 应用 > Aurora”。',   // TARKISTAMATON
-    'alerts.addPlace': '点击星标添加地点',   // TARKISTAMATON
-    'alerts.sens.title': '灵敏度',   // TARKISTAMATON
-    'alerts.sens.now': '当前机会',   // TARKISTAMATON
-    'alerts.sens.bz': '太阳风（Bz）',   // TARKISTAMATON
-    'alerts.sens.h': '灵敏',   // TARKISTAMATON
-    'alerts.sens.n': '普通',   // TARKISTAMATON
-    'alerts.sens.v': '确定',   // TARKISTAMATON
-    'alerts.sens.more': '更多提醒',   // TARKISTAMATON
-    'alerts.sens.less': '仅明显情况',   // TARKISTAMATON
-    'alerts.sens.reset': '恢复默认',   // TARKISTAMATON
-    'alerts.sens.note': '始终考虑云量。',   // TARKISTAMATON
-    'alerts.sens.aria': '{name}：{level}，{value}',   // TARKISTAMATON
+    'alerts.title': '极光提醒',
+    'alerts.enable': '有极光时通知我',
+    'alerts.own': '我的位置',
+    'alerts.ownSub': '打开应用时更新',
+    'alerts.ownUnknown': '位置未知：请允许本应用使用你的位置',
+    'alerts.noPlaces': '用快捷栏中的星标将地点添加到“我的地点”。',
+    'alerts.phase': '测试阶段：提醒及其阈值将根据测试者的反馈进行调整。',
+    'alerts.appOnly': '提醒仅在应用中可用。',
+    'alerts.unavailable': '此版本不支持通知。',
+    'alerts.err': '无法设置提醒，下次打开应用时将重试。',
+    'alerts.denied': '通知已在手机设置中被阻止。请允许 Aurora 发送通知以接收提醒。',
+    'alerts.notAllowed': '未允许通知，提醒保持关闭。',
+    'alerts.permTitle': '允许通知',
+    'alerts.permText': '当你所在位置或你选择的地点可能看到极光时，Aurora 会通知你。位置和地点不会保存在服务器上。为发送提醒，手机会通过 Google 的通知服务订阅所在区域（约 50 公里）的提醒，因此 Google 能看到这个大致区域。',
+    'alerts.permOk': '继续',
+    'alerts.ok': '确定',
+    'alerts.status': '已订阅区域：{n}',
+    'alerts.sum.on1': '已开启 · 1 个地点',
+    'alerts.sum.onN': '已开启 · {n} 个地点',
+    'alerts.sum.off': '已关闭',
+    'alerts.sum.denied': '通知已被阻止',
+    'alerts.sum.noLoc': '缺少位置',
+    'alerts.places': '地点',
+    'alerts.locUnknown': '位置未知',
+    'alerts.outside': '不在提醒范围内 · 无提醒',
+    'alerts.region': '提醒目前覆盖北纬 {lat0}–{lat1}°，{lon0} – {lon1}。',
+    'alerts.locLast': '位置未知 · 按上次已知区域提醒',
+    'alerts.openSettings': '打开设置',
+    'alerts.openSettingsAndroid': '请打开手机的“设置 > 应用 > Aurora”。',
+    'alerts.addPlace': '点按星标添加地点',
+    'alerts.sens.title': '灵敏度',
+    'alerts.sens.now': '当前机会',
+    'alerts.sens.bz': '太阳风（Bz）',
+    'alerts.sens.h': '灵敏',
+    'alerts.sens.n': '标准',
+    'alerts.sens.v': '稳妥',
+    'alerts.sens.more': '更多提醒',
+    'alerts.sens.less': '仅限明确情况',
+    'alerts.sens.reset': '恢复默认',
+    'alerts.sens.note': '始终考虑云量。',
+    'alerts.sens.aria': '{name}：{level}，{value}',
     'alert.report.tab': '{i} / {n}',
-    'alert.report.overSens': ' （超过你的灵敏度阈值）',   // TARKISTAMATON
-    'alert.report.prev': '上一条提醒',   // TARKISTAMATON
-    'alert.report.next': '下一条提醒',   // TARKISTAMATON
-    'pro.f.alerts.name': '极光提醒',   // TARKISTAMATON
-    'pro.f.alerts.desc': '当你的位置或你的地点可能看到极光时发送通知。',   // TARKISTAMATON
-    'pro.restore': '恢复购买',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.noPurchases': '暂不支持购买',   // TARKISTAMATON (käännetty 26.11.)
-    'pro.back': '返回',   // TARKISTAMATON
-    'pro.seePlans': '查看 Pro 方案',   // TARKISTAMATON
-    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTAMATON
-    'pro.buy.fine': '所有方案均解锁相同的 Pro 功能。可随时在应用商店设置中取消订阅。',   // TARKISTAMATON
-    'pro.terms': '使用条款',   // TARKISTAMATON
-    'pro.privacy': '隐私政策',   // TARKISTAMATON
-    'pro.testPurchase': '测试购买，不收费',   // TARKISTAMATON
-    'pro.pricesLoading': '正在获取价格…',   // TARKISTAMATON
-    'pro.pricesFailed': '无法从应用商店获取价格。请检查网络连接后重试。',   // TARKISTAMATON
-    'pro.retry': '重试',   // TARKISTAMATON
-    'pro.buy.renew.ios': '6 个月和 1 年订阅将以相同价格自动续订，除非在当期结束前至少 24 小时取消。确认购买时将从你的 Apple 账户扣款。可在 App Store 账户设置中管理或取消订阅。Pro 7 天不会续订。',   // TARKISTAMATON
-    'pro.buy.renew.android': '6 个月和 1 年订阅将以相同价格自动续订，直到你取消为止。费用从你的 Google Play 账户扣除。可随时在 Google Play 的“付款和订阅”中取消；取消将在当期结束时生效。Pro 7 天不会续订。',   // TARKISTAMATON
-    'pro.buying': '正在等待应用商店…',   // TARKISTAMATON
-    'pro.bought': '谢谢！Pro 已启用。',   // TARKISTAMATON
-    'pro.restoring': '正在恢复购买…',   // TARKISTAMATON
-    'pro.restored': '已恢复购买，Pro 已启用。',   // TARKISTAMATON
-    'pro.restoreNone': '未找到有效的购买。',   // TARKISTAMATON
-    'pro.err.notActive': '购买已记录，但 Pro 尚未启用。请稍后点击“恢复购买”。',   // TARKISTAMATON
-    'pro.err.pending': '购买正在等待批准。应用商店确认后 Pro 将启用。',   // TARKISTAMATON
-    'pro.err.network': '无法连接应用商店。请检查网络连接后重试。',   // TARKISTAMATON
-    'pro.err.store': '应用商店无法处理此次购买。请稍后重试。',   // TARKISTAMATON
-    'pro.err.other': '购买失败。请重试。',   // TARKISTAMATON
-    'pro.err.restore': '恢复购买失败。请重试。',   // TARKISTAMATON
-    'pro.prod.pass7d.name': 'Pro 7 天',   // TARKISTAMATON (päätös 98)
-    'pro.prod.pass7d.sub': '不会自动续订',   // TARKISTAMATON (päätös 98)
-    'pro.prod.pass7d.per': '一次性',   // TARKISTAMATON
-    'pro.prod.m6.name': 'Pro 6 个月',   // TARKISTAMATON (päätös 98)
-    'pro.prod.m6.sub': '每 6 个月自动续订，可随时取消',   // TARKISTAMATON
-    'pro.prod.m6.per': '/ 6 个月',   // TARKISTAMATON
-    'pro.prod.y1.name': 'Pro 1 年',   // TARKISTAMATON (päätös 98)
-    'pro.prod.y1.sub': '每年自动续订，可随时取消',   // TARKISTAMATON
-    'pro.prod.y1.per': '/ 年',   // TARKISTAMATON
-    'pro.status.off': '未启用',   // TARKISTAMATON
-    'pro.status.on': '已启用',   // TARKISTAMATON
-    'pro.status.until': '有效期至 {date}',   // TARKISTAMATON
-    'pro.status.renews': '{date} 续订',   // TARKISTAMATON
-    'pro.status.untilToday': '今天 {time} 前有效',   // TARKISTAMATON
-    'pro.status.renewsToday': '今天 {time} 续订',   // TARKISTAMATON
-    'pro.todayAt': '今天 {time}',   // TARKISTAMATON
-    'pro.view.status': '状态',   // TARKISTAMATON
-    'pro.view.product': '产品',   // TARKISTAMATON
-    'pro.view.purchased': '购买日期',   // TARKISTAMATON
-    'pro.view.expires': '到期',   // TARKISTAMATON
-    'pro.view.renews': '续订日期',   // TARKISTAMATON
-    'pro.view.renewal': '自动续订',   // TARKISTAMATON
-    'pro.view.autoRenew': '自动续订',   // TARKISTAMATON
-    'pro.view.cancelled': '已取消，不会续订',   // TARKISTAMATON
-    'pro.view.manage': '管理订阅',   // TARKISTAMATON
-    'pro.view.manageNote.ios': '可在 Apple 的订阅管理中取消或更改订阅。',   // TARKISTAMATON
-    'pro.view.manageNote.android': '可在 Google Play 的订阅设置中取消或更改订阅。',   // TARKISTAMATON
-    'pro.view.morePass': '购买更多天数',   // TARKISTAMATON
-    'pro.view.morePassNote': '新的 Pro 7 天从当前到期后开始。',   // TARKISTAMATON (päätös 98)
-    'pro.view.subscribe': '或订阅',   // TARKISTAMATON
-    'pro.view.overlap': 'Pro 6 个月和 Pro 1 年购买后立即开始。Pro 7 天的剩余天数会重叠，不予退款。',   // TARKISTAMATON (päätös 98)
-    'pro.b.alerts': '极光提醒',   // TARKISTAMATON
-    'pro.b.cloudLayers': '低云、中云和高云',   // TARKISTAMATON
-    'pro.b.fog': '地图上的雾',   // TARKISTAMATON
-    'pro.b.cloudsFog': '低云、中云、高云和雾',   // TARKISTAMATON
-    'pro.b.windLevels': '不同高度的风',   // TARKISTAMATON
-    'pro.b.satelliteClouds': '云的卫星图像',   // TARKISTAMATON
-    'pro.b.modelsAll': '地图上的所有天气模型：HARMONIE、ICON-EU 和气象员预报',   // TARKISTAMATON
-    'pro.b.places': '{n} 个收藏地点',   // TARKISTAMATON
-    'pro.f.satelliteClouds.name': '卫星云图',   // TARKISTAMATON
-    'pro.f.satelliteClouds.desc': '最新卫星图像显示此刻云的位置。',   // TARKISTAMATON
-    'places.save': '保存',   // TARKISTAMATON (käännetty 26.11.)
-    'places.cancel': '取消',   // TARKISTAMATON (käännetty 26.11.)
-    'places.delete': '删除',   // TARKISTAMATON (käännetty 26.11.)
-    'places.rename': '重命名',   // TARKISTAMATON (käännetty 26.11.)
-    'places.saveTitle': '保存地点',   // TARKISTAMATON (käännetty 26.11.)
-    'places.renameTitle': '重命名地点',   // TARKISTAMATON (käännetty 26.11.)
-    'places.deleteTitle': '删除地点',   // TARKISTAMATON (käännetty 26.11.)
-    'places.deleteConfirm': '要从我的地点中删除“{name}”吗？',   // TARKISTAMATON (käännetty 26.11.)
-    'places.searching': '正在查找地名…',   // TARKISTAMATON (käännetty 26.11.)
-    'places.noName': '未找到地名，建议使用坐标。',   // TARKISTAMATON (käännetty 26.11.)
-    'places.saved': '已保存：{name}',   // TARKISTAMATON (käännetty 26.11.)
-    'places.deleted': '已删除：{name}',   // TARKISTAMATON (käännetty 26.11.)
-    'places.full': '最多 {n} 个地点。保存新地点前请先删除一个。',   // TARKISTAMATON (käännetty 26.11.)
-    'places.flagSave': '保存到我的地点',   // TARKISTAMATON (käännetty 26.11.)
-    'places.flagSaved': '已保存的地点 {name}，删除',   // TARKISTAMATON (käännetty 26.11.)
-    'places.storeErr': '无法保存该地点。',   // TARKISTAMATON (käännetty 26.11.)
-    'places.readOnly': '我的地点由较新版本保存，无法在此版本中编辑。',   // TARKISTAMATON (käännetty 26.11.)
-    'settings.clock': '时间格式',   // TARKISTAMATON
-    'settings.distance': '距离单位',   // TARKISTAMATON
+    'alert.report.overSens': '（超过你的灵敏度阈值）',
+    'alert.report.prev': '上一条提醒',
+    'alert.report.next': '下一条提醒',
+    'pro.f.alerts.name': '极光提醒',
+    'pro.f.alerts.desc': '当你的位置或你的地点可能看到极光时发送通知。',
+    'pro.restore': '恢复购买',
+    'pro.noPurchases': '暂时无法购买',
+    'pro.back': '返回',
+    'pro.seePlans': '查看 Pro 方案',
+    'pro.buy.title': 'Aurora Atlas Pro',
+    'pro.buy.fine': '所有方案均解锁相同的 Pro 功能。可随时在应用商店设置中取消订阅。',
+    'pro.terms': '使用条款',
+    'pro.privacy': '隐私政策',
+    'pro.testPurchase': '测试购买，不收费',
+    'pro.pricesLoading': '正在获取价格…',
+    'pro.pricesFailed': '无法从应用商店获取价格。请检查网络连接后重试。',
+    'pro.retry': '重试',
+    'pro.buy.renew.ios': '6 个月和 1 年订阅将以相同价格自动续订，除非在当期结束前至少 24 小时取消。确认购买时将从你的 Apple 账户扣款。可在 App Store 账户设置中管理或取消订阅。Pro 7 天不会续订。',
+    'pro.buy.renew.android': '6 个月和 1 年订阅将以相同价格自动续订，直到你取消为止。费用从你的 Google Play 账户扣除。可随时在 Google Play 的“付款和订阅”中取消；取消将在当期结束时生效。Pro 7 天不会续订。',
+    'pro.buying': '正在等待应用商店…',
+    'pro.bought': '谢谢！Pro 已启用。',
+    'pro.restoring': '正在恢复购买…',
+    'pro.restored': '已恢复购买，Pro 已启用。',
+    'pro.restoreNone': '未找到有效的购买。',
+    'pro.err.notActive': '购买已记录，但 Pro 尚未启用。请稍后点按“恢复购买”。',
+    'pro.err.pending': '购买正在等待批准。应用商店确认后 Pro 将启用。',
+    'pro.err.network': '无法连接应用商店。请检查网络连接后重试。',
+    'pro.err.store': '应用商店无法处理此次购买。请稍后重试。',
+    'pro.err.other': '购买失败。请重试。',
+    'pro.err.restore': '恢复购买失败。请重试。',
+    'pro.prod.pass7d.name': 'Pro 7 天',
+    'pro.prod.pass7d.sub': '不会自动续订',
+    'pro.prod.pass7d.per': '一次性',
+    'pro.prod.m6.name': 'Pro 6 个月',
+    'pro.prod.m6.sub': '每 6 个月自动续订，可随时取消',
+    'pro.prod.m6.per': '/ 6 个月',
+    'pro.prod.y1.name': 'Pro 1 年',
+    'pro.prod.y1.sub': '每年自动续订，可随时取消',
+    'pro.prod.y1.per': '/ 年',
+    'pro.status.off': '未启用',
+    'pro.status.on': '已启用',
+    'pro.status.until': '有效期至 {date}',
+    'pro.status.renews': '将于 {date} 续订',
+    'pro.status.untilToday': '有效期至今天 {time}',
+    'pro.status.renewsToday': '将于今天 {time} 续订',
+    'pro.todayAt': '今天 {time}',
+    'pro.view.status': '状态',
+    'pro.view.product': '产品',
+    'pro.view.purchased': '购买日期',
+    'pro.view.expires': '到期',
+    'pro.view.renews': '续订日期',
+    'pro.view.renewal': '续订',
+    'pro.view.autoRenew': '自动续订',
+    'pro.view.cancelled': '已取消，不会续订',
+    'pro.view.manage': '管理订阅',
+    'pro.view.manageNote.ios': '可在 Apple 的订阅管理中取消或更改订阅。',
+    'pro.view.manageNote.android': '可在 Google Play 的订阅设置中取消或更改订阅。',
+    'pro.view.morePass': '购买更多天数',
+    'pro.view.morePassNote': '新购的 Pro 7 天将在当前期限结束后接续生效。',
+    'pro.view.subscribe': '或订阅',
+    'pro.view.overlap': 'Pro 6 个月和 Pro 1 年购买后立即生效。Pro 7 天的剩余天数会重叠计算，不予退款。',
+    'pro.b.alerts': '极光提醒',
+    'pro.b.cloudLayers': '低云、中云和高云',
+    'pro.b.fog': '地图上的雾',
+    'pro.b.cloudsFog': '低云、中云、高云和雾',
+    'pro.b.windLevels': '不同高度的风',
+    'pro.b.satelliteClouds': '云的卫星图像',
+    'pro.b.modelsAll': '地图上的所有天气模型：HARMONIE、ICON-EU 和预报员订正预报',
+    'pro.b.places': '{n} 个已保存地点',
+    'pro.f.satelliteClouds.name': '卫星云图',
+    'pro.f.satelliteClouds.desc': '最新卫星图像显示此刻云的位置。',
+    'places.save': '保存',
+    'places.cancel': '取消',
+    'places.delete': '删除',
+    'places.rename': '重命名',
+    'places.saveTitle': '保存地点',
+    'places.renameTitle': '重命名地点',
+    'places.deleteTitle': '删除地点',
+    'places.deleteConfirm': '要从我的地点中删除“{name}”吗？',
+    'places.searching': '正在查找地名…',
+    'places.noName': '未找到地名，已改为建议坐标。',
+    'places.saved': '已保存：{name}',
+    'places.deleted': '已删除：{name}',
+    'places.full': '最多 {n} 个地点。保存新地点前请先删除一个。',
+    'places.flagSave': '保存到我的地点',
+    'places.flagSaved': '已保存的地点 {name}，删除',
+    'places.storeErr': '无法保存该地点。',
+    'places.readOnly': '我的地点由较新版本保存，无法在此版本中编辑。',
+    'settings.clock': '时间格式',
+    'settings.distance': '距离单位',
 
-    'cam.all': '所有摄像头',   // TARKISTAMATON
-    'cam.dialog': '极光摄像头',   // TARKISTAMATON
-    'cam.gridDialog': '所有极光摄像头',   // TARKISTAMATON
-    'cam.youtube': '在 YouTube 上观看',   // TARKISTAMATON
-    'cam.noPreview': '暂时无法预览 — 请使用上方的 YouTube 链接。',   // TARKISTAMATON
-    'cam.photoBy': '图片：{author} · YouTube',   // TARKISTAMATON
-    'cam.view.N': '朝北',   // TARKISTAMATON
-    'cam.view.NE': '朝东北',   // TARKISTAMATON
-    'cam.view.E': '朝东',   // TARKISTAMATON
-    'cam.view.SE': '朝东南',   // TARKISTAMATON
-    'cam.view.S': '朝南',   // TARKISTAMATON
-    'cam.view.SW': '朝西南',   // TARKISTAMATON
-    'cam.view.W': '朝西',   // TARKISTAMATON
-    'cam.view.NW': '朝西北',   // TARKISTAMATON
-    'cam.view.allsky': '全天空相机',   // TARKISTAMATON
-    'cam.view.rotating': '360° 旋转相机',   // TARKISTAMATON
-    'cam.othersHeading': '无法预览：',   // TARKISTAMATON
-    'cam.thumbAlt': '{name} — 缩略图',   // TARKISTAMATON
-    'cam.notLive': '直播未进行',   // TARKISTAMATON
-    'cam.noBroadcast': '暂无直播',   // TARKISTAMATON
-    'cam.playVideo': '播放直播视频',   // TARKISTAMATON
-    'cam.static': '画面不变（静态图片？）',   // TARKISTAMATON
-    'cam.stale': '未更新（{age}）',   // TARKISTAMATON
-    'cam.type.still': '静态图像',   // TARKISTAMATON
-    'cam.type.image': 'YouTube 图像',   // TARKISTAMATON
-    'cam.type.video': '视频',   // TARKISTAMATON
-    'cam.source': '来源：{owner}',   // TARKISTAMATON
-    'cam.fetchedAt': '图像获取于 {time}',   // TARKISTAMATON
-    'cam.lastImage': '最新图像 {time}',   // TARKISTAMATON
-    'cam.imageFailed': '图像无法加载',   // TARKISTAMATON
-    'cam.offlineBroadcast': '直播未进行',   // TARKISTAMATON
-    'cam.stillOff': '摄像头当前未拍摄',   // TARKISTAMATON
-    'cam.imageBy': '图片：{owner}',   // TARKISTAMATON
-    'cam.loadHeavy': '显示图像（{size}）',   // TARKISTAMATON
-    'cam.mb': '{n} MB',   // TARKISTAMATON
-    'cam.kb': '{n} kB',   // TARKISTAMATON
-    'about.stillCam': '极光摄像头（图像）',   // TARKISTAMATON
-    'time.lt1min': '不到 1 分钟',   // TARKISTAMATON
-    'time.min': '{n} 分钟',   // TARKISTAMATON
-    'time.h': '{n} 小时',   // TARKISTAMATON
+    'cam.all': '所有摄像头',
+    'cam.dialog': '极光摄像头',
+    'cam.gridDialog': '所有极光摄像头',
+    'cam.youtube': '在 YouTube 上观看',
+    'cam.noPreview': '暂时无法预览——请使用上方的 YouTube 链接。',
+    'cam.photoBy': '图像：{author} · YouTube',
+    'cam.view.N': '朝北',
+    'cam.view.NE': '朝东北',
+    'cam.view.E': '朝东',
+    'cam.view.SE': '朝东南',
+    'cam.view.S': '朝南',
+    'cam.view.SW': '朝西南',
+    'cam.view.W': '朝西',
+    'cam.view.NW': '朝西北',
+    'cam.view.allsky': '全天空摄像头',
+    'cam.view.rotating': '360° 旋转摄像头',
+    'cam.othersHeading': '无法预览：',
+    'cam.thumbAlt': '{name}——缩略图',
+    'cam.notLive': '未在直播',
+    'cam.noBroadcast': '暂无直播',
+    'cam.playVideo': '播放直播视频',
+    'cam.static': '画面不变（静态图像？）',
+    'cam.stale': '未更新（{age}）',
+    'cam.type.still': '静态图像',
+    'cam.type.image': 'YouTube 图像',
+    'cam.type.video': '视频',
+    'cam.source': '来源：{owner}',
+    'cam.fetchedAt': '图像获取于 {time}',
+    'cam.lastImage': '最新图像 {time}',
+    'cam.imageFailed': '图像无法加载',
+    'cam.offlineBroadcast': '当前未在直播',
+    'cam.stillOff': '摄像头当前未拍摄',
+    'cam.imageBy': '图像：{owner}',
+    'cam.loadHeavy': '显示图像（{size}）',
+    'cam.mb': '{n} MB',
+    'cam.kb': '{n} kB',
+    'about.stillCam': '极光摄像头（图像）',
+    'time.lt1min': '不到 1 分钟',
+    'time.min': '{n} 分钟',
+    'time.h': '{n} 小时',
 
-    'slider.aria': '预报时间（距现在的小时数）',   // TARKISTAMATON
-    'time.now': '现在',   // TARKISTAMATON
-    'time.nowAt': '现在 · {time}',   // TARKISTAMATON
-    'offset.h': '{sign}{h} 小时', 'offset.m': '{sign}{m} 分钟', 'offset.hm': '{sign}{h} 小时 {m} 分钟',   // TARKISTAMATON
-    'chip.aurora': '极光',   // TARKISTAMATON
-    'chip.clouds': '云量',   // TARKISTAMATON
+    'slider.aria': '预报时间（距现在的小时数）',
+    'time.now': '现在',
+    'time.nowAt': '现在 · {time}',
+    'offset.h': '{sign}{h} 小时', 'offset.m': '{sign}{m} 分钟', 'offset.hm': '{sign}{h} 小时 {m} 分钟',
+    'chip.aurora': '极光',
+    'chip.clouds': '云量',
 
-    'place.own': '我的位置',   // TARKISTAMATON
+    'place.own': '我的位置',
 
-    'locate.insecure': '定位需要安全（https）连接。',   // TARKISTAMATON
-    'locate.unsupported': '此浏览器不支持定位。',   // TARKISTAMATON
-    'locate.working': '正在定位…',   // TARKISTAMATON
-    'locate.err1': '定位权限已被阻止。iPhone：设置 → 隐私与安全性 → 定位服务 → Safari 网站（或 Brave）→“使用 App 期间”，然后在浏览器地址栏菜单中允许此网站使用位置。Android：地址栏中的锁形图标 → 权限 → 位置。',   // TARKISTAMATON
-    'locate.err2': '暂时无法获取您的位置。请确认已开启定位服务后重试。',   // TARKISTAMATON
-    'locate.err3': '定位时间过长。请重试（在室外 GPS 更快）或检查定位服务。',   // TARKISTAMATON
+    'locate.insecure': '定位需要安全（https）连接。',
+    'locate.unsupported': '此浏览器不支持定位。',
+    'locate.working': '正在定位…',
+    'locate.err1': '定位权限已被阻止。iPhone：设置 → 隐私与安全性 → 定位服务 → Safari 网站（或 Brave）→“使用 App 期间”，然后在浏览器地址栏菜单中允许此网站使用位置。Android：地址栏中的锁形图标 → 权限 → 位置。',
+    'locate.err2': '暂时无法获取你的位置。请确认已开启定位服务后重试。',
+    'locate.err3': '定位时间过长。请重试（在室外 GPS 定位更快），或检查定位服务。',
 
-    'aurora.class.low': '低',   // TARKISTAMATON
-    'aurora.class.mid': '中等',   // TARKISTAMATON
-    'aurora.class.high': '良好',   // TARKISTAMATON
-    'aurora.info.title': '地图上的极光',   // TARKISTAMATON
-    'aurora.info.p1': '颜色表示 NOAA OVATION 模型给出的该网格上空可见极光的概率。低于 {min}% 不着色；以上分为 {n} 个等间距色阶。',   // TARKISTAMATON
-    'aurora.info.p2': 'OVATION 是约 30–90 分钟的短期预报（NOAA SWPC，约每 5 分钟更新一次）。{updated}本应用不会进一步外推：移动时间轴时，极光仍显示此预报，云层则显示所选时间。',   // TARKISTAMATON
-    'wind.info.btn': '关于风',   // TARKISTAMATON
-    'wind.info.title': '地图上的风',   // TARKISTAMATON
-    'wind.info.p1': '移动的线条显示风的方向：移动越快、越长，风越大。风与云来自同一个天气模型（{model}），因此云的移动与风一致。拖动时间轴可查看未来几小时的风。在风按钮下方选择高度。',   // TARKISTAMATON
-    'wind.info.surface': '地面风。反映拍摄地点的体感：寒风刺骨程度、三脚架上相机的抖动，以及雾或低云的移动。',   // TARKISTAMATON
-    'wind.info.850': '低云高度。显示未来几小时云和阵雪从哪个方向来，有助于判断天空会放晴还是转阴。',   // TARKISTAMATON
-    'wind.info.500': '中云和天气的总体气流。低压系统及其大片云区大致随此风移动。',   // TARKISTAMATON
-    'wind.info.300': '急流高度。携带薄薄的高云（卷云），即使从地面看天空几乎晴朗，它们也会使极光变暗。',   // TARKISTAMATON
-    'wind.info.tip': '提示：将云图与 {h} 高度的风一起查看。如果风从云区吹向你，晴朗的时段可能很快结束；如果吹离你，天空可能放晴。',   // TARKISTAMATON
-    'aurora.times': '预报至 {until}，更新于 {time}。',   // TARKISTAMATON
+    'aurora.class.low': '低',
+    'aurora.class.mid': '中等',
+    'aurora.class.high': '良好',
+    'aurora.info.title': '地图上的极光',
+    'aurora.info.p1': '颜色表示 NOAA OVATION 模型给出的该网格上空可见极光的概率。低于 {min}% 不着色；以上分为 {n} 个等间距色阶。',
+    'aurora.info.p2': 'OVATION 是约 30–90 分钟的短期预报（NOAA SWPC，约每 5 分钟更新一次）。{updated}本应用不会进一步外推：移动时间轴时，极光仍显示此预报，云层则显示所选时间。',
+    'wind.info.btn': '关于风',
+    'wind.info.title': '地图上的风',
+    'wind.info.p1': '移动的线条显示风的方向：移动越快、越长，风越大。风与云来自同一个天气模型（{model}），因此云的移动与风一致。拖动时间轴可查看未来几小时的风。在图层菜单的“风”一项中选择高度。',
+    'wind.info.surface': '地面风。反映拍摄地点的实际感受：风寒、三脚架抖动，以及雾或低云的飘移方向。',
+    'wind.info.850': '低云所在高度。显示未来几小时云和阵雪从哪个方向来，有助于判断天空会放晴还是转阴。',
+    'wind.info.500': '中云和天气的总体气流。低压系统及其大片云区大致随此风移动。',
+    'wind.info.300': '急流高度。携带薄薄的高云（卷云），即使从地面看天空几乎晴朗，它们也会使极光变暗。',
+    'wind.info.tip': '提示：将云图与 {h} 高度的风一起查看。如果风从云区吹向你，晴朗的时段可能很快结束；如果吹离你，天空可能放晴。',
+    'aurora.times': '预报至 {until}，更新于 {time}。',
 
-    'flag.clouds': '云量',   // TARKISTAMATON
-    'flag.aurora': '极光',   // TARKISTAMATON
-    'flag.auroraNow': '极光（当前）',   // TARKISTAMATON
-    'flag.wind': '风',   // TARKISTAMATON
-    'flag.windAt': '风 {h}',   // TARKISTAMATON
+    'flag.clouds': '云量',
+    'flag.aurora': '极光',
+    'flag.auroraNow': '极光（当前）',
+    'flag.wind': '风',
+    'flag.windAt': '风 {h}',
 
 
-    'chip.outsideArea': '超出范围',   // TARKISTAMATON
-    'note.outsideArea': '所选天气模型不覆盖此地点。请尝试其他模型。',   // TARKISTAMATON
-    'noData': '无数据',   // TARKISTAMATON
-    'nav.directions': '路线',   // TARKISTAMATON
-    'nav.choose': '打开路线',   // TARKISTAMATON
-    'nav.chooseHint': '将记住您的选择，可在设置中更改。',   // TARKISTAMATON
-    'nav.apple': 'Apple 地图',   // TARKISTAMATON
-    'nav.ask': '询问',   // TARKISTAMATON
-    'nav.finding': '正在查找最近的道路…',   // TARKISTAMATON
-    'nav.snapped': '路线至最近的道路，距目标 {d}',   // TARKISTAMATON
-    'settings.navApp': '路线',   // TARKISTAMATON
-    'note.kpEstimate': '极光概率为基于 Kp 预报的估算（OVATION 数据不可用）。',   // TARKISTAMATON
+    'chip.outsideArea': '超出范围',
+    'note.outsideArea': '所选天气模型不覆盖此地点。请尝试其他模型。',
+    'noData': '无数据',
+    'nav.directions': '路线',
+    'nav.choose': '选择导航应用',
+    'nav.chooseHint': '系统会记住你的选择，可在设置中更改。',
+    'nav.apple': 'Apple 地图',
+    'nav.ask': '询问',
+    'nav.finding': '正在查找最近的道路…',
+    'nav.snapped': '导航至最近的道路（距该地点 {d}）',
+    'settings.navApp': '导航应用',
+    'note.kpEstimate': '极光概率为基于 Kp 预报的估算（OVATION 数据不可用）。',
 
-    'clouds.loading': '正在加载云数据：{model}…',   // TARKISTAMATON
-    'clouds.failed': '天气模型“{model}”加载失败。',   // TARKISTAMATON
-    'err.maplib': '无法加载地图库（CDN 无法访问）。机会仍可使用：请按右侧的定位按钮。',   // TARKISTAMATON
-    'err.ovation': '无法获取极光数据（NOAA 无法访问）。请稍后再试。',   // TARKISTAMATON
-    'net.partial': '{src}：无法连接，显示 {when} 的数据',   // TARKISTAMATON
-    'net.bar.off': '无互联网连接',   // TARKISTAMATON
-    'net.bar.offStale': '无互联网连接 – 显示 {when} 的数据',   // TARKISTAMATON
-    'net.bar.back': '已恢复连接 – 正在更新数据',   // TARKISTAMATON
+    'clouds.loading': '正在加载云数据：{model}…',
+    'clouds.failed': '天气模型“{model}”加载失败。',
+    'err.maplib': '无法加载地图库（CDN 无法访问）。极光机会仍可查看：请按右侧的定位按钮。',
+    'err.ovation': '无法获取极光数据（NOAA 无法访问）。请稍后再试。',
+    'net.partial': '{src}：无法连接，显示 {when} 的数据',
+    'net.bar.off': '无网络连接',
+    'net.bar.offStale': '无网络连接——显示 {when} 的数据',
+    'net.bar.back': '网络已恢复——正在更新数据',
     'net.bar.close': '关闭',
     'net.at': '{time}',
     'net.atDay': '{day} {time}',
-    'net.src.clouds': '云量',   // TARKISTAMATON
-    'net.src.wind': '风',   // TARKISTAMATON
-    'net.src.sat': '卫星图像',   // TARKISTAMATON
-    'net.src.ovation': '极光',   // TARKISTAMATON
+    'net.src.clouds': '云量',
+    'net.src.wind': '风',
+    'net.src.sat': '卫星图像',
+    'net.src.ovation': '极光',
     'net.src.kp': 'Kp',
-    'net.src.spacewx': '空间天气',   // TARKISTAMATON
-    'err.cloudsFailed': '云层加载失败（{status}）— 单点天气仍可使用。正在后台重试。',   // TARKISTAMATON
+    'net.src.spacewx': '空间天气',
+    'err.cloudsFailed': '云层加载失败（{status}）——所选地点的天气仍可查看。正在后台重试。',
 
     // Infoikkuna, säävalikko, aikajana, avaruussää (2026-10)
-    'btn.weather': '天气：云层和风',   // TARKISTAMATON
-    'btn.windToggle': '开启或关闭风',   // TARKISTAMATON
-    'btn.info': '极光状况：详情',   // TARKISTAMATON
-    'menu.weather': '天气',   // TARKISTAMATON
-    'btnName.weather': '天气',   // TARKISTAMATON
-    'btnName.info': '信息',   // TARKISTAMATON
-    'settings.model': '天气模型',   // TARKISTAMATON
-    'model.quick': '切换天气模型',   // TARKISTAMATON
-    'model.noCover': '该模型不覆盖此位置',   // TARKISTAMATON
-    'settings.updatedAt': '更新于 {time}',   // TARKISTAMATON
-    'settings.about': '关于与数据来源',   // TARKISTAMATON
-    'settings.weatherSources': '天气数据：ECMWF、DWD、芬兰气象研究所 · 极光：NOAA SWPC',   // TARKISTAMATON
-    'about.map': '地图数据',   // TARKISTAMATON
-    'about.tiles': '地图瓦片',   // TARKISTAMATON
-    'about.schema': '地图瓦片架构',   // TARKISTAMATON
-    'about.coast': '远距离缩放时的海岸线',   // TARKISTAMATON
-    'about.terrain': '地形晕渲',   // TARKISTAMATON
-    'about.ecmwf': '云和风（IFS）',   // TARKISTAMATON
-    'about.dwd': '云和风（ICON-EU）',   // TARKISTAMATON
-    'about.ecmwfNote': '已修改：裁剪区域、稀疏网格并压缩为图像。ECMWF 对数据的任何错误或遗漏、数据的可用性或因使用数据而造成的任何损失或损害概不负责。',   // TARKISTAMATON
-    'about.dwdNote': '已修改：网格经裁剪和稀疏处理，在地图上显示。',   // TARKISTAMATON
-    'about.oss': '开源许可证',   // TARKISTAMATON
-    'about.fmi': '云量和风（HARMONIE），今夜云量（人工订正预报）',   // TARKISTAMATON
-    'about.kunnatFi': '芬兰市镇边界（收藏地点的建议名称）',   // TARKISTAMATON
-    'about.kunnatSe': '瑞典市镇边界（收藏地点的建议名称）',   // TARKISTAMATON
-    'about.kunnatNo': '挪威市镇边界（收藏地点的建议名称）',   // TARKISTAMATON
-    'about.noaa': '极光预报和空间天气',   // TARKISTAMATON
-    'about.youtube': '极光摄像头（图像和名称）',   // TARKISTAMATON
-    'about.maplibre': '地图库',   // TARKISTAMATON
-    'about.icons': '图标',   // TARKISTAMATON
-    'about.fonts': '字体',   // TARKISTAMATON
-    'time.backNow': '返回现在',   // TARKISTAMATON
-    'info.ownBtn': '我的位置',   // TARKISTAMATON
-    'info.pointBtn': '所选地点',   // TARKISTAMATON
-    'info.locSeg': '位置',   // TARKISTAMATON
-    'info.locOff': '无法定位',   // TARKISTAMATON
-    'info.pickHint': '点击地图选择地点。',   // TARKISTAMATON
-    'night.cls.great': '极佳',   // TARKISTAMATON
-    'night.tip.chance': '机会 {p}',   // TARKISTAMATON
-    'night.tip.clouds': '云量 {c}',   // TARKISTAMATON
-    'night.src': '云量按小时，极光来自 NOAA Kp（每 3 小时；当前时段为实时估计，之后为预报）。仅供参考。',   // TARKISTAMATON
-    'night.best': '最佳时间 {times}',   // TARKISTAMATON
-    'night.bestTitle': '最佳时间',   // TARKISTAMATON
-    'night.none': '今晚机会不大',   // TARKISTAMATON
-    'night.loading': '正在加载云量预报…',   // TARKISTAMATON
-    'night.noDark': '今晚天不够黑——太阳下沉不够低。',   // TARKISTAMATON
-    'night.cls.weak': '较低',   // TARKISTAMATON
-    'night.cls.good': '良好',   // TARKISTAMATON
-    'night.now': '现在',   // TARKISTAMATON
-    'night.chartAria': '夜间图表：按小时显示机会、极光、云和月亮',   // TARKISTAMATON
-    'night.chart.chance': '机会',   // TARKISTAMATON
-    'night.chart.aurora': '极光',   // TARKISTAMATON
-    'night.chart.clouds': '云量',   // TARKISTAMATON
-    'night.chart.moon': '月亮',   // TARKISTAMATON
-    'night.tap': '在图表上滑动手指，查看每小时的数值。',   // TARKISTAMATON
-    'night.fact.dark': '黑夜',   // TARKISTAMATON
-    'night.fact.moon': '月亮',   // TARKISTAMATON
-    'night.moonRise': '{t} 升起',   // TARKISTAMATON
-    'night.moonSet': '{t} 落下',   // TARKISTAMATON
-    'night.moonUp': '整夜可见',   // TARKISTAMATON
-    'night.moonDown': '不在天空',   // TARKISTAMATON
-    'night.moon.new': '新月',   // TARKISTAMATON
-    'night.moon.waxCres': '蛾眉月',   // TARKISTAMATON
-    'night.moon.firstQ': '上弦月',   // TARKISTAMATON
-    'night.moon.waxGib': '盈凸月',   // TARKISTAMATON
-    'night.moon.full': '满月',   // TARKISTAMATON
-    'night.moon.waneGib': '亏凸月',   // TARKISTAMATON
-    'night.moon.lastQ': '下弦月',   // TARKISTAMATON
-    'night.moon.waneCres': '残月',   // TARKISTAMATON
-    'info.tabs': '视图',   // TARKISTAMATON
-    'info.tab.now': '现在',   // TARKISTAMATON
-    'info.tab.night': '今晚',   // TARKISTAMATON
-    'info.tab.week': '7 天',   // TARKISTAMATON
-    'week.best': '最佳夜晚：{date}',   // TARKISTAMATON
-    'week.bestSub': '机会 {p}，{times}',   // TARKISTAMATON
-    'week.none': '未来几天机会不大',   // TARKISTAMATON
-    'week.col.night': '夜晚',   // TARKISTAMATON
-    'week.col.vis': '机会',   // TARKISTAMATON
-    'week.col.clouds': '云量',   // TARKISTAMATON
-    'week.col.kp': 'Kp',   // TARKISTAMATON
-    'week.col.moon': '月亮',   // TARKISTAMATON
-    'week.approxSep': '仅供参考 · Kp 来自 27 天展望',   // TARKISTAMATON
-    'wind.levelsNa': '高空风：此模型不提供',   // TARKISTAMATON (käännetty 26.11.)
-    'night.cloudSrc': '云量：{src}',   // TARKISTAMATON
-    'model.change': '更换天气模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.edited': 'FMI（订正）',   // TARKISTAMATON
-    'model.edited.src': 'FMI · 订正',   // TARKISTAMATON
-    'model.name.edited': 'FMI 订正预报',   // TARKISTAMATON
-    'model.name.harmonie': 'HARMONIE 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.name.icon_eu': 'ICON-EU 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.name.ecmwf': 'ECMWF 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.legend.edited': '芬兰气象局订正预报（预报员）',   // TARKISTAMATON
-    'model.legend.harmonie': 'HARMONIE 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.legend.icon_eu': 'ICON-EU 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'model.legend.ecmwf': 'ECMWF 模型',   // TARKISTAMATON (käännetty 26.11.)
-    'week.srcLegend': '云量：{list}',   // TARKISTAMATON
-    'week.tap': '点按夜晚查看逐小时图表。',   // TARKISTAMATON
-    'week.src': '机会取当晚最佳小时。云量为最佳时段（最佳小时 ±1 小时）平均值，Kp 为当晚最高预报值。极光依据 NOAA Kp 预报：前三晚为 3 小时时段，之后来自 27 天展望。仅供参考。',   // TARKISTAMATON
-    'week.approx': '仅供参考',   // TARKISTAMATON
-    'week.approxMax': '机会最高 {p}（仅供参考）',   // TARKISTAMATON
-    'week.noDark': '无黑夜',   // TARKISTAMATON
-    'week.src27': 'Kp 来自 27 天展望。',   // TARKISTAMATON
-    'week.kp27Err': '无法获取 27 天 Kp 展望——第 4–7 晚缺少极光估计。',   // TARKISTAMATON
-    'gl.title': '说明',   // TARKISTAMATON
-    'gl.idxScale': '“现在”页与“今晚”/“7 天”页的数值不能直接比较。“现在”基于 NOAA 实时 OVATION 模型，其百分比较低：约 20 % 时就可能看到极光。“今晚”和“7 天”基于 Kp 预报，在相同情况下通常数值更高。',   // TARKISTAMATON
-    'chip.auroraSrc': 'NOAA 实时模型',   // TARKISTAMATON
-    'gl.idx': '机会 % 表示在此地点看到极光的可能性。它综合了极光估计、云量和黑暗程度：其中任何一项为零，机会也为零。“现在”页的极光估计来自 NOAA OVATION 预报（约一小时内），“今晚”和“7 天”页来自 Kp 预报。超过 40 % 表示机会良好。最佳时间为当晚机会最高的时刻及其前后各一小时。',   // TARKISTAMATON
-    'gl.aurora': '极光 % —— NOAA OVATION 模型给出的未来约一小时内此地上空出现极光的概率。之后的小时和夜晚根据 Kp 预报和此地的地磁纬度估算。',   // TARKISTAMATON
-    'gl.clouds': '云量 —— 天空被云覆盖的比例。预报来自设置中选择的天气模型（ECMWF、ICON-EU 或 HARMONIE）。所选模型的预报结束后使用 ECMWF。',   // TARKISTAMATON
-    'gl.cloudsMedian': '极光报告中的云量是各天气模型的中位数。Bz 警报要求中位数不超过 61.25%。',   // TARKISTAMATON
-    'alert.report.bz10': 'Bz（10 分钟）',   // TARKISTAMATON
-    'gl.bz10.t': 'Bz（10 分钟）',   // TARKISTAMATON
-    'gl.bz10': '极光报告中的 Bz 是 10 分钟滑动平均值，而非瞬时读数。Bz 提醒基于该平均值。负值（向南）表示极光可能增强。Bz 图表显示较长时间内的每分钟数值，因此其读数可能与报告中的平均值不同。',   // TARKISTAMATON
-    'gl.reportHl': '报告中突出显示的行超过了你选择的灵敏度阈值。',   // TARKISTAMATON
-    'gl.dark.t': '黑暗',   // TARKISTAMATON
-    'gl.dark': '黑暗 —— 太阳位于地平线以下超过 6° 的时段。太阳低于地平线 12° 以上时，极光最清晰。',   // TARKISTAMATON
-    'gl.moon': '月亮 —— 明亮的月光会使天空变亮，较弱的极光更难看到。月相和照亮比例表示月亮的亮度，升起和落下时间表示月亮何时在天空中。',   // TARKISTAMATON
-    'info.index': '机会',   // TARKISTAMATON
-    'info.dark.range': '天黑时段 {from}–{to}',   // TARKISTAMATON
-    'info.dark.light': '天色尚亮',   // TARKISTAMATON
-    'info.dark.none': '未来 24 小时内无黑夜',   // TARKISTAMATON
-    'info.dark.all': '全天黑暗',   // TARKISTAMATON
-    'info.dark.allShort': '全天',   // TARKISTAMATON
-    'info.dark.noneShort': '无',   // TARKISTAMATON
-    'info.verdict.noloc': '在地图上选择地点或允许定位，即可查看该处的情况。',   // TARKISTAMATON
-    'info.verdict.bright': '天太亮：现在无法看到极光。',   // TARKISTAMATON
-    'info.verdict.good': '机会很好：有极光活动，天空也足够晴朗。',   // TARKISTAMATON
-    'info.verdict.mid': '机会一般：可能看到极光，但活动较弱或云层限制了视野。',   // TARKISTAMATON
-    'info.verdict.cloudy': '云层遮挡：有极光活动，但云层挡住了视线。',   // TARKISTAMATON
-    'info.verdict.weak': '机会较低：此处目前极光活动较弱。',   // TARKISTAMATON
-    'info.src.ovation': '极光（NOAA OVATION）：{times}',   // TARKISTAMATON
-    'info.src.clouds': '云层：{model}，当前时刻。',   // TARKISTAMATON
-    'sw.title': '空间天气',   // TARKISTAMATON
-    'sw.source': '来源：NOAA SWPC（DSCOVR/ACE、OVATION）',   // TARKISTAMATON
-    'sw.kp': '当前 Kp',   // TARKISTAMATON
-    'sw.speed': '速度',   // TARKISTAMATON
-    'sw.density': '密度',   // TARKISTAMATON
-    'sw.power': '功率',   // TARKISTAMATON
-    'sw.north': '北半球',   // TARKISTAMATON
-    'sw.bzSouth': '向南',   // TARKISTAMATON
-    'sw.bzNorth': '向北',   // TARKISTAMATON
-    'sw.bzSouthFor': '向南 {min} 分钟',   // TARKISTAMATON
-    'sw.stale': '无最新数据（最近测量 {time}）。',   // TARKISTAMATON
-    'swc.name.kp': 'Kp 指数',   // TARKISTAMATON
+    'btn.weather': '天气：云和风',
+    'btn.windToggle': '开启或关闭风',
+    'btn.info': '极光状况：详情',
+    'menu.weather': '天气',
+    'btnName.weather': '天气',
+    'btnName.info': '信息',
+    'settings.model': '天气模型',
+    'model.quick': '切换天气模型',
+    'model.noCover': '该模型不覆盖此位置',
+    'settings.updatedAt': '更新于 {time}',
+    'settings.about': '关于与数据来源',
+    'settings.weatherSources': '天气数据：ECMWF、DWD、芬兰气象研究所 · 极光：NOAA SWPC',
+    'about.map': '地图数据',
+    'about.tiles': '地图瓦片',
+    'about.schema': '地图瓦片架构',
+    'about.coast': '远距离缩放时的海岸线',
+    'about.terrain': '地形晕渲',
+    'about.ecmwf': '云和风（IFS）',
+    'about.dwd': '云和风（ICON-EU）',
+    'about.ecmwfNote': '已修改：裁剪了区域、抽稀了网格并打包为图像。ECMWF 对数据中的任何错误或遗漏、数据的可用性，以及因使用数据造成的任何损失或损害，概不承担任何责任。',
+    'about.dwdNote': '已修改：网格经裁剪和抽稀后显示在地图上。',
+    'about.oss': '开源许可证',
+    'about.fmi': '云和风（HARMONIE），以及订正预报（云量和地面风）',
+    'about.kunnatFi': '芬兰市镇边界（已保存地点的建议名称）',
+    'about.kunnatSe': '瑞典市镇边界（已保存地点的建议名称）',
+    'about.kunnatNo': '挪威市镇边界（已保存地点的建议名称）',
+    'about.noaa': '极光预报和空间天气',
+    'about.youtube': '极光摄像头（图像和名称）',
+    'about.maplibre': '地图库',
+    'about.icons': '图标',
+    'about.fonts': '字体',
+    'time.backNow': '返回现在',
+    'info.ownBtn': '我的位置',
+    'info.pointBtn': '所选地点',
+    'info.locSeg': '位置',
+    'info.locOff': '位置不可用',
+    'info.pickHint': '点按地图选择地点。',
+    'night.cls.great': '极佳',
+    'night.tip.chance': '机会 {p}',
+    'night.tip.clouds': '云量 {c}',
+    'night.src': '云量按小时，极光来自 NOAA Kp（每 3 小时；当前时段为实时估计，之后为预报）。仅供参考。',
+    'night.best': '最佳时间 {times}',
+    'night.bestTitle': '最佳时间',
+    'night.none': '今晚机会不大',
+    'night.loading': '正在加载云量预报…',
+    'night.noDark': '今晚没有黑夜：太阳落到地平线下的深度不够。',
+    'night.cls.weak': '较低',
+    'night.cls.good': '良好',
+    'night.now': '现在',
+    'night.chartAria': '夜间图表：按小时显示机会、极光、云和月亮',
+    'night.chart.chance': '机会',
+    'night.chart.aurora': '极光',
+    'night.chart.clouds': '云量',
+    'night.chart.moon': '月亮',
+    'night.tap': '在图表上滑动手指，查看每小时的数值。',
+    'night.fact.dark': '黑夜',
+    'night.fact.moon': '月亮',
+    'night.moonRise': '{t} 升起',
+    'night.moonSet': '{t} 落下',
+    'night.moonUp': '整夜在空中',
+    'night.moonDown': '不在空中',
+    'night.moon.new': '新月',
+    'night.moon.waxCres': '蛾眉月',
+    'night.moon.firstQ': '上弦月',
+    'night.moon.waxGib': '盈凸月',
+    'night.moon.full': '满月',
+    'night.moon.waneGib': '亏凸月',
+    'night.moon.lastQ': '下弦月',
+    'night.moon.waneCres': '残月',
+    'info.tabs': '视图',
+    'info.tab.now': '现在',
+    'info.tab.night': '今晚',
+    'info.tab.week': '7 天',
+    'week.best': '最佳夜晚：{date}',
+    'week.bestSub': '{times} 机会 {p}',
+    'week.none': '未来几天机会不大',
+    'week.col.night': '夜晚',
+    'week.col.vis': '机会',
+    'week.col.clouds': '云量',
+    'week.col.kp': 'Kp',
+    'week.col.moon': '月亮',
+    'week.approxSep': '仅供参考 · Kp 来自 27 天展望',
+    'wind.levelsNa': '高空风：此模型不提供',
+    'night.cloudSrc': '云量：{src}',
+    'model.change': '切换天气模型',
+    'model.edited': 'FMI（订正）',
+    'model.edited.src': 'FMI · 订正',
+    'model.name.edited': 'FMI 订正预报',
+    'model.name.harmonie': 'HARMONIE 模型',
+    'model.name.icon_eu': 'ICON-EU 模型',
+    'model.name.ecmwf': 'ECMWF 模型',
+    'model.legend.edited': '芬兰气象研究所订正预报（由预报员制作）',
+    'model.legend.harmonie': 'HARMONIE 模型',
+    'model.legend.icon_eu': 'ICON-EU 模型',
+    'model.legend.ecmwf': 'ECMWF 模型',
+    'week.srcLegend': '云量：{list}',
+    'week.tap': '点按夜晚查看逐小时图表。',
+    'week.src': '机会取当晚最佳小时。云量为最佳时段（最佳小时 ±1 小时）平均值，Kp 为当晚最高预报值。极光依据 NOAA Kp 预报：前三晚为 3 小时时段，之后来自 27 天展望。仅供参考。',
+    'week.approx': '仅供参考',
+    'week.approxMax': '机会最高 {p}（仅供参考）',
+    'week.noDark': '无黑夜',
+    'week.src27': 'Kp 来自 27 天展望。',
+    'week.kp27Err': '无法获取 27 天 Kp 展望——第 4–7 晚缺少极光估计。',
+    'gl.title': '术语说明',
+    'gl.idxScale': '“现在”页与“今晚”/“7 天”页的数值不能直接比较。“现在”基于 NOAA 实时 OVATION 模型，其百分比较低：约 20 % 时就可能看到极光。“今晚”和“7 天”基于 Kp 预报，在相同情况下通常数值更高。',
+    'chip.auroraSrc': 'NOAA 实时观测模型',
+    'gl.idx': '机会 % 表示在此地点看到极光的可能性。它综合了极光估计、云量和黑暗程度：其中任何一项为零，机会也为零。“现在”页的极光估计来自 NOAA OVATION 预报（约一小时内），“今晚”和“7 天”页来自 Kp 预报。超过 40 % 表示机会良好。最佳时间为当晚机会最高的时刻及其前后各一小时。',
+    'gl.aurora': '极光 %——NOAA OVATION 模型给出的未来约一小时内此地上空出现极光的概率。之后的小时和夜晚根据 Kp 预报和此地的地磁纬度估算。',
+    'gl.clouds': '云量——天空被云覆盖的比例。预报来自在时间轴右端选择的天气模型（ECMWF、ICON-EU、HARMONIE 或 FMI）。所选模型的预报结束后使用 ECMWF。',
+    'gl.cloudsMedian': '极光报告中的云量是各天气模型的中位数。发送 Bz 提醒要求中位数不超过 61.25%。',
+    'alert.report.bz10': 'Bz（10 分钟）',
+    'gl.bz10.t': 'Bz（10 分钟）',
+    'gl.bz10': '极光报告中的 Bz 是 10 分钟滑动平均值，而非瞬时读数。Bz 提醒基于该平均值。负值（向南）表示极光可能增强。Bz 图表显示较长时间内的每分钟数值，因此其读数可能与报告中的平均值不同。',
+    'gl.reportHl': '报告中突出显示的行超过了你选择的灵敏度阈值。',
+    'gl.dark.t': '黑夜',
+    'gl.dark': '黑夜——太阳位于地平线以下超过 6° 的时段。太阳低于地平线 12° 以上时，极光看得最清楚。',
+    'gl.moon': '月亮——明亮的月光会使天空变亮，较弱的极光更难看到。月相和照亮比例表示月亮的亮度，升起和落下时间表示月亮何时在天空中。',
+    'info.index': '机会',
+    'info.dark.range': '黑夜 {from}–{to}',
+    'info.dark.light': '天色尚亮',
+    'info.dark.none': '未来 24 小时内无黑夜',
+    'info.dark.all': '全天黑夜',
+    'info.dark.allShort': '全天',
+    'info.dark.noneShort': '无',
+    'info.verdict.noloc': '在地图上选择地点或允许定位，即可查看该处的情况。',
+    'info.verdict.bright': '天太亮：现在无法看到极光。',
+    'info.verdict.good': '机会很好：有极光活动，天空也足够晴朗。',
+    'info.verdict.mid': '机会一般：可能看到极光，但活动较弱或云层限制了视野。',
+    'info.verdict.cloudy': '云层遮挡：有极光活动，但云层挡住了视线。',
+    'info.verdict.weak': '机会较低：此处目前极光活动较弱。',
+    'info.src.ovation': '极光（NOAA OVATION）：{times}',
+    'info.src.clouds': '云量：{model}，当前时刻。',
+    'sw.title': '空间天气',
+    'sw.source': '来源：NOAA SWPC（DSCOVR/ACE、OVATION）',
+    'sw.kp': '当前 Kp',
+    'sw.speed': '速度',
+    'sw.density': '密度',
+    'sw.power': '功率',
+    'sw.north': '北半球',
+    'sw.bzSouth': '向南',
+    'sw.bzNorth': '向北',
+    'sw.bzSouthFor': '向南 {min} 分钟',
+    'sw.stale': '无最新数据（最近测量 {time}）。',
+    'swc.name.kp': 'Kp 指数',
     'swc.name.bz': 'Bz',
     'swc.name.bt': 'Bt',
-    'swc.name.speed': '太阳风速度',   // TARKISTAMATON
-    'swc.name.density': '太阳风密度',   // TARKISTAMATON
-    'swc.name.power': '半球功率',   // TARKISTAMATON
-    'swc.desc.kp': 'Kp——地球磁场的扰动程度，0–9 级，每 3 小时一个值。数值越大，极光可见的位置越靠南。',   // TARKISTAMATON
-    'swc.desc.bz': 'Bz——磁场的南北方向分量。负值有利于极光。',   // TARKISTAMATON
-    'swc.desc.bt': 'Bt——太阳风磁场的总强度。当 Bz 为负时，较大的 Bt 会增强极光。',   // TARKISTAMATON
-    'swc.desc.speed': '太阳风速度。高速太阳风（超过 500 km/s）会增强极光。',   // TARKISTAMATON
-    'swc.desc.density': '太阳风粒子密度。突然升高通常预示着扰动即将到来。',   // TARKISTAMATON
-    'swc.desc.power': '北半球极光总功率（NOAA OVATION）。超过 50 GW 表示活动强烈。',   // TARKISTAMATON
-    'swc.open': '打开图表',   // TARKISTAMATON
-    'swc.range': '时间范围',   // TARKISTAMATON
-    'swc.hours': '{n} 小时',   // TARKISTAMATON
-    'swc.days': '{n} 天',   // TARKISTAMATON
-    'swc.hint': '在图表上滑动手指查看数值。',   // TARKISTAMATON
-    'swc.arrived': '已到达地球',   // TARKISTAMATON
-    'swc.kpPeriod': '时段 {range}',   // TARKISTAMATON
-    'swc.name.clouds': '云量',   // TARKISTAMATON
-    'swc.desc.clouds': '云量——天空被云覆盖的比例。',   // TARKISTAMATON
-    'swc.transitState': '正在前往地球',   // TARKISTAMATON
-    'swc.dataStart': '数据始于 {time}',   // TARKISTAMATON
-    'swc.note.dim': '阴影部分已在太空中测得，将在接下来的几分钟内到达地球。',   // TARKISTAMATON
-    'swc.note.bt': '±Bt：磁场总强度。Bz 始终在此范围内变化。',   // TARKISTAMATON
-    'swc.now': '现在',   // TARKISTAMATON
-    'swc.stale': '无最新数据 · 最近测量 {time}',   // TARKISTAMATON
-    'swc.kp.observed': '实测',   // TARKISTAMATON
-    'swc.kp.estimated': '估计',   // TARKISTAMATON
-    'swc.kp.predicted': '预报',   // TARKISTAMATON
-    'swc.kp.estFc': '估计（预报 {v}）',   // TARKISTAMATON
-    'swc.kpUpdated': '估计 · 更新于 {time}',   // TARKISTAMATON
-    'swc.kpPrevBlock': '估计 · 上一时段 {range}',   // TARKISTAMATON
-    'gl.kpSrc': '已测时段为 NOAA 的初步 3 小时值，当前时段为 NOAA 实时估计（每分钟更新），之后的时段为预报。',   // TARKISTAMATON
-    'swc.src.l1': '来源：NOAA SWPC，L1 点实时太阳风（1 分钟）。',   // TARKISTAMATON
-    'swc.arr.noaa': '{label}：NOAA 计算的到达地球时间。',   // TARKISTAMATON
-    'swc.arr.calc': '{label}：根据 L1 点距离（150 万公里）和当前速度估算。',   // TARKISTAMATON
-    'swc.src.kp': '来源：NOAA SWPC，行星 Kp（实测与预报）。',   // TARKISTAMATON
-    'swc.src.power': '来源：NOAA SWPC OVATION，每 5 分钟。NOAA 文件仅包含当前 UTC 日。',   // TARKISTAMATON
-    'swc.chartAria': '{name}图表',   // TARKISTAMATON
+    'swc.name.speed': '太阳风速度',
+    'swc.name.density': '太阳风密度',
+    'swc.name.power': '半球功率',
+    'swc.desc.kp': 'Kp——地球磁场的扰动程度，0–9 级，每 3 小时一个值。数值越大，极光可见的位置越靠南。',
+    'swc.desc.bz': 'Bz——磁场的南北方向分量。负值有利于极光。',
+    'swc.desc.bt': 'Bt——太阳风磁场的总强度。当 Bz 为负时，较大的 Bt 会增强极光。',
+    'swc.desc.speed': '太阳风速度。高速太阳风（超过 500 km/s）会增强极光。',
+    'swc.desc.density': '太阳风粒子密度。突然升高通常预示着扰动即将到来。',
+    'swc.desc.power': '北半球极光总功率（NOAA OVATION）。超过 50 GW 表示活动强烈。',
+    'swc.open': '打开图表',
+    'swc.range': '时间范围',
+    'swc.hours': '{n} 小时',
+    'swc.days': '{n} 天',
+    'swc.hint': '在图表上滑动手指查看数值。',
+    'swc.arrived': '已到达地球',
+    'swc.kpPeriod': '时段 {range}',
+    'swc.name.clouds': '云量',
+    'swc.desc.clouds': '云量——天空被云覆盖的比例。',
+    'swc.transitState': '正在前往地球',
+    'swc.dataStart': '数据始于 {time}',
+    'swc.note.dim': '阴影部分已在太空中测得，将在接下来的几分钟内到达地球。',
+    'swc.note.bt': '±Bt：磁场总强度。Bz 始终在此范围内变化。',
+    'swc.now': '现在',
+    'swc.stale': '无最新数据 · 最近测量 {time}',
+    'swc.kp.observed': '实测',
+    'swc.kp.estimated': '估计',
+    'swc.kp.predicted': '预报',
+    'swc.kp.estFc': '估计（预报 {v}）',
+    'swc.kpUpdated': '估计 · 更新于 {time}',
+    'swc.kpPrevBlock': '估计 · 上一时段 {range}',
+    'gl.kpSrc': '已测时段为 NOAA 的初步 3 小时值，当前时段为 NOAA 实时估计（每分钟更新），之后的时段为预报。',
+    'swc.src.l1': '来源：NOAA SWPC，L1 点实时太阳风（1 分钟）。',
+    'swc.arr.noaa': '{label}：NOAA 计算的到达地球时间。',
+    'swc.arr.calc': '{label}：根据 L1 点距离（150 万公里）和当前速度估算。',
+    'swc.src.kp': '来源：NOAA SWPC，行星 Kp（实测与预报）。',
+    'swc.src.power': '来源：NOAA SWPC OVATION，每 5 分钟。NOAA 文件仅包含当前 UTC 日。',
+    'swc.chartAria': '{name}图表',
 
     // Maanosat ja valtameret kartalla (2026-10, oma aineisto, ks. WORLD_LABEL_POINTS)
-    'geo.europe': '欧洲',   // TARKISTAMATON
-    'geo.asia': '亚洲',   // TARKISTAMATON
-    'geo.africa': '非洲',   // TARKISTAMATON
-    'geo.northAmerica': '北美洲',   // TARKISTAMATON
-    'geo.southAmerica': '南美洲',   // TARKISTAMATON
-    'geo.oceania': '大洋洲',   // TARKISTAMATON
-    'geo.antarctica': '南极洲',   // TARKISTAMATON
-    'geo.atlantic': '大西洋',   // TARKISTAMATON
-    'geo.pacific': '太平洋',   // TARKISTAMATON
-    'geo.indian': '印度洋',   // TARKISTAMATON
-    'geo.arctic': '北冰洋',   // TARKISTAMATON
-    'geo.southern': '南大洋',   // TARKISTAMATON
+    'geo.europe': '欧洲',
+    'geo.asia': '亚洲',
+    'geo.africa': '非洲',
+    'geo.northAmerica': '北美洲',
+    'geo.southAmerica': '南美洲',
+    'geo.oceania': '大洋洲',
+    'geo.antarctica': '南极洲',
+    'geo.atlantic': '大西洋',
+    'geo.pacific': '太平洋',
+    'geo.indian': '印度洋',
+    'geo.arctic': '北冰洋',
+    'geo.southern': '南大洋',
   },
 
-  // Espanja (2026-10). Epävarmat sävyt/termit merkitty "// TARKISTA",
-  // lista MUISTIO-kielet.md:ssä.
+  // Espanja (2026-10).
   es: {
+    // Päätös 69 (27.11.2026): kamerakortin esikatseluvirhe ja käännettävät lisenssitekstit (ABOUT_SOURCES '@avain').
+    'cam.thumbFail': 'La vista previa no está disponible ahora mismo: usa el enlace de YouTube de arriba.',
+    'about.lic.pd': 'Dominio público',
+    'about.lic.ytTos': 'Condiciones del servicio de YouTube',
+    'about.lic.kunnatFi': 'CC BY 4.0 (base: Servicio Nacional de Topografía de Finlandia)',
     'meta.desc': '¿Puedo ver la aurora boreal desde aquí esta noche? Previsión de auroras, nubosidad y oscuridad en un solo mapa.',
     'app.name': 'Aurora Atlas',
     'app.loading': 'Cargando datos de auroras y del tiempo…',
     'app.update': 'Nueva versión disponible — actualizar',
     'map.aria': 'Mapa de auroras',
     'common.close': 'Cerrar',
-    'sheet.resize': 'Pantalla completa o mitad',   // TARKISTA
+    'sheet.resize': 'Pantalla completa o media pantalla',
 
     'btn.locate': 'Mostrar mi ubicación',
-    'btn.menu': 'Capas y ajustes',   // TARKISTA
-    'btn.cloudsCur': 'Nubes sí o no ({name})',   // TARKISTA
-    'btnName.clouds': 'Nubes',   // TARKISTA
-    'lm.title': 'Capas',   // TARKISTA
-    'lm.clouds': 'Nubes y niebla',   // TARKISTA
-    'lm.wind': 'Viento',   // TARKISTA
-    'lm.off': 'Desactivado',   // TARKISTA
-    'lm.other': 'Otros',   // TARKISTA
-    'lm.layersNone': 'Capas: no disponibles',   // TARKISTA
-    'lm.infoAria': 'Información: {name}',   // TARKISTA
-    'btn.wind': 'Activar o desactivar el viento',   // TARKISTA
-    'settings.view': 'Vista',   // TARKISTA
-    'settings.quickbar': 'Mostrar barra rápida',   // TARKISTA
-    'settings.intro': 'Ver recorrido',   // TARKISTA
-    'intro.aria': 'Recorrido',   // TARKISTA
-    'intro.welcome.title': 'Te damos la bienvenida',   // TARKISTA
-    'intro.welcome.text': '{app} muestra dónde y cuándo se pueden ver auroras. ¿Vemos rápido dónde está cada cosa?',   // TARKISTA
-    'intro.show': 'Muéstrame',   // TARKISTA
-    'intro.skip': 'Omitir',   // TARKISTA
-    'intro.next': 'Siguiente',   // TARKISTA
-    'intro.done': 'Listo',   // TARKISTA
-    'intro.notNow': 'Ahora no',   // TARKISTA
-    'intro.allowLoc': 'Permitir ubicación',   // TARKISTA
-    'intro.count': '{n}/{total}',   // TARKISTA
-    'intro.s.map': 'Toca el mapa para ver la nubosidad y la posibilidad de auroras en ese lugar.',   // TARKISTA
-    'intro.s.pill': 'La barra inferior muestra la situación en tiempo real. Tócala para abrir el panel.',   // TARKISTA
-    'intro.s.info': 'El panel muestra la posibilidad de auroras ahora, la próxima noche y la próxima semana.',   // TARKISTA
-    'intro.s.time': 'Con las nubes activadas, la línea de tiempo muestra su previsión por horas. A la derecha, el modelo.',   // TARKISTA
-    'intro.s.bar': '☰ abre capas y ajustes. Barra rápida: nubes, lugares, cámaras y ubicación.',   // TARKISTA
-    'intro.s.done': '¡Listo! Puedes repetir el recorrido en Ajustes.',   // TARKISTA
-    'intro.s.loc': '¡Listo! Permite la ubicación y el panel mostrará la situación donde estás.',   // TARKISTA
-    'lm.infoTitle': 'Sobre las capas',   // TARKISTA
-    'lm.info.link': 'Las capas de nubes y las altitudes del viento van juntas: las nubes bajas están aproximadamente a la altitud de viento de {low}, las medias a {mid} y las altas a {high}. Elige la misma altitud para ver hacia dónde y a qué velocidad se mueven las nubes de esa capa.',   // TARKISTA
-    'lm.info.cameras': 'Cámaras de auroras en el mapa. Toca una cámara para ver la última imagen o vídeo. Una cámara gris no está emitiendo ahora o su imagen no se ha actualizado.',   // TARKISTA
-    'mi.title': 'Modelos meteorológicos',   // TARKISTA
-    'mi.aria': 'Sobre los modelos meteorológicos',   // TARKISTA
-    'mi.by.harmonie': 'Instituto Meteorológico de Finlandia',   // TARKISTA
-    'mi.by.icon_eu': 'Servicio Meteorológico Alemán DWD',   // TARKISTA
-    'mi.by.ecmwf': 'Centro Europeo de Previsiones a Plazo Medio',   // TARKISTA
-    'mi.by.edited': 'meteorólogos del FMI',   // TARKISTA
+    'btn.menu': 'Capas y ajustes',
+    'btn.cloudsCur': 'Activar o desactivar nubes ({name})',
+    'btnName.clouds': 'Nubes',
+    'lm.title': 'Capas',
+    'lm.clouds': 'Nubes y niebla',
+    'lm.wind': 'Viento',
+    'lm.off': 'Desactivado',
+    'lm.other': 'Otros',
+    'lm.layersNone': 'Capas: no disponibles',
+    'lm.infoAria': 'Información: {name}',
+    'btn.wind': 'Activar o desactivar el viento',
+    'settings.view': 'Vista',
+    'settings.quickbar': 'Mostrar barra rápida',
+    'settings.intro': 'Ver recorrido',
+    'intro.aria': 'Recorrido',
+    'intro.welcome.title': 'Te damos la bienvenida',
+    'intro.welcome.text': '{app} muestra dónde y cuándo se pueden ver auroras. ¿Echamos un vistazo rápido a dónde está cada cosa?',
+    'intro.show': 'Muéstrame',
+    'intro.skip': 'Omitir',
+    'intro.next': 'Siguiente',
+    'intro.done': 'Listo',
+    'intro.notNow': 'Ahora no',
+    'intro.allowLoc': 'Permitir ubicación',
+    'intro.count': '{n}/{total}',
+    'intro.s.map': 'Toca el mapa para ver la nubosidad y la posibilidad de auroras en ese lugar.',
+    'intro.s.pill': 'La barra inferior muestra la situación en tiempo real. Tócala para abrir el panel de información.',
+    'intro.s.info': 'El panel muestra la posibilidad de auroras ahora, esta noche y durante la próxima semana.',
+    'intro.s.time': 'Con las nubes activadas, la línea de tiempo muestra la previsión de nubes hora a hora. A la derecha eliges el modelo meteorológico.',
+    'intro.s.bar': '☰ abre capas y ajustes. Barra rápida: nubes, lugares, cámaras y ubicación.',
+    'intro.s.done': '¡Listo! Puedes repetir el recorrido en Ajustes.',
+    'intro.s.loc': '¡Listo! Permite la ubicación para que el panel muestre las condiciones donde estás.',
+    'lm.infoTitle': 'Sobre las capas',
+    'lm.info.link': 'Las capas de nubes y las altitudes del viento van juntas: las nubes bajas están aproximadamente a la altitud de viento de {low}, las medias a {mid} y las altas a {high}. Elige la misma altitud para ver hacia dónde y a qué velocidad se mueven las nubes de esa capa.',
+    'lm.info.cameras': 'Cámaras de auroras en el mapa. Toca una cámara para ver la última imagen o vídeo. Una cámara gris no está emitiendo ahora o su imagen no se ha actualizado.',
+    'mi.title': 'Modelos meteorológicos',
+    'mi.aria': 'Sobre los modelos meteorológicos',
+    'mi.by.harmonie': 'Instituto Meteorológico de Finlandia',
+    'mi.by.icon_eu': 'Servicio Meteorológico Alemán (DWD)',
+    'mi.by.ecmwf': 'Centro Europeo de Previsiones a Plazo Medio',
+    'mi.by.edited': 'meteorólogos del FMI',
     'mi.len': 'previsión de {h} h',
-    'mi.res': 'resolución {res}',   // TARKISTA   // TARKISTA
-    'mi.run': 'nueva pasada cada {h} h',   // TARKISTA
-    'mi.runEdited': 'actualización cada 1⁠–⁠2 h',   // TARKISTA
-    'mi.sep': ' · ',   // TARKISTA
-    'mi.editedHow': 'Previsión elaborada por los meteorólogos del Instituto Meteorológico de Finlandia. No es un único modelo meteorológico: los meteorólogos combinan los resultados de varios modelos con observaciones recientes y corrigen la previsión a mano. Se actualiza cada hora durante el día y cada dos horas por la tarde y la noche, y abarca unas {h} horas.',   // TARKISTA
-    'cloud.info.title': 'Nubes y niebla en el mapa',   // TARKISTA
-    'cloud.info.p1': 'El mapa muestra la previsión del modelo meteorológico elegido para la hora de la línea de tiempo. Elige una opción a la vez en el menú de capas: nubes, una capa de nubes o niebla.',   // TARKISTA
-    'cloud.info.low': 'Por debajo de unos 2 km. Las nubes bajas suelen cubrir todo el cielo.',   // TARKISTA
-    'cloud.info.mid': 'Unos 2–6 km. Las nubes medias densas ocultan la aurora; puede verse a través de las finas.',   // TARKISTA
-    'cloud.info.high': 'Por encima de unos 6 km. A través de nubes altas finas la aurora suele verse, aunque más tenue.',   // TARKISTA
-    'cloud.info.vis': 'El porcentaje de posibilidad se calcula siempre con la nubosidad total. Las capas ayudan a decidir si vale la pena salir.',   // TARKISTA
+    'mi.res': 'resolución {res}',
+    'mi.run': 'nueva ejecución cada {h} h',
+    'mi.runEdited': 'actualización cada 1⁠–⁠2 h',
+    'mi.sep': ' · ',
+    'mi.editedHow': 'Previsión elaborada por los meteorólogos del Instituto Meteorológico de Finlandia. No es un único modelo meteorológico: los meteorólogos combinan los resultados de varios modelos con observaciones recientes y corrigen la previsión a mano. Se actualiza cada hora durante el día y cada dos horas por la tarde y la noche, y abarca unas {h} horas.',
+    'cloud.info.title': 'Nubes y niebla en el mapa',
+    'cloud.info.p1': 'El mapa muestra la previsión del modelo meteorológico elegido para la hora de la línea de tiempo. Elige una opción a la vez en el menú de capas: nubes, una capa de nubes o niebla.',
+    'cloud.info.low': 'Por debajo de unos 2 km. Las nubes bajas suelen cubrir todo el cielo.',
+    'cloud.info.mid': 'Unos 2–6 km. Las nubes medias densas ocultan la aurora; a través de las finas puede verse.',
+    'cloud.info.high': 'Por encima de unos 6 km. A través de nubes altas finas la aurora suele verse, aunque más tenue.',
+    'cloud.info.vis': 'El porcentaje de posibilidad se calcula siempre con la nubosidad total. Las capas ayudan a decidir si merece la pena salir.',
     'btn.clouds': 'Activar o desactivar la capa de nubes',
     'btn.aurora': 'Activar o desactivar la previsión de auroras',
     'btn.mapStyle': 'Mapa base',
@@ -1923,37 +1939,37 @@ const I18N = {
     'menu.mapStyle': 'Elegir mapa base',
     'style.general': 'Mapa general',
     'menu.wind': 'Altitud del viento',
-    'menu.cloudLayer': 'Capa de nubes',   // TARKISTA
-    'cloud.layer.total': 'Todas',   // TARKISTA
-    'cloud.layer.low': 'Bajas',   // TARKISTA
-    'cloud.layer.mid': 'Medias',   // TARKISTA
-    'cloud.layer.high': 'Altas',   // TARKISTA
-    'cloud.layer.total.long': 'Nubes',   // TARKISTA
-    'cloud.layer.low.long': 'Nubes bajas',   // TARKISTA
-    'cloud.layer.mid.long': 'Nubes medias',   // TARKISTA
-    'cloud.layer.high.long': 'Nubes altas',   // TARKISTA
-    'cloud.layer.none': 'No disponible',   // TARKISTA
-    'cloud.layer.unavail': '{name}: no disponible con este modelo',   // TARKISTA
-    'lm.sat': 'Satélite',   // TARKISTA
-    'sat.chip': 'Satélite {time} · {ago}',   // TARKISTA
-    'sat.agoMin': 'hace {n} min',   // TARKISTA
-    'sat.agoH': 'hace {h} h {m} min',   // TARKISTA
-    'sat.loading': 'Satélite: cargando…',   // TARKISTA
-    'sat.error': 'Satélite: imagen no disponible',   // TARKISTA
-    'sat.noData': 'Sin datos de satélite en esta zona',   // TARKISTA
-    'sat.flag': 'Satélite {time}',   // TARKISTA (käännetty 26.11.)
-    'sat.license': 'Contiene datos modificados de EUMETSAT Meteosat 2026',   // TARKISTA (käännetty 26.11.)
-    'cloud.layer.sat.long': 'Satélite',   // TARKISTA (käännetty 26.11.)
-    'sat.info.p1': 'La imagen infrarroja de Meteosat muestra la nubosidad observada, no una previsión. Llega una imagen nueva cada 10 minutos y su hora aparece en lugar de la línea de tiempo, en la parte inferior del mapa (el satélite es una observación, así que la línea de tiempo y el modelo meteorológico se ocultan). Las nubes frías se ven blancas. Zona gris rayada: sin datos de satélite.',   // TARKISTA (käännetty 26.11.)
-    'sat.info.cold': 'Con heladas intensas, el suelo nevado despejado puede parecer nube y una nube baja un hueco. En Laponia el satélite ve con ángulo bajo, por lo que las nubes aparecen algo al sur de su posición real.',   // TARKISTA
-    'sat.info.lic': 'Contiene datos modificados de EUMETSAT Meteosat 2026 (CC BY 4.0).',   // TARKISTA (käännetty 26.11.)
-    'about.eumetsat': 'Contiene datos modificados de EUMETSAT Meteosat 2026: imagen de satélite',   // TARKISTA (käännetty 26.11.)
-    'cloud.layer.fog.long': 'Niebla',   // TARKISTA
-    'fog.cls.fog': 'Niebla',   // TARKISTA
-    'fog.cls.none': 'Sin niebla',   // TARKISTA
-    'cloud.info.icons': 'Iconos: nube = todas las nubes (nubosidad total), nube con L, M o H = nubes bajas, medias o altas, líneas horizontales = niebla.',   // TARKISTA
-    'cloud.info.total': 'Nubosidad total, es decir, todas las capas de nubes juntas.',   // TARKISTA
-    'cloud.info.fog': 'La niebla se basa en la previsión de visibilidad del modelo: cuanto más blanca la zona, peor la visibilidad. La visibilidad también puede bajar por lluvia o nieve. Pueden faltar nieblas pequeñas de valles, lagos y ríos. La niebla no afecta al porcentaje de visibilidad de la aurora. ECMWF no ofrece previsión de niebla.',   // TARKISTA
+    'menu.cloudLayer': 'Capa de nubes',
+    'cloud.layer.total': 'Todas',
+    'cloud.layer.low': 'Bajas',
+    'cloud.layer.mid': 'Medias',
+    'cloud.layer.high': 'Altas',
+    'cloud.layer.total.long': 'Nubes',
+    'cloud.layer.low.long': 'Nubes bajas',
+    'cloud.layer.mid.long': 'Nubes medias',
+    'cloud.layer.high.long': 'Nubes altas',
+    'cloud.layer.none': 'No disponible',
+    'cloud.layer.unavail': '{name}: no disponible con este modelo',
+    'lm.sat': 'Satélite',
+    'sat.chip': 'Satélite {time} · {ago}',
+    'sat.agoMin': 'hace {n} min',
+    'sat.agoH': 'hace {h} h {m} min',
+    'sat.loading': 'Satélite: cargando…',
+    'sat.error': 'Satélite: imagen no disponible',
+    'sat.noData': 'Sin datos de satélite en esta zona',
+    'sat.flag': 'Satélite {time}',
+    'sat.license': 'Contiene datos modificados de EUMETSAT Meteosat 2026',
+    'cloud.layer.sat.long': 'Satélite',
+    'sat.info.p1': 'La imagen infrarroja de Meteosat muestra la nubosidad observada, no una previsión. Llega una imagen nueva cada 10 minutos y su hora aparece en lugar de la línea de tiempo, en la parte inferior del mapa (el satélite es una observación, así que la línea de tiempo y el modelo meteorológico se ocultan). Las nubes frías se ven blancas. Zona gris rayada: sin datos de satélite.',
+    'sat.info.cold': 'Con heladas intensas, el suelo nevado sin nubes puede parecer nube, y una nube baja, un claro. En Laponia el satélite observa con un ángulo bajo, por lo que las nubes aparecen algo al sur de su posición real.',
+    'sat.info.lic': 'Contiene datos modificados de EUMETSAT Meteosat 2026 (CC BY 4.0).',
+    'about.eumetsat': 'Contiene datos modificados de EUMETSAT Meteosat 2026: imagen de satélite',
+    'cloud.layer.fog.long': 'Niebla',
+    'fog.cls.fog': 'Niebla',
+    'fog.cls.none': 'Sin niebla',
+    'cloud.info.icons': 'Iconos: nube = todas las nubes (nubosidad total), nube con L, M o H = nubes bajas, medias o altas, líneas horizontales = niebla.',
+    'cloud.info.total': 'Nubosidad total, es decir, todas las capas de nubes juntas.',
+    'cloud.info.fog': 'La niebla se basa en la previsión de visibilidad del modelo: cuanto más blanca la zona, peor la visibilidad. La visibilidad también puede bajar por lluvia o nieve. Pueden faltar nieblas pequeñas de valles, lagos y ríos. La niebla no afecta al porcentaje de posibilidad de auroras. ECMWF no ofrece previsión de niebla.',
     'wind.surface.aria': 'Viento en superficie, {h}',
     'wind.850.aria': 'Viento a 850 hPa, unos {h}',
     'wind.500.aria': 'Viento a 500 hPa, unos {h}',
@@ -1970,178 +1986,178 @@ const I18N = {
 
     'settings.title': 'Ajustes',
     'settings.language': 'Idioma',
-    'settings.haptics': 'Respuesta háptica',   // TARKISTA
+    'settings.haptics': 'Respuesta háptica',
     'settings.buttons': 'Botones visibles',
     'btnName.locate': 'Mi ubicación',
     'btnName.aurora': 'Auroras',
     'btnName.cameras': 'Cámaras',
-    'places.title': 'Mis lugares',   // TARKISTA (käännetty 26.11.)
-    'btn.places': 'Activar o desactivar Mis lugares',   // TARKISTA (käännetty 26.11.)
-    'places.list': 'Lista de Mis lugares',   // TARKISTA (käännetty 26.11.)
-    'places.empty': 'No hay lugares guardados. Guarda un lugar tocando el mapa y después la estrella {star} de la bandera, o manteniendo pulsado el mapa.',   // TARKISTA (käännetty 26.11.)
+    'places.title': 'Mis lugares',
+    'btn.places': 'Activar o desactivar Mis lugares',
+    'places.list': 'Lista de Mis lugares',
+    'places.empty': 'No hay lugares guardados. Guarda un lugar tocando el mapa y después la estrella {star} del marcador, o manteniendo pulsado el mapa.',
     'places.count': '{n}/{max}',   // sama kaikilla kielillä
-    'settings.testing': 'Pruebas',   // TARKISTA (käännetty 26.11.)
-    'settings.proMode': 'Modo Pro',   // TARKISTA (käännetty 26.11.)
-    'dev.title': 'Versión de desarrollo',   // TARKISTA (käännetty 26.11.)
-    'dev.source': 'Fuente',   // TARKISTA (käännetty 26.11.)
-    'dev.debug': 'Modo de depuración',   // TARKISTA (käännetty 26.11.)
-    'settings.developer': 'Desarrollador',   // TARKISTA
-    'settings.proTest': 'Modo Pro (prueba)',   // TARKISTA (käännetty 26.11.)
-    'settings.devTools': 'Herramientas de desarrollo',   // TARKISTA (käännetty 26.11.)
-    'settings.devRc': 'Tienda de prueba de RevenueCat',   // TARKISTA (käännetty 26.11.)
-    'dev.unlocked': 'El interruptor Herramientas de desarrollo ya aparece en Ajustes',   // TARKISTA (käännetty 26.11.)
-    'dev.locked': 'Herramientas de desarrollo ocultas',   // TARKISTA (käännetty 26.11.)
-    'dev.hapticTest': 'Prueba de háptica',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest': 'Enviar error de prueba',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.ok': 'Enviado (HTTP 200)',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.fail': 'No enviado ({code})',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.off': 'Informe de errores desactivado (ERR_API vacío)',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.open': 'Abierto',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.free': 'Gratis',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
-    'pro.f.cloudLayers.name': 'Capas de nubes',   // TARKISTA (käännetty 26.11.)
-    'pro.f.cloudLayers.desc': 'Mira si las nubes son bajas, medias o altas. Las nubes altas y finas no siempre ocultan la aurora.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.fog.name': 'Niebla',   // TARKISTA (käännetty 26.11.)
-    'pro.f.fog.desc': 'Mira dónde la niebla tapa la vista aunque el cielo esté despejado.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.windLevels.name': 'Vientos por altitud',   // TARKISTA (käännetty 26.11.)
-    'pro.f.windLevels.desc': 'Mira hacia dónde se mueven las nubes a distintas altitudes.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.modelsAll.name': 'Todos los modelos',   // TARKISTA (käännetty 26.11.)
-    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU y el pronóstico editado del Instituto Meteorológico de Finlandia: pronósticos de nubes más precisos para los países nórdicos.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.places.name': 'Mis lugares',   // TARKISTA (käännetty 26.11.)
-    'pro.f.places.desc': 'La versión gratuita guarda {n} lugares; Pro, {max}.',   // TARKISTA
-    'pro.f.generic.name': 'Función Pro',   // TARKISTA (käännetty 26.11.)
-    'pro.f.generic.desc': 'Esta función forma parte de Pro.',   // TARKISTA (käännetty 26.11.)
+    'settings.testing': 'Pruebas',
+    'settings.proMode': 'Modo Pro',
+    'dev.title': 'Versión de desarrollo',
+    'dev.source': 'Fuente',
+    'dev.debug': 'Modo de depuración',
+    'settings.developer': 'Desarrollador',
+    'settings.proTest': 'Modo Pro (prueba)',
+    'settings.devTools': 'Herramientas de desarrollo',
+    'settings.devRc': 'Tienda de pruebas de RevenueCat',
+    'dev.unlocked': 'El interruptor «Herramientas de desarrollo» ya aparece en Ajustes',
+    'dev.locked': 'Herramientas de desarrollo ocultas',
+    'dev.hapticTest': 'Prueba háptica',
+    'dev.errTest': 'Enviar error de prueba',
+    'dev.errTest.ok': 'Enviado (HTTP 200)',
+    'dev.errTest.fail': 'No enviado ({code})',
+    'dev.errTest.off': 'Informe de errores desactivado (ERR_API vacío)',
+    'pro.mode.open': 'Abierto',
+    'pro.mode.free': 'Gratis',
+    'pro.mode.pro': 'Pro',
+    'pro.f.cloudLayers.name': 'Capas de nubes',
+    'pro.f.cloudLayers.desc': 'Mira si las nubes son bajas, medias o altas. Las nubes altas y finas no siempre ocultan la aurora.',
+    'pro.f.fog.name': 'Niebla',
+    'pro.f.fog.desc': 'Mira dónde la niebla tapa la vista aunque el cielo esté despejado.',
+    'pro.f.windLevels.name': 'Vientos por altitud',
+    'pro.f.windLevels.desc': 'Mira hacia dónde se mueven las nubes a distintas altitudes.',
+    'pro.f.modelsAll.name': 'Todos los modelos',
+    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU y la previsión editada del Instituto Meteorológico de Finlandia: previsiones de nubes más precisas para los países nórdicos.',
+    'pro.f.places.name': 'Mis lugares',
+    'pro.f.places.desc': 'La versión gratuita guarda {n} lugares; Pro, {max}.',
+    'pro.f.generic.name': 'Función Pro',
+    'pro.f.generic.desc': 'Esta función forma parte de Pro.',
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
-    'alerts.title': 'Alertas de auroras',   // TARKISTA
-    'alerts.enable': 'Avisarme de auroras',   // TARKISTA
-    'alerts.own': 'Mi ubicación',   // TARKISTA
-    'alerts.ownSub': 'Se actualiza al abrir la app',   // TARKISTA
-    'alerts.ownUnknown': 'Ubicación desconocida: permite el acceso a la ubicación',   // TARKISTA
-    'alerts.noPlaces': 'Añade lugares a Mis lugares con la estrella de la barra rápida.',   // TARKISTA
-    'alerts.phase': 'Fase de pruebas: las alertas y sus umbrales se ajustarán con los comentarios de los probadores.',   // TARKISTA
-    'alerts.appOnly': 'Las alertas solo funcionan en la app.',   // TARKISTA
-    'alerts.unavailable': 'Las notificaciones no están disponibles en esta versión.',   // TARKISTA
-    'alerts.err': 'No se pudieron activar las alertas. Se reintentará al abrir la app.',   // TARKISTA
-    'alerts.denied': 'Las notificaciones están bloqueadas en los ajustes del teléfono. Permite las notificaciones de Aurora para recibir alertas.',   // TARKISTA
-    'alerts.notAllowed': 'No se permitieron las notificaciones, así que las alertas siguen desactivadas.',   // TARKISTA
-    'alerts.permTitle': 'Permitir notificaciones',   // TARKISTA
-    'alerts.permText': 'Aurora te avisa cuando puedan verse auroras en tu ubicación o en los lugares que elijas. Tu ubicación y tus lugares no se guardan en ningún servidor. Para enviarte las alertas, el teléfono se suscribe a las alertas de su zona (unos 50 km) mediante el servicio de notificaciones de Google, por lo que Google ve esa zona aproximada.',   // TARKISTA
-    'alerts.permOk': 'Continuar',   // TARKISTA
-    'alerts.ok': 'OK',   // TARKISTA
-    'alerts.status': 'Zonas suscritas: {n}',   // TARKISTA
-    'alerts.sum.on1': 'Activadas · 1 lugar',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.onN': 'Activadas · {n} lugares',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.off': 'Desactivadas',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.denied': 'Notificaciones bloqueadas',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.noLoc': 'Falta la ubicación',   // TARKISTA (käännetty 26.11.)
-    'alerts.places': 'Lugares',   // TARKISTA (käännetty 26.11.)
-    'alerts.locUnknown': 'Ubicación desconocida',   // TARKISTA (käännetty 26.11.)
-    'alerts.outside': 'Fuera de la zona de avisos · sin avisos',   // TARKISTA
-    'alerts.region': 'Por ahora los avisos cubren {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
-    'alerts.locLast': 'Ubicación desconocida · alertas para la última zona conocida',   // TARKISTA (käännetty 26.11.)
-    'alerts.openSettings': 'Abrir ajustes',   // TARKISTA (käännetty 26.11.)
-    'alerts.openSettingsAndroid': 'Abre Ajustes del teléfono > Aplicaciones > Aurora.',   // TARKISTA (käännetty 26.11.)
-    'alerts.addPlace': 'Añade un lugar con la estrella',   // TARKISTA (käännetty 26.11.)
-    'alerts.sens.title': 'Sensibilidad',   // TARKISTA
-    'alerts.sens.now': 'Posibilidad ahora',   // TARKISTA
-    'alerts.sens.bz': 'Viento solar (Bz)',   // TARKISTA
-    'alerts.sens.h': 'Sensible',   // TARKISTA
-    'alerts.sens.n': 'Normal',   // TARKISTA
-    'alerts.sens.v': 'Seguro',   // TARKISTA
-    'alerts.sens.more': 'Más alertas',   // TARKISTA
-    'alerts.sens.less': 'Solo casos claros',   // TARKISTA
-    'alerts.sens.reset': 'Restablecer',   // TARKISTA
-    'alerts.sens.note': 'La nubosidad siempre se tiene en cuenta.',   // TARKISTA
-    'alerts.sens.aria': '{name}: {level}, {value}',   // TARKISTA
+    'alerts.title': 'Alertas de auroras',
+    'alerts.enable': 'Avisarme de auroras',
+    'alerts.own': 'Mi ubicación',
+    'alerts.ownSub': 'Se actualiza al abrir la app',
+    'alerts.ownUnknown': 'Ubicación desconocida: permite que la app acceda a tu ubicación',
+    'alerts.noPlaces': 'Añade lugares a Mis lugares con la estrella de la barra rápida.',
+    'alerts.phase': 'Fase de pruebas: las alertas y sus umbrales se ajustarán según las opiniones de los usuarios de prueba.',
+    'alerts.appOnly': 'Las alertas solo funcionan en la app.',
+    'alerts.unavailable': 'Las notificaciones no están disponibles en esta versión.',
+    'alerts.err': 'No se pudieron configurar las alertas. Se volverá a intentar al abrir la app.',
+    'alerts.denied': 'Las notificaciones están bloqueadas en los ajustes del teléfono. Permite las notificaciones de Aurora para recibir alertas.',
+    'alerts.notAllowed': 'No se permitieron las notificaciones, así que las alertas siguen desactivadas.',
+    'alerts.permTitle': 'Permitir notificaciones',
+    'alerts.permText': 'Aurora te avisa cuando puedan verse auroras en tu ubicación o en los lugares que elijas. Tu ubicación y tus lugares no se guardan en ningún servidor. Para enviarte las alertas, el teléfono se suscribe a las alertas de su zona (unos 50 km) a través del servicio de notificaciones de Google, por lo que Google ve esa zona aproximada.',
+    'alerts.permOk': 'Continuar',
+    'alerts.ok': 'Aceptar',
+    'alerts.status': 'Zonas suscritas: {n}',
+    'alerts.sum.on1': 'Activadas · 1 lugar',
+    'alerts.sum.onN': 'Activadas · {n} lugares',
+    'alerts.sum.off': 'Desactivadas',
+    'alerts.sum.denied': 'Notificaciones bloqueadas',
+    'alerts.sum.noLoc': 'Falta la ubicación',
+    'alerts.places': 'Lugares',
+    'alerts.locUnknown': 'Ubicación desconocida',
+    'alerts.outside': 'Fuera de la zona de alertas · sin alertas',
+    'alerts.region': 'Por ahora, las alertas cubren {lat0}–{lat1}° N, {lon0} – {lon1}.',
+    'alerts.locLast': 'Ubicación desconocida · alertas para la última zona conocida',
+    'alerts.openSettings': 'Abrir ajustes',
+    'alerts.openSettingsAndroid': 'Abre Ajustes del teléfono > Aplicaciones > Aurora.',
+    'alerts.addPlace': 'Añade un lugar con la estrella',
+    'alerts.sens.title': 'Sensibilidad',
+    'alerts.sens.now': 'Posibilidad ahora',
+    'alerts.sens.bz': 'Viento solar (Bz)',
+    'alerts.sens.h': 'Sensible',
+    'alerts.sens.n': 'Normal',
+    'alerts.sens.v': 'Seguro',
+    'alerts.sens.more': 'Más alertas',
+    'alerts.sens.less': 'Solo casos claros',
+    'alerts.sens.reset': 'Restablecer',
+    'alerts.sens.note': 'La nubosidad siempre se tiene en cuenta.',
+    'alerts.sens.aria': '{name}: {level}, {value}',
     'alert.report.tab': '{i} / {n}',
-    'alert.report.overSens': ' (supera tu límite de sensibilidad)',   // TARKISTA
-    'alert.report.prev': 'Alerta anterior',   // TARKISTA
-    'alert.report.next': 'Alerta siguiente',   // TARKISTA
-    'pro.f.alerts.name': 'Alertas de auroras',   // TARKISTA
-    'pro.f.alerts.desc': 'Una notificación cuando puedan verse auroras en tu ubicación o en tus lugares.',   // TARKISTA
-    'pro.restore': 'Restaurar compras',   // TARKISTA (käännetty 26.11.)
-    'pro.noPurchases': 'Las compras aún no están disponibles',   // TARKISTA (käännetty 26.11.)
-    'pro.back': 'Atrás',   // TARKISTA
-    'pro.seePlans': 'Ver opciones Pro',   // TARKISTA
-    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
-    'pro.buy.fine': 'Todas las opciones desbloquean las mismas funciones Pro. Puedes cancelar la suscripción en cualquier momento desde los ajustes de la tienda.',   // TARKISTA
-    'pro.terms': 'Condiciones de uso',   // TARKISTA
-    'pro.privacy': 'Política de privacidad',   // TARKISTA
-    'pro.testPurchase': 'Compra de prueba, sin cargo',   // TARKISTA
-    'pro.pricesLoading': 'Cargando precios…',   // TARKISTA
-    'pro.pricesFailed': 'No se pudieron obtener los precios de la tienda. Comprueba la conexión e inténtalo de nuevo.',   // TARKISTA
-    'pro.retry': 'Reintentar',   // TARKISTA
-    'pro.buy.renew.ios': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio, salvo que se cancelen al menos 24 horas antes del final del periodo. El pago se carga a tu cuenta de Apple al confirmar la compra. Gestiona o cancela la suscripción en los ajustes de tu cuenta del App Store. Pro 7 días no se renueva.',   // TARKISTA
-    'pro.buy.renew.android': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio hasta que las canceles. El pago se carga a tu cuenta de Google Play. Cancela cuando quieras en Google Play, en Pagos y suscripciones; la cancelación se aplica al final del periodo. Pro 7 días no se renueva.',   // TARKISTA
-    'pro.buying': 'Esperando a la tienda…',   // TARKISTA
-    'pro.bought': '¡Gracias! Pro ya está activo.',   // TARKISTA
-    'pro.restoring': 'Restaurando compras…',   // TARKISTA
-    'pro.restored': 'Compras restauradas. Pro está activo.',   // TARKISTA
-    'pro.restoreNone': 'No se encontraron compras activas.',   // TARKISTA
-    'pro.err.notActive': 'La compra se registró, pero Pro aún no está activo. Prueba Restaurar compras dentro de un momento.',   // TARKISTA
-    'pro.err.pending': 'La compra está pendiente de aprobación. Pro se activará cuando la tienda la confirme.',   // TARKISTA
-    'pro.err.network': 'Sin conexión con la tienda. Comprueba la conexión e inténtalo de nuevo.',   // TARKISTA
-    'pro.err.store': 'La tienda no pudo procesar la compra. Inténtalo más tarde.',   // TARKISTA
-    'pro.err.other': 'La compra ha fallado. Inténtalo de nuevo.',   // TARKISTA
-    'pro.err.restore': 'No se pudieron restaurar las compras. Inténtalo de nuevo.',   // TARKISTA
-    'pro.prod.pass7d.name': 'Pro 7 días',   // TARKISTA (päätös 98)
-    'pro.prod.pass7d.sub': 'No se renueva',   // TARKISTA (päätös 98)
-    'pro.prod.pass7d.per': 'pago único',   // TARKISTA
-    'pro.prod.m6.name': 'Pro 6 meses',   // TARKISTA (päätös 98)
-    'pro.prod.m6.sub': 'Se renueva cada 6 meses, cancela cuando quieras',   // TARKISTA
-    'pro.prod.m6.per': '/ 6 meses',   // TARKISTA
-    'pro.prod.y1.name': 'Pro 1 año',   // TARKISTA (päätös 98)
-    'pro.prod.y1.sub': 'Se renueva cada año, cancela cuando quieras',   // TARKISTA
-    'pro.prod.y1.per': '/ año',   // TARKISTA
-    'pro.status.off': 'No activo',   // TARKISTA
-    'pro.status.on': 'Activo',   // TARKISTA
-    'pro.status.until': 'Activo hasta el {date}',   // TARKISTA
-    'pro.status.renews': 'Se renueva el {date}',   // TARKISTA
-    'pro.status.untilToday': 'Activo hasta hoy a las {time}',   // TARKISTA
-    'pro.status.renewsToday': 'Se renueva hoy a las {time}',   // TARKISTA
-    'pro.todayAt': 'hoy a las {time}',   // TARKISTA
-    'pro.view.status': 'Estado',   // TARKISTA
-    'pro.view.product': 'Producto',   // TARKISTA
-    'pro.view.purchased': 'Comprado',   // TARKISTA
-    'pro.view.expires': 'Termina',   // TARKISTA
-    'pro.view.renews': 'Se renueva',   // TARKISTA
-    'pro.view.renewal': 'Renovación',   // TARKISTA
-    'pro.view.autoRenew': 'Se renueva automáticamente',   // TARKISTA
-    'pro.view.cancelled': 'Cancelada, no se renovará',   // TARKISTA
-    'pro.view.manage': 'Gestionar suscripción',   // TARKISTA
-    'pro.view.manageNote.ios': 'Puedes cancelar o cambiar la suscripción en la gestión de suscripciones de Apple.',   // TARKISTA
-    'pro.view.manageNote.android': 'Puedes cancelar o cambiar la suscripción en los ajustes de suscripciones de Google Play.',   // TARKISTA
-    'pro.view.morePass': 'Comprar más días',   // TARKISTA
-    'pro.view.morePassNote': 'Un nuevo Pro 7 días continúa desde el final del actual.',   // TARKISTA (päätös 98)
-    'pro.view.subscribe': 'O suscríbete',   // TARKISTA
-    'pro.view.overlap': 'Pro 6 meses y Pro 1 año empiezan en el momento de la compra. Los días que queden de Pro 7 días se solapan y no se reembolsan.',   // TARKISTA (päätös 98)
-    'pro.b.alerts': 'Alertas de auroras',   // TARKISTA
-    'pro.b.cloudLayers': 'Nubes bajas, medias y altas',   // TARKISTA
-    'pro.b.fog': 'Niebla en el mapa',   // TARKISTA
-    'pro.b.cloudsFog': 'Nubes bajas, medias y altas, y niebla',   // TARKISTA
-    'pro.b.windLevels': 'Vientos por altitud',   // TARKISTA
-    'pro.b.satelliteClouds': 'Imagen de satélite de las nubes',   // TARKISTA
-    'pro.b.modelsAll': 'Todos los modelos en el mapa: HARMONIE, ICON-EU y el pronóstico de los meteorólogos',   // TARKISTA
-    'pro.b.places': '{n} lugares guardados',   // TARKISTA
-    'pro.f.satelliteClouds.name': 'Nubes por satélite',   // TARKISTA
-    'pro.f.satelliteClouds.desc': 'La imagen de satélite más reciente muestra dónde están las nubes ahora mismo.',   // TARKISTA
-    'places.save': 'Guardar',   // TARKISTA (käännetty 26.11.)
-    'places.cancel': 'Cancelar',   // TARKISTA (käännetty 26.11.)
-    'places.delete': 'Eliminar',   // TARKISTA (käännetty 26.11.)
-    'places.rename': 'Cambiar nombre',   // TARKISTA (käännetty 26.11.)
-    'places.saveTitle': 'Guardar lugar',   // TARKISTA (käännetty 26.11.)
-    'places.renameTitle': 'Cambiar nombre del lugar',   // TARKISTA (käännetty 26.11.)
-    'places.deleteTitle': 'Eliminar lugar',   // TARKISTA (käännetty 26.11.)
-    'places.deleteConfirm': '¿Eliminar «{name}» de Mis lugares?',   // TARKISTA (käännetty 26.11.)
-    'places.searching': 'Buscando el nombre del lugar…',   // TARKISTA (käännetty 26.11.)
-    'places.noName': 'No se encontró el nombre del lugar; se sugieren las coordenadas.',   // TARKISTA (käännetty 26.11.)
-    'places.saved': 'Guardado: {name}',   // TARKISTA (käännetty 26.11.)
-    'places.deleted': 'Eliminado: {name}',   // TARKISTA (käännetty 26.11.)
-    'places.full': 'Máximo {n} lugares. Elimina uno antes de guardar otro.',   // TARKISTA (käännetty 26.11.)
-    'places.flagSave': 'Guardar en Mis lugares',   // TARKISTA (käännetty 26.11.)
-    'places.flagSaved': 'Lugar guardado {name}, eliminar',   // TARKISTA (käännetty 26.11.)
-    'places.storeErr': 'No se pudo guardar el lugar.',   // TARKISTA (käännetty 26.11.)
-    'places.readOnly': 'Mis lugares se guardaron con una versión más reciente y no se pueden editar en esta versión.',   // TARKISTA (käännetty 26.11.)
+    'alert.report.overSens': ' (supera tu límite de sensibilidad)',
+    'alert.report.prev': 'Alerta anterior',
+    'alert.report.next': 'Alerta siguiente',
+    'pro.f.alerts.name': 'Alertas de auroras',
+    'pro.f.alerts.desc': 'Una notificación cuando puedan verse auroras en tu ubicación o en tus lugares.',
+    'pro.restore': 'Restaurar compras',
+    'pro.noPurchases': 'Las compras aún no están disponibles',
+    'pro.back': 'Atrás',
+    'pro.seePlans': 'Ver opciones Pro',
+    'pro.buy.title': 'Aurora Atlas Pro',
+    'pro.buy.fine': 'Todas las opciones desbloquean las mismas funciones Pro. Puedes cancelar una suscripción en cualquier momento en los ajustes de la tienda.',
+    'pro.terms': 'Condiciones de uso',
+    'pro.privacy': 'Política de privacidad',
+    'pro.testPurchase': 'Compra de prueba, sin coste',
+    'pro.pricesLoading': 'Cargando precios…',
+    'pro.pricesFailed': 'No se pudieron obtener los precios de la tienda. Comprueba la conexión e inténtalo de nuevo.',
+    'pro.retry': 'Reintentar',
+    'pro.buy.renew.ios': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio, salvo que se cancelen al menos 24 horas antes del final del periodo. El pago se carga a tu cuenta de Apple al confirmar la compra. Gestiona o cancela la suscripción en los ajustes de tu cuenta del App Store. Pro 7 días no se renueva.',
+    'pro.buy.renew.android': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio hasta que las canceles. El pago se carga a tu cuenta de Google Play. Cancela cuando quieras en Google Play, en Pagos y suscripciones; la cancelación se aplica al final del periodo. Pro 7 días no se renueva.',
+    'pro.buying': 'Esperando a la tienda…',
+    'pro.bought': '¡Gracias! Pro ya está activo.',
+    'pro.restoring': 'Restaurando compras…',
+    'pro.restored': 'Compras restauradas. Pro está activo.',
+    'pro.restoreNone': 'No se encontraron compras activas.',
+    'pro.err.notActive': 'La compra se registró, pero Pro aún no está activo. Prueba «Restaurar compras» dentro de un momento.',
+    'pro.err.pending': 'La compra está pendiente de aprobación. Pro se activará cuando la tienda la confirme.',
+    'pro.err.network': 'Sin conexión con la tienda. Comprueba la conexión e inténtalo de nuevo.',
+    'pro.err.store': 'La tienda no pudo procesar la compra. Inténtalo más tarde.',
+    'pro.err.other': 'La compra ha fallado. Inténtalo de nuevo.',
+    'pro.err.restore': 'No se pudieron restaurar las compras. Inténtalo de nuevo.',
+    'pro.prod.pass7d.name': 'Pro 7 días',
+    'pro.prod.pass7d.sub': 'No se renueva',
+    'pro.prod.pass7d.per': 'pago único',
+    'pro.prod.m6.name': 'Pro 6 meses',
+    'pro.prod.m6.sub': 'Se renueva cada 6 meses; cancela cuando quieras',
+    'pro.prod.m6.per': '/ 6 meses',
+    'pro.prod.y1.name': 'Pro 1 año',
+    'pro.prod.y1.sub': 'Se renueva cada año; cancela cuando quieras',
+    'pro.prod.y1.per': '/ año',
+    'pro.status.off': 'No activo',
+    'pro.status.on': 'Activo',
+    'pro.status.until': 'Activo hasta el {date}',
+    'pro.status.renews': 'Se renueva el {date}',
+    'pro.status.untilToday': 'Activo hasta hoy a las {time}',
+    'pro.status.renewsToday': 'Se renueva hoy a las {time}',
+    'pro.todayAt': 'hoy a las {time}',
+    'pro.view.status': 'Estado',
+    'pro.view.product': 'Producto',
+    'pro.view.purchased': 'Comprado',
+    'pro.view.expires': 'Termina',
+    'pro.view.renews': 'Se renueva',
+    'pro.view.renewal': 'Renovación',
+    'pro.view.autoRenew': 'Se renueva automáticamente',
+    'pro.view.cancelled': 'Cancelada, no se renovará',
+    'pro.view.manage': 'Gestionar suscripción',
+    'pro.view.manageNote.ios': 'Puedes cancelar o cambiar la suscripción en la gestión de suscripciones de Apple.',
+    'pro.view.manageNote.android': 'Puedes cancelar o cambiar la suscripción en los ajustes de suscripciones de Google Play.',
+    'pro.view.morePass': 'Comprar más días',
+    'pro.view.morePassNote': 'Un nuevo Pro 7 días continúa desde el final del actual.',
+    'pro.view.subscribe': 'O suscríbete',
+    'pro.view.overlap': 'Pro 6 meses y Pro 1 año empiezan en el momento de la compra. Los días que te queden de Pro 7 días se solapan y no se reembolsan.',
+    'pro.b.alerts': 'Alertas de auroras',
+    'pro.b.cloudLayers': 'Nubes bajas, medias y altas',
+    'pro.b.fog': 'Niebla en el mapa',
+    'pro.b.cloudsFog': 'Nubes bajas, medias y altas, y niebla',
+    'pro.b.windLevels': 'Vientos por altitud',
+    'pro.b.satelliteClouds': 'Imagen de satélite de las nubes',
+    'pro.b.modelsAll': 'Todos los modelos meteorológicos en el mapa: HARMONIE, ICON-EU y la previsión de los meteorólogos',
+    'pro.b.places': '{n} lugares guardados',
+    'pro.f.satelliteClouds.name': 'Nubes por satélite',
+    'pro.f.satelliteClouds.desc': 'La imagen de satélite más reciente muestra dónde están las nubes ahora mismo.',
+    'places.save': 'Guardar',
+    'places.cancel': 'Cancelar',
+    'places.delete': 'Eliminar',
+    'places.rename': 'Cambiar nombre',
+    'places.saveTitle': 'Guardar lugar',
+    'places.renameTitle': 'Cambiar nombre del lugar',
+    'places.deleteTitle': 'Eliminar lugar',
+    'places.deleteConfirm': '¿Eliminar «{name}» de Mis lugares?',
+    'places.searching': 'Buscando el nombre del lugar…',
+    'places.noName': 'No se encontró el nombre del lugar; se sugieren las coordenadas.',
+    'places.saved': 'Guardado: {name}',
+    'places.deleted': 'Eliminado: {name}',
+    'places.full': 'Máximo {n} lugares. Elimina uno para guardar otro.',
+    'places.flagSave': 'Guardar en Mis lugares',
+    'places.flagSaved': 'Lugar guardado: {name}, eliminar',
+    'places.storeErr': 'No se pudo guardar el lugar.',
+    'places.readOnly': 'Mis lugares se guardaron con una versión más reciente y no se pueden editar en esta.',
     'settings.clock': 'Formato de hora',
     'settings.distance': 'Distancias',
 
@@ -2151,37 +2167,37 @@ const I18N = {
     'cam.youtube': 'Ver en YouTube',
     'cam.noPreview': 'Vista previa no disponible en este momento: usa el enlace de YouTube de arriba.',
     'cam.photoBy': 'Imagen: {author} · YouTube',
-    'cam.view.N': 'Orientada al norte',   // TARKISTA
-    'cam.view.NE': 'Orientada al noreste',   // TARKISTA
-    'cam.view.E': 'Orientada al este',   // TARKISTA
-    'cam.view.SE': 'Orientada al sureste',   // TARKISTA
-    'cam.view.S': 'Orientada al sur',   // TARKISTA
-    'cam.view.SW': 'Orientada al suroeste',   // TARKISTA
-    'cam.view.W': 'Orientada al oeste',   // TARKISTA
-    'cam.view.NW': 'Orientada al noroeste',   // TARKISTA
-    'cam.view.allsky': 'Cámara de cielo completo',   // TARKISTA
-    'cam.view.rotating': 'Cámara giratoria de 360°',   // TARKISTA
+    'cam.view.N': 'Orientada al norte',
+    'cam.view.NE': 'Orientada al noreste',
+    'cam.view.E': 'Orientada al este',
+    'cam.view.SE': 'Orientada al sureste',
+    'cam.view.S': 'Orientada al sur',
+    'cam.view.SW': 'Orientada al suroeste',
+    'cam.view.W': 'Orientada al oeste',
+    'cam.view.NW': 'Orientada al noroeste',
+    'cam.view.allsky': 'Cámara de cielo completo',
+    'cam.view.rotating': 'Cámara giratoria de 360°',
     'cam.othersHeading': 'Vista previa no disponible:',
     'cam.thumbAlt': '{name} — miniatura',
     'cam.notLive': 'La emisión no está en directo',
-    'cam.noBroadcast': 'Sin emisión',   // TARKISTA
-    'cam.playVideo': 'Reproducir vídeo en directo',   // TARKISTA
+    'cam.noBroadcast': 'Sin emisión',
+    'cam.playVideo': 'Reproducir vídeo en directo',
     'cam.static': 'No cambia (¿imagen fija?)',
     'cam.stale': 'No se actualiza ({age})',
-    'cam.type.still': 'Imagen fija',   // TARKISTA
-    'cam.type.image': 'Imagen de YouTube',   // TARKISTA
-    'cam.type.video': 'Vídeo',   // TARKISTA
-    'cam.source': 'Fuente: {owner}',   // TARKISTA
-    'cam.fetchedAt': 'Imagen obtenida {time}',   // TARKISTA
-    'cam.lastImage': 'Última imagen {time}',   // TARKISTA
-    'cam.imageFailed': 'La imagen no carga',   // TARKISTA
-    'cam.offlineBroadcast': 'La emisión no está activa',   // TARKISTA
-    'cam.stillOff': 'La cámara no está captando ahora',   // TARKISTA
-    'cam.imageBy': 'Imagen: {owner}',   // TARKISTA
-    'cam.loadHeavy': 'Mostrar imagen ({size})',   // TARKISTA
-    'cam.mb': '{n} MB',   // TARKISTA
-    'cam.kb': '{n} kB',   // TARKISTA
-    'about.stillCam': 'Cámara de auroras (imagen)',   // TARKISTA
+    'cam.type.still': 'Imagen fija',
+    'cam.type.image': 'Imagen de YouTube',
+    'cam.type.video': 'Vídeo',
+    'cam.source': 'Fuente: {owner}',
+    'cam.fetchedAt': 'Imagen obtenida a las {time}',
+    'cam.lastImage': 'Última imagen a las {time}',
+    'cam.imageFailed': 'La imagen no carga',
+    'cam.offlineBroadcast': 'La emisión no está activa',
+    'cam.stillOff': 'La cámara no está captando ahora',
+    'cam.imageBy': 'Imagen: {owner}',
+    'cam.loadHeavy': 'Mostrar imagen ({size})',
+    'cam.mb': '{n} MB',
+    'cam.kb': '{n} kB',
+    'about.stillCam': 'Cámara de auroras (imagen)',
     'time.lt1min': 'menos de 1 min',
     'time.min': '{n} min',
     'time.h': '{n} h',
@@ -2198,7 +2214,7 @@ const I18N = {
     'locate.insecure': 'La ubicación requiere una conexión segura (https).',
     'locate.unsupported': 'La ubicación no está disponible en este navegador.',
     'locate.working': 'Buscando tu ubicación…',
-    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari (o Brave) → «Cuando se use la app»; después permite la ubicación para este sitio desde el menú de la barra de direcciones. Android: icono del candado en la barra de direcciones → Permisos → Ubicación.',   // TARKISTA
+    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari (o Brave) → «Al usar la app»; después permite la ubicación para este sitio desde el menú de la barra de direcciones. Android: icono del candado en la barra de direcciones → Permisos → Ubicación.',
     'locate.err2': 'No se ha podido determinar tu ubicación. Comprueba que la localización está activada e inténtalo de nuevo.',
     'locate.err3': 'La búsqueda de ubicación tardó demasiado. Inténtalo de nuevo (el GPS funciona mejor al aire libre) o revisa la localización.',
 
@@ -2208,17 +2224,17 @@ const I18N = {
     'aurora.info.title': 'Auroras en el mapa',
     'aurora.info.p1': 'El color indica la probabilidad, según el modelo OVATION de la NOAA, de que la aurora sea visible en el cielo sobre esa celda. Por debajo del {min} % no se colorea; por encima hay {n} niveles a intervalos iguales.',
     'aurora.info.p2': 'OVATION es una previsión a corto plazo de unos 30–90 minutos (NOAA SWPC, se actualiza cada 5 minutos aproximadamente). {updated} La aplicación no la extiende más allá: al mover la línea de tiempo, las auroras siguen mostrando esta previsión y las nubes, la hora seleccionada.',
-    'wind.info.btn': 'Sobre el viento',   // TARKISTA
-    'wind.info.title': 'El viento en el mapa',   // TARKISTA
-    'wind.info.p1': 'Las líneas en movimiento muestran hacia dónde sopla el viento: cuanto más rápidas y largas, más fuerte es el viento. El viento procede del mismo modelo que las nubes ({model}), así que el movimiento de las nubes y el viento coinciden. Con la línea de tiempo ves el viento de las próximas horas. Elige la altura debajo del botón de viento.',   // TARKISTA
-    'wind.info.surface': 'Viento en superficie. Indica cómo se siente en tu punto de observación: sensación térmica, vibración del trípode y el avance de la niebla o las nubes bajas.',   // TARKISTA
-    'wind.info.850': 'Altura de las nubes bajas. Muestra de dónde llegan las nubes y los chubascos de nieve en las próximas horas: útil para saber si el cielo se abrirá o se cerrará.',   // TARKISTA
-    'wind.info.500': 'Nubes medias y flujo general del tiempo. Las borrascas y sus grandes zonas nubosas se desplazan aproximadamente con este viento.',   // TARKISTA
-    'wind.info.300': 'Altura de la corriente en chorro. Arrastra nubes altas y finas (cirros) que pueden atenuar la aurora aunque desde el suelo el cielo parezca casi despejado.',   // TARKISTA
-    'wind.info.tip': 'Consejo: mira juntos el mapa de nubes y el viento a {h}. Si sopla desde una zona nubosa hacia ti, el claro puede acabar pronto; si sopla en sentido contrario, el cielo puede despejarse.',   // TARKISTA
-    'aurora.times': 'Previsión hasta las {until}, actualizada a las {time}.',   // TARKISTA
+    'wind.info.btn': 'Sobre el viento',
+    'wind.info.title': 'El viento en el mapa',
+    'wind.info.p1': 'Las líneas en movimiento muestran hacia dónde sopla el viento: cuanto más rápidas y largas, más fuerte es el viento. El viento procede del mismo modelo que las nubes ({model}), así que el movimiento de las nubes y el viento coinciden. Con la línea de tiempo ves el viento de las próximas horas. Elige la altura en el apartado Viento del menú de capas.',
+    'wind.info.surface': 'Viento a ras de suelo. Indica cómo se nota en tu punto de observación: sensación térmica, vibración del trípode y cómo se desplazan la niebla o las nubes bajas.',
+    'wind.info.850': 'Nivel de las nubes bajas. Muestra de dónde llegan las nubes y los chubascos de nieve en las próximas horas: útil para saber si el cielo se abrirá o se cerrará.',
+    'wind.info.500': 'Nubes medias y flujo general del tiempo. Las borrascas y sus grandes zonas nubosas se desplazan aproximadamente con este viento.',
+    'wind.info.300': 'Nivel de la corriente en chorro. Arrastra nubes altas y finas (cirros) que pueden atenuar la aurora aunque desde el suelo el cielo parezca casi despejado.',
+    'wind.info.tip': 'Consejo: mira a la vez el mapa de nubes y el viento a {h}. Si sopla desde una zona nubosa hacia ti, el claro puede terminar pronto; si sopla en sentido contrario, el cielo puede despejarse.',
+    'aurora.times': 'Previsión hasta las {until}, actualizada a las {time}.',
 
-    'flag.clouds': 'Nubosidad',   // TARKISTA
+    'flag.clouds': 'Nubosidad',
     'flag.aurora': 'Auroras',
     'flag.auroraNow': 'Auroras (ahora)',
     'flag.wind': 'Viento',
@@ -2226,342 +2242,346 @@ const I18N = {
 
 
     'chip.outsideArea': 'Fuera del área',
-    'note.outsideArea': 'El modelo meteorológico seleccionado no cubre este punto. Prueba otro modelo.',   // TARKISTA
-    'noData': 'Sin datos',   // TARKISTA
-    'nav.directions': 'Cómo llegar',   // TARKISTA
-    'nav.choose': 'Abrir indicaciones en',   // TARKISTA
-    'nav.chooseHint': 'Se recordará tu elección. Puedes cambiarla en Ajustes.',   // TARKISTA
-    'nav.apple': 'Mapas de Apple',   // TARKISTA
-    'nav.ask': 'Preguntar',   // TARKISTA
-    'nav.finding': 'Buscando la carretera más cercana…',   // TARKISTA
-    'nav.snapped': 'Ruta hasta la carretera más cercana, a {d} del punto',   // TARKISTA
-    'settings.navApp': 'Indicaciones',   // TARKISTA
+    'note.outsideArea': 'El modelo meteorológico seleccionado no cubre este punto. Prueba otro modelo.',
+    'noData': 'Sin datos',
+    'nav.directions': 'Cómo llegar',
+    'nav.choose': 'Abrir indicaciones en',
+    'nav.chooseHint': 'Se recordará tu elección. Puedes cambiarla en Ajustes.',
+    'nav.apple': 'Mapas de Apple',
+    'nav.ask': 'Preguntar',
+    'nav.finding': 'Buscando la carretera más cercana…',
+    'nav.snapped': 'Ruta hasta la carretera más cercana, a {d} del punto',
+    'settings.navApp': 'Indicaciones',
     'note.kpEstimate': 'La probabilidad de aurora es una estimación basada en la previsión del índice Kp (datos de OVATION no disponibles).',
 
     'clouds.loading': 'Cargando datos de nubes: {model}…',
     'clouds.failed': 'No se pudo cargar el modelo meteorológico «{model}».',
-    'err.maplib': 'No se pudo cargar la biblioteca del mapa (CDN inaccesible). La posibilidad sigue funcionando: pulsa el botón de ubicación de la derecha.',
+    'err.maplib': 'No se pudo cargar la biblioteca del mapa (CDN inaccesible). La posibilidad sigue funcionando: toca el botón de ubicación de la derecha.',
     'err.ovation': 'No se pudieron cargar los datos de auroras (NOAA inaccesible). Inténtalo de nuevo en un momento.',
-    'net.partial': '{src}: sin conexión, se muestran los datos de las {when}',   // TARKISTA
+    'net.partial': '{src}: sin conexión, se muestran los datos de las {when}',
     'net.bar.off': 'Sin conexión a internet',
-    'net.bar.offStale': 'Sin conexión a internet – datos de las {when}',   // TARKISTA
-    'net.bar.back': 'Conexión recuperada – actualizando datos',   // TARKISTA
+    'net.bar.offStale': 'Sin conexión a internet: datos de las {when}',
+    'net.bar.back': 'Conexión restablecida: actualizando datos',
     'net.bar.close': 'Cerrar',
     'net.at': '{time}',   // sama kuin en: net.partial sisältää jo 'de las'
     'net.atDay': '{time} ({day})',
     'net.src.clouds': 'Nubes',
     'net.src.wind': 'Viento',
-    'net.src.sat': 'Imagen de satélite',   // TARKISTA
+    'net.src.sat': 'Imagen de satélite',
     'net.src.ovation': 'Auroras',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Clima espacial',
-    'err.cloudsFailed': 'No se pudo cargar la capa de nubes ({status}): el tiempo en el punto sigue funcionando. Reintentando en segundo plano.',
+    'err.cloudsFailed': 'No se pudo cargar la capa de nubes ({status}): el tiempo en el punto sigue disponible. Reintentando en segundo plano.',
 
     // Infoikkuna, säävalikko, aikajana, avaruussää (2026-10)
-    'btn.weather': 'Tiempo: nubes y viento',   // TARKISTA
-    'btn.windToggle': 'Activar o desactivar el viento',   // TARKISTA
-    'btn.info': 'Condiciones de auroras: detalles',   // TARKISTA
-    'menu.weather': 'Tiempo',   // TARKISTA
-    'btnName.weather': 'Tiempo',   // TARKISTA
-    'btnName.info': 'Info',   // TARKISTA
-    'settings.model': 'Modelo',   // TARKISTA (lyhyt: 360 px:n näytöllä tila ei riitä)
-    'model.quick': 'Cambiar modelo meteorológico',   // TARKISTA
-    'model.noCover': 'El modelo no cubre esta ubicación',   // TARKISTA
-    'settings.updatedAt': 'Actualizado {time}',   // TARKISTA
-    'settings.about': 'Acerca de y fuentes',   // TARKISTA
-    'settings.weatherSources': 'Datos meteorológicos: ECMWF, DWD, Instituto Meteorológico de Finlandia · Auroras: NOAA SWPC',   // TARKISTA
-    'about.map': 'Datos del mapa',   // TARKISTA
-    'about.tiles': 'Teselas del mapa',   // TARKISTA
-    'about.schema': 'Esquema de teselas',   // TARKISTA
-    'about.coast': 'Costas con zoom lejano',   // TARKISTA
-    'about.terrain': 'Sombreado del relieve',   // TARKISTA
-    'about.ecmwf': 'Nubes y viento (IFS)',   // TARKISTA
-    'about.dwd': 'Nubes y viento (ICON-EU)',   // TARKISTA
-    'about.ecmwfNote': 'Modificado: zona recortada, malla reducida y comprimida como imágenes. El ECMWF no acepta ninguna responsabilidad por errores u omisiones en los datos, por su disponibilidad ni por pérdidas o daños derivados de su uso.',   // TARKISTA
-    'about.dwdNote': 'Modificado: malla recortada y reducida, mostrada en el mapa.',   // TARKISTA
-    'about.oss': 'Licencias de código abierto',   // TARKISTA
-    'about.fmi': 'Nubes y viento (HARMONIE), nubosidad de esta noche (previsión editada)',   // TARKISTA
-    'about.kunnatFi': 'Límites municipales, Finlandia (nombre sugerido para lugares guardados)',   // TARKISTA
-    'about.kunnatSe': 'Límites municipales, Suecia (nombre sugerido para lugares guardados)',   // TARKISTA
-    'about.kunnatNo': 'Límites municipales, Noruega (nombre sugerido para lugares guardados)',   // TARKISTA
-    'about.noaa': 'Pronóstico de auroras y clima espacial',   // TARKISTA
-    'about.youtube': 'Cámaras de auroras (imágenes y nombres)',   // TARKISTA
-    'about.maplibre': 'Biblioteca de mapas',   // TARKISTA
-    'about.icons': 'Iconos',   // TARKISTA
-    'about.fonts': 'Fuentes tipográficas',   // TARKISTA
-    'time.backNow': 'Volver a ahora',   // TARKISTA
-    'info.ownBtn': 'Mi ubicación',   // TARKISTA
-    'info.pointBtn': 'Punto elegido',   // TARKISTA
-    'info.locSeg': 'Ubicación',   // TARKISTA
-    'info.locOff': 'Ubicación no disponible',   // TARKISTA
-    'info.pickHint': 'Elige un punto tocando el mapa.',   // TARKISTA
-    'night.cls.great': 'excelente',   // TARKISTA
-    'night.tip.chance': 'Posibilidad {p}',   // TARKISTA
-    'night.tip.clouds': 'Nubosidad {c}',   // TARKISTA
-    'night.src': 'Nubes por horas, auroras según el Kp de NOAA en periodos de 3 horas (periodo actual: estimación en tiempo real; siguientes: previsión). Orientativo.',   // TARKISTA
-    'night.best': 'Mejor momento: {times}',   // TARKISTA
-    'night.bestTitle': 'Mejor momento',   // TARKISTA
-    'night.none': 'Sin buenas oportunidades esta noche',   // TARKISTA
-    'night.loading': 'Cargando el pronóstico de nubes…',   // TARKISTA
-    'night.noDark': 'Esta noche no oscurece: el sol no baja lo suficiente.',   // TARKISTA
-    'night.cls.weak': 'baja',   // TARKISTA
-    'night.cls.good': 'buena',   // TARKISTA
-    'night.now': 'ahora',   // TARKISTA
-    'night.chartAria': 'Gráfico de la noche: posibilidad, auroras, nubes y luna por horas',   // TARKISTA
-    'night.chart.chance': 'POSIBILIDAD',   // TARKISTA
-    'night.chart.aurora': 'AURORAS',   // TARKISTA
-    'night.chart.clouds': 'NUBOSIDAD',   // TARKISTA
-    'night.chart.moon': 'LUNA',   // TARKISTA
-    'night.tap': 'Desliza el dedo por el gráfico para ver los valores de cada hora.',   // TARKISTA
-    'night.fact.dark': 'Oscuridad',   // TARKISTA
-    'night.fact.moon': 'Luna',   // TARKISTA
-    'night.moonRise': 'sale {t}',   // TARKISTA
-    'night.moonSet': 'se pone {t}',   // TARKISTA
-    'night.moonUp': 'visible toda la noche',   // TARKISTA
-    'night.moonDown': 'no visible',   // TARKISTA
-    'night.moon.new': 'Luna nueva',   // TARKISTA
-    'night.moon.waxCres': 'Creciente',   // TARKISTA
-    'night.moon.firstQ': 'Cuarto creciente',   // TARKISTA
-    'night.moon.waxGib': 'Gibosa creciente',   // TARKISTA
-    'night.moon.full': 'Luna llena',   // TARKISTA
-    'night.moon.waneGib': 'Gibosa menguante',   // TARKISTA
-    'night.moon.lastQ': 'Cuarto menguante',   // TARKISTA
-    'night.moon.waneCres': 'Menguante',   // TARKISTA
-    'info.tabs': 'Vista',   // TARKISTA
-    'info.tab.now': 'Ahora',   // TARKISTA
-    'info.tab.night': 'Esta noche',   // TARKISTA
-    'info.tab.week': '7 días',   // TARKISTA
-    'week.best': 'Mejor noche: {date}',   // TARKISTA
-    'week.bestSub': 'Posibilidad {p} a las {times}',   // TARKISTA
-    'week.none': 'Sin buenas oportunidades en los próximos días',   // TARKISTA
-    'week.col.night': 'Noche',   // TARKISTA
-    'week.col.vis': 'Posibilidad',   // TARKISTA
-    'week.col.clouds': 'Nubes',   // TARKISTA
-    'week.col.kp': 'Kp',   // TARKISTA
-    'week.col.moon': 'Luna',   // TARKISTA
-    'week.approxSep': 'Orientativo · Kp de la previsión a 27 días',   // TARKISTA
-    'wind.levelsNa': 'Vientos en altura: no disponibles con este modelo',   // TARKISTA (käännetty 26.11.)
-    'night.cloudSrc': 'Nubosidad: {src}',   // TARKISTA
-    'model.change': 'cambiar modelo meteorológico',   // TARKISTA (käännetty 26.11.)
-    'model.edited': 'FMI (editado)',   // TARKISTA
-    'model.edited.src': 'FMI · editado',   // TARKISTA
-    'model.name.edited': 'previsión editada del FMI',   // TARKISTA
-    'model.name.harmonie': 'Modelo HARMONIE',   // TARKISTA (käännetty 26.11.)
-    'model.name.icon_eu': 'Modelo ICON-EU',   // TARKISTA (käännetty 26.11.)
-    'model.name.ecmwf': 'Modelo ECMWF',   // TARKISTA (käännetty 26.11.)
-    'model.legend.edited': 'Previsión editada del FMI (meteorólogos)',   // TARKISTA
-    'model.legend.harmonie': 'Modelo HARMONIE',   // TARKISTA (käännetty 26.11.)
-    'model.legend.icon_eu': 'Modelo ICON-EU',   // TARKISTA (käännetty 26.11.)
-    'model.legend.ecmwf': 'Modelo ECMWF',   // TARKISTA (käännetty 26.11.)
-    'week.srcLegend': 'Nubosidad: {list}',   // TARKISTA
-    'week.tap': 'Toca una noche para ver el gráfico por horas.',   // TARKISTA
-    'week.src': 'Posibilidad en la mejor hora de la noche. Nubosidad media del mejor momento (mejor hora ±1 h), Kp el valor previsto más alto de la noche. Auroras según la previsión Kp de NOAA: las tres primeras noches en periodos de 3 horas, después según la previsión a 27 días. Orientativo.',   // TARKISTA
-    'week.approx': 'orientativo',   // TARKISTA
-    'week.approxMax': 'Posibilidad hasta {p} (orientativo)',   // TARKISTA
-    'week.noDark': 'Sin oscuridad',   // TARKISTA
-    'week.src27': 'Kp de la previsión a 27 días.',   // TARKISTA
-    'week.kp27Err': 'No se pudo cargar la previsión Kp a 27 días: sin estimación de auroras para las noches 4–7.',   // TARKISTA
-    'gl.title': 'Explicaciones',   // TARKISTA
-    'gl.idxScale': 'Las cifras de la pestaña Ahora y de las pestañas Esta noche / 7 días no son directamente comparables. Ahora se basa en el modelo OVATION de NOAA en tiempo real, cuyos porcentajes son bajos: las auroras pueden verse ya con un 20 % aproximadamente. Esta noche y 7 días se basan en la previsión Kp, que suele dar cifras más altas en la misma situación.',   // TARKISTA
-    'chip.auroraSrc': 'Modelo NOAA',   // TARKISTA
-    'gl.idx': 'La posibilidad % indica lo bien que se pueden ver auroras en este lugar. Combina la estimación de auroras, la nubosidad y la oscuridad: si alguno es cero, la posibilidad también lo es. En la pestaña Ahora la estimación de auroras procede del pronóstico OVATION de NOAA (aprox. una hora); en Esta noche y 7 días, del pronóstico Kp. Más del 40 % es una buena oportunidad. El mejor momento es la posibilidad más alta de la noche y una hora a cada lado.',   // TARKISTA
-    'gl.aurora': 'Auroras % – probabilidad del modelo OVATION de NOAA de auroras sobre este lugar en aproximadamente la próxima hora. Las horas y noches siguientes se estiman a partir de la previsión Kp y la latitud geomagnética del lugar.',   // TARKISTA
-    'gl.clouds': 'Nubosidad – qué parte del cielo está cubierta de nubes. La previsión procede del modelo elegido en los ajustes (ECMWF, ICON-EU o HARMONIE). Donde termina la previsión del modelo elegido se usa ECMWF.',   // TARKISTA
-    'gl.cloudsMedian': 'La nubosidad del informe de auroras es la mediana de los modelos meteorológicos. Una alerta Bz exige que la mediana sea como máximo del 61,25 %.',   // TARKISTA
-    'alert.report.bz10': 'Bz (10 min)',   // TARKISTA
-    'gl.bz10.t': 'Bz (10 min)',   // TARKISTA
-    'gl.bz10': 'En el informe de auroras, Bz es una media móvil de 10 minutos, no una lectura instantánea. Las alertas de Bz se basan en esta media. Un valor negativo (hacia el sur) indica que la aurora puede intensificarse. El gráfico de Bz muestra valores por minuto de un periodo más largo, por lo que su lectura puede diferir de la media del informe.',   // TARKISTA
-    'gl.reportHl': 'Una fila resaltada en el informe supera el límite de sensibilidad que elegiste.',   // TARKISTA
-    'gl.dark.t': 'Oscuridad',   // TARKISTA
-    'gl.dark': 'Oscuro – el tiempo en que el sol está más de 6° bajo el horizonte. Las auroras se ven mejor cuando el sol está más de 12° bajo el horizonte.',   // TARKISTA
-    'gl.moon': 'Luna – una luna brillante aclara el cielo y las auroras débiles se distinguen peor. La fase y la parte iluminada indican su brillo; la salida y la puesta, cuándo está en el cielo.',   // TARKISTA
-    'info.index': 'Posibilidad',   // TARKISTA
-    'info.dark.range': 'Oscuro de {from} a {to}',   // TARKISTA
-    'info.dark.light': 'Todavía hay luz',   // TARKISTA
-    'info.dark.none': 'sin oscuridad en las próximas 24 horas',   // TARKISTA
-    'info.dark.all': 'Oscuro todo el día',   // TARKISTA
-    'info.dark.allShort': 'Todo el día',   // TARKISTA
-    'info.dark.noneShort': 'Ninguna',   // TARKISTA
-    'info.verdict.noloc': 'Elige un punto en el mapa o permite la ubicación para ver las condiciones allí.',   // TARKISTA
-    'info.verdict.bright': 'Demasiada luz: ahora no se pueden ver las auroras.',   // TARKISTA
-    'info.verdict.good': 'Buenas probabilidades: hay actividad y el cielo está bastante despejado.',   // TARKISTA
-    'info.verdict.mid': 'Probabilidades moderadas: puede verse la aurora, pero la actividad es baja o las nubes limitan la vista.',   // TARKISTA
-    'info.verdict.cloudy': 'Nubes en medio: hay actividad, pero las nubes tapan la vista.',   // TARKISTA
-    'info.verdict.weak': 'Probabilidades bajas: la actividad auroral es baja aquí ahora.',   // TARKISTA
-    'info.src.ovation': 'Auroras (NOAA OVATION): {times}',   // TARKISTA
-    'info.src.clouds': 'Nubes: {model}, momento actual.',   // TARKISTA
-    'sw.title': 'Clima espacial',   // TARKISTA
-    'sw.source': 'Fuente: NOAA SWPC (DSCOVR/ACE, OVATION)',   // TARKISTA
-    'sw.kp': 'Kp ahora',   // TARKISTA
-    'sw.speed': 'Velocidad',   // TARKISTA
-    'sw.density': 'Densidad',   // TARKISTA
-    'sw.power': 'Potencia',   // TARKISTA
-    'sw.north': 'norte',   // TARKISTA
-    'sw.bzSouth': 'hacia el sur',   // TARKISTA
-    'sw.bzNorth': 'hacia el norte',   // TARKISTA
-    'sw.bzSouthFor': 'hacia el sur {min} min',   // TARKISTA
-    'sw.stale': 'Sin datos recientes (última medición {time}).',   // TARKISTA
-    'swc.name.kp': 'Índice Kp',   // TARKISTA
+    'btn.weather': 'Tiempo: nubes y viento',
+    'btn.windToggle': 'Activar o desactivar el viento',
+    'btn.info': 'Condiciones de auroras: detalles',
+    'menu.weather': 'Tiempo',
+    'btnName.weather': 'Tiempo',
+    'btnName.info': 'Información',
+    'settings.model': 'Modelo',   // lyhyt: 360 px:n näytöllä tila ei riitä
+    'model.quick': 'Cambiar modelo meteorológico',
+    'model.noCover': 'El modelo no cubre esta ubicación',
+    'settings.updatedAt': 'Actualizado {time}',
+    'settings.about': 'Información y fuentes',
+    'settings.weatherSources': 'Datos meteorológicos: ECMWF, DWD, Instituto Meteorológico de Finlandia · Auroras: NOAA SWPC',
+    'about.map': 'Datos del mapa',
+    'about.tiles': 'Teselas del mapa',
+    'about.schema': 'Esquema de teselas',
+    'about.coast': 'Costas con zoom alejado',
+    'about.terrain': 'Sombreado del relieve',
+    'about.ecmwf': 'Nubes y viento (IFS)',
+    'about.dwd': 'Nubes y viento (ICON-EU)',
+    'about.ecmwfNote': 'Modificado: zona recortada, malla reducida y comprimida como imágenes. El ECMWF no acepta ninguna responsabilidad por errores u omisiones en los datos, por su disponibilidad ni por pérdidas o daños derivados de su uso.',
+    'about.dwdNote': 'Modificado: malla recortada y reducida, mostrada en el mapa.',
+    'about.oss': 'Licencias de código abierto',
+    'about.fmi': 'Nubes y viento (HARMONIE) y previsión editada (nubosidad y viento en superficie)',
+    'about.kunnatFi': 'Límites municipales, Finlandia (nombre sugerido para lugares guardados)',
+    'about.kunnatSe': 'Límites municipales, Suecia (nombre sugerido para lugares guardados)',
+    'about.kunnatNo': 'Límites municipales, Noruega (nombre sugerido para lugares guardados)',
+    'about.noaa': 'Previsión de auroras y clima espacial',
+    'about.youtube': 'Cámaras de auroras (imágenes y nombres)',
+    'about.maplibre': 'Biblioteca de mapas',
+    'about.icons': 'Iconos',
+    'about.fonts': 'Fuentes tipográficas',
+    'time.backNow': 'Volver a ahora',
+    'info.ownBtn': 'Mi ubicación',
+    'info.pointBtn': 'Punto elegido',
+    'info.locSeg': 'Ubicación',
+    'info.locOff': 'Ubicación no disponible',
+    'info.pickHint': 'Elige un punto tocando el mapa.',
+    'night.cls.great': 'excelente',
+    'night.tip.chance': 'Posibilidad {p}',
+    'night.tip.clouds': 'Nubosidad {c}',
+    'night.src': 'Nubes por horas, auroras según el Kp de la NOAA en periodos de 3 horas (periodo actual: estimación en tiempo real; siguientes: previsión). Orientativo.',
+    'night.best': 'Mejor momento: {times}',
+    'night.bestTitle': 'Mejor momento',
+    'night.none': 'No hay buenas oportunidades esta noche',
+    'night.loading': 'Cargando la previsión de nubes…',
+    'night.noDark': 'Esta noche no oscurece: el sol no baja lo suficiente.',
+    'night.cls.weak': 'baja',
+    'night.cls.good': 'buena',
+    'night.now': 'ahora',
+    'night.chartAria': 'Gráfico de la noche: posibilidad, auroras, nubes y luna por horas',
+    'night.chart.chance': 'POSIBILIDAD',
+    'night.chart.aurora': 'AURORAS',
+    'night.chart.clouds': 'NUBOSIDAD',
+    'night.chart.moon': 'LUNA',
+    'night.tap': 'Desliza el dedo por el gráfico para ver los valores de cada hora.',
+    'night.fact.dark': 'Oscuridad',
+    'night.fact.moon': 'Luna',
+    'night.moonRise': 'sale {t}',
+    'night.moonSet': 'se pone {t}',
+    'night.moonUp': 'visible toda la noche',
+    'night.moonDown': 'bajo el horizonte',
+    'night.moon.new': 'Luna nueva',
+    'night.moon.waxCres': 'Luna creciente',
+    'night.moon.firstQ': 'Cuarto creciente',
+    'night.moon.waxGib': 'Gibosa creciente',
+    'night.moon.full': 'Luna llena',
+    'night.moon.waneGib': 'Gibosa menguante',
+    'night.moon.lastQ': 'Cuarto menguante',
+    'night.moon.waneCres': 'Luna menguante',
+    'info.tabs': 'Vista',
+    'info.tab.now': 'Ahora',
+    'info.tab.night': 'Esta noche',
+    'info.tab.week': '7 días',
+    'week.best': 'Mejor noche: {date}',
+    'week.bestSub': 'Posibilidad {p} · {times}',
+    'week.none': 'No hay buenas oportunidades en los próximos días',
+    'week.col.night': 'Noche',
+    'week.col.vis': 'Posibilidad',
+    'week.col.clouds': 'Nubes',
+    'week.col.kp': 'Kp',
+    'week.col.moon': 'Luna',
+    'week.approxSep': 'Orientativo · Kp de la previsión a 27 días',
+    'wind.levelsNa': 'Vientos en altura: no disponibles con este modelo',
+    'night.cloudSrc': 'Nubosidad: {src}',
+    'model.change': 'cambiar modelo meteorológico',
+    'model.edited': 'FMI (editado)',
+    'model.edited.src': 'FMI · editado',
+    'model.name.edited': 'previsión editada del FMI',
+    'model.name.harmonie': 'Modelo HARMONIE',
+    'model.name.icon_eu': 'Modelo ICON-EU',
+    'model.name.ecmwf': 'Modelo ECMWF',
+    'model.legend.edited': 'Previsión editada del FMI (meteorólogos)',
+    'model.legend.harmonie': 'Modelo HARMONIE',
+    'model.legend.icon_eu': 'Modelo ICON-EU',
+    'model.legend.ecmwf': 'Modelo ECMWF',
+    'week.srcLegend': 'Nubosidad: {list}',
+    'week.tap': 'Toca una noche para ver el gráfico por horas.',
+    'week.src': 'Posibilidad en la mejor hora de la noche. Nubosidad media del mejor momento (mejor hora ±1 h), Kp el valor previsto más alto de la noche. Auroras según la previsión Kp de la NOAA: las tres primeras noches en periodos de 3 horas, después según la previsión a 27 días. Orientativo.',
+    'week.approx': 'orientativo',
+    'week.approxMax': 'Posibilidad hasta {p} (orientativo)',
+    'week.noDark': 'Sin oscuridad',
+    'week.src27': 'Kp de la previsión a 27 días.',
+    'week.kp27Err': 'No se pudo cargar la previsión Kp a 27 días: sin estimación de auroras para las noches 4–7.',
+    'gl.title': 'Explicaciones',
+    'gl.idxScale': 'Las cifras de la pestaña Ahora y de las pestañas Esta noche / 7 días no son directamente comparables. Ahora se basa en el modelo OVATION de la NOAA en tiempo real, cuyos porcentajes son bajos: las auroras pueden verse ya con un 20 % aproximadamente. Esta noche y 7 días se basan en la previsión Kp, que suele dar cifras más altas en la misma situación.',
+    'chip.auroraSrc': 'Modelo NOAA',
+    'gl.idx': 'La posibilidad (%) indica lo bien que pueden verse auroras en este lugar concreto. Combina la estimación de auroras, la nubosidad y la oscuridad: si alguna es cero, la posibilidad también lo es. En la pestaña Ahora la estimación de auroras procede de la previsión OVATION de la NOAA (aprox. una hora); en Esta noche y 7 días, de la previsión Kp. Más del 40 % es una buena oportunidad. El mejor momento es la hora con la posibilidad más alta de la noche, más una hora antes y otra después.',
+    'gl.aurora': 'Auroras (%): probabilidad, según el modelo OVATION de la NOAA, de que haya auroras sobre este lugar en aproximadamente la próxima hora. Las horas y noches siguientes se estiman a partir de la previsión Kp y la latitud geomagnética del lugar.',
+    'gl.clouds': 'Nubosidad: qué parte del cielo está cubierta de nubes. La previsión procede del modelo elegido en el extremo derecho de la línea de tiempo (ECMWF, ICON-EU, HARMONIE o FMI). Donde termina la previsión del modelo elegido se usa ECMWF.',
+    'gl.cloudsMedian': 'La nubosidad del informe de auroras es la mediana de los modelos meteorológicos. Una alerta Bz exige que la mediana sea como máximo del 61,25 %.',
+    'alert.report.bz10': 'Bz (10 min)',
+    'gl.bz10.t': 'Bz (10 min)',
+    'gl.bz10': 'En el informe de auroras, Bz es una media móvil de 10 minutos, no una lectura instantánea. Las alertas de Bz se basan en esta media. Un valor negativo (hacia el sur) indica que la aurora puede intensificarse. El gráfico de Bz muestra valores por minuto de un periodo más largo, por lo que su lectura puede diferir de la media del informe.',
+    'gl.reportHl': 'Una fila resaltada en el informe supera el límite de sensibilidad que elegiste.',
+    'gl.dark.t': 'Oscuridad',
+    'gl.dark': 'Oscuridad: el periodo en que el sol está más de 6° por debajo del horizonte. Las auroras se ven mejor cuando el sol está más de 12° por debajo del horizonte.',
+    'gl.moon': 'Luna: una luna brillante aclara el cielo y las auroras débiles se distinguen peor. La fase y la parte iluminada indican su brillo; la salida y la puesta, cuándo está en el cielo.',
+    'info.index': 'Posibilidad',
+    'info.dark.range': 'Oscuro de {from} a {to}',
+    'info.dark.light': 'Todavía hay luz',
+    'info.dark.none': 'sin oscuridad en las próximas 24 horas',
+    'info.dark.all': 'Oscuro todo el día',
+    'info.dark.allShort': 'Todo el día',
+    'info.dark.noneShort': 'Ninguna',
+    'info.verdict.noloc': 'Elige un punto en el mapa o permite la ubicación para ver las condiciones allí.',
+    'info.verdict.bright': 'Demasiada luz: ahora no pueden verse auroras.',
+    'info.verdict.good': 'Buenas probabilidades: hay actividad y el cielo está bastante despejado.',
+    'info.verdict.mid': 'Probabilidades moderadas: puede verse la aurora, pero la actividad es baja o las nubes limitan la vista.',
+    'info.verdict.cloudy': 'Nubes de por medio: hay actividad, pero las nubes tapan la vista.',
+    'info.verdict.weak': 'Probabilidades bajas: la actividad auroral es baja aquí ahora.',
+    'info.src.ovation': 'Auroras (NOAA OVATION): {times}',
+    'info.src.clouds': 'Nubes: {model}, hora actual.',
+    'sw.title': 'Clima espacial',
+    'sw.source': 'Fuente: NOAA SWPC (DSCOVR/ACE, OVATION)',
+    'sw.kp': 'Kp ahora',
+    'sw.speed': 'Velocidad',
+    'sw.density': 'Densidad',
+    'sw.power': 'Potencia',
+    'sw.north': 'norte',
+    'sw.bzSouth': 'hacia el sur',
+    'sw.bzNorth': 'hacia el norte',
+    'sw.bzSouthFor': 'hacia el sur, {min} min',
+    'sw.stale': 'Sin datos recientes (última medición {time}).',
+    'swc.name.kp': 'Índice Kp',
     'swc.name.bz': 'Bz',
     'swc.name.bt': 'Bt',
-    'swc.name.speed': 'Velocidad del viento solar',   // TARKISTA
-    'swc.name.density': 'Densidad del viento solar',   // TARKISTA
-    'swc.name.power': 'Potencia hemisférica',   // TARKISTA
-    'swc.desc.kp': 'Kp: perturbación del campo magnético terrestre en una escala de 0 a 9, en periodos de 3 horas. Cuanto mayor es, más al sur pueden verse auroras.',   // TARKISTA
-    'swc.desc.bz': 'Bz: dirección norte–sur del campo magnético. Un valor negativo favorece las auroras.',   // TARKISTA
-    'swc.desc.bt': 'Bt: intensidad total del campo magnético del viento solar. Un Bt alto refuerza las auroras cuando Bz es negativo.',   // TARKISTA
-    'swc.desc.speed': 'Velocidad del viento solar. Un viento rápido (más de 500 km/s) intensifica las auroras.',   // TARKISTA
-    'swc.desc.density': 'Densidad de partículas del viento solar. Un aumento repentino suele anunciar la llegada de una perturbación.',   // TARKISTA
-    'swc.desc.power': 'Potencia auroral total en el hemisferio norte (NOAA OVATION). Más de 50 GW indica actividad intensa.',   // TARKISTA
-    'swc.open': 'abrir gráfico',   // TARKISTA
-    'swc.range': 'Intervalo',   // TARKISTA
+    'swc.name.speed': 'Velocidad del viento solar',
+    'swc.name.density': 'Densidad del viento solar',
+    'swc.name.power': 'Potencia hemisférica',
+    'swc.desc.kp': 'Kp: grado de perturbación del campo magnético terrestre en una escala de 0 a 9, en periodos de 3 horas. Cuanto más alto, más al sur pueden verse auroras.',
+    'swc.desc.bz': 'Bz: dirección norte–sur del campo magnético. Un valor negativo favorece las auroras.',
+    'swc.desc.bt': 'Bt: intensidad total del campo magnético del viento solar. Un Bt alto refuerza las auroras cuando Bz es negativo.',
+    'swc.desc.speed': 'Velocidad del viento solar. Un viento rápido (más de 500 km/s) intensifica las auroras.',
+    'swc.desc.density': 'Densidad de partículas del viento solar. Un aumento repentino suele anunciar la llegada de una perturbación.',
+    'swc.desc.power': 'Potencia auroral total en el hemisferio norte (NOAA OVATION). Más de 50 GW indica actividad intensa.',
+    'swc.open': 'abrir gráfico',
+    'swc.range': 'Intervalo',
     'swc.hours': '{n} h',
-    'swc.days': '{n} días',   // TARKISTA
-    'swc.hint': 'Desliza el dedo por el gráfico para ver los valores.',   // TARKISTA
-    'swc.arrived': 'Llegado a la Tierra',   // TARKISTA
-    'swc.kpPeriod': 'periodo {range}',   // TARKISTA
-    'swc.name.clouds': 'Nubosidad',   // TARKISTA
-    'swc.desc.clouds': 'Nubosidad: qué parte del cielo está cubierta de nubes.',   // TARKISTA
-    'swc.transitState': 'En camino a la Tierra',   // TARKISTA
-    'swc.dataStart': 'Datos desde {time}',   // TARKISTA
-    'swc.note.dim': 'La parte sombreada se ha medido en el espacio y llegará a la Tierra en los próximos minutos.',   // TARKISTA
-    'swc.note.bt': '±Bt: intensidad total del campo. Bz siempre se mueve dentro de este límite.',   // TARKISTA
-    'swc.now': 'Ahora',   // TARKISTA
-    'swc.stale': 'Sin datos recientes · última medición {time}',   // TARKISTA
-    'swc.kp.observed': 'medido',   // TARKISTA
-    'swc.kp.estimated': 'estimado',   // TARKISTA
-    'swc.kp.predicted': 'previsión',   // TARKISTA
-    'swc.kp.estFc': 'Estimado (previsión {v})',   // TARKISTA
-    'swc.kpUpdated': 'estimado · actualizado {time}',   // TARKISTA
-    'swc.kpPrevBlock': 'estimado · periodo anterior {range}',   // TARKISTA
-    'gl.kpSrc': 'Los periodos medidos son valores preliminares de 3 horas de NOAA, el periodo actual es la estimación en tiempo real de NOAA (se actualiza cada minuto) y los siguientes son previsión.',   // TARKISTA
-    'swc.src.l1': 'Fuente: NOAA SWPC, viento solar en tiempo real en L1 (1 min).',   // TARKISTA
-    'swc.arr.noaa': '{label}: hora de llegada a la Tierra calculada por NOAA.',   // TARKISTA
-    'swc.arr.calc': '{label}: estimación a partir de la distancia de L1 (1,5 millones de km) y la velocidad actual.',   // TARKISTA
-    'swc.src.kp': 'Fuente: NOAA SWPC, Kp planetario (medido y previsión).',   // TARKISTA
-    'swc.src.power': 'Fuente: NOAA SWPC OVATION, cada 5 min. El archivo de NOAA solo cubre el día UTC actual.',   // TARKISTA
-    'swc.chartAria': 'Gráfico: {name}',   // TARKISTA
+    'swc.days': '{n} días',
+    'swc.hint': 'Desliza el dedo por el gráfico para ver los valores.',
+    'swc.arrived': 'Llegada a la Tierra',
+    'swc.kpPeriod': 'periodo {range}',
+    'swc.name.clouds': 'Nubosidad',
+    'swc.desc.clouds': 'Nubosidad: qué parte del cielo está cubierta de nubes.',
+    'swc.transitState': 'En camino a la Tierra',
+    'swc.dataStart': 'Datos desde {time}',
+    'swc.note.dim': 'La parte sombreada se ha medido en el espacio y llegará a la Tierra en los próximos minutos.',
+    'swc.note.bt': '±Bt: intensidad total del campo. Bz siempre se mueve dentro de este límite.',
+    'swc.now': 'Ahora',
+    'swc.stale': 'Sin datos recientes · última medición {time}',
+    'swc.kp.observed': 'medición',
+    'swc.kp.estimated': 'estimación',
+    'swc.kp.predicted': 'previsión',
+    'swc.kp.estFc': 'Estimación (previsión {v})',
+    'swc.kpUpdated': 'estimación · actualizada a las {time}',
+    'swc.kpPrevBlock': 'estimación · periodo anterior {range}',
+    'gl.kpSrc': 'Los periodos medidos son valores preliminares de 3 horas de la NOAA, el periodo actual es la estimación en tiempo real de la NOAA (se actualiza cada minuto) y los siguientes son previsión.',
+    'swc.src.l1': 'Fuente: NOAA SWPC, viento solar en tiempo real en L1 (1 min).',
+    'swc.arr.noaa': '{label}: hora de llegada a la Tierra calculada por la NOAA.',
+    'swc.arr.calc': '{label}: estimación a partir de la distancia de L1 (1,5 millones de km) y la velocidad actual.',
+    'swc.src.kp': 'Fuente: NOAA SWPC, Kp planetario (medición y previsión).',
+    'swc.src.power': 'Fuente: NOAA SWPC OVATION, cada 5 min. El archivo de la NOAA solo cubre el día UTC actual.',
+    'swc.chartAria': 'Gráfico: {name}',
 
     // Maanosat ja valtameret kartalla (2026-10, oma aineisto, ks. WORLD_LABEL_POINTS)
-    'geo.europe': 'Europa',   // TARKISTA
-    'geo.asia': 'Asia',   // TARKISTA
-    'geo.africa': 'África',   // TARKISTA
-    'geo.northAmerica': 'América del Norte',   // TARKISTA
-    'geo.southAmerica': 'América del Sur',   // TARKISTA
-    'geo.oceania': 'Oceanía',   // TARKISTA
-    'geo.antarctica': 'Antártida',   // TARKISTA
-    'geo.atlantic': 'Océano Atlántico',   // TARKISTA
-    'geo.pacific': 'Océano Pacífico',   // TARKISTA
-    'geo.indian': 'Océano Índico',   // TARKISTA
-    'geo.arctic': 'Océano Ártico',   // TARKISTA
-    'geo.southern': 'Océano Antártico',   // TARKISTA
+    'geo.europe': 'Europa',
+    'geo.asia': 'Asia',
+    'geo.africa': 'África',
+    'geo.northAmerica': 'América del Norte',
+    'geo.southAmerica': 'América del Sur',
+    'geo.oceania': 'Oceanía',
+    'geo.antarctica': 'Antártida',
+    'geo.atlantic': 'Océano Atlántico',
+    'geo.pacific': 'Océano Pacífico',
+    'geo.indian': 'Océano Índico',
+    'geo.arctic': 'Océano Ártico',
+    'geo.southern': 'Océano Antártico',
   },
 
-  // Ranska (2026-10). Epävarmat sävyt/termit merkitty "// TARKISTA",
-  // lista MUISTIO-kielet.md:ssä.
+  // Ranska (2026-10).
   fr: {
-    'meta.desc': 'Puis-je voir des aurores boréales d\'ici ce soir ? Prévision des aurores, nébulosité et obscurité sur une seule carte.',
+    // Päätös 69 (27.11.2026): kamerakortin esikatseluvirhe ja käännettävät lisenssitekstit (ABOUT_SOURCES '@avain').
+    'cam.thumbFail': 'Aperçu indisponible pour le moment — utilisez le lien YouTube ci-dessus.',
+    'about.lic.pd': 'Domaine public',
+    'about.lic.ytTos': 'Conditions d’utilisation de YouTube',
+    'about.lic.kunnatFi': 'CC BY 4.0 (fond : Service national d’arpentage de Finlande)',
+    'meta.desc': 'Pourrai-je voir des aurores boréales d’ici ce soir ? Prévision des aurores, nébulosité et obscurité sur une seule carte.',
     'app.name': 'Aurora Atlas',
-    'app.loading': 'Chargement des données d\'aurores et météo…',
+    'app.loading': 'Chargement des données d’aurores et de météo…',
     'app.update': 'Nouvelle version disponible — mettre à jour',
     'map.aria': 'Carte des aurores',
     'common.close': 'Fermer',
-    'sheet.resize': 'Plein écran ou moitié',   // TARKISTA
+    'sheet.resize': 'Plein écran ou demi-écran',
 
     'btn.locate': 'Afficher ma position',
-    'btn.menu': 'Couches et réglages',   // TARKISTA
-    'btn.cloudsCur': 'Nuages oui ou non ({name})',   // TARKISTA
-    'btnName.clouds': 'Nuages',   // TARKISTA
-    'lm.title': 'Couches',   // TARKISTA
-    'lm.clouds': 'Nuages et brouillard',   // TARKISTA
-    'lm.wind': 'Vent',   // TARKISTA
-    'lm.off': 'Désactivé',   // TARKISTA
-    'lm.other': 'Autres',   // TARKISTA
-    'lm.layersNone': 'Couches : indisponibles',   // TARKISTA
-    'lm.infoAria': 'Informations : {name}',   // TARKISTA
-    'btn.wind': 'Activer ou désactiver le vent',   // TARKISTA
-    'settings.view': 'Affichage',   // TARKISTA
-    'settings.quickbar': 'Afficher la barre rapide',   // TARKISTA
-    'settings.intro': 'Revoir la visite',   // TARKISTA
-    'intro.aria': 'Visite guidée',   // TARKISTA
-    'intro.welcome.title': 'Bienvenue',   // TARKISTA
-    'intro.welcome.text': '{app} montre où et quand voir des aurores. On regarde rapidement où trouver les infos ?',   // TARKISTA
-    'intro.show': 'Me montrer',   // TARKISTA
-    'intro.skip': 'Passer',   // TARKISTA
-    'intro.next': 'Suivant',   // TARKISTA
-    'intro.done': 'Terminé',   // TARKISTA
-    'intro.notNow': 'Pas maintenant',   // TARKISTA
-    'intro.allowLoc': 'Autoriser la position',   // TARKISTA
-    'intro.count': '{n}/{total}',   // TARKISTA
-    'intro.s.map': 'Touchez la carte pour voir la nébulosité et les chances d’aurore au point choisi.',   // TARKISTA
-    'intro.s.pill': 'La barre du bas montre la situation en temps réel. Touchez-la pour ouvrir le panneau.',   // TARKISTA
-    'intro.s.info': 'Le panneau montre les chances d’aurore maintenant, la nuit prochaine et la semaine à venir.',   // TARKISTA
-    'intro.s.time': 'Nuages activés, la frise montre leur prévision heure par heure. À droite, le modèle météo.',   // TARKISTA
-    'intro.s.bar': '☰ ouvre calques et réglages. Barre rapide : nuages, lieux, caméras, position.',   // TARKISTA
-    'intro.s.done': 'C’est prêt ! Revoyez la visite dans les Réglages.',   // TARKISTA
-    'intro.s.loc': 'C’est prêt ! Autorisez la position pour voir la situation là où vous êtes.',   // TARKISTA
-    'lm.infoTitle': 'À propos des couches',   // TARKISTA
-    'lm.info.link': 'Les couches nuageuses et les altitudes du vent vont ensemble : les nuages bas se situent environ à l’altitude de vent de {low}, les nuages moyens à {mid} et les nuages hauts à {high}. Choisissez la même altitude pour voir dans quelle direction et à quelle vitesse se déplacent les nuages de cette couche.',   // TARKISTA
-    'lm.info.cameras': 'Caméras d’aurores sur la carte. Touchez une caméra pour voir la dernière image ou vidéo. Une caméra grise ne diffuse pas en ce moment ou son image n’a pas été mise à jour.',   // TARKISTA
-    'mi.title': 'Modèles météo',   // TARKISTA
-    'mi.aria': 'À propos des modèles météo',   // TARKISTA
-    'mi.by.harmonie': 'Institut météorologique finlandais',   // TARKISTA
-    'mi.by.icon_eu': 'Service météo allemand DWD',   // TARKISTA
-    'mi.by.ecmwf': 'Centre européen (CEPMMT)',   // TARKISTA
-    'mi.by.edited': 'météorologues du FMI',   // TARKISTA
+    'btn.menu': 'Calques et réglages',
+    'btn.cloudsCur': 'Activer ou désactiver les nuages ({name})',
+    'btnName.clouds': 'Nuages',
+    'lm.title': 'Calques',
+    'lm.clouds': 'Nuages et brouillard',
+    'lm.wind': 'Vent',
+    'lm.off': 'Désactivé',
+    'lm.other': 'Autres',
+    'lm.layersNone': 'Couches : indisponibles',
+    'lm.infoAria': 'À propos : {name}',
+    'btn.wind': 'Activer ou désactiver le vent',
+    'settings.view': 'Affichage',
+    'settings.quickbar': 'Afficher la barre rapide',
+    'settings.intro': 'Revoir la visite',
+    'intro.aria': 'Visite guidée',
+    'intro.welcome.title': 'Bienvenue',
+    'intro.welcome.text': '{app} vous montre où et quand voir des aurores boréales. Un petit tour pour découvrir l’essentiel ?',
+    'intro.show': 'Me montrer',
+    'intro.skip': 'Passer',
+    'intro.next': 'Suivant',
+    'intro.done': 'Terminé',
+    'intro.notNow': 'Plus tard',
+    'intro.allowLoc': 'Autoriser la position',
+    'intro.count': '{n}/{total}',
+    'intro.s.map': 'Touchez la carte pour voir la nébulosité et les chances d’aurores à l’endroit choisi.',
+    'intro.s.pill': 'La barre du bas affiche la situation en temps réel. Touchez-la pour ouvrir le panneau d’infos.',
+    'intro.s.info': 'Le panneau d’infos indique les chances d’aurores maintenant, pour la nuit à venir et pour la semaine.',
+    'intro.s.time': 'Avec les nuages activés, la frise montre leur prévision heure par heure. À droite, choisissez le modèle météo.',
+    'intro.s.bar': '☰ ouvre les calques et les réglages. Barre rapide : nuages, lieux, caméras et position.',
+    'intro.s.done': 'C’est prêt ! Vous pouvez revoir cette visite dans les Réglages.',
+    'intro.s.loc': 'C’est prêt ! Autorisez la localisation pour voir les conditions là où vous êtes.',
+    'lm.infoTitle': 'À propos des calques',
+    'lm.info.link': 'Les couches nuageuses et les altitudes du vent vont de pair : les nuages bas se situent à peu près à l’altitude du vent à {low}, les nuages moyens à {mid} et les nuages hauts à {high}. Choisissez la même altitude pour voir dans quelle direction et à quelle vitesse se déplace cette couche de nuages.',
+    'lm.info.cameras': 'Caméras d’aurores sur la carte. Touchez une caméra pour voir la dernière image ou vidéo. Une caméra grise ne diffuse pas en ce moment, ou son image n’est plus mise à jour.',
+    'mi.title': 'Modèles météo',
+    'mi.aria': 'À propos des modèles météo',
+    'mi.by.harmonie': 'Institut météorologique finlandais',
+    'mi.by.icon_eu': 'Service météorologique allemand (DWD)',
+    'mi.by.ecmwf': 'Centre européen pour les prévisions météorologiques à moyen terme',
+    'mi.by.edited': 'Météorologues du FMI',
     'mi.len': 'prévision sur {h} h',
-    'mi.res': 'résolution {res}',   // TARKISTA   // TARKISTA
-    'mi.run': 'nouveau calcul toutes les {h} h',   // TARKISTA
-    'mi.runEdited': 'mise à jour toutes les 1 à 2 h',   // TARKISTA
-    'mi.sep': ' · ',   // TARKISTA
-    'mi.editedHow': 'Prévision établie par les météorologues de l’Institut météorologique finlandais. Ce n’est pas un modèle météo unique : les météorologues combinent les résultats de plusieurs modèles et des observations récentes, puis corrigent la prévision à la main. Mise à jour toutes les heures en journée et toutes les deux heures le soir et la nuit ; elle couvre environ {h} heures.',   // TARKISTA
-    'cloud.info.title': 'Nuages et brouillard sur la carte',   // TARKISTA
-    'cloud.info.p1': 'La carte montre la prévision du modèle météo choisi à l\'heure de la ligne de temps. Choisissez une option à la fois dans le menu des couches : nuages, une couche de nuages ou brouillard.',   // TARKISTA
-    'cloud.info.low': 'Sous environ 2 km. Les nuages bas couvrent généralement tout le ciel.',   // TARKISTA
-    'cloud.info.mid': 'Environ 2–6 km. Une couche moyenne épaisse masque l\'aurore ; elle peut transparaître à travers une couche fine.',   // TARKISTA
-    'cloud.info.high': 'Au-dessus d\'environ 6 km. L\'aurore reste souvent visible, plus pâle, à travers des nuages hauts fins.',   // TARKISTA
-    'cloud.info.vis': 'Le pourcentage de chances est toujours calculé à partir de la nébulosité totale. Les couches aident à décider s\'il vaut la peine de sortir.',   // TARKISTA
-    'btn.clouds': 'Activer ou désactiver la couche nuageuse',
+    'mi.res': 'résolution {res}',
+    'mi.run': 'nouveau calcul toutes les {h} h',
+    'mi.runEdited': 'mise à jour toutes les 1⁠–⁠2 h',
+    'mi.sep': ' · ',
+    'mi.editedHow': 'Prévision établie par les météorologues de l’Institut météorologique finlandais. Ce n’est pas un modèle météo unique : les météorologues combinent les résultats de plusieurs modèles et les observations récentes, puis corrigent la prévision à la main. Elle est mise à jour toutes les heures en journée et toutes les deux heures le soir et la nuit, et couvre environ {h} heures.',
+    'cloud.info.title': 'Nuages et brouillard sur la carte',
+    'cloud.info.p1': 'La carte montre la prévision du modèle météo choisi à l’heure indiquée sur la frise. Dans le menu des calques, choisissez une option à la fois : nuages, une seule couche nuageuse ou brouillard.',
+    'cloud.info.low': 'Sous 2 km environ. Les nuages bas couvrent généralement tout le ciel.',
+    'cloud.info.mid': 'Entre 2 et 6 km environ. Une couche moyenne épaisse masque les aurores ; elles peuvent transparaître à travers une couche fine.',
+    'cloud.info.high': 'Au-dessus de 6 km environ. Les aurores restent souvent visibles, plus pâles, à travers de fins nuages hauts.',
+    'cloud.info.vis': 'Le pourcentage de chances est toujours calculé à partir de la nébulosité totale. Les couches vous aident à juger s’il vaut la peine de sortir.',
+    'btn.clouds': 'Activer ou désactiver les nuages',
     'btn.aurora': 'Activer ou désactiver la prévision des aurores',
     'btn.mapStyle': 'Fond de carte',
-    'btn.mapStyleCur': 'Fond de carte : {name}',
-    'btn.cameras': 'Activer ou désactiver les caméras d\'aurores',
+    'btn.mapStyleCur': 'Fond de carte : {name}',
+    'btn.cameras': 'Activer ou désactiver les caméras d’aurores',
     'btn.settings': 'Réglages',
 
     'menu.mapStyle': 'Choisir le fond de carte',
-    'style.general': 'Carte générale',
+    'style.general': 'Carte standard',
     'menu.wind': 'Altitude du vent',
-    'menu.cloudLayer': 'Couche nuageuse',   // TARKISTA
-    'cloud.layer.total': 'Toutes',   // TARKISTA
-    'cloud.layer.low': 'Basses',   // TARKISTA
-    'cloud.layer.mid': 'Moyennes',   // TARKISTA
-    'cloud.layer.high': 'Hautes',   // TARKISTA
-    'cloud.layer.total.long': 'Nuages',   // TARKISTA
-    'cloud.layer.low.long': 'Nuages bas',   // TARKISTA
-    'cloud.layer.mid.long': 'Nuages moyens',   // TARKISTA
-    'cloud.layer.high.long': 'Nuages hauts',   // TARKISTA
-    'cloud.layer.none': 'Indisponible',   // TARKISTA
-    'cloud.layer.unavail': '{name} : indisponible avec ce modèle',   // TARKISTA
-    'lm.sat': 'Satellite',   // TARKISTA
-    'sat.chip': 'Satellite {time} · {ago}',   // TARKISTA
-    'sat.agoMin': 'il y a {n} min',   // TARKISTA
-    'sat.agoH': 'il y a {h} h {m} min',   // TARKISTA
-    'sat.loading': 'Satellite : chargement…',   // TARKISTA
-    'sat.error': 'Satellite : image indisponible',   // TARKISTA
-    'sat.noData': 'Pas de données satellite dans cette zone',   // TARKISTA
+    'menu.cloudLayer': 'Couche nuageuse',
+    'cloud.layer.total': 'Toutes',
+    'cloud.layer.low': 'Basses',
+    'cloud.layer.mid': 'Moyennes',
+    'cloud.layer.high': 'Hautes',
+    'cloud.layer.total.long': 'Nuages',
+    'cloud.layer.low.long': 'Nuages bas',
+    'cloud.layer.mid.long': 'Nuages moyens',
+    'cloud.layer.high.long': 'Nuages hauts',
+    'cloud.layer.none': 'Indisponible',
+    'cloud.layer.unavail': '{name} : indisponible avec ce modèle',
+    'lm.sat': 'Satellite',
+    'sat.chip': 'Satellite {time} · {ago}',
+    'sat.agoMin': 'il y a {n} min',
+    'sat.agoH': 'il y a {h} h {m} min',
+    'sat.loading': 'Satellite : chargement…',
+    'sat.error': 'Satellite : image indisponible',
+    'sat.noData': 'Pas de données satellite dans cette zone',
     'sat.flag': 'Satellite {time}',
-    'sat.license': 'Contient des données EUMETSAT Meteosat modifiées 2026',   // TARKISTA (käännetty 26.11.)
+    'sat.license': 'Contient des données EUMETSAT Meteosat modifiées 2026',
     'cloud.layer.sat.long': 'Satellite',   // ranskaksi sama kuin englanniksi
-    'sat.info.p1': 'L’image infrarouge Meteosat montre la couverture nuageuse observée, pas une prévision. Une nouvelle image arrive toutes les 10 minutes et son heure s’affiche à la place de la frise temporelle, en bas de la carte (le satellite est une observation, donc la frise et le modèle météo sont masqués). Les nuages froids apparaissent en blanc. Zone grise hachurée : pas de données satellite.',   // TARKISTA (käännetty 26.11.)
-    'sat.info.cold': 'Par grand froid, un sol enneigé dégagé peut ressembler à un nuage et un nuage bas à une trouée. En Laponie, le satellite voit sous un angle faible : les nuages apparaissent un peu au sud de leur position réelle.',   // TARKISTA
-    'sat.info.lic': 'Contient des données EUMETSAT Meteosat modifiées 2026 (CC BY 4.0).',   // TARKISTA (käännetty 26.11.)
-    'about.eumetsat': 'Contient des données EUMETSAT Meteosat modifiées 2026 : image satellite',   // TARKISTA (käännetty 26.11.)
-    'cloud.layer.fog.long': 'Brouillard',   // TARKISTA
-    'fog.cls.fog': 'Brouillard',   // TARKISTA
-    'fog.cls.none': 'Pas de brouillard',   // TARKISTA
-    'cloud.info.icons': 'Icônes : nuage = tous les nuages (nébulosité totale), nuage avec L, M ou H = nuages bas, moyens ou hauts, lignes horizontales = brouillard.',   // TARKISTA
-    'cloud.info.total': 'Nébulosité totale, c\'est-à-dire toutes les couches de nuages réunies.',   // TARKISTA
-    'cloud.info.fog': 'Le brouillard repose sur la prévision de visibilité du modèle : plus la zone est blanche, plus la visibilité est faible. La visibilité peut aussi baisser à cause de la pluie ou de la neige. Les petits brouillards de vallée, de lac et de rivière peuvent manquer. Le brouillard n\'affecte pas le pourcentage de visibilité des aurores. ECMWF ne fournit pas de prévision de brouillard.',   // TARKISTA
+    'sat.info.p1': 'L’image infrarouge Meteosat montre la couverture nuageuse observée, et non une prévision. Une nouvelle image arrive toutes les 10 minutes ; son heure s’affiche en bas de la carte, à la place de la frise (le satellite étant une observation, la frise et le modèle météo sont masqués). Les nuages froids apparaissent en blanc. Zone grise hachurée : pas de données satellite.',
+    'sat.info.cold': 'Par grand froid, un sol enneigé sous un ciel dégagé peut ressembler à un nuage, et un nuage bas à une éclaircie. En Laponie, le satellite voit sous un angle rasant : les nuages apparaissent un peu au sud de leur position réelle.',
+    'sat.info.lic': 'Contient des données EUMETSAT Meteosat modifiées 2026 (CC BY 4.0).',
+    'about.eumetsat': 'Contient des données EUMETSAT Meteosat modifiées 2026 : image satellite',
+    'cloud.layer.fog.long': 'Brouillard',
+    'fog.cls.fog': 'Brouillard',
+    'fog.cls.none': 'Pas de brouillard',
+    'cloud.info.icons': 'Icônes : nuage = tous les nuages (nébulosité totale) ; nuage avec L, M ou H = nuages bas, moyens ou hauts ; lignes horizontales = brouillard.',
+    'cloud.info.total': 'Nébulosité totale, c’est-à-dire toutes les couches nuageuses réunies.',
+    'cloud.info.fog': 'Le brouillard s’appuie sur la prévision de visibilité du modèle : plus la zone est blanche, plus la visibilité est faible. La pluie ou la neige peuvent aussi réduire la visibilité. Les petits brouillards de vallée, de lac ou de rivière peuvent manquer. Le brouillard n’influe pas sur le pourcentage de chances d’aurores. ECMWF ne fournit pas de prévision de brouillard.',
     'wind.surface.aria': 'Vent en surface, {h}',
     'wind.850.aria': 'Vent à 850 hPa, environ {h}',
     'wind.500.aria': 'Vent à 500 hPa, environ {h}',
@@ -2569,7 +2589,7 @@ const I18N = {
     'wind.surface.name': 'surface ({h})', 'wind.850.name': '850 hPa (~{h})',
     'wind.500.name': '500 hPa (~{h})', 'wind.300.name': '300 hPa (~{h})',
     'wind.unavailable': '{model} ne fournit pas cette altitude',
-    'wind.loading': 'Chargement des données de vent : {level}…',
+    'wind.loading': 'Chargement des données de vent : {level}…',
     'wind.failed': 'Échec du chargement des données de vent.',
     'menu.aurora': 'Aurores boréales',
     'aurora.infoBtn': 'Légende et informations sur les aurores',
@@ -2578,255 +2598,255 @@ const I18N = {
 
     'settings.title': 'Réglages',
     'settings.language': 'Langue',
-    'settings.haptics': 'Retour haptique',   // TARKISTA
+    'settings.haptics': 'Retour haptique',
     'settings.buttons': 'Boutons visibles',
     'btnName.locate': 'Ma position',
     'btnName.aurora': 'Aurores boréales',
     'btnName.cameras': 'Caméras',
-    'places.title': 'Mes lieux',   // TARKISTA (käännetty 26.11.)
-    'btn.places': 'Activer ou désactiver Mes lieux',   // TARKISTA (käännetty 26.11.)
-    'places.list': 'Liste Mes lieux',   // TARKISTA (käännetty 26.11.)
-    'places.empty': 'Aucun lieu enregistré. Enregistrez un lieu en touchant la carte puis l’étoile {star} du drapeau, ou par un appui long sur la carte.',   // TARKISTA (käännetty 26.11.)
+    'places.title': 'Mes lieux',
+    'btn.places': 'Afficher ou masquer Mes lieux',
+    'places.list': 'Liste de mes lieux',
+    'places.empty': 'Aucun lieu enregistré. Pour en enregistrer un, touchez la carte puis l’étoile {star} de l’étiquette, ou faites un appui long sur la carte.',
     'places.count': '{n}/{max}',   // sama kaikilla kielillä
-    'settings.testing': 'Tests',   // TARKISTA (käännetty 26.11.)
-    'settings.proMode': 'Mode Pro',   // TARKISTA (käännetty 26.11.)
-    'dev.title': 'Version de développement',   // TARKISTA (käännetty 26.11.)
-    'dev.source': 'Source',   // TARKISTA (käännetty 26.11.)
-    'dev.debug': 'Mode débogage',   // TARKISTA (käännetty 26.11.)
-    'settings.developer': 'Développeur',   // TARKISTA
-    'settings.proTest': 'Mode Pro (test)',   // TARKISTA (käännetty 26.11.)
-    'settings.devTools': 'Outils de développement',   // TARKISTA (käännetty 26.11.)
-    'settings.devRc': 'Boutique de test RevenueCat',   // TARKISTA (käännetty 26.11.)
-    'dev.unlocked': 'Le commutateur Outils de développement est maintenant affiché dans Réglages',   // TARKISTA (käännetty 26.11.)
-    'dev.locked': 'Outils de développement masqués',   // TARKISTA (käännetty 26.11.)
-    'dev.hapticTest': 'Test haptique',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest': 'Envoyer une erreur de test',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.ok': 'Envoyé (HTTP 200)',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.fail': 'Non envoyé ({code})',   // TARKISTA (käännetty 26.11.)
-    'dev.errTest.off': 'Signalement des erreurs désactivé (ERR_API vide)',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.open': 'Ouvert',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.free': 'Gratuit',   // TARKISTA (käännetty 26.11.)
-    'pro.mode.pro': 'Pro',   // TARKISTA (käännetty 26.11.)
-    'pro.f.cloudLayers.name': 'Couches nuageuses',   // TARKISTA (käännetty 26.11.)
-    'pro.f.cloudLayers.desc': 'Voyez si les nuages sont bas, moyens ou hauts. Un voile de nuages hauts ne cache pas toujours l’aurore.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.fog.name': 'Brouillard',   // TARKISTA (käännetty 26.11.)
-    'pro.f.fog.desc': 'Voyez où le brouillard masque la vue même par ciel dégagé.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.windLevels.name': 'Vents par altitude',   // TARKISTA (käännetty 26.11.)
-    'pro.f.windLevels.desc': 'Voyez dans quelle direction les nuages se déplacent selon l’altitude.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.modelsAll.name': 'Tous les modèles',   // TARKISTA (käännetty 26.11.)
-    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU et la prévision éditée de l’Institut météorologique finlandais : des prévisions nuageuses plus précises pour les pays nordiques.',   // TARKISTA (käännetty 26.11.)
-    'pro.f.places.name': 'Mes lieux',   // TARKISTA (käännetty 26.11.)
-    'pro.f.places.desc': 'La version gratuite enregistre {n} lieux, Pro {max}.',   // TARKISTA
-    'pro.f.generic.name': 'Fonction Pro',   // TARKISTA (käännetty 26.11.)
-    'pro.f.generic.desc': 'Cette fonction fait partie de Pro.',   // TARKISTA (käännetty 26.11.)
+    'settings.testing': 'Tests',
+    'settings.proMode': 'Mode Pro',
+    'dev.title': 'Version de développement',
+    'dev.source': 'Source',
+    'dev.debug': 'Mode débogage',
+    'settings.developer': 'Développeur',
+    'settings.proTest': 'Mode Pro (test)',
+    'settings.devTools': 'Outils de développement',
+    'settings.devRc': 'Boutique de test RevenueCat',
+    'dev.unlocked': 'L’option Outils de développement est désormais visible dans les Réglages',
+    'dev.locked': 'Outils de développement masqués',
+    'dev.hapticTest': 'Test haptique',
+    'dev.errTest': 'Envoyer une erreur test',
+    'dev.errTest.ok': 'Envoyé (HTTP 200)',
+    'dev.errTest.fail': 'Non envoyé ({code})',
+    'dev.errTest.off': 'Signalement des erreurs désactivé (ERR_API vide)',
+    'pro.mode.open': 'Ouvert',
+    'pro.mode.free': 'Gratuit',
+    'pro.mode.pro': 'Pro',
+    'pro.f.cloudLayers.name': 'Couches nuageuses',
+    'pro.f.cloudLayers.desc': 'Voyez si les nuages sont bas, moyens ou hauts. De fins nuages hauts ne masquent pas toujours les aurores.',
+    'pro.f.fog.name': 'Brouillard',
+    'pro.f.fog.desc': 'Voyez où le brouillard bouche la vue, même par ciel dégagé.',
+    'pro.f.windLevels.name': 'Vents par altitude',
+    'pro.f.windLevels.desc': 'Voyez dans quelle direction se déplacent les nuages selon l’altitude.',
+    'pro.f.modelsAll.name': 'Tous les modèles météo',
+    'pro.f.modelsAll.desc': 'HARMONIE, ICON-EU et la prévision expertisée de l’Institut météorologique finlandais : des prévisions nuageuses plus fines pour les pays nordiques.',
+    'pro.f.places.name': 'Mes lieux',
+    'pro.f.places.desc': 'La version gratuite enregistre {n} lieux, Pro jusqu’à {max}.',
+    'pro.f.generic.name': 'Fonction Pro',
+    'pro.f.generic.desc': 'Cette fonction fait partie de Pro.',
     // Revontulihälytykset (2026-11-02, päätökset 29 ja 30)
-    'alerts.title': 'Alertes aurores',   // TARKISTA
-    'alerts.enable': 'M’avertir des aurores',   // TARKISTA
-    'alerts.own': 'Ma position',   // TARKISTA
-    'alerts.ownSub': 'Mise à jour à l’ouverture de l’app',   // TARKISTA
-    'alerts.ownUnknown': 'Position inconnue : autorisez l’accès à la position',   // TARKISTA
-    'alerts.noPlaces': 'Ajoutez des lieux à Mes lieux avec l’étoile de la barre rapide.',   // TARKISTA
-    'alerts.phase': 'Phase de test : les alertes et leurs seuils seront affinés grâce aux retours des testeurs.',   // TARKISTA
-    'alerts.appOnly': 'Les alertes ne fonctionnent que dans l’app.',   // TARKISTA
-    'alerts.unavailable': 'Les notifications ne sont pas disponibles dans cette version.',   // TARKISTA
-    'alerts.err': 'Impossible d’activer les alertes. Nouvel essai à l’ouverture de l’app.',   // TARKISTA
-    'alerts.denied': 'Les notifications sont bloquées dans les réglages du téléphone. Autorisez les notifications d’Aurora pour recevoir les alertes.',   // TARKISTA
-    'alerts.notAllowed': 'Les notifications n’ont pas été autorisées, les alertes restent désactivées.',   // TARKISTA
-    'alerts.permTitle': 'Autoriser les notifications',   // TARKISTA
-    'alerts.permText': 'Aurora vous avertit quand des aurores peuvent être visibles à votre position ou dans les lieux choisis. Votre position et vos lieux ne sont enregistrés sur aucun serveur. Pour envoyer les alertes, le téléphone s’abonne aux alertes de sa zone (environ 50 km) via le service de notifications de Google, qui voit donc cette zone approximative.',   // TARKISTA
-    'alerts.permOk': 'Continuer',   // TARKISTA
-    'alerts.ok': 'OK',   // TARKISTA
-    'alerts.status': 'Zones abonnées : {n}',   // TARKISTA
-    'alerts.sum.on1': 'Activées · 1 lieu',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.onN': 'Activées · {n} lieux',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.off': 'Désactivées',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.denied': 'Notifications bloquées',   // TARKISTA (käännetty 26.11.)
-    'alerts.sum.noLoc': 'Position manquante',   // TARKISTA (käännetty 26.11.)
-    'alerts.places': 'Lieux',   // TARKISTA (käännetty 26.11.)
-    'alerts.locUnknown': 'Position inconnue',   // TARKISTA (käännetty 26.11.)
-    'alerts.outside': 'Hors de la zone d’alertes · aucune alerte',   // TARKISTA
-    'alerts.region': 'Pour l’instant, les alertes couvrent {lat0}–{lat1}° N, {lon0} – {lon1}.',   // TARKISTA
-    'alerts.locLast': 'Position inconnue · alertes pour la dernière zone connue',   // TARKISTA (käännetty 26.11.)
-    'alerts.openSettings': 'Ouvrir les réglages',   // TARKISTA (käännetty 26.11.)
-    'alerts.openSettingsAndroid': 'Ouvrez Paramètres du téléphone > Applications > Aurora.',   // TARKISTA (käännetty 26.11.)
-    'alerts.addPlace': 'Ajoutez un lieu avec l’étoile',   // TARKISTA (käännetty 26.11.)
-    'alerts.sens.title': 'Sensibilité',   // TARKISTA
-    'alerts.sens.now': 'Chances maintenant',   // TARKISTA
-    'alerts.sens.bz': 'Vent solaire (Bz)',   // TARKISTA
-    'alerts.sens.h': 'Sensible',   // TARKISTA
-    'alerts.sens.n': 'Normal',   // TARKISTA
-    'alerts.sens.v': 'Sûr',   // TARKISTA
-    'alerts.sens.more': 'Plus d’alertes',   // TARKISTA
-    'alerts.sens.less': 'Cas nets seulement',   // TARKISTA
-    'alerts.sens.reset': 'Rétablir par défaut',   // TARKISTA
-    'alerts.sens.note': 'La couverture nuageuse est toujours prise en compte.',   // TARKISTA
-    'alerts.sens.aria': '{name} : {level}, {value}',   // TARKISTA
+    'alerts.title': 'Alertes aurores',
+    'alerts.enable': 'Me prévenir en cas d’aurores',
+    'alerts.own': 'Ma position',
+    'alerts.ownSub': 'Mise à jour à l’ouverture de l’app',
+    'alerts.ownUnknown': 'Position inconnue : autorisez l’app à accéder à votre position',
+    'alerts.noPlaces': 'Ajoutez des lieux à Mes lieux avec l’étoile de la barre rapide.',
+    'alerts.phase': 'Phase de test : les alertes et leurs seuils seront affinés grâce aux retours des testeurs.',
+    'alerts.appOnly': 'Les alertes ne fonctionnent que dans l’app.',
+    'alerts.unavailable': 'Les notifications ne sont pas disponibles dans cette version.',
+    'alerts.err': 'Impossible de configurer les alertes. Nouvel essai à la prochaine ouverture de l’app.',
+    'alerts.denied': 'Les notifications sont bloquées dans les réglages du téléphone. Autorisez les notifications d’Aurora pour recevoir les alertes.',
+    'alerts.notAllowed': 'Les notifications n’ont pas été autorisées : les alertes restent désactivées.',
+    'alerts.permTitle': 'Autoriser les notifications',
+    'alerts.permText': 'Aurora vous prévient quand des aurores peuvent être visibles à votre position ou dans les lieux choisis. Votre position et vos lieux ne sont enregistrés sur aucun serveur. Pour recevoir les alertes, le téléphone s’abonne à celles de sa zone (environ 50 km) via le service de notifications de Google, qui voit donc cette zone approximative.',
+    'alerts.permOk': 'Continuer',
+    'alerts.ok': 'OK',
+    'alerts.status': 'Zones abonnées : {n}',
+    'alerts.sum.on1': 'Activées · 1 lieu',
+    'alerts.sum.onN': 'Activées · {n} lieux',
+    'alerts.sum.off': 'Désactivées',
+    'alerts.sum.denied': 'Notifications bloquées',
+    'alerts.sum.noLoc': 'Position manquante',
+    'alerts.places': 'Lieux',
+    'alerts.locUnknown': 'Position inconnue',
+    'alerts.outside': 'Hors de la zone d’alertes · aucune alerte',
+    'alerts.region': 'Pour l’instant, les alertes couvrent {lat0}–{lat1}° N, {lon0} – {lon1}.',
+    'alerts.locLast': 'Position inconnue · alertes pour la dernière zone connue',
+    'alerts.openSettings': 'Ouvrir les réglages',
+    'alerts.openSettingsAndroid': 'Ouvrez Paramètres > Applications > Aurora sur votre téléphone.',
+    'alerts.addPlace': 'Ajoutez un lieu avec l’étoile',
+    'alerts.sens.title': 'Sensibilité',
+    'alerts.sens.now': 'Chances actuelles',
+    'alerts.sens.bz': 'Vent solaire (Bz)',
+    'alerts.sens.h': 'Sensible',
+    'alerts.sens.n': 'Normal',
+    'alerts.sens.v': 'Sûr',
+    'alerts.sens.more': 'Plus d’alertes',
+    'alerts.sens.less': 'Cas nets seulement',
+    'alerts.sens.reset': 'Rétablir par défaut',
+    'alerts.sens.note': 'La nébulosité est toujours prise en compte.',
+    'alerts.sens.aria': '{name} : {level}, {value}',
     'alert.report.tab': '{i} / {n}',
-    'alert.report.overSens': ' (au-dessus de ta limite de sensibilité)',   // TARKISTA
-    'alert.report.prev': 'Alerte précédente',   // TARKISTA
-    'alert.report.next': 'Alerte suivante',   // TARKISTA
-    'pro.f.alerts.name': 'Alertes aurores',   // TARKISTA
-    'pro.f.alerts.desc': 'Une notification quand des aurores peuvent être visibles à votre position ou dans vos lieux.',   // TARKISTA
-    'pro.restore': 'Restaurer les achats',   // TARKISTA (käännetty 26.11.)
-    'pro.noPurchases': 'Les achats ne sont pas encore disponibles',   // TARKISTA (käännetty 26.11.)
-    'pro.back': 'Retour',   // TARKISTA
-    'pro.seePlans': 'Voir les offres Pro',   // TARKISTA
-    'pro.buy.title': 'Aurora Atlas Pro',   // TARKISTA
-    'pro.buy.fine': 'Toutes les offres débloquent les mêmes fonctions Pro. Vous pouvez résilier l’abonnement à tout moment dans les réglages de la boutique.',   // TARKISTA
-    'pro.terms': 'Conditions d’utilisation',   // TARKISTA
-    'pro.privacy': 'Politique de confidentialité',   // TARKISTA
-    'pro.testPurchase': 'Achat test, aucun débit',   // TARKISTA
-    'pro.pricesLoading': 'Chargement des prix…',   // TARKISTA
-    'pro.pricesFailed': 'Impossible d’obtenir les prix de la boutique. Vérifiez la connexion et réessayez.',   // TARKISTA
-    'pro.retry': 'Réessayer',   // TARKISTA
-    'pro.buy.renew.ios': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période. Le paiement est débité de votre compte Apple à la confirmation de l’achat. Gérez ou résiliez l’abonnement dans les réglages de votre compte App Store. Pro 7 jours ne se renouvelle pas.',   // TARKISTA
-    'pro.buy.renew.android': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix jusqu’à leur résiliation. Le paiement est débité de votre compte Google Play. Résiliez à tout moment dans Google Play, rubrique Paiements et abonnements ; la résiliation prend effet à la fin de la période. Pro 7 jours ne se renouvelle pas.',   // TARKISTA
-    'pro.buying': 'En attente de la boutique…',   // TARKISTA
-    'pro.bought': 'Merci ! Pro est maintenant actif.',   // TARKISTA
-    'pro.restoring': 'Restauration des achats…',   // TARKISTA
-    'pro.restored': 'Achats restaurés. Pro est actif.',   // TARKISTA
-    'pro.restoreNone': 'Aucun achat actif trouvé.',   // TARKISTA
-    'pro.err.notActive': 'L’achat a été enregistré, mais Pro n’est pas encore actif. Essayez Restaurer les achats dans un instant.',   // TARKISTA
-    'pro.err.pending': 'L’achat est en attente d’approbation. Pro sera activé dès que la boutique l’aura confirmé.',   // TARKISTA
-    'pro.err.network': 'Pas de connexion à la boutique. Vérifiez la connexion et réessayez.',   // TARKISTA
-    'pro.err.store': 'La boutique n’a pas pu traiter l’achat. Réessayez plus tard.',   // TARKISTA
-    'pro.err.other': 'L’achat a échoué. Veuillez réessayer.',   // TARKISTA
-    'pro.err.restore': 'La restauration des achats a échoué. Veuillez réessayer.',   // TARKISTA
-    'pro.prod.pass7d.name': 'Pro 7 jours',   // TARKISTA (päätös 98)
-    'pro.prod.pass7d.sub': 'Sans renouvellement',   // TARKISTA (päätös 98)
-    'pro.prod.pass7d.per': 'paiement unique',   // TARKISTA
-    'pro.prod.m6.name': 'Pro 6 mois',   // TARKISTA (päätös 98)
-    'pro.prod.m6.sub': 'Renouvelé tous les 6 mois, résiliable à tout moment',   // TARKISTA
-    'pro.prod.m6.per': '/ 6 mois',   // TARKISTA
-    'pro.prod.y1.name': 'Pro 1 an',   // TARKISTA (päätös 98)
-    'pro.prod.y1.sub': 'Renouvelé chaque année, résiliable à tout moment',   // TARKISTA
-    'pro.prod.y1.per': '/ an',   // TARKISTA
-    'pro.status.off': 'Inactif',   // TARKISTA
-    'pro.status.on': 'Actif',   // TARKISTA
-    'pro.status.until': 'Actif jusqu’au {date}',   // TARKISTA
-    'pro.status.renews': 'Renouvellement le {date}',   // TARKISTA
-    'pro.status.untilToday': 'Actif aujourd’hui jusqu’à {time}',   // TARKISTA
-    'pro.status.renewsToday': 'Renouvellement aujourd’hui à {time}',   // TARKISTA
-    'pro.todayAt': 'aujourd’hui à {time}',   // TARKISTA
-    'pro.view.status': 'État',   // TARKISTA
-    'pro.view.product': 'Produit',   // TARKISTA
-    'pro.view.purchased': 'Acheté le',   // TARKISTA
-    'pro.view.expires': 'Fin',   // TARKISTA
-    'pro.view.renews': 'Renouvellement',   // TARKISTA
-    'pro.view.renewal': 'Renouvellement auto',   // TARKISTA
-    'pro.view.autoRenew': 'Se renouvelle automatiquement',   // TARKISTA
-    'pro.view.cancelled': 'Annulé, ne sera pas renouvelé',   // TARKISTA
-    'pro.view.manage': 'Gérer l’abonnement',   // TARKISTA
-    'pro.view.manageNote.ios': 'Vous pouvez annuler ou modifier l’abonnement dans la gestion des abonnements d’Apple.',   // TARKISTA
-    'pro.view.manageNote.android': 'Vous pouvez annuler ou modifier l’abonnement dans les paramètres d’abonnement de Google Play.',   // TARKISTA
-    'pro.view.morePass': 'Acheter plus de jours',   // TARKISTA
-    'pro.view.morePassNote': 'Un nouveau Pro 7 jours prend le relais à la fin de l’actuel.',   // TARKISTA (päätös 98)
-    'pro.view.subscribe': 'Ou abonnez-vous',   // TARKISTA
-    'pro.view.overlap': 'Pro 6 mois et Pro 1 an commencent dès l’achat. Les jours restants de Pro 7 jours se chevauchent et ne sont pas remboursés.',   // TARKISTA (päätös 98)
-    'pro.b.alerts': 'Alertes aurores',   // TARKISTA
-    'pro.b.cloudLayers': 'Nuages bas, moyens et hauts',   // TARKISTA
-    'pro.b.fog': 'Brouillard sur la carte',   // TARKISTA
-    'pro.b.cloudsFog': 'Nuages bas, moyens et hauts, et brouillard',   // TARKISTA
-    'pro.b.windLevels': 'Vents par altitude',   // TARKISTA
-    'pro.b.satelliteClouds': 'Image satellite des nuages',   // TARKISTA
-    'pro.b.modelsAll': 'Tous les modèles sur la carte : HARMONIE, ICON-EU et la prévision des météorologues',   // TARKISTA
-    'pro.b.places': '{n} lieux enregistrés',   // TARKISTA
-    'pro.f.satelliteClouds.name': 'Nuages satellite',   // TARKISTA
-    'pro.f.satelliteClouds.desc': 'La dernière image satellite montre où sont les nuages en ce moment.',   // TARKISTA
-    'places.save': 'Enregistrer',   // TARKISTA (käännetty 26.11.)
-    'places.cancel': 'Annuler',   // TARKISTA (käännetty 26.11.)
-    'places.delete': 'Supprimer',   // TARKISTA (käännetty 26.11.)
-    'places.rename': 'Renommer',   // TARKISTA (käännetty 26.11.)
-    'places.saveTitle': 'Enregistrer le lieu',   // TARKISTA (käännetty 26.11.)
-    'places.renameTitle': 'Renommer le lieu',   // TARKISTA (käännetty 26.11.)
-    'places.deleteTitle': 'Supprimer le lieu',   // TARKISTA (käännetty 26.11.)
-    'places.deleteConfirm': 'Supprimer « {name} » de Mes lieux ?',   // TARKISTA (käännetty 26.11.)
-    'places.searching': 'Recherche du nom du lieu…',   // TARKISTA (käännetty 26.11.)
-    'places.noName': 'Aucun nom de lieu trouvé, coordonnées proposées.',   // TARKISTA (käännetty 26.11.)
-    'places.saved': 'Enregistré : {name}',   // TARKISTA (käännetty 26.11.)
-    'places.deleted': 'Supprimé : {name}',   // TARKISTA (käännetty 26.11.)
-    'places.full': '{n} lieux au maximum. Supprimez-en un avant d’en enregistrer un nouveau.',   // TARKISTA (käännetty 26.11.)
-    'places.flagSave': 'Enregistrer dans Mes lieux',   // TARKISTA (käännetty 26.11.)
-    'places.flagSaved': 'Lieu enregistré {name}, supprimer',   // TARKISTA (käännetty 26.11.)
-    'places.storeErr': 'Impossible d’enregistrer le lieu.',   // TARKISTA (käännetty 26.11.)
-    'places.readOnly': 'Mes lieux ont été enregistrés par une version plus récente et ne peuvent pas être modifiés dans cette version.',   // TARKISTA (käännetty 26.11.)
-    'settings.clock': 'Format de l\'heure',
+    'alert.report.overSens': ' (au-delà de votre seuil de sensibilité)',
+    'alert.report.prev': 'Alerte précédente',
+    'alert.report.next': 'Alerte suivante',
+    'pro.f.alerts.name': 'Alertes aurores',
+    'pro.f.alerts.desc': 'Une notification quand des aurores peuvent être visibles à votre position ou dans vos lieux.',
+    'pro.restore': 'Restaurer les achats',
+    'pro.noPurchases': 'Les achats ne sont pas encore disponibles',
+    'pro.back': 'Retour',
+    'pro.seePlans': 'Voir les offres Pro',
+    'pro.buy.title': 'Aurora Atlas Pro',
+    'pro.buy.fine': 'Toutes les offres débloquent les mêmes fonctions Pro. Vous pouvez résilier un abonnement à tout moment dans les réglages de la boutique.',
+    'pro.terms': 'Conditions d’utilisation',
+    'pro.privacy': 'Politique de confidentialité',
+    'pro.testPurchase': 'Achat test, aucun débit',
+    'pro.pricesLoading': 'Chargement des prix…',
+    'pro.pricesFailed': 'Impossible d’obtenir les prix de la boutique. Vérifiez votre connexion et réessayez.',
+    'pro.retry': 'Réessayer',
+    'pro.buy.renew.ios': 'Les abonnements de 6 mois et d’un an se renouvellent automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période en cours. Le paiement est débité de votre compte Apple à la confirmation de l’achat. Gérez ou résiliez l’abonnement dans les réglages de votre compte App Store. Pro 7 jours ne se renouvelle pas.',
+    'pro.buy.renew.android': 'Les abonnements de 6 mois et d’un an se renouvellent automatiquement au même prix jusqu’à leur résiliation. Le paiement est débité de votre compte Google Play. Résiliez à tout moment dans Google Play, rubrique « Paiements et abonnements » ; la résiliation prend effet à la fin de la période en cours. Pro 7 jours ne se renouvelle pas.',
+    'pro.buying': 'En attente de la boutique…',
+    'pro.bought': 'Merci ! Pro est maintenant actif.',
+    'pro.restoring': 'Restauration des achats…',
+    'pro.restored': 'Achats restaurés. Pro est actif.',
+    'pro.restoreNone': 'Aucun achat actif trouvé.',
+    'pro.err.notActive': 'L’achat a été enregistré, mais Pro n’est pas encore actif. Essayez « Restaurer les achats » dans un instant.',
+    'pro.err.pending': 'L’achat est en attente d’approbation. Pro sera activé dès que la boutique l’aura confirmé.',
+    'pro.err.network': 'Pas de connexion à la boutique. Vérifiez votre connexion et réessayez.',
+    'pro.err.store': 'La boutique n’a pas pu traiter l’achat. Réessayez plus tard.',
+    'pro.err.other': 'L’achat a échoué. Veuillez réessayer.',
+    'pro.err.restore': 'La restauration des achats a échoué. Veuillez réessayer.',
+    'pro.prod.pass7d.name': 'Pro 7 jours',   // päätös 98
+    'pro.prod.pass7d.sub': 'Sans renouvellement',   // päätös 98
+    'pro.prod.pass7d.per': 'achat unique',
+    'pro.prod.m6.name': 'Pro 6 mois',   // päätös 98
+    'pro.prod.m6.sub': 'Se renouvelle tous les 6 mois, résiliable à tout moment',
+    'pro.prod.m6.per': '/ 6 mois',
+    'pro.prod.y1.name': 'Pro 1 an',   // päätös 98
+    'pro.prod.y1.sub': 'Se renouvelle chaque année, résiliable à tout moment',
+    'pro.prod.y1.per': '/ an',
+    'pro.status.off': 'Inactif',
+    'pro.status.on': 'Actif',
+    'pro.status.until': 'Actif jusqu’au {date}',
+    'pro.status.renews': 'Renouvellement le {date}',
+    'pro.status.untilToday': 'Actif aujourd’hui jusqu’à {time}',
+    'pro.status.renewsToday': 'Renouvellement aujourd’hui à {time}',
+    'pro.todayAt': 'aujourd’hui à {time}',
+    'pro.view.status': 'État',
+    'pro.view.product': 'Produit',
+    'pro.view.purchased': 'Acheté le',
+    'pro.view.expires': 'Fin',
+    'pro.view.renews': 'Renouvellement le',
+    'pro.view.renewal': 'Renouvellement',
+    'pro.view.autoRenew': 'Automatique',
+    'pro.view.cancelled': 'Résilié, ne sera pas renouvelé',
+    'pro.view.manage': 'Gérer l’abonnement',
+    'pro.view.manageNote.ios': 'Vous pouvez résilier ou modifier l’abonnement dans la gestion des abonnements d’Apple.',
+    'pro.view.manageNote.android': 'Vous pouvez résilier ou modifier l’abonnement dans les paramètres d’abonnement de Google Play.',
+    'pro.view.morePass': 'Ajouter des jours',
+    'pro.view.morePassNote': 'Un nouveau Pro 7 jours prend le relais à la fin de l’actuel.',   // päätös 98
+    'pro.view.subscribe': 'Ou abonnez-vous',
+    'pro.view.overlap': 'Pro 6 mois et Pro 1 an démarrent dès l’achat. Les jours restants de Pro 7 jours se chevauchent et ne sont pas remboursés.',   // päätös 98
+    'pro.b.alerts': 'Alertes aurores',
+    'pro.b.cloudLayers': 'Nuages bas, moyens et hauts',
+    'pro.b.fog': 'Brouillard sur la carte',
+    'pro.b.cloudsFog': 'Nuages bas, moyens et hauts, et brouillard',
+    'pro.b.windLevels': 'Vents par altitude',
+    'pro.b.satelliteClouds': 'Image satellite des nuages',
+    'pro.b.modelsAll': 'Tous les modèles météo sur la carte : HARMONIE, ICON-EU et la prévision des météorologues',
+    'pro.b.places': '{n} lieux enregistrés',
+    'pro.f.satelliteClouds.name': 'Nuages par satellite',
+    'pro.f.satelliteClouds.desc': 'La dernière image satellite montre où sont les nuages en ce moment.',
+    'places.save': 'Enregistrer',
+    'places.cancel': 'Annuler',
+    'places.delete': 'Supprimer',
+    'places.rename': 'Renommer',
+    'places.saveTitle': 'Enregistrer le lieu',
+    'places.renameTitle': 'Renommer le lieu',
+    'places.deleteTitle': 'Supprimer le lieu',
+    'places.deleteConfirm': 'Supprimer « {name} » de Mes lieux ?',
+    'places.searching': 'Recherche du nom du lieu…',
+    'places.noName': 'Aucun nom de lieu trouvé : coordonnées proposées.',
+    'places.saved': 'Enregistré : {name}',
+    'places.deleted': 'Supprimé : {name}',
+    'places.full': '{n} lieux au maximum. Supprimez-en un avant d’en enregistrer un nouveau.',
+    'places.flagSave': 'Enregistrer dans Mes lieux',
+    'places.flagSaved': 'Lieu enregistré : {name}, supprimer',
+    'places.storeErr': 'Impossible d’enregistrer le lieu.',
+    'places.readOnly': 'Mes lieux ont été enregistrés par une version plus récente et ne peuvent pas être modifiés dans celle-ci.',
+    'settings.clock': 'Format de l’heure',
     'settings.distance': 'Distances',
 
     'cam.all': 'Toutes les caméras',
-    'cam.dialog': 'Caméra d\'aurores',
-    'cam.gridDialog': 'Toutes les caméras d\'aurores',
+    'cam.dialog': 'Caméra d’aurores',
+    'cam.gridDialog': 'Toutes les caméras d’aurores',
     'cam.youtube': 'Regarder sur YouTube',
     'cam.noPreview': 'Aperçu indisponible pour le moment — utilisez le lien YouTube ci-dessus.',
-    'cam.photoBy': 'Image : {author} · YouTube',
-    'cam.view.N': 'Orientée au nord',   // TARKISTA
-    'cam.view.NE': 'Orientée au nord-est',   // TARKISTA
-    'cam.view.E': 'Orientée à l’est',   // TARKISTA
-    'cam.view.SE': 'Orientée au sud-est',   // TARKISTA
-    'cam.view.S': 'Orientée au sud',   // TARKISTA
-    'cam.view.SW': 'Orientée au sud-ouest',   // TARKISTA
-    'cam.view.W': 'Orientée à l’ouest',   // TARKISTA
-    'cam.view.NW': 'Orientée au nord-ouest',   // TARKISTA
-    'cam.view.allsky': 'Caméra plein ciel',   // TARKISTA
-    'cam.view.rotating': 'Caméra rotative à 360°',   // TARKISTA
-    'cam.othersHeading': 'Aperçu indisponible :',
+    'cam.photoBy': 'Image : {author} · YouTube',
+    'cam.view.N': 'Orientée au nord',
+    'cam.view.NE': 'Orientée au nord-est',
+    'cam.view.E': 'Orientée à l’est',
+    'cam.view.SE': 'Orientée au sud-est',
+    'cam.view.S': 'Orientée au sud',
+    'cam.view.SW': 'Orientée au sud-ouest',
+    'cam.view.W': 'Orientée à l’ouest',
+    'cam.view.NW': 'Orientée au nord-ouest',
+    'cam.view.allsky': 'Caméra plein ciel',
+    'cam.view.rotating': 'Caméra rotative à 360°',
+    'cam.othersHeading': 'Aperçu indisponible :',
     'cam.thumbAlt': '{name} — miniature',
-    'cam.notLive': 'Le direct est interrompu',   // TARKISTA
-    'cam.noBroadcast': 'Pas de diffusion',   // TARKISTA
-    'cam.playVideo': 'Lire la vidéo en direct',   // TARKISTA
-    'cam.static': 'Ne change pas (image fixe ?)',
+    'cam.notLive': 'Pas de direct en cours',
+    'cam.noBroadcast': 'Aucune diffusion',
+    'cam.playVideo': 'Lire la vidéo en direct',
+    'cam.static': 'Ne change pas (image fixe ?)',
     'cam.stale': 'Pas de mise à jour ({age})',
-    'cam.type.still': 'Image fixe',   // TARKISTA
-    'cam.type.image': 'Image YouTube',   // TARKISTA
-    'cam.type.video': 'Vidéo',   // TARKISTA
-    'cam.source': 'Source : {owner}',   // TARKISTA
-    'cam.fetchedAt': 'Image récupérée {time}',   // TARKISTA
-    'cam.lastImage': 'Dernière image {time}',   // TARKISTA
-    'cam.imageFailed': 'L\'image ne se charge pas',   // TARKISTA
-    'cam.offlineBroadcast': 'La diffusion n\'est pas en cours',   // TARKISTA
-    'cam.stillOff': 'La caméra ne capture pas en ce moment',   // TARKISTA
-    'cam.imageBy': 'Image : {owner}',   // TARKISTA
-    'cam.loadHeavy': 'Afficher l\'image ({size})',   // TARKISTA
-    'cam.mb': '{n} Mo',   // TARKISTA
-    'cam.kb': '{n} ko',   // TARKISTA
-    'about.stillCam': 'Caméra d\'aurores (image)',   // TARKISTA
-    'time.lt1min': 'moins d\'1 min',
+    'cam.type.still': 'Image fixe',
+    'cam.type.image': 'Image YouTube',
+    'cam.type.video': 'Vidéo',
+    'cam.source': 'Source : {owner}',
+    'cam.fetchedAt': 'Image récupérée : {time}',
+    'cam.lastImage': 'Dernière image : {time}',
+    'cam.imageFailed': 'L’image ne se charge pas',
+    'cam.offlineBroadcast': 'Pas de diffusion en cours',
+    'cam.stillOff': 'La caméra ne prend pas d’images en ce moment',
+    'cam.imageBy': 'Image : {owner}',
+    'cam.loadHeavy': 'Afficher l’image ({size})',
+    'cam.mb': '{n} Mo',
+    'cam.kb': '{n} ko',
+    'about.stillCam': 'Caméra d’aurores (image)',
+    'time.lt1min': 'moins d’1 min',
     'time.min': '{n} min',
     'time.h': '{n} h',
 
-    'slider.aria': 'Heure de la prévision, heures à partir de maintenant',
+    'slider.aria': 'Heure de la prévision, en heures à partir de maintenant',
     'time.now': 'Maintenant',
     'time.nowAt': 'Maintenant · {time}',
     'offset.h': '{sign}{h} h', 'offset.m': '{sign}{m} min', 'offset.hm': '{sign}{h} h {m} min',
     'chip.aurora': 'Aurores',
-    'chip.clouds': 'Nébulosité',
+    'chip.clouds': 'Nuages',   // lyhyt: kolme laatikkoa rinnakkain
 
     'place.own': 'Ma position',
 
     'locate.insecure': 'La localisation nécessite une connexion sécurisée (https).',
-    'locate.unsupported': 'La localisation n\'est pas disponible dans ce navigateur.',
+    'locate.unsupported': 'La localisation n’est pas disponible dans ce navigateur.',
     'locate.working': 'Localisation en cours…',
-    'locate.err1': 'L\'autorisation de localisation est bloquée. iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari (ou Brave) → « Lorsque l\'app est active », puis autorisez la localisation pour ce site depuis le menu de la barre d\'adresse. Android : icône du cadenas dans la barre d\'adresse → Autorisations → Position.',   // TARKISTA
+    'locate.err1': 'L’accès à la position est bloqué. iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari (ou Brave) → « Lorsque l’app est active », puis autorisez la localisation pour ce site depuis le menu de la barre d’adresse. Android : icône du cadenas dans la barre d’adresse → Autorisations → Position.',
     'locate.err2': 'Impossible de déterminer votre position pour le moment. Vérifiez que la localisation est activée et réessayez.',
-    'locate.err3': 'La localisation a pris trop de temps. Réessayez (le GPS est plus rapide en extérieur) ou vérifiez la localisation.',
+    'locate.err3': 'La localisation a pris trop de temps. Réessayez (le GPS est plus rapide en extérieur) ou vérifiez que la localisation est activée.',
 
     'aurora.class.low': 'Faible',
     'aurora.class.mid': 'Modérée',
     'aurora.class.high': 'Bonne',
     'aurora.info.title': 'Aurores boréales sur la carte',
-    'aurora.info.p1': 'La couleur indique la probabilité, selon le modèle OVATION de la NOAA, que des aurores soient visibles dans le ciel au-dessus de cette case. En dessous de {min} %, rien n\'est coloré ; au-dessus, {n} paliers réguliers.',
-    'aurora.info.p2': 'OVATION est une prévision à court terme d\'environ 30 à 90 minutes (NOAA SWPC, mise à jour toutes les 5 minutes environ). {updated} L\'application ne la prolonge pas : lorsque vous déplacez la chronologie, les aurores affichent toujours cette prévision et les nuages l\'heure choisie.',
-    'wind.info.btn': 'À propos du vent',   // TARKISTA
-    'wind.info.title': 'Le vent sur la carte',   // TARKISTA
-    'wind.info.p1': 'Les traits mobiles indiquent la direction du vent : plus ils vont vite et loin, plus le vent est fort. Le vent provient du même modèle que les nuages ({model}), donc le déplacement des nuages et le vent concordent. La ligne du temps montre le vent des prochaines heures. Choisissez l’altitude sous le bouton du vent.',   // TARKISTA
-    'wind.info.surface': 'Vent au sol. Indique le ressenti sur votre lieu de prise de vue : refroidissement éolien, vibrations du trépied et déplacement du brouillard ou des nuages bas.',   // TARKISTA
-    'wind.info.850': 'Altitude des nuages bas. Montre d’où arrivent les nuages et les averses de neige dans les prochaines heures : utile pour savoir si le ciel va se dégager ou se couvrir.',   // TARKISTA
-    'wind.info.500': 'Nuages moyens et circulation générale. Les dépressions et leurs vastes zones nuageuses se déplacent à peu près avec ce vent.',   // TARKISTA
-    'wind.info.300': 'Altitude du courant-jet. Il transporte de fins nuages élevés (cirrus) qui peuvent atténuer l’aurore même si, du sol, le ciel paraît presque dégagé.',   // TARKISTA
-    'wind.info.tip': 'Astuce : regardez ensemble la carte des nuages et le vent à {h}. Si le vent souffle d’une zone nuageuse vers vous, l’éclaircie peut vite finir ; s’il souffle dans l’autre sens, le ciel peut se dégager.',   // TARKISTA
-    'aurora.times': 'Prévision jusqu\'à {until}, mise à jour à {time}.',
+    'aurora.info.p1': 'La couleur indique la probabilité, selon le modèle OVATION de la NOAA, que des aurores soient visibles dans le ciel au-dessus de cette case. En dessous de {min} %, rien n’est coloré ; au-delà, l’échelle compte {n} paliers réguliers.',
+    'aurora.info.p2': 'OVATION est une prévision à très court terme, environ 30 à 90 minutes à l’avance (NOAA SWPC, mise à jour toutes les 5 minutes environ). {updated} L’application ne la prolonge pas : quand vous déplacez la frise, les aurores affichent toujours cette prévision, tandis que les nuages suivent l’heure choisie.',
+    'wind.info.btn': 'À propos du vent',
+    'wind.info.title': 'Le vent sur la carte',
+    'wind.info.p1': 'Les traits mobiles indiquent la direction du vent : plus ils vont vite et loin, plus le vent est fort. Le vent provient du même modèle météo que les nuages ({model}) : le déplacement des nuages et le vent concordent donc. La frise montre le vent des prochaines heures. Choisissez l’altitude dans la rubrique Vent du menu Calques.',
+    'wind.info.surface': 'Vent au niveau du sol. Indique le ressenti sur votre lieu de prise de vue : refroidissement éolien, vibrations du trépied et dérive du brouillard ou des nuages bas.',
+    'wind.info.850': 'Altitude des nuages bas. Montre d’où arrivent les nuages et les averses de neige dans les prochaines heures : utile pour savoir si le ciel va se dégager ou se couvrir.',
+    'wind.info.500': 'Nuages moyens et circulation générale. Les dépressions et leurs vastes masses nuageuses se déplacent à peu près avec ce vent.',
+    'wind.info.300': 'Altitude du courant-jet. Il transporte de fins nuages élevés (cirrus) qui peuvent atténuer les aurores même quand le ciel paraît presque dégagé depuis le sol.',
+    'wind.info.tip': 'Astuce : regardez ensemble la carte des nuages et le vent à {h}. Si le vent souffle d’une zone nuageuse vers vous, l’éclaircie peut vite se terminer ; s’il souffle dans l’autre sens, le ciel peut se dégager.',
+    'aurora.times': 'Prévision jusqu’à {until}, mise à jour à {time}.',
 
-    'flag.clouds': 'Nébulosité',   // TARKISTA
+    'flag.clouds': 'Nébulosité',
     'flag.aurora': 'Aurores',
     'flag.auroraNow': 'Aurores (maintenant)',
     'flag.wind': 'Vent',
@@ -2834,235 +2854,235 @@ const I18N = {
 
 
     'chip.outsideArea': 'Hors zone',
-    'note.outsideArea': 'Le modèle météo choisi ne couvre pas ce point. Essayez un autre modèle.',   // TARKISTA
-    'noData': 'Pas de données',   // TARKISTA
-    'nav.directions': 'Itinéraire',   // TARKISTA
-    'nav.choose': 'Ouvrir l’itinéraire dans',   // TARKISTA
-    'nav.chooseHint': 'Votre choix est mémorisé. Vous pouvez le modifier dans les réglages.',   // TARKISTA
-    'nav.apple': 'Plans d’Apple',   // TARKISTA
-    'nav.ask': 'Demander',   // TARKISTA
-    'nav.finding': 'Recherche de la route la plus proche…',   // TARKISTA
-    'nav.snapped': 'Itinéraire vers la route la plus proche, à {d} du point',   // TARKISTA
-    'settings.navApp': 'Itinéraire',   // TARKISTA
-    'note.kpEstimate': 'La probabilité d\'aurores est une estimation fondée sur la prévision de l\'indice Kp (données OVATION indisponibles).',
+    'note.outsideArea': 'Le modèle météo choisi ne couvre pas ce point. Essayez un autre modèle.',
+    'noData': 'Pas de données',
+    'nav.directions': 'Itinéraire',
+    'nav.choose': 'Ouvrir l’itinéraire dans',
+    'nav.chooseHint': 'Votre choix est mémorisé. Vous pouvez le modifier dans les Réglages.',
+    'nav.apple': 'Apple Plans',
+    'nav.ask': 'Demander',
+    'nav.finding': 'Recherche de la route la plus proche…',
+    'nav.snapped': 'Itinéraire vers la route la plus proche, à {d} du point',
+    'settings.navApp': 'Itinéraire',
+    'note.kpEstimate': 'La probabilité d’aurores est une estimation fondée sur la prévision Kp (données OVATION indisponibles).',
 
-    'clouds.loading': 'Chargement des données nuageuses : {model}…',
-    'clouds.failed': 'Échec du chargement du modèle météo « {model} ».',
-    'err.maplib': 'Impossible de charger la bibliothèque de carte (CDN inaccessible). Les chances fonctionnent toujours : appuyez sur le bouton de position à droite.',
-    'err.ovation': 'Impossible de charger les données d\'aurores (NOAA inaccessible). Réessayez dans un instant.',
-    'net.partial': '{src} : pas de connexion, données de {when} affichées',   // TARKISTA
+    'clouds.loading': 'Chargement des données nuageuses : {model}…',
+    'clouds.failed': 'Échec du chargement du modèle météo « {model} ».',
+    'err.maplib': 'Impossible de charger la bibliothèque cartographique (CDN inaccessible). Les chances restent disponibles : appuyez sur le bouton de position à droite.',
+    'err.ovation': 'Impossible de charger les données d’aurores (NOAA inaccessible). Réessayez dans un instant.',
+    'net.partial': '{src} : pas de connexion, données de {when} affichées',
     'net.bar.off': 'Pas de connexion internet',
-    'net.bar.offStale': 'Pas de connexion internet – données de {when}',   // TARKISTA
-    'net.bar.back': 'Connexion rétablie – mise à jour des données',   // TARKISTA
+    'net.bar.offStale': 'Pas de connexion internet – données de {when}',
+    'net.bar.back': 'Connexion rétablie – mise à jour des données',
     'net.bar.close': 'Fermer',
     'net.at': '{time}',   // sama kuin en: net.partial sisältää jo 'de'
     'net.atDay': '{day} {time}',
     'net.src.clouds': 'Nuages',
     'net.src.wind': 'Vent',
-    'net.src.sat': 'Image satellite',   // TARKISTA
+    'net.src.sat': 'Image satellite',
     'net.src.ovation': 'Aurores',
     'net.src.kp': 'Kp',
     'net.src.spacewx': 'Météo spatiale',
-    'err.cloudsFailed': 'Échec du chargement de la couche nuageuse ({status}) — la météo du point fonctionne toujours. Nouvel essai en arrière-plan.',
+    'err.cloudsFailed': 'Échec du chargement des nuages ({status}) — la météo du point reste disponible. Nouvel essai en arrière-plan.',
 
     // Infoikkuna, säävalikko, aikajana, avaruussää (2026-10)
-    'btn.weather': 'Météo : nuages et vent',   // TARKISTA
-    'btn.windToggle': 'Activer ou désactiver le vent',   // TARKISTA
-    'btn.info': 'Conditions d’aurores : détails',   // TARKISTA
-    'menu.weather': 'Météo',   // TARKISTA
-    'btnName.weather': 'Météo',   // TARKISTA
-    'btnName.info': 'Info',   // TARKISTA
-    'settings.model': 'Modèle',   // TARKISTA (lyhyt: 360 px:n näytöllä tila ei riitä)
-    'model.quick': 'Changer de modèle météo',   // TARKISTA
-    'model.noCover': 'Le modèle ne couvre pas ce lieu',   // TARKISTA
-    'settings.updatedAt': 'Mis à jour {time}',   // TARKISTA
-    'settings.about': 'À propos et sources',   // TARKISTA
-    'settings.weatherSources': 'Données météo : ECMWF, DWD, Institut météorologique finlandais · Aurores : NOAA SWPC',   // TARKISTA
-    'about.map': 'Données cartographiques',   // TARKISTA
-    'about.tiles': 'Tuiles cartographiques',   // TARKISTA
-    'about.schema': 'Schéma des tuiles',   // TARKISTA
-    'about.coast': 'Côtes aux zooms éloignés',   // TARKISTA
-    'about.terrain': 'Ombrage du relief',   // TARKISTA
-    'about.ecmwf': 'Nuages et vent (IFS)',   // TARKISTA
-    'about.dwd': 'Nuages et vent (ICON-EU)',   // TARKISTA
-    'about.ecmwfNote': 'Modifié : zone recadrée, grille allégée et compressée en images. L’ECMWF décline toute responsabilité pour toute erreur ou omission dans les données, leur disponibilité ou toute perte ou dommage résultant de leur utilisation.',   // TARKISTA
-    'about.dwdNote': 'Modifié : grille recadrée et allégée, affichée sur la carte.',   // TARKISTA
-    'about.oss': 'Licences open source',   // TARKISTA
-    'about.fmi': 'Nuages et vent (HARMONIE), nébulosité de cette nuit (prévision éditée)',   // TARKISTA
-    'about.kunnatFi': 'Limites communales, Finlande (nom proposé pour les lieux enregistrés)',   // TARKISTA
-    'about.kunnatSe': 'Limites communales, Suède (nom proposé pour les lieux enregistrés)',   // TARKISTA
-    'about.kunnatNo': 'Limites communales, Norvège (nom proposé pour les lieux enregistrés)',   // TARKISTA
-    'about.noaa': 'Prévision des aurores et météo spatiale',   // TARKISTA
-    'about.youtube': 'Caméras d’aurores (images et noms)',   // TARKISTA
-    'about.maplibre': 'Bibliothèque cartographique',   // TARKISTA
-    'about.icons': 'Icônes',   // TARKISTA
-    'about.fonts': 'Polices',   // TARKISTA
-    'time.backNow': 'Revenir à maintenant',   // TARKISTA
-    'info.ownBtn': 'Ma position',   // TARKISTA
-    'info.pointBtn': 'Point choisi',   // TARKISTA
-    'info.locSeg': 'Position',   // TARKISTA
-    'info.locOff': 'Position non disponible',   // TARKISTA
-    'info.pickHint': 'Choisissez un point en touchant la carte.',   // TARKISTA
-    'night.cls.great': 'excellente',   // TARKISTA
-    'night.tip.chance': 'Chances {p}',   // TARKISTA
-    'night.tip.clouds': 'Nébulosité {c}',   // TARKISTA
-    'night.src': 'Nuages heure par heure, aurores selon le Kp de la NOAA par périodes de 3 heures (période en cours : estimation en temps réel, suivantes : prévision). Indicatif.',   // TARKISTA
-    'night.best': 'Meilleur moment : {times}',   // TARKISTA
-    'night.bestTitle': 'Meilleur moment',   // TARKISTA
-    'night.none': 'Pas de bonnes chances cette nuit',   // TARKISTA
-    'night.loading': 'Chargement de la prévision nuageuse…',   // TARKISTA
-    'night.noDark': 'Pas d’obscurité cette nuit : le soleil ne descend pas assez bas.',   // TARKISTA
-    'night.cls.weak': 'faible',   // TARKISTA
-    'night.cls.good': 'bonne',   // TARKISTA
-    'night.now': 'maint.',   // TARKISTA
-    'night.chartAria': 'Graphique de la nuit : chances, aurores, nuages et lune par heure',   // TARKISTA
-    'night.chart.chance': 'CHANCES',   // TARKISTA
-    'night.chart.aurora': 'AURORES',   // TARKISTA
-    'night.chart.clouds': 'NÉBULOSITÉ',   // TARKISTA
-    'night.chart.moon': 'LUNE',   // TARKISTA
-    'night.tap': 'Faites glisser le doigt sur le graphique pour voir les valeurs de chaque heure.',   // TARKISTA
-    'night.fact.dark': 'Obscurité',   // TARKISTA
-    'night.fact.moon': 'Lune',   // TARKISTA
-    'night.moonRise': 'se lève {t}',   // TARKISTA
-    'night.moonSet': 'se couche {t}',   // TARKISTA
-    'night.moonUp': 'visible toute la nuit',   // TARKISTA
-    'night.moonDown': 'absente',   // TARKISTA
-    'night.moon.new': 'Nouvelle lune',   // TARKISTA
-    'night.moon.waxCres': 'Premier croissant',   // TARKISTA
-    'night.moon.firstQ': 'Premier quartier',   // TARKISTA
-    'night.moon.waxGib': 'Gibbeuse croissante',   // TARKISTA
-    'night.moon.full': 'Pleine lune',   // TARKISTA
-    'night.moon.waneGib': 'Gibbeuse décroissante',   // TARKISTA
-    'night.moon.lastQ': 'Dernier quartier',   // TARKISTA
-    'night.moon.waneCres': 'Dernier croissant',   // TARKISTA
-    'info.tabs': 'Vue',   // TARKISTA
-    'info.tab.now': 'Maintenant',   // TARKISTA
-    'info.tab.night': 'Cette nuit',   // TARKISTA
-    'info.tab.week': '7 jours',   // TARKISTA
-    'week.best': 'Meilleure nuit : {date}',   // TARKISTA
-    'week.bestSub': 'Chances {p} à {times}',   // TARKISTA
-    'week.none': 'Pas de bonnes chances dans les prochains jours',   // TARKISTA
-    'week.col.night': 'Nuit',   // TARKISTA
-    'week.col.vis': 'Chances',   // TARKISTA
-    'week.col.clouds': 'Nuages',   // TARKISTA
-    'week.col.kp': 'Kp',   // TARKISTA
-    'week.col.moon': 'Lune',   // TARKISTA
-    'week.approxSep': 'Indicatif · Kp de la prévision à 27 jours',   // TARKISTA
-    'wind.levelsNa': 'Vents en altitude : non disponibles avec ce modèle',   // TARKISTA (käännetty 26.11.)
-    'night.cloudSrc': 'Nébulosité : {src}',   // TARKISTA
-    'model.change': 'changer de modèle météo',   // TARKISTA (käännetty 26.11.)
-    'model.edited': 'FMI (édité)',   // TARKISTA
-    'model.edited.src': 'FMI · édité',   // TARKISTA
-    'model.name.edited': 'prévision éditée du FMI',   // TARKISTA
-    'model.name.harmonie': 'Modèle HARMONIE',   // TARKISTA (käännetty 26.11.)
-    'model.name.icon_eu': 'Modèle ICON-EU',   // TARKISTA (käännetty 26.11.)
-    'model.name.ecmwf': 'Modèle ECMWF',   // TARKISTA (käännetty 26.11.)
-    'model.legend.edited': 'Prévision éditée du FMI (prévisionnistes)',   // TARKISTA
-    'model.legend.harmonie': 'Modèle HARMONIE',   // TARKISTA (käännetty 26.11.)
-    'model.legend.icon_eu': 'Modèle ICON-EU',   // TARKISTA (käännetty 26.11.)
-    'model.legend.ecmwf': 'Modèle ECMWF',   // TARKISTA (käännetty 26.11.)
-    'week.srcLegend': 'Nébulosité : {list}',   // TARKISTA
-    'week.tap': 'Touchez une nuit pour voir le graphique horaire.',   // TARKISTA
-    'week.src': 'Chances à la meilleure heure de la nuit. Nébulosité moyenne du meilleur moment (meilleure heure ±1 h), Kp la valeur prévue la plus élevée de la nuit. Aurores selon la prévision Kp de la NOAA : les trois premières nuits par périodes de 3 heures, ensuite selon la prévision à 27 jours. Indicatif.',   // TARKISTA
-    'week.approx': 'indicatif',   // TARKISTA
-    'week.approxMax': 'Chances jusqu’à {p} (indicatif)',   // TARKISTA
-    'week.noDark': 'Pas d’obscurité',   // TARKISTA
-    'week.src27': 'Kp de la prévision à 27 jours.',   // TARKISTA
-    'week.kp27Err': 'Prévision Kp à 27 jours indisponible – pas d’estimation d’aurores pour les nuits 4 à 7.',   // TARKISTA
-    'gl.title': 'Explications',   // TARKISTA
-    'gl.idxScale': 'Les chiffres de l’onglet Maintenant et des onglets Cette nuit / 7 jours ne sont pas directement comparables. Maintenant repose sur le modèle OVATION de la NOAA en temps réel, dont les pourcentages sont bas : des aurores peuvent être visibles dès 20 % environ. Cette nuit et 7 jours reposent sur la prévision Kp, qui donne généralement des chiffres plus élevés dans la même situation.',   // TARKISTA
-    'chip.auroraSrc': 'Modèle NOAA',   // TARKISTA
-    'gl.idx': 'Les chances % indique dans quelle mesure on peut voir des aurores à cet endroit. Elles combinent l’estimation des aurores, la nébulosité et l’obscurité : si l’un d’eux est nul, les chances le sont aussi. Dans l’onglet Maintenant, l’estimation des aurores vient de la prévision OVATION de la NOAA (environ une heure) ; dans Cette nuit et 7 jours, de la prévision Kp. Plus de 40 % est une bonne chance. Le meilleur moment est les chances les plus élevées de la nuit et une heure de part et d’autre.',   // TARKISTA
-    'gl.aurora': 'Aurores % – probabilité d’aurores au-dessus de cet endroit selon le modèle OVATION de la NOAA, pour environ l’heure à venir. Les heures et nuits suivantes sont estimées à partir de la prévision Kp et de la latitude géomagnétique du lieu.',   // TARKISTA
-    'gl.clouds': 'Nébulosité – part du ciel couverte de nuages. La prévision vient du modèle choisi dans les réglages (ECMWF, ICON-EU ou HARMONIE). Là où la prévision du modèle choisi s’arrête, ECMWF est utilisé.',   // TARKISTA
-    'gl.cloudsMedian': 'La nébulosité du rapport d’aurores est la médiane des modèles météo. Une alerte Bz exige que la médiane soit d’au plus 61,25 %.',   // TARKISTA
-    'alert.report.bz10': 'Bz (10 min)',   // TARKISTA
-    'gl.bz10.t': 'Bz (10 min)',   // TARKISTA
-    'gl.bz10': 'Dans le rapport d’aurores, Bz est une moyenne glissante sur 10 minutes, pas une valeur instantanée. Les alertes Bz reposent sur cette moyenne. Une valeur négative (vers le sud) signifie que l’aurore peut se renforcer. Le graphique Bz montre les valeurs minute par minute sur une période plus longue ; sa valeur peut donc différer de la moyenne du rapport.',   // TARKISTA
-    'gl.reportHl': 'Une ligne surlignée dans le rapport dépasse la limite de sensibilité que tu as choisie.',   // TARKISTA
-    'gl.dark.t': 'Obscurité',   // TARKISTA
-    'gl.dark': 'Nuit noire – période où le soleil est à plus de 6° sous l’horizon. Les aurores se voient le mieux quand le soleil est à plus de 12° sous l’horizon.',   // TARKISTA
-    'gl.moon': 'Lune – une lune brillante éclaircit le ciel et les aurores faibles se distinguent moins bien. La phase et la part éclairée indiquent sa luminosité ; le lever et le coucher, quand elle est dans le ciel.',   // TARKISTA
-    'info.index': 'Chances',   // TARKISTA
-    'info.dark.range': 'Nuit de {from} à {to}',   // TARKISTA
-    'info.dark.light': 'Encore clair',   // TARKISTA
-    'info.dark.none': 'pas d’obscurité dans les prochaines 24 heures',   // TARKISTA
-    'info.dark.all': 'Nuit toute la journée',   // TARKISTA
-    'info.dark.allShort': 'Toute la journée',   // TARKISTA
-    'info.dark.noneShort': 'Aucune',   // TARKISTA
-    'info.verdict.noloc': 'Choisissez un point sur la carte ou autorisez la localisation pour voir les conditions sur place.',   // TARKISTA
-    'info.verdict.bright': 'Trop clair : les aurores ne sont pas visibles en ce moment.',   // TARKISTA
-    'info.verdict.good': 'Bonnes chances : il y a de l’activité et le ciel est assez dégagé.',   // TARKISTA
-    'info.verdict.mid': 'Chances moyennes : l’aurore peut être visible, mais l’activité est faible ou les nuages gênent.',   // TARKISTA
-    'info.verdict.cloudy': 'Nuages gênants : il y a de l’activité, mais les nuages bouchent la vue.',   // TARKISTA
-    'info.verdict.weak': 'Faibles chances : l’activité aurorale est faible ici en ce moment.',   // TARKISTA
-    'info.src.ovation': 'Aurores (NOAA OVATION) : {times}',   // TARKISTA
-    'info.src.clouds': 'Nuages : {model}, instant présent.',   // TARKISTA
-    'sw.title': 'Météo spatiale',   // TARKISTA
-    'sw.source': 'Source : NOAA SWPC (DSCOVR/ACE, OVATION)',   // TARKISTA
-    'sw.kp': 'Kp actuel',   // TARKISTA
-    'sw.speed': 'Vitesse',   // TARKISTA
-    'sw.density': 'Densité',   // TARKISTA
-    'sw.power': 'Puissance',   // TARKISTA
-    'sw.north': 'nord',   // TARKISTA
-    'sw.bzSouth': 'vers le sud',   // TARKISTA
-    'sw.bzNorth': 'vers le nord',   // TARKISTA
-    'sw.bzSouthFor': 'vers le sud {min} min',   // TARKISTA
-    'sw.stale': 'Pas de données récentes (dernière mesure {time}).',   // TARKISTA
-    'swc.name.kp': 'Indice Kp',   // TARKISTA
+    'btn.weather': 'Météo : nuages et vent',
+    'btn.windToggle': 'Activer ou désactiver le vent',
+    'btn.info': 'Conditions d’aurores : détails',
+    'menu.weather': 'Météo',
+    'btnName.weather': 'Météo',
+    'btnName.info': 'Infos',
+    'settings.model': 'Modèle',   // lyhyt: 360 px:n näytöllä tila ei riitä
+    'model.quick': 'Changer de modèle météo',
+    'model.noCover': 'Le modèle ne couvre pas ce lieu',
+    'settings.updatedAt': 'Mise à jour : {time}',
+    'settings.about': 'À propos et sources',
+    'settings.weatherSources': 'Données météo : ECMWF, DWD, Institut météorologique finlandais · Aurores : NOAA SWPC',
+    'about.map': 'Données cartographiques',
+    'about.tiles': 'Tuiles cartographiques',
+    'about.schema': 'Schéma des tuiles',
+    'about.coast': 'Traits de côte en vue éloignée',
+    'about.terrain': 'Ombrage du relief',
+    'about.ecmwf': 'Nuages et vent (IFS)',
+    'about.dwd': 'Nuages et vent (ICON-EU)',
+    'about.ecmwfNote': 'Modifié : zone recadrée, grille allégée et compressée sous forme d’images. L’ECMWF décline toute responsabilité en cas d’erreur ou d’omission dans les données, quant à leur disponibilité, ou pour toute perte ou tout dommage résultant de leur utilisation.',
+    'about.dwdNote': 'Modifié : grille recadrée et allégée, affichée sur la carte.',
+    'about.oss': 'Licences open source',
+    'about.fmi': 'Nuages et vent (HARMONIE) et prévision expertisée (nébulosité et vent en surface)',
+    'about.kunnatFi': 'Limites communales, Finlande (noms proposés pour les lieux enregistrés)',
+    'about.kunnatSe': 'Limites communales, Suède (noms proposés pour les lieux enregistrés)',
+    'about.kunnatNo': 'Limites communales, Norvège (noms proposés pour les lieux enregistrés)',
+    'about.noaa': 'Prévision des aurores et météo spatiale',
+    'about.youtube': 'Caméras d’aurores (images et noms)',
+    'about.maplibre': 'Bibliothèque cartographique',
+    'about.icons': 'Icônes',
+    'about.fonts': 'Polices',
+    'time.backNow': 'Retour à maintenant',
+    'info.ownBtn': 'Ma position',
+    'info.pointBtn': 'Point choisi',
+    'info.locSeg': 'Position',
+    'info.locOff': 'Position indisponible',
+    'info.pickHint': 'Touchez la carte pour choisir un point.',
+    'night.cls.great': 'excellente',
+    'night.tip.chance': 'Chances {p}',
+    'night.tip.clouds': 'Nébulosité {c}',
+    'night.src': 'Nuages heure par heure ; aurores d’après l’indice Kp de la NOAA par périodes de 3 heures (période en cours : estimation en temps réel ; suivantes : prévision). À titre indicatif.',
+    'night.best': 'Meilleur moment : {times}',
+    'night.bestTitle': 'Meilleur moment',
+    'night.none': 'Pas de bonnes chances cette nuit',
+    'night.loading': 'Chargement de la prévision nuageuse…',
+    'night.noDark': 'Pas d’obscurité cette nuit : le soleil ne descend pas assez bas.',
+    'night.cls.weak': 'faible',
+    'night.cls.good': 'bonne',
+    'night.now': 'maint.',
+    'night.chartAria': 'Graphique de la nuit : chances, aurores, nuages et lune heure par heure',
+    'night.chart.chance': 'CHANCES',
+    'night.chart.aurora': 'AURORES',
+    'night.chart.clouds': 'NÉBULOSITÉ',
+    'night.chart.moon': 'LUNE',
+    'night.tap': 'Faites glisser le doigt sur le graphique pour voir les valeurs heure par heure.',
+    'night.fact.dark': 'Obscurité',
+    'night.fact.moon': 'Lune',
+    'night.moonRise': 'lever {t}',
+    'night.moonSet': 'coucher {t}',
+    'night.moonUp': 'visible toute la nuit',
+    'night.moonDown': 'sous l’horizon',
+    'night.moon.new': 'Nouvelle lune',
+    'night.moon.waxCres': 'Premier croissant',
+    'night.moon.firstQ': 'Premier quartier',
+    'night.moon.waxGib': 'Gibbeuse croissante',
+    'night.moon.full': 'Pleine lune',
+    'night.moon.waneGib': 'Gibbeuse décroissante',
+    'night.moon.lastQ': 'Dernier quartier',
+    'night.moon.waneCres': 'Dernier croissant',
+    'info.tabs': 'Vue',
+    'info.tab.now': 'Maintenant',
+    'info.tab.night': 'Cette nuit',
+    'info.tab.week': '7 jours',
+    'week.best': 'Meilleure nuit : {date}',
+    'week.bestSub': 'Chances {p}, {times}',
+    'week.none': 'Pas de bonnes chances ces prochains jours',
+    'week.col.night': 'Nuit',
+    'week.col.vis': 'Chances',
+    'week.col.clouds': 'Nuages',
+    'week.col.kp': 'Kp',
+    'week.col.moon': 'Lune',
+    'week.approxSep': 'Indicatif · Kp de la prévision à 27 jours',
+    'wind.levelsNa': 'Vents en altitude : indisponibles avec ce modèle',
+    'night.cloudSrc': 'Nuages : {src}',
+    'model.change': 'changer de modèle météo',
+    'model.edited': 'FMI (expertisé)',
+    'model.edited.src': 'FMI · expertisé',
+    'model.name.edited': 'prévision expertisée du FMI',
+    'model.name.harmonie': 'Modèle HARMONIE',
+    'model.name.icon_eu': 'Modèle ICON-EU',
+    'model.name.ecmwf': 'Modèle ECMWF',
+    'model.legend.edited': 'Prévision expertisée du FMI (prévisionnistes)',
+    'model.legend.harmonie': 'Modèle HARMONIE',
+    'model.legend.icon_eu': 'Modèle ICON-EU',
+    'model.legend.ecmwf': 'Modèle ECMWF',
+    'week.srcLegend': 'Nuages : {list}',
+    'week.tap': 'Touchez une nuit pour voir le graphique heure par heure.',
+    'week.src': 'Chances à la meilleure heure de la nuit. Nébulosité moyenne sur le meilleur moment (meilleure heure ±1 h) ; Kp : valeur prévue la plus élevée de la nuit. Aurores d’après la prévision Kp de la NOAA : les trois premières nuits par périodes de 3 heures, ensuite d’après la prévision à 27 jours. À titre indicatif.',
+    'week.approx': 'indicatif',
+    'week.approxMax': 'Chances jusqu’à {p} (indicatif)',
+    'week.noDark': 'Pas d’obscurité',
+    'week.src27': 'Kp de la prévision à 27 jours.',
+    'week.kp27Err': 'Impossible de charger la prévision Kp à 27 jours – pas d’estimation d’aurores pour les nuits 4 à 7.',
+    'gl.title': 'Explications',
+    'gl.idxScale': 'Les chiffres de l’onglet Maintenant et ceux des onglets Cette nuit et 7 jours ne sont pas directement comparables. Maintenant repose sur le modèle OVATION en temps réel de la NOAA, dont les pourcentages sont faibles : des aurores peuvent être visibles dès 20 % environ. Cette nuit et 7 jours reposent sur la prévision Kp, qui donne généralement des chiffres plus élevés dans la même situation.',
+    'chip.auroraSrc': 'Modèle NOAA',
+    'gl.idx': 'Chances % – dans quelle mesure on peut voir des aurores à cet endroit précis. Ce chiffre combine l’estimation des aurores, la nébulosité et l’obscurité : si l’un de ces facteurs est nul, les chances le sont aussi. Dans l’onglet Maintenant, l’estimation des aurores vient de la prévision OVATION de la NOAA (environ une heure à l’avance) ; dans Cette nuit et 7 jours, de la prévision Kp. Au-delà de 40 %, les chances sont bonnes. Le meilleur moment correspond aux chances les plus élevées de la nuit, plus ou moins une heure.',
+    'gl.aurora': 'Aurores % – probabilité, selon le modèle OVATION de la NOAA, d’aurores au-dessus de cet endroit dans l’heure à venir environ. Les heures et nuits suivantes sont estimées à partir de la prévision Kp et de la latitude géomagnétique du lieu.',
+    'gl.clouds': 'Nébulosité – part du ciel couverte de nuages. La prévision vient du modèle météo choisi au bout droit de la frise (ECMWF, ICON-EU, HARMONIE ou FMI). Là où la prévision du modèle choisi s’arrête, ECMWF prend le relais.',
+    'gl.cloudsMedian': 'La nébulosité du rapport d’aurores est la médiane des modèles météo. Une alerte Bz exige une médiane d’au plus 61,25 %.',
+    'alert.report.bz10': 'Bz (10 min)',
+    'gl.bz10.t': 'Bz (10 min)',
+    'gl.bz10': 'Dans le rapport d’aurores, Bz est une moyenne glissante sur 10 minutes, et non une valeur instantanée. Les alertes Bz reposent sur cette moyenne. Une valeur négative (orientée vers le sud) signifie que les aurores peuvent s’intensifier. Le graphique Bz montre les valeurs minute par minute sur une période plus longue : sa valeur peut donc différer de la moyenne du rapport.',
+    'gl.reportHl': 'Une ligne mise en évidence dans le rapport dépasse le seuil de sensibilité que vous avez choisi.',
+    'gl.dark.t': 'Obscurité',
+    'gl.dark': 'Obscurité – période où le soleil est à plus de 6° sous l’horizon. Les aurores se voient le mieux quand il est à plus de 12° sous l’horizon.',
+    'gl.moon': 'Lune – une lune brillante éclaire le ciel, et les aurores faibles se distinguent moins bien. La phase et la part éclairée indiquent sa luminosité ; le lever et le coucher, quand elle est dans le ciel.',
+    'info.index': 'Chances',
+    'info.dark.range': 'Nuit {from}–{to}',
+    'info.dark.light': 'Encore clair',
+    'info.dark.none': 'pas d’obscurité dans les 24 prochaines heures',
+    'info.dark.all': 'Nuit toute la journée',
+    'info.dark.allShort': 'Toute la journée',
+    'info.dark.noneShort': 'Aucune',
+    'info.verdict.noloc': 'Choisissez un point sur la carte ou autorisez la localisation pour voir les conditions sur place.',
+    'info.verdict.bright': 'Trop clair : les aurores ne sont pas visibles en ce moment.',
+    'info.verdict.good': 'Bonnes chances : il y a de l’activité et le ciel est assez dégagé.',
+    'info.verdict.mid': 'Chances moyennes : des aurores peuvent être visibles, mais l’activité est faible ou les nuages gênent la vue.',
+    'info.verdict.cloudy': 'Nuages gênants : il y a de l’activité, mais les nuages bouchent la vue.',
+    'info.verdict.weak': 'Faibles chances : l’activité aurorale est faible ici en ce moment.',
+    'info.src.ovation': 'Aurores (NOAA OVATION) : {times}',
+    'info.src.clouds': 'Nuages : {model}, heure actuelle.',
+    'sw.title': 'Météo spatiale',
+    'sw.source': 'Source : NOAA SWPC (DSCOVR/ACE, OVATION)',
+    'sw.kp': 'Kp actuel',
+    'sw.speed': 'Vitesse',
+    'sw.density': 'Densité',
+    'sw.power': 'Puissance',
+    'sw.north': 'nord',
+    'sw.bzSouth': 'vers le sud',
+    'sw.bzNorth': 'vers le nord',
+    'sw.bzSouthFor': 'vers le sud depuis {min} min',
+    'sw.stale': 'Pas de données récentes (dernière mesure {time}).',
+    'swc.name.kp': 'Indice Kp',
     'swc.name.bz': 'Bz',
     'swc.name.bt': 'Bt',
-    'swc.name.speed': 'Vitesse du vent solaire',   // TARKISTA
-    'swc.name.density': 'Densité du vent solaire',   // TARKISTA
-    'swc.name.power': 'Puissance hémisphérique',   // TARKISTA
-    'swc.desc.kp': 'Kp : perturbation du champ magnétique terrestre sur une échelle de 0 à 9, par périodes de 3 heures. Plus la valeur est élevée, plus les aurores sont visibles au sud.',   // TARKISTA
-    'swc.desc.bz': 'Bz : orientation nord–sud du champ magnétique. Une valeur négative favorise les aurores.',   // TARKISTA
-    'swc.desc.bt': 'Bt : intensité totale du champ magnétique du vent solaire. Un Bt élevé renforce les aurores quand Bz est négatif.',   // TARKISTA
-    'swc.desc.speed': 'Vitesse du vent solaire. Un vent rapide (plus de 500 km/s) renforce les aurores.',   // TARKISTA
-    'swc.desc.density': 'Densité de particules du vent solaire. Une hausse soudaine annonce souvent l’arrivée d’une perturbation.',   // TARKISTA
-    'swc.desc.power': 'Puissance aurorale totale sur l’hémisphère nord (NOAA OVATION). Plus de 50 GW indique une forte activité.',   // TARKISTA
-    'swc.open': 'ouvrir le graphique',   // TARKISTA
-    'swc.range': 'Période',   // TARKISTA
+    'swc.name.speed': 'Vitesse du vent solaire',
+    'swc.name.density': 'Densité du vent solaire',
+    'swc.name.power': 'Puissance hémisphérique',
+    'swc.desc.kp': 'Kp – perturbation du champ magnétique terrestre, sur une échelle de 0 à 9 par périodes de 3 heures. Plus la valeur est élevée, plus les aurores sont visibles loin vers le sud.',
+    'swc.desc.bz': 'Bz – orientation nord–sud du champ magnétique. Une valeur négative favorise les aurores.',
+    'swc.desc.bt': 'Bt – intensité totale du champ magnétique du vent solaire. Un Bt élevé renforce les aurores quand Bz est négatif.',
+    'swc.desc.speed': 'Vitesse du vent solaire. Un vent rapide (plus de 500 km/s) renforce les aurores.',
+    'swc.desc.density': 'Densité de particules du vent solaire. Une hausse soudaine annonce souvent l’arrivée d’une perturbation.',
+    'swc.desc.power': 'Puissance aurorale totale sur l’hémisphère nord (NOAA OVATION). Au-delà de 50 GW, l’activité est forte.',
+    'swc.open': 'ouvrir le graphique',
+    'swc.range': 'Période',
     'swc.hours': '{n} h',
-    'swc.days': '{n} j',   // TARKISTA
-    'swc.hint': 'Faites glisser le doigt sur le graphique pour voir les valeurs.',   // TARKISTA
-    'swc.arrived': 'Arrivé sur Terre',   // TARKISTA
-    'swc.kpPeriod': 'période {range}',   // TARKISTA
-    'swc.name.clouds': 'Nébulosité',   // TARKISTA
-    'swc.desc.clouds': 'Nébulosité : part du ciel couverte de nuages.',   // TARKISTA
-    'swc.transitState': 'En route vers la Terre',   // TARKISTA
-    'swc.dataStart': 'Données depuis {time}',   // TARKISTA
-    'swc.note.dim': 'La partie grisée a été mesurée dans l’espace et atteindra la Terre dans les prochaines minutes.',   // TARKISTA
-    'swc.note.bt': '±Bt : intensité totale du champ. Bz reste toujours à l’intérieur de cette limite.',   // TARKISTA
-    'swc.now': 'Maintenant',   // TARKISTA
-    'swc.stale': 'Pas de données récentes · dernière mesure {time}',   // TARKISTA
-    'swc.kp.observed': 'mesuré',   // TARKISTA
-    'swc.kp.estimated': 'estimé',   // TARKISTA
-    'swc.kp.predicted': 'prévision',   // TARKISTA
-    'swc.kp.estFc': 'Estimé (prévision {v})',   // TARKISTA
-    'swc.kpUpdated': 'estimé · mis à jour {time}',   // TARKISTA
-    'swc.kpPrevBlock': 'estimé · période précédente {range}',   // TARKISTA
-    'gl.kpSrc': 'Les périodes mesurées sont les valeurs préliminaires sur 3 heures de la NOAA, la période en cours est l’estimation en temps réel de la NOAA (mise à jour chaque minute) et les suivantes sont des prévisions.',   // TARKISTA
-    'swc.src.l1': 'Source : NOAA SWPC, vent solaire en temps réel au point L1 (1 min).',   // TARKISTA
-    'swc.arr.noaa': '{label} : heure d’arrivée sur Terre calculée par la NOAA.',   // TARKISTA
-    'swc.arr.calc': '{label} : estimation d’après la distance de L1 (1,5 million de km) et la vitesse actuelle.',   // TARKISTA
-    'swc.src.kp': 'Source : NOAA SWPC, Kp planétaire (mesuré et prévision).',   // TARKISTA
-    'swc.src.power': 'Source : NOAA SWPC OVATION, toutes les 5 min. Le fichier de la NOAA ne couvre que le jour UTC en cours.',   // TARKISTA
-    'swc.chartAria': 'Graphique : {name}',   // TARKISTA
+    'swc.days': '{n} j',
+    'swc.hint': 'Faites glisser le doigt sur le graphique pour voir les valeurs.',
+    'swc.arrived': 'Arrivé sur Terre',
+    'swc.kpPeriod': 'période {range}',
+    'swc.name.clouds': 'Nébulosité',
+    'swc.desc.clouds': 'Nébulosité – part du ciel couverte de nuages.',
+    'swc.transitState': 'En route vers la Terre',
+    'swc.dataStart': 'Données depuis {time}',
+    'swc.note.dim': 'La partie grisée a été mesurée dans l’espace et atteindra la Terre dans les minutes qui viennent.',
+    'swc.note.bt': '±Bt : intensité totale du champ. Bz reste toujours à l’intérieur de cette limite.',
+    'swc.now': 'Maintenant',
+    'swc.stale': 'Pas de données récentes · dernière mesure {time}',
+    'swc.kp.observed': 'mesuré',
+    'swc.kp.estimated': 'estimation',
+    'swc.kp.predicted': 'prévision',
+    'swc.kp.estFc': 'Estimation (prévision {v})',
+    'swc.kpUpdated': 'estimation · mise à jour {time}',
+    'swc.kpPrevBlock': 'estimation · période précédente {range}',
+    'gl.kpSrc': 'Les périodes mesurées sont les valeurs préliminaires sur 3 heures de la NOAA, la période en cours est l’estimation en temps réel de la NOAA (mise à jour chaque minute) et les suivantes sont des prévisions.',
+    'swc.src.l1': 'Source : NOAA SWPC, vent solaire en temps réel au point L1 (1 min).',
+    'swc.arr.noaa': '{label} : heure d’arrivée sur Terre calculée par la NOAA.',
+    'swc.arr.calc': '{label} : estimation d’après la distance de L1 (1,5 million de km) et la vitesse actuelle.',
+    'swc.src.kp': 'Source : NOAA SWPC, Kp planétaire (mesuré et prévision).',
+    'swc.src.power': 'Source : NOAA SWPC OVATION, toutes les 5 min. Le fichier de la NOAA ne couvre que le jour UTC en cours.',
+    'swc.chartAria': 'Graphique : {name}',
 
     // Maanosat ja valtameret kartalla (2026-10, oma aineisto, ks. WORLD_LABEL_POINTS)
-    'geo.europe': 'Europe',   // TARKISTA
-    'geo.asia': 'Asie',   // TARKISTA
-    'geo.africa': 'Afrique',   // TARKISTA
-    'geo.northAmerica': 'Amérique du Nord',   // TARKISTA
-    'geo.southAmerica': 'Amérique du Sud',   // TARKISTA
-    'geo.oceania': 'Océanie',   // TARKISTA
-    'geo.antarctica': 'Antarctique',   // TARKISTA
-    'geo.atlantic': 'Océan Atlantique',   // TARKISTA
-    'geo.pacific': 'Océan Pacifique',   // TARKISTA
-    'geo.indian': 'Océan Indien',   // TARKISTA
-    'geo.arctic': 'Océan Arctique',   // TARKISTA
-    'geo.southern': 'Océan Austral',   // TARKISTA
+    'geo.europe': 'Europe',
+    'geo.asia': 'Asie',
+    'geo.africa': 'Afrique',
+    'geo.northAmerica': 'Amérique du Nord',
+    'geo.southAmerica': 'Amérique du Sud',
+    'geo.oceania': 'Océanie',
+    'geo.antarctica': 'Antarctique',
+    'geo.atlantic': 'Océan Atlantique',
+    'geo.pacific': 'Océan Pacifique',
+    'geo.indian': 'Océan Indien',
+    'geo.arctic': 'Océan Arctique',
+    'geo.southern': 'Océan Austral',
   },
 };
 

@@ -11,7 +11,7 @@ PWA (Progressive Web App), joka näyttää kartalla revontulien
 todennäköisyyden ja pilviennusteen Suomessa. Kohderyhmä:
 revontulioppaat ja -harrastajat. Julkaistaan GitHub Pagesissa.
 **Sovelluksen nimi (2026-10-27, käyttäjän päätös, korvaa "AuroraAwesome"):** i18n.js `app.name`
-(fi "Revontulisää" 2026-10-28, ennen "Revontuliennuste", muut kielet "Aurora Weather") = sivun otsikko (`document.title` `applyI18n`issa),
+("Aurora Atlas" kaikilla kielillä 27.11.2026, päätös 69/93; ennen fi "Revontulisää", muut "Aurora Weather") = sivun otsikko (`document.title` `applyI18n`issa),
 yläreuna (`<h1 data-i18n="app.name">`) ja Tietoja-ikkunan versiorivi; manifest `name` "Aurora Weather by
 Suni", `short_name` "Aurora" (+ `apple-mobile-web-app-title` "Aurora"). Kauppanimet (molemmat kaupat,
 kieliversion mukaan): englanti "Aurora Weather by Suni" (ensisijainen), suomi "Aurora Weather – Suni"; tunniste `fi.suni.auroraweather` -> OHJE-kaupat.md.
@@ -1223,7 +1223,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
     "km"- tai kellonaikamuotoilua suoraan. Yksikön vaihto ajaa saman
     päivitysketjun kuin kielenvaihto (`setUnit()` -> `setLanguage(LANG)`).
     Tuulen nopeus (m/s) ei kuulu km/mi-valintaan.
-  - **Kielet (2026-10): suomi, englanti, yksinkertaistettu kiina, espanja,
+  - **Käännökset tarkistettu (27.11.2026, päätös 69):** ei TARKISTA/KÄÄNTÄMÄTTÄ-merkintöjä; `node scripts/check-i18n.mjs` (myös npm test) hylkää puuttuvat, tyhjät, englanniksi jääneet (poikkeukset `SAME_OK`/`LATIN_OK`), vanhat nimet sekä InfoPlist.strings- ja strings.xml-puutteet. Uusi teksti -> kaikille viidelle kielelle heti valmiina käännöksenä. Mahtuminen: `screenshots.mjs --offline --sizes=360x640 --states=kielet-mahtuu --lang=fr`.
+- **Kielet (2026-10): suomi, englanti, yksinkertaistettu kiina, espanja,
     ranska** (es/fr lisätty 2026-10; epävarmat käännökset merkitty
     `// TARKISTA`, lista MUISTIO-kielet.md:ssä). Kielivalinta asetuksissa
     = PUDOTUSVALIKKO samalla ilmeellä kuin säämallin valitsin (`#langPickBtn`

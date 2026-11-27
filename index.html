@@ -973,7 +973,7 @@
     overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
   .sw-cell b.bz-s{color:var(--aurora)}
   .sw-cell b.bz-n{color:var(--ink)}
-  .sw-cell .sw-sub{display:block;font-size:11px;color:var(--dim);min-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sw-cell .sw-sub{display:block;font-size:11px;color:var(--dim);min-height:15px;white-space:normal;line-height:1.3}   /* päätös 69: pidemmät kielet rivittyvät, ei katkaisua */
   .sw-cell.stale b{opacity:.45}
   .sw-stale{margin-top:8px;font-size:12px;color:var(--info)}
   /* Tänä yönä (2026-10, 2. kierros). Korostus vain --aurora (parhaat tunnit, kynnyksen ylittävät arvot). */
@@ -2102,7 +2102,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.434';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.435';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3962,7 +3962,8 @@ async function loadKpRt(){
   }catch(e){ console.warn('Kp reaaliaikainen epäonnistui:', e); }
 }
 const kpNowVal = () => { const k = kpNowInfo(); return k ? k.kp : null; };
-const kpPeriodText = d => nightClockShort(d) + '–' + nightClockShort(new Date(d.getTime() + 3*3600e3));
+// Päätös 69: aikaväli ei katkea rivin vaihtoon (fr "17 h–20 h"): sitova välilyönti + sananliitos viivan ympärillä.
+const kpPeriodText = d => (nightClockShort(d) + '\u2060–\u2060' + nightClockShort(new Date(d.getTime() + 3*3600e3))).replace(/ /g, '\u00a0');
 // Alarivi: "arvio" (reaaliaikainen) tai "mitattu 18–21" (varapolku: viimeisin mitattu jakso).
 const kpNowSub = k => k.kind === 'observed' ? t('swc.kp.observed') + ' ' + kpPeriodText(k.t) : t('swc.kp.estimated');
 async function loadKp(){

@@ -88,3 +88,10 @@ Ranska:
 - `locate.err1` - iOS-asetusten polku kirjoitettu muistin varassa.
 - Yleisesti: teitittely (vous: "Touchez", "Choisissez"), kuten ranskassa
   sovelluksissa tavallista.
+
+## Tarkistus ennen julkaisua (27.11.2026, päätös 69)
+Kaikki zh-Hans/es/fr-tekstit käyty läpi ja merkinnät poistettu; yllä luetellut "epävarmat"
+kohdat on ratkaistu tai siirretty raporttiin (ARCHITECTURE.md nykytila). Valinnat:
+zh 机会 / 提醒 / 点按 / 你, herkkyys 灵敏/标准/稳妥; es Posibilidad / previsión / tú, herkkyys
+Sensible/Normal/Seguro; fr Chances / Calques (tasot) / frise (aikajana) / vous / "FMI (expertisé)"
+(editoitu ennuste), herkkyys Sensible/Normal/Sûr. Ranskassa sitova välilyönti ennen ; : ! ? ja %.

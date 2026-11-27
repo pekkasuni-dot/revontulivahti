@@ -1157,6 +1157,7 @@ const STATES = {
     await page.waitForTimeout(800);
     await step('kartta', () => { closeMenu(); setInfoOpen(false); });
     await step('nyt', () => { setInfoOpen(true, true); selectInfoTab('tabBtnNow'); $('info').classList.add('full'); });
+    await step('nyt-alas', () => { const b = $('info').querySelector('.is-body'); if(b) b.scrollTop = b.scrollHeight; });
     await step('yo', () => selectInfoTab('tabBtnNight'));
     await step('viikko', () => selectInfoTab('tabBtn7d'));
     await step('yon-tunnit', () => { const k = (week.nights || []).findIndex(n => n && n.kind === 'ok'); if(k >= 0) openNightDetail(k); });

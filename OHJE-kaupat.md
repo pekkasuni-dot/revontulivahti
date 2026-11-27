@@ -51,6 +51,10 @@ läpinäkyvyyttä** (27.11.2026: Aurora Atlas -kuvake; ennen `assets/kuvake.png`
    - Android-kuvakkeet kaikkiin kokoihin (myös adaptiivinen ja pyöreä) ja käynnistyskuvat,
    - PWA-kuvakkeet `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-512-maskable.png`.
 3. Commit (versio nousee automaattisesti, koska `icons/` muuttui) ja aja käännökset uudelleen.
+- Skripti tekee myös Google Playn kaupan kuvakkeen `design/icon/play-store-512.png` (512 × 512, 32-bit, täysin peittävä)
+  ja Androidin adaptiivisen kuvakkeen kerrokset 108 dp:n kokoisina (kuva sisimmässä 72 dp:ssä, sisältö 66 dp:n turva-alueella).
+- Ilmoituskuvake `android/app/src/main/res/drawable/ic_stat_aurora.xml` on käsin piirretty valkoinen siluetti (vektori);
+  päivitä se, jos kuvakkeen motiivi muuttuu.
 - Välilehden kuvake ja yläreunan logo: `icons/logo.png` (96 px), skripti luo sen samasta lähdekuvasta (27.11.2026;
   ennen käsin piirretty `icons/logo.svg` + inline-SVG).
 - Claude-ympäristössä kuvan voi myös piirtää skriptillä; omalla koneella riittää kuvan korvaaminen

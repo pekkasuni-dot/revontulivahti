@@ -8,8 +8,8 @@
      Intl-rajapinnalla kielen localen mukaan (LANG_META.locale).
    - Karttojen paikannimet tulevat tiileistä (name:fi / name:en /
      name:zh-Hans / name:es / name:fr), ks. labelTextField() index.html:ssä.
-   - Sovelluksen nimi app.name (2026-10-27): fi "Revontulisää", muut
-     "Aurora Weather" (kauppanimet ks. OHJE-kaupat.md, kotivalikko "Aurora"). Mallien nimet (ECMWF,
+   - Sovelluksen nimi app.name = "Aurora Atlas" kaikilla kielillä (päätös 93, 27.11.2026; kotivalikko
+     "Aurora"). Mallien nimet (ECMWF,
      ICON-EU, HARMONIE) jätetään kääntämättä.
    Muutos tähän tiedostoon bumppaa version (.githooks/pre-commit).
    ══════════════════════════════════════════════════════════════ */
@@ -27,8 +27,8 @@ const LANG_FALLBACK = 'en';
 const I18N = {
   // ────────────────────────────────────────────── suomi
   fi: {
-    'meta.desc': 'Näenkö revontulet tästä pisteestä tänä yönä? Revontuliennuste, pilvisyys ja pimeys yhdessä kartassa.',
-    'app.name': 'Revontulisää',
+    'meta.desc': 'Näenkö revontulet tästä pisteestä tänä yönä? Revontulien ennuste, pilvisyys ja pimeys yhdessä kartassa.',
+    'app.name': 'Aurora Atlas',
     'app.loading': 'Haetaan revontuli- ja säätietoja…',
     'app.update': 'Uusi versio saatavilla — päivitä',
     'map.aria': 'Revontulikartta',
@@ -89,7 +89,7 @@ const I18N = {
     'cloud.info.high': 'Yli noin 6 km. Ohuen yläpilven (harson) läpi revontulet näkyvät usein himmeämpinä.',
     'cloud.info.vis': 'Mahdollisuusprosentti lasketaan aina kokonaispilvisyydestä. Kerrokset auttavat arvioimaan, kannattaako lähteä.',
     'btn.clouds': 'Pilvikerros päälle tai pois',
-    'btn.aurora': 'Revontuliennuste päälle tai pois',
+    'btn.aurora': 'Revontulet päälle tai pois',
     'btn.mapStyle': 'Karttapohja',
     'btn.mapStyleCur': 'Karttapohja: {name}',
     'btn.cameras': 'Revontulikamerat päälle tai pois',
@@ -128,7 +128,7 @@ const I18N = {
     'fog.cls.none': 'Ei sumua',
     'cloud.info.icons': 'Ikonit: pilvi = kaikki pilvet (kokonaispilvisyys), pilvi ja L, M tai H = ala-, keski- tai yläpilvet, vaakaviivat = sumu.',
     'cloud.info.total': 'Kokonaispilvisyys eli kaikki pilvikerrokset yhteensä.',
-    'cloud.info.fog': 'Sumu perustuu mallin näkyvyysennusteeseen: mitä valkoisempi alue, sitä heikompi näkyvyys. Näkyvyys voi heiketä myös sateen tai lumisateen vuoksi. Pienet laakso-, järvi- ja jokisumut voivat puuttua. Sumu ei vaikuta revontulien näkyvyysprosenttiin. ECMWF ei tarjoa sumuennustetta.',
+    'cloud.info.fog': 'Sumu perustuu mallin näkyvyysennusteeseen: mitä valkoisempi alue, sitä heikompi näkyvyys. Näkyvyys voi heiketä myös sateen tai lumisateen vuoksi. Pienet laakso-, järvi- ja jokisumut voivat puuttua. Sumu ei vaikuta revontulien Mahdollisuus-prosenttiin. ECMWF ei tarjoa sumuennustetta.',
     'wind.surface.aria': 'Tuuli pinnalla, {h}',
     'wind.850.aria': 'Tuuli 850 hPa, noin {h}',
     'wind.500.aria': 'Tuuli 500 hPa, noin {h}',
@@ -459,7 +459,7 @@ const I18N = {
     'about.kunnatFi': 'Kuntarajat, Suomi (omien paikkojen nimiehdotus)',
     'about.kunnatSe': 'Kuntarajat, Ruotsi (omien paikkojen nimiehdotus)',
     'about.kunnatNo': 'Kuntarajat, Norja (omien paikkojen nimiehdotus)',
-    'about.noaa': 'Revontuliennuste ja avaruussää',
+    'about.noaa': 'Revontulien ennuste ja avaruussää',
     'about.youtube': 'Revontulikamerat (kuvat ja nimet)',
     'about.maplibre': 'Karttakirjasto',
     'about.icons': 'Kuvakkeet',
@@ -635,7 +635,7 @@ const I18N = {
   // ────────────────────────────────────────────── English
   en: {
     'meta.desc': 'Can I see the northern lights from here tonight? Aurora forecast, cloud cover and darkness on one map.',
-    'app.name': 'Aurora Weather',
+    'app.name': 'Aurora Atlas',
     'app.loading': 'Loading aurora and weather data…',
     'app.update': 'New version available — update',
     'map.aria': 'Aurora map',
@@ -735,7 +735,7 @@ const I18N = {
     'fog.cls.none': 'No fog',
     'cloud.info.icons': 'Icons: cloud = all clouds (total cloud cover), cloud with L, M or H = low, mid or high clouds, horizontal lines = fog.',
     'cloud.info.total': 'Total cloud cover, i.e. all cloud layers combined.',
-    'cloud.info.fog': 'Fog is based on the model\'s visibility forecast: the whiter the area, the poorer the visibility. Visibility can also drop because of rain or snowfall. Small valley, lake and river fogs may be missing. Fog does not affect the aurora visibility percentage. ECMWF does not provide a fog forecast.',
+    'cloud.info.fog': 'Fog is based on the model\'s visibility forecast: the whiter the area, the poorer the visibility. Visibility can also drop because of rain or snowfall. Small valley, lake and river fogs may be missing. Fog does not affect the aurora Chance percentage. ECMWF does not provide a fog forecast.',
     'wind.surface.aria': 'Surface wind, {h}',
     'wind.850.aria': 'Wind at 850 hPa, about {h}',
     'wind.500.aria': 'Wind at 500 hPa, about {h}',
@@ -1245,7 +1245,7 @@ const I18N = {
   // merkintää ennen tarkistusta.
   'zh-Hans': {
     'meta.desc': '今晚能在这里看到极光吗？极光预报、云量和天空暗度汇集在一张地图上。',   // TARKISTAMATON
-    'app.name': 'Aurora Weather',
+    'app.name': 'Aurora Atlas',
     'app.loading': '正在加载极光和天气数据…',   // TARKISTAMATON
     'app.update': '有新版本可用 — 点击更新',   // TARKISTAMATON
     'map.aria': '极光地图',   // TARKISTAMATON
@@ -1853,7 +1853,7 @@ const I18N = {
   // lista MUISTIO-kielet.md:ssä.
   es: {
     'meta.desc': '¿Puedo ver la aurora boreal desde aquí esta noche? Previsión de auroras, nubosidad y oscuridad en un solo mapa.',
-    'app.name': 'Aurora Weather',
+    'app.name': 'Aurora Atlas',
     'app.loading': 'Cargando datos de auroras y del tiempo…',
     'app.update': 'Nueva versión disponible — actualizar',
     'map.aria': 'Mapa de auroras',
@@ -2461,7 +2461,7 @@ const I18N = {
   // lista MUISTIO-kielet.md:ssä.
   fr: {
     'meta.desc': 'Puis-je voir des aurores boréales d\'ici ce soir ? Prévision des aurores, nébulosité et obscurité sur une seule carte.',
-    'app.name': 'Aurora Weather',
+    'app.name': 'Aurora Atlas',
     'app.loading': 'Chargement des données d\'aurores et météo…',
     'app.update': 'Nouvelle version disponible — mettre à jour',
     'map.aria': 'Carte des aurores',

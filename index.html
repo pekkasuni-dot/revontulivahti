@@ -36,10 +36,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070E20">
-<title>Revontulisää</title>
+<title>Aurora Atlas</title>
 <meta name="apple-mobile-web-app-title" content="Aurora">
 <meta name="application-name" content="Aurora">
-<meta name="description" content="Näenkö revontulet tästä pisteestä tänä yönä? Revontuliennuste, pilvisyys ja pimeys yhdessä kartassa.">
+<meta name="description" content="Näenkö revontulet tästä pisteestä tänä yönä? Revontulien ennuste, pilvisyys ja pimeys yhdessä kartassa.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icons/logo.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
@@ -1442,7 +1442,7 @@
     <path d="M250 640 Q512 220 774 640" fill="none" stroke="#3DF2A0" stroke-width="88" stroke-linecap="round"/>
     <path d="M700 228 Q700 300 772 300 Q700 300 700 372 Q700 300 628 300 Q700 300 700 228 Z" fill="#F4F7FF"/>
   </svg>
-  <h1 data-i18n="app.name">Revontulisää</h1>
+  <h1 data-i18n="app.name">Aurora Atlas</h1>
   <span class="pro-chip" id="proChip" hidden>PRO</span>
 </header>
 
@@ -1712,7 +1712,7 @@
       <img id="cameraCardImg" alt="" referrerpolicy="no-referrer">
       <span class="rv-cam-type" id="cameraCardType"></span>
       <button class="rv-cam-heavy" id="cameraCardHeavy" type="button"></button>
-      <div class="rv-cam-thumb-fail" id="cameraCardFail">Esikatselu ei saatavilla juuri nyt — käytä yllä olevaa YouTube-linkkiä.</div>
+      <div class="rv-cam-thumb-fail" id="cameraCardFail" data-i18n="cam.thumbFail">Esikatselu ei saatavilla juuri nyt — käytä yllä olevaa YouTube-linkkiä.</div>
       <button class="rv-cam-play" id="cameraCardPlay" type="button" aria-label="Toista livevideo" data-i18n-aria="cam.playVideo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
     </div>
     <div class="rv-cam-credit" id="cameraCardView" hidden></div>
@@ -2102,7 +2102,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.433';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.434';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2810,7 +2810,7 @@ const ABOUT_SOURCES = [
   ['OpenStreetMap', 'about.map', '© OpenStreetMap contributors, ODbL 1.0', 'https://www.openstreetmap.org/copyright'],
   ['OpenFreeMap', 'about.tiles', 'MIT', 'https://openfreemap.org'],
   ['OpenMapTiles', 'about.schema', 'BSD-3-Clause / CC BY 4.0', 'https://openmaptiles.org'],
-  ['Natural Earth', 'about.coast', 'Public domain', 'https://www.naturalearthdata.com'],
+  ['Natural Earth', 'about.coast', '@about.lic.pd', 'https://www.naturalearthdata.com'],
   ['Mapzen Terrain Tiles (AWS)', 'about.terrain', '© Kartverket, Copernicus EU-DEM, ArcticDEM, USGS, NOAA', 'https://github.com/tilezen/joerd/blob/master/docs/attribution.md'],
   // 4.15 (22.11.2026): ECMWF (CC BY 4.0): ©-lause, muutosmaininta ja vastuuvapaus; DWD (GeoNutzV § 3): lähde + muutos.
   ['ECMWF Open Data', 'about.ecmwf', '© ' + new Date().getFullYear() + ' European Centre for Medium-Range Weather Forecasts (ECMWF) · CC BY 4.0',
@@ -2818,12 +2818,12 @@ const ABOUT_SOURCES = [
   ['Deutscher Wetterdienst', 'about.dwd', 'Datenbasis: Deutscher Wetterdienst · GeoNutzV', 'https://opendata.dwd.de', 'about.dwdNote'],
   ['Ilmatieteenlaitos (FMI)', 'about.fmi', 'CC BY 4.0', 'https://www.ilmatieteenlaitos.fi/avoin-data'],
   // Kuntarajat omien paikkojen nimiehdotukseen (päätös 59, data/kunnat.json, scripts/build-kunnat.py).
-  ['Tilastokeskus', 'about.kunnatFi', 'CC BY 4.0 (pohja: Maanmittauslaitos)', 'https://stat.fi/org/avoindata/paikkatietoaineistot.html'],
+  ['Tilastokeskus', 'about.kunnatFi', '@about.lic.kunnatFi', 'https://stat.fi/org/avoindata/paikkatietoaineistot.html'],
   ['SCB', 'about.kunnatSe', 'CC0 (Lantmäteriet)', 'https://www.scb.se/hitta-statistik/regional-statistik-och-kartor/regionala-indelningar/digitala-granser/'],
   ['Kartverket', 'about.kunnatNo', 'CC BY 4.0', 'https://www.kartverket.no/api-og-data/vilkar-for-bruk'],
   ...(SAT_ENABLED ? [['EUMETSAT', 'about.eumetsat', 'CC BY 4.0', 'https://www.eumetsat.int/data-policy']] : []),   // satelliittitaso (2026-10-30)
-  ['NOAA SWPC', 'about.noaa', 'Public domain', 'https://www.swpc.noaa.gov'],
-  ['YouTube', 'about.youtube', 'YouTube Terms of Service', 'https://www.youtube.com/t/terms'],
+  ['NOAA SWPC', 'about.noaa', '@about.lic.pd', 'https://www.swpc.noaa.gov'],
+  ['YouTube', 'about.youtube', '@about.lic.ytTos', 'https://www.youtube.com/t/terms'],
   ['MapLibre GL JS', 'about.maplibre', 'BSD-3-Clause', 'https://maplibre.org'],
   ['Lucide, Feather', 'about.icons', 'ISC, MIT', 'https://lucide.dev'],
   ['Sora', 'about.fonts', 'SIL OFL 1.1', 'https://fonts.google.com/specimen/Sora'],
@@ -2836,7 +2836,7 @@ function renderAbout(){
     const li = document.createElement('li');
     const a = document.createElement('a');
     a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = name;
-    li.append(a, document.createElement('br'), t(key) + ' · ' + lic);
+    li.append(a, document.createElement('br'), t(key) + ' · ' + (lic[0] === '@' ? t(lic.slice(1)) : lic));   // '@avain' = käännettävä lisenssiteksti (päätös 69)
     if(note){ const n = document.createElement('span'); n.className = 'about-note'; n.textContent = t(note); li.append(n); }
     ul.appendChild(li);
   }

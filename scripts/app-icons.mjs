@@ -84,6 +84,28 @@ async function devIcon(){
   for(const f of ['ic_launcher_dev.xml', 'ic_launcher_dev_round.xml']) fs.writeFileSync(path.join(RES, 'mipmap-anydpi-v26', f), adaptive);
   console.log('Dev-kuvakkeet luotu: ' + RES + '/mipmap-*/ic_launcher_dev*');
 }
+async function adaptiveLayers(img, name, xmls, fgName){
+  const RES = 'android/app/src/main/res', DPI = {mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4};
+  const {data} = await sharp(img).resize(16, 16).raw().toBuffer({resolveWithObject: true});
+  const edge = [0, 1, 2].map(c => { let s = 0, n = 0; for(let i = 0; i < 16; i++) for(const j of [0, 15]) { s += data[(j * 16 + i) * 3 + c] + data[(i * 16 + j) * 3 + c]; n += 2; } return Math.round(s / n); });
+  for(const [d, k] of Object.entries(DPI)){
+    const full = Math.round(108 * k), inner = Math.round(72 * k), off = Math.round((full - inner) / 2);
+    const layer = await sharp(img).resize(inner, inner, {kernel: 'lanczos3'}).png().toBuffer();
+    await sharp({create: {width: full, height: full, channels: 3, background: {r: edge[0], g: edge[1], b: edge[2]}}})
+      .composite([{input: layer, left: off, top: off}]).png({compressionLevel: 9}).toFile(path.join(RES, 'mipmap-' + d, name + '_background.png'));
+    if(!fgName) await sharp({create: {width: full, height: full, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}})
+      .png().toFile(path.join(RES, 'mipmap-' + d, name + '_foreground.png'));
+  }
+  const xml = `<?xml version="1.0" encoding="utf-8"?>
+<!-- scripts/app-icons.mjs (27.11.2026): kerrokset 108 dp, kuva sisimmässä 72 dp:ssä, ei insetiä. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/${name}_background" />
+    <foreground android:drawable="@mipmap/${fgName || name}_foreground" />
+</adaptive-icon>
+`;
+  for(const f of xmls) fs.writeFileSync(path.join(RES, 'mipmap-anydpi-v26', f), xml);
+}
+
 await devIcon();
 if(DEV_ONLY) process.exit(0);
 
@@ -108,9 +130,19 @@ for(const f of fs.existsSync(SPLASH_DIR) ? fs.readdirSync(SPLASH_DIR) : [])
 execFileSync('npx', ['capacitor-assets', 'generate', '--ios', '--android', '--assetPath', TMP,
   '--iconBackgroundColor', BG, '--splashBackgroundColor', BG, '--splashBackgroundColorDark', BG], {stdio: 'inherit'});
 
+// Androidin adaptiivinen kuvake oikeassa koossa (27.11.2026): capacitor-assets tekee kerrokset 48 dp:n kokoisina ja
+// ic_launcher.xml venytti ne insetillä 72 dp:hen (suttuinen). Nyt kerrokset 108 dp (mdpi 108 ... xxxhdpi 432 px):
+// tausta = koko kuva sisimpään 72 dp:hen + reunaväri ympärille, etuala läpinäkyvä, xml ilman insetiä.
+// Turva-alue: kuvan sisältö (karttalehti) on 66 dp:n ympyrän sisällä (tarkistettu ympyrä-, neliö- ja pisaramaskilla).
+await adaptiveLayers(src, 'ic_launcher', ['ic_launcher.xml', 'ic_launcher_round.xml']);
+await adaptiveLayers(await sharp('ios/App/App/Assets.xcassets/AppIcon-Dev.appiconset/AppIcon-512@2x.png').removeAlpha().png().toBuffer(),
+  'ic_launcher_dev', ['ic_launcher_dev.xml', 'ic_launcher_dev_round.xml'], 'ic_launcher');
+
 // PWA (verkkoversio): maskable-kuvakkeen turva-alue on keskimmäinen 80 %.
 for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512],
                     ['icons/logo.png', 96]])   // logo.png (27.11.2026): välilehtikuvake + yläreunan logo (30 px @3x)
   await sharp(src).resize(n, n, {kernel: 'lanczos3'}).png({compressionLevel: 9}).toFile(f);
+// Google Playn kaupan kuvake (27.11.2026): 512 x 512, 32-bit PNG (RGBA), täysin peittävä (alfa 255 kaikkialla).
+await sharp(src).resize(512, 512, {kernel: 'lanczos3'}).ensureAlpha(1).png({compressionLevel: 9}).toFile('design/icon/play-store-512.png');
 fs.rmSync(TMP, {recursive: true, force: true});
-console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png, icons/logo.png');
+console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png, icons/logo.png, design/icon/play-store-512.png');

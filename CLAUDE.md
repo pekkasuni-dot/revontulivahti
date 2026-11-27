@@ -12,8 +12,8 @@ todennäköisyyden ja pilviennusteen Suomessa. Kohderyhmä:
 revontulioppaat ja -harrastajat. Julkaistaan GitHub Pagesissa.
 **Sovelluksen nimi (2026-10-27, käyttäjän päätös, korvaa "AuroraAwesome"):** i18n.js `app.name`
 ("Aurora Atlas" kaikilla kielillä 27.11.2026, päätös 69/93; ennen fi "Revontulisää", muut "Aurora Weather") = sivun otsikko (`document.title` `applyI18n`issa),
-yläreuna (`<h1 data-i18n="app.name">`) ja Tietoja-ikkunan versiorivi; manifest `name` "Aurora Weather by
-Suni", `short_name` "Aurora" (+ `apple-mobile-web-app-title` "Aurora"). Kauppanimet (molemmat kaupat,
+yläreuna (`<h1 data-i18n="app.name">`) ja Tietoja-ikkunan versiorivi; manifest `name` ja `short_name` "Aurora Atlas" (+ `apple-mobile-web-app-title`; kotivalikon nimi iOS `APP_DISPLAY_NAME`,
+Android `app_name`, capacitor `appName` = "Aurora Atlas" kaikilla kielillä, päätös 93 täydennys 27.11.2026; App Storen nimi varattu). Kauppanimet (molemmat kaupat,
 kieliversion mukaan): englanti "Aurora Weather by Suni" (ensisijainen), suomi "Aurora Weather – Suni"; tunniste `fi.suni.auroraweather` -> OHJE-kaupat.md.
 **Päätös 93 (25.11.2026): sovellus Aurora Atlas, Pro-tilaus Aurora Atlas Pro (`pro.buy.title`, docs/KAUPAT-pro-tuotteet.md); tunnisteet ennallaan, suomenkielinen nimi ja kotivalikon nimi päätetään kauppakuvausten yhteydessä (ks. ARCHITECTURE.md).**
 Repon nimi, osoite, sw.js:n välimuistinimi, localStorage-avaimet (`rv-*`) ja Cloudflare Worker

@@ -95,3 +95,13 @@ kohdat on ratkaistu tai siirretty raporttiin (ARCHITECTURE.md nykytila). Valinna
 zh 机会 / 提醒 / 点按 / 你, herkkyys 灵敏/标准/稳妥; es Posibilidad / previsión / tú, herkkyys
 Sensible/Normal/Seguro; fr Chances / Calques (tasot) / frise (aikajana) / vous / "FMI (expertisé)"
 (editoitu ennuste), herkkyys Sensible/Normal/Sûr. Ranskassa sitova välilyönti ennen ; : ! ? ja %.
+
+### Päätökset raportin kohtiin (27.11.2026, Pekka)
+1. Nimi: Aurora Atlas myös suomeksi ja kotivalikossa kaikilla kielillä (päätös 93 täydennys).
+2. IL (editoitu) ranskaksi "FMI (expertisé)": pidetään.
+3. Herkkyys "Varma": pidetään 稳妥 / Seguro / Sûr.
+4. Mahdollisuus: pidetään 机会 / Posibilidad / Chances.
+5. Ranskan tasovalikko "Calques": pidetään.
+6. Espanjan iOS-sijaintipolku (`locate.err1`, «Al usar la app»): Pekka tarkistaa puhelimella ja antaa tarkan tekstin.
+7. EUMETSAT-maininta: sanatarkka muoto pidetään kaikilla kielillä.
+8. Vanha virheviesti: myöhemmin.

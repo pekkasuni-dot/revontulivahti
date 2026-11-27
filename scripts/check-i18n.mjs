@@ -123,7 +123,7 @@ const AND_RES = 'android/app/src/main/res/';
 const AND_DIR = {fi: 'values-fi', en: 'values', 'zh-Hans': 'values-b+zh+Hans', es: 'values-es', fr: 'values-fr'};
 const parseXml = s => Object.fromEntries([...s.matchAll(/<string name="(\w+)"([^>]*)>([^<]*)<\/string>/g)]
   .filter(m => !/translatable="false"/.test(m[2])).map(m => [m[1], m[3]]));
-// Ei käännettäviä (tunnisteet; sovelluksen nimi "Aurora" sama kaikilla kielillä, päätös 93: kotivalikon nimi päätetään erikseen).
+// Ei käännettäviä (tunnisteet; sovelluksen nimi "Aurora Atlas" sama kaikilla kielillä, päätös 93 täydennys 27.11.2026).
 const AND_NOT_TRANSLATABLE = new Set(['app_name', 'title_activity_main', 'package_name', 'custom_url_scheme']);
 if (exists(AND_RES + 'values/strings.xml')) {
   const base = parseXml(rd(AND_RES + 'values/strings.xml'));

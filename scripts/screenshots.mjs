@@ -1254,7 +1254,7 @@ const STATES = {
     await page.click('#logoBtn'); await page.waitForTimeout(400);
     const r2 = await ev(() => ({view: !$('proView').hidden, sum: $('proNavSum').textContent, body: $('proViewBody').textContent,
       pass: !!document.querySelector('#proViewBody .ps-prod'), manage: !!$('pvManage')}));
-    if(!r2.view || !/^Uusiutuu \d/.test(r2.sum) || !r2.manage || r2.pass || !/1 vuosi/.test(r2.body) || !/Uusiutuu automaattisesti/.test(r2.body)) fail('tilaus ' + JSON.stringify(r2));
+    if(!r2.view || !/^Uusiutuu \d/.test(r2.sum) || !r2.manage || r2.pass || !/Pro 1 vuosi/.test(r2.body) || !/Uusiutuu vuosittain, peru milloin tahansa/.test(r2.body)) fail('tilaus ' + JSON.stringify(r2));
     await page.screenshot({path: page.__shot('tilaus')});
     await page.click('#pvManage'); await page.waitForTimeout(300);
     if(!await ev(() => window.__rc.calls.some(c => c.fn === 'manage'))) fail('Hallitse tilausta ei avannut Applen ikkunaa');
@@ -1289,7 +1289,10 @@ const STATES = {
     await page.waitForTimeout(300);
     const r45 = await ev(() => ({sum: $('proNavSum').textContent, body: $('proViewBody').textContent, manage: !!$('pvManage'),
       prods: document.querySelectorAll('#proViewBody .ps-prod').length}));
-    if(!/^Uusiutuu/.test(r45.sum) || !r45.manage || r45.prods || !/6 kuukautta/.test(r45.body) || !/7 päivän passiVoimassa/.test(r45.body))
+    // päätös 98: ryhmät ostoittain, tilaus ensin
+    const groups = await ev(() => [...document.querySelectorAll('#proViewBody .pv-item')].map(g => g.querySelector('h4').textContent + '|' + g.querySelector('.pv-renew').textContent));
+    if(JSON.stringify(groups) !== JSON.stringify(['Pro 6 kuukautta|Uusiutuu 6 kk välein, peru milloin tahansa', 'Pro 7 päivää|Ei uusiudu'])) fail('ryhmät ' + JSON.stringify(groups));
+    if(!/^Uusiutuu/.test(r45.sum) || !r45.manage || r45.prods)
       fail('passi + tilaus ' + JSON.stringify(r45));
     await page.screenshot({path: page.__shot('passi-tilaus')});
     // virhe 5: passi päättyy sovelluksen ollessa auki ilman uutta RevenueCat-vastausta -> kyltti pois, Pro-tasot pois

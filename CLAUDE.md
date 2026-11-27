@@ -93,6 +93,8 @@ piirroksesta pyöristetyin kulmin (rx 230).
   ominaisuus: `proGate(id, after)` -> onnistunut osto/palautus sulkee ikkunan ja ajaa `after` (avaa ominaisuuden). Pro-tilan muutos AINA
   `proCheck()`/`proStateChanged` kautta (näytetty tila `proShown`; EI `was = Features.isPro()` päättymishetkellä). Pro-tekstit (`pro.*`)
   käännettävä kaikille kielille (check-i18n hylkää englanninkielisen). Testi `--states=kauppa-pro-nakyma`.
+  **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
+  tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
   Pro-näkymän avautuessa; Applen hallinnassa tehty peruutus ei tuota ostotapahtumaa eikä kuuntelijakutsua.
   **DEV-VERSION TESTAUSTILA (2026-11-15, päätös 53, KORVAA alla olevat PRO_TEST_UI/data-testbuild-ehdot):** `DEV_BUILD` =

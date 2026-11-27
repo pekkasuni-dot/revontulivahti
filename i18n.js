@@ -246,8 +246,8 @@ const I18N = {
     'pro.pricesLoading': 'Haetaan hintoja…',
     'pro.pricesFailed': 'Hintoja ei saatu kaupasta. Tarkista yhteys ja yritä uudelleen.',
     'pro.retry': 'Yritä uudelleen',
-    'pro.buy.renew.ios': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, ellei sitä peruta viimeistään 24 tuntia ennen jakson päättymistä. Maksu veloitetaan Apple-tililtäsi oston vahvistuksessa. Tilausta hallitaan ja se perutaan App Storen tilin asetuksista. 7 päivän passi ei uusiudu.',
-    'pro.buy.renew.android': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, kunnes perut sen. Maksu veloitetaan Google Play -tililtäsi. Peru tilaus milloin tahansa Google Playn Maksut ja tilaukset -kohdasta; peruminen tulee voimaan jakson lopussa. 7 päivän passi ei uusiudu.',
+    'pro.buy.renew.ios': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, ellei sitä peruta viimeistään 24 tuntia ennen jakson päättymistä. Maksu veloitetaan Apple-tililtäsi oston vahvistuksessa. Tilausta hallitaan ja se perutaan App Storen tilin asetuksista. Pro 7 päivää ei uusiudu.',
+    'pro.buy.renew.android': '6 kk:n ja vuoden tilaus uusiutuu automaattisesti samaan hintaan, kunnes perut sen. Maksu veloitetaan Google Play -tililtäsi. Peru tilaus milloin tahansa Google Playn Maksut ja tilaukset -kohdasta; peruminen tulee voimaan jakson lopussa. Pro 7 päivää ei uusiudu.',
     'pro.buying': 'Odotetaan kauppaa…',
     'pro.bought': 'Kiitos! Pro on nyt käytössä.',
     'pro.restoring': 'Palautetaan ostoja…',
@@ -259,13 +259,13 @@ const I18N = {
     'pro.err.store': 'Kauppa ei pystynyt käsittelemään ostoa. Yritä myöhemmin uudelleen.',
     'pro.err.other': 'Osto epäonnistui. Yritä uudelleen.',
     'pro.err.restore': 'Ostojen palautus epäonnistui. Yritä uudelleen.',
-    'pro.prod.pass7d.name': '7 päivän passi',
-    'pro.prod.pass7d.sub': '7 päivää, ei jatku itsestään',
+    'pro.prod.pass7d.name': 'Pro 7 päivää',
+    'pro.prod.pass7d.sub': 'Ei uusiudu',
     'pro.prod.pass7d.per': 'kertamaksu',
-    'pro.prod.m6.name': '6 kuukautta',
+    'pro.prod.m6.name': 'Pro 6 kuukautta',
     'pro.prod.m6.sub': 'Uusiutuu 6 kk välein, peru milloin tahansa',
     'pro.prod.m6.per': '/ 6 kk',
-    'pro.prod.y1.name': '1 vuosi',
+    'pro.prod.y1.name': 'Pro 1 vuosi',
     'pro.prod.y1.sub': 'Uusiutuu vuosittain, peru milloin tahansa',
     'pro.prod.y1.per': '/ vuosi',
     'pro.status.off': 'Ei käytössä',
@@ -287,9 +287,9 @@ const I18N = {
     'pro.view.manageNote.ios': 'Voit perua tai vaihtaa tilauksen Applen tilausten hallinnassa.',
     'pro.view.manageNote.android': 'Voit perua tai vaihtaa tilauksen Google Play -kaupan tilausasetuksissa.',
     'pro.view.morePass': 'Osta lisää päiviä',
-    'pro.view.morePassNote': 'Uusi passi jatkuu nykyisen päättymisestä.',
+    'pro.view.morePassNote': 'Uusi Pro 7 päivää jatkuu nykyisen päättymisestä.',
     'pro.view.subscribe': 'Tai tilaa',
-    'pro.view.overlap': 'Tilaus alkaa heti ostohetkellä. Passin jäljellä olevat päivät menevät tilauksen kanssa päällekkäin, eikä niitä hyvitetä.',
+    'pro.view.overlap': 'Pro 6 kuukautta ja Pro 1 vuosi alkavat heti ostohetkellä. Pro 7 päivän jäljellä olevat päivät menevät päällekkäin, eikä niitä hyvitetä.',
     'pro.b.alerts': 'Revontulihälytykset',
     'pro.b.cloudLayers': 'Ala-, keski- ja yläpilvet',
     'pro.b.fog': 'Sumu kartalla',
@@ -853,8 +853,8 @@ const I18N = {
     'pro.pricesLoading': 'Loading prices…',
     'pro.pricesFailed': 'Could not get prices from the store. Check your connection and try again.',
     'pro.retry': 'Try again',
-    'pro.buy.renew.ios': 'The 6-month and 1-year subscriptions renew automatically at the same price unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account at confirmation of purchase. Manage or cancel in your App Store account settings. The 7-day pass does not renew.',
-    'pro.buy.renew.android': 'The 6-month and 1-year subscriptions renew automatically at the same price until you cancel. Payment is charged to your Google Play account. Cancel at any time in Google Play under Payments & subscriptions; cancellation takes effect at the end of the period. The 7-day pass does not renew.',
+    'pro.buy.renew.ios': 'The 6-month and 1-year subscriptions renew automatically at the same price unless cancelled at least 24 hours before the end of the period. Payment is charged to your Apple Account at confirmation of purchase. Manage or cancel in your App Store account settings. Pro 7 days does not renew.',
+    'pro.buy.renew.android': 'The 6-month and 1-year subscriptions renew automatically at the same price until you cancel. Payment is charged to your Google Play account. Cancel at any time in Google Play under Payments & subscriptions; cancellation takes effect at the end of the period. Pro 7 days does not renew.',
     'pro.buying': 'Waiting for the store…',
     'pro.bought': 'Thank you! Pro is now active.',
     'pro.restoring': 'Restoring purchases…',
@@ -866,13 +866,13 @@ const I18N = {
     'pro.err.store': 'The store could not process the purchase. Please try again later.',
     'pro.err.other': 'The purchase failed. Please try again.',
     'pro.err.restore': 'Restoring purchases failed. Please try again.',
-    'pro.prod.pass7d.name': '7-day pass',
-    'pro.prod.pass7d.sub': '7 days, does not renew',
+    'pro.prod.pass7d.name': 'Pro 7 days',
+    'pro.prod.pass7d.sub': 'Does not renew',
     'pro.prod.pass7d.per': 'one-time',
-    'pro.prod.m6.name': '6 months',
+    'pro.prod.m6.name': 'Pro 6 months',
     'pro.prod.m6.sub': 'Renews every 6 months, cancel anytime',
     'pro.prod.m6.per': '/ 6 months',
-    'pro.prod.y1.name': '1 year',
+    'pro.prod.y1.name': 'Pro 1 year',
     'pro.prod.y1.sub': 'Renews yearly, cancel anytime',
     'pro.prod.y1.per': '/ year',
     'pro.status.off': 'Not active',
@@ -894,9 +894,9 @@ const I18N = {
     'pro.view.manageNote.ios': 'You can cancel or change the subscription in Apple’s subscription management.',
     'pro.view.manageNote.android': 'You can cancel or change the subscription in Google Play’s subscription settings.',
     'pro.view.morePass': 'Buy more days',
-    'pro.view.morePassNote': 'A new pass continues from the end of the current one.',
+    'pro.view.morePassNote': 'A new Pro 7 days continues from the end of the current one.',
     'pro.view.subscribe': 'Or subscribe',
-    'pro.view.overlap': 'The subscription starts immediately. Any days left on your pass overlap with the subscription and are not refunded.',
+    'pro.view.overlap': 'Pro 6 months and Pro 1 year start immediately. Any days left on Pro 7 days overlap and are not refunded.',
     'pro.b.alerts': 'Aurora alerts',
     'pro.b.cloudLayers': 'Low, mid and high clouds',
     'pro.b.fog': 'Fog on the map',
@@ -1463,8 +1463,8 @@ const I18N = {
     'pro.pricesLoading': '正在获取价格…',   // TARKISTAMATON
     'pro.pricesFailed': '无法从应用商店获取价格。请检查网络连接后重试。',   // TARKISTAMATON
     'pro.retry': '重试',   // TARKISTAMATON
-    'pro.buy.renew.ios': '6 个月和 1 年订阅将以相同价格自动续订，除非在当期结束前至少 24 小时取消。确认购买时将从你的 Apple 账户扣款。可在 App Store 账户设置中管理或取消订阅。7 天通行证不会续订。',   // TARKISTAMATON
-    'pro.buy.renew.android': '6 个月和 1 年订阅将以相同价格自动续订，直到你取消为止。费用从你的 Google Play 账户扣除。可随时在 Google Play 的“付款和订阅”中取消；取消将在当期结束时生效。7 天通行证不会续订。',   // TARKISTAMATON
+    'pro.buy.renew.ios': '6 个月和 1 年订阅将以相同价格自动续订，除非在当期结束前至少 24 小时取消。确认购买时将从你的 Apple 账户扣款。可在 App Store 账户设置中管理或取消订阅。Pro 7 天不会续订。',   // TARKISTAMATON
+    'pro.buy.renew.android': '6 个月和 1 年订阅将以相同价格自动续订，直到你取消为止。费用从你的 Google Play 账户扣除。可随时在 Google Play 的“付款和订阅”中取消；取消将在当期结束时生效。Pro 7 天不会续订。',   // TARKISTAMATON
     'pro.buying': '正在等待应用商店…',   // TARKISTAMATON
     'pro.bought': '谢谢！Pro 已启用。',   // TARKISTAMATON
     'pro.restoring': '正在恢复购买…',   // TARKISTAMATON
@@ -1476,13 +1476,13 @@ const I18N = {
     'pro.err.store': '应用商店无法处理此次购买。请稍后重试。',   // TARKISTAMATON
     'pro.err.other': '购买失败。请重试。',   // TARKISTAMATON
     'pro.err.restore': '恢复购买失败。请重试。',   // TARKISTAMATON
-    'pro.prod.pass7d.name': '7 天通行证',   // TARKISTAMATON
-    'pro.prod.pass7d.sub': '7 天，不会自动续订',   // TARKISTAMATON
+    'pro.prod.pass7d.name': 'Pro 7 天',   // TARKISTAMATON (päätös 98)
+    'pro.prod.pass7d.sub': '不会自动续订',   // TARKISTAMATON (päätös 98)
     'pro.prod.pass7d.per': '一次性',   // TARKISTAMATON
-    'pro.prod.m6.name': '6 个月',   // TARKISTAMATON
+    'pro.prod.m6.name': 'Pro 6 个月',   // TARKISTAMATON (päätös 98)
     'pro.prod.m6.sub': '每 6 个月自动续订，可随时取消',   // TARKISTAMATON
     'pro.prod.m6.per': '/ 6 个月',   // TARKISTAMATON
-    'pro.prod.y1.name': '1 年',   // TARKISTAMATON
+    'pro.prod.y1.name': 'Pro 1 年',   // TARKISTAMATON (päätös 98)
     'pro.prod.y1.sub': '每年自动续订，可随时取消',   // TARKISTAMATON
     'pro.prod.y1.per': '/ 年',   // TARKISTAMATON
     'pro.status.off': '未启用',   // TARKISTAMATON
@@ -1504,9 +1504,9 @@ const I18N = {
     'pro.view.manageNote.ios': '可在 Apple 的订阅管理中取消或更改订阅。',   // TARKISTAMATON
     'pro.view.manageNote.android': '可在 Google Play 的订阅设置中取消或更改订阅。',   // TARKISTAMATON
     'pro.view.morePass': '购买更多天数',   // TARKISTAMATON
-    'pro.view.morePassNote': '新通行证从当前通行证到期后开始。',   // TARKISTAMATON
+    'pro.view.morePassNote': '新的 Pro 7 天从当前到期后开始。',   // TARKISTAMATON (päätös 98)
     'pro.view.subscribe': '或订阅',   // TARKISTAMATON
-    'pro.view.overlap': '订阅购买后立即开始。通行证剩余天数与订阅重叠，不予退款。',   // TARKISTAMATON
+    'pro.view.overlap': 'Pro 6 个月和 Pro 1 年购买后立即开始。Pro 7 天的剩余天数会重叠，不予退款。',   // TARKISTAMATON (päätös 98)
     'pro.b.alerts': '极光提醒',   // TARKISTAMATON
     'pro.b.cloudLayers': '低云、中云和高云',   // TARKISTAMATON
     'pro.b.fog': '地图上的雾',   // TARKISTAMATON
@@ -2071,8 +2071,8 @@ const I18N = {
     'pro.pricesLoading': 'Cargando precios…',   // TARKISTA
     'pro.pricesFailed': 'No se pudieron obtener los precios de la tienda. Comprueba la conexión e inténtalo de nuevo.',   // TARKISTA
     'pro.retry': 'Reintentar',   // TARKISTA
-    'pro.buy.renew.ios': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio, salvo que se cancelen al menos 24 horas antes del final del periodo. El pago se carga a tu cuenta de Apple al confirmar la compra. Gestiona o cancela la suscripción en los ajustes de tu cuenta del App Store. El pase de 7 días no se renueva.',   // TARKISTA
-    'pro.buy.renew.android': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio hasta que las canceles. El pago se carga a tu cuenta de Google Play. Cancela cuando quieras en Google Play, en Pagos y suscripciones; la cancelación se aplica al final del periodo. El pase de 7 días no se renueva.',   // TARKISTA
+    'pro.buy.renew.ios': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio, salvo que se cancelen al menos 24 horas antes del final del periodo. El pago se carga a tu cuenta de Apple al confirmar la compra. Gestiona o cancela la suscripción en los ajustes de tu cuenta del App Store. Pro 7 días no se renueva.',   // TARKISTA
+    'pro.buy.renew.android': 'Las suscripciones de 6 meses y 1 año se renuevan automáticamente al mismo precio hasta que las canceles. El pago se carga a tu cuenta de Google Play. Cancela cuando quieras en Google Play, en Pagos y suscripciones; la cancelación se aplica al final del periodo. Pro 7 días no se renueva.',   // TARKISTA
     'pro.buying': 'Esperando a la tienda…',   // TARKISTA
     'pro.bought': '¡Gracias! Pro ya está activo.',   // TARKISTA
     'pro.restoring': 'Restaurando compras…',   // TARKISTA
@@ -2084,13 +2084,13 @@ const I18N = {
     'pro.err.store': 'La tienda no pudo procesar la compra. Inténtalo más tarde.',   // TARKISTA
     'pro.err.other': 'La compra ha fallado. Inténtalo de nuevo.',   // TARKISTA
     'pro.err.restore': 'No se pudieron restaurar las compras. Inténtalo de nuevo.',   // TARKISTA
-    'pro.prod.pass7d.name': 'Pase de 7 días',   // TARKISTA
-    'pro.prod.pass7d.sub': '7 días, no se renueva',   // TARKISTA
+    'pro.prod.pass7d.name': 'Pro 7 días',   // TARKISTA (päätös 98)
+    'pro.prod.pass7d.sub': 'No se renueva',   // TARKISTA (päätös 98)
     'pro.prod.pass7d.per': 'pago único',   // TARKISTA
-    'pro.prod.m6.name': '6 meses',   // TARKISTA
+    'pro.prod.m6.name': 'Pro 6 meses',   // TARKISTA (päätös 98)
     'pro.prod.m6.sub': 'Se renueva cada 6 meses, cancela cuando quieras',   // TARKISTA
     'pro.prod.m6.per': '/ 6 meses',   // TARKISTA
-    'pro.prod.y1.name': '1 año',   // TARKISTA
+    'pro.prod.y1.name': 'Pro 1 año',   // TARKISTA (päätös 98)
     'pro.prod.y1.sub': 'Se renueva cada año, cancela cuando quieras',   // TARKISTA
     'pro.prod.y1.per': '/ año',   // TARKISTA
     'pro.status.off': 'No activo',   // TARKISTA
@@ -2112,9 +2112,9 @@ const I18N = {
     'pro.view.manageNote.ios': 'Puedes cancelar o cambiar la suscripción en la gestión de suscripciones de Apple.',   // TARKISTA
     'pro.view.manageNote.android': 'Puedes cancelar o cambiar la suscripción en los ajustes de suscripciones de Google Play.',   // TARKISTA
     'pro.view.morePass': 'Comprar más días',   // TARKISTA
-    'pro.view.morePassNote': 'El nuevo pase continúa desde el final del actual.',   // TARKISTA
+    'pro.view.morePassNote': 'Un nuevo Pro 7 días continúa desde el final del actual.',   // TARKISTA (päätös 98)
     'pro.view.subscribe': 'O suscríbete',   // TARKISTA
-    'pro.view.overlap': 'La suscripción empieza en el momento de la compra. Los días que queden del pase se solapan con la suscripción y no se reembolsan.',   // TARKISTA
+    'pro.view.overlap': 'Pro 6 meses y Pro 1 año empiezan en el momento de la compra. Los días que queden de Pro 7 días se solapan y no se reembolsan.',   // TARKISTA (päätös 98)
     'pro.b.alerts': 'Alertas de auroras',   // TARKISTA
     'pro.b.cloudLayers': 'Nubes bajas, medias y altas',   // TARKISTA
     'pro.b.fog': 'Niebla en el mapa',   // TARKISTA
@@ -2679,8 +2679,8 @@ const I18N = {
     'pro.pricesLoading': 'Chargement des prix…',   // TARKISTA
     'pro.pricesFailed': 'Impossible d’obtenir les prix de la boutique. Vérifiez la connexion et réessayez.',   // TARKISTA
     'pro.retry': 'Réessayer',   // TARKISTA
-    'pro.buy.renew.ios': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période. Le paiement est débité de votre compte Apple à la confirmation de l’achat. Gérez ou résiliez l’abonnement dans les réglages de votre compte App Store. Le pass 7 jours ne se renouvelle pas.',   // TARKISTA
-    'pro.buy.renew.android': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix jusqu’à leur résiliation. Le paiement est débité de votre compte Google Play. Résiliez à tout moment dans Google Play, rubrique Paiements et abonnements ; la résiliation prend effet à la fin de la période. Le pass 7 jours ne se renouvelle pas.',   // TARKISTA
+    'pro.buy.renew.ios': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix, sauf résiliation au moins 24 heures avant la fin de la période. Le paiement est débité de votre compte Apple à la confirmation de l’achat. Gérez ou résiliez l’abonnement dans les réglages de votre compte App Store. Pro 7 jours ne se renouvelle pas.',   // TARKISTA
+    'pro.buy.renew.android': 'Les abonnements de 6 mois et 1 an se renouvellent automatiquement au même prix jusqu’à leur résiliation. Le paiement est débité de votre compte Google Play. Résiliez à tout moment dans Google Play, rubrique Paiements et abonnements ; la résiliation prend effet à la fin de la période. Pro 7 jours ne se renouvelle pas.',   // TARKISTA
     'pro.buying': 'En attente de la boutique…',   // TARKISTA
     'pro.bought': 'Merci ! Pro est maintenant actif.',   // TARKISTA
     'pro.restoring': 'Restauration des achats…',   // TARKISTA
@@ -2692,13 +2692,13 @@ const I18N = {
     'pro.err.store': 'La boutique n’a pas pu traiter l’achat. Réessayez plus tard.',   // TARKISTA
     'pro.err.other': 'L’achat a échoué. Veuillez réessayer.',   // TARKISTA
     'pro.err.restore': 'La restauration des achats a échoué. Veuillez réessayer.',   // TARKISTA
-    'pro.prod.pass7d.name': 'Pass 7 jours',   // TARKISTA
-    'pro.prod.pass7d.sub': '7 jours, sans renouvellement',   // TARKISTA
+    'pro.prod.pass7d.name': 'Pro 7 jours',   // TARKISTA (päätös 98)
+    'pro.prod.pass7d.sub': 'Sans renouvellement',   // TARKISTA (päätös 98)
     'pro.prod.pass7d.per': 'paiement unique',   // TARKISTA
-    'pro.prod.m6.name': '6 mois',   // TARKISTA
+    'pro.prod.m6.name': 'Pro 6 mois',   // TARKISTA (päätös 98)
     'pro.prod.m6.sub': 'Renouvelé tous les 6 mois, résiliable à tout moment',   // TARKISTA
     'pro.prod.m6.per': '/ 6 mois',   // TARKISTA
-    'pro.prod.y1.name': '1 an',   // TARKISTA
+    'pro.prod.y1.name': 'Pro 1 an',   // TARKISTA (päätös 98)
     'pro.prod.y1.sub': 'Renouvelé chaque année, résiliable à tout moment',   // TARKISTA
     'pro.prod.y1.per': '/ an',   // TARKISTA
     'pro.status.off': 'Inactif',   // TARKISTA
@@ -2720,9 +2720,9 @@ const I18N = {
     'pro.view.manageNote.ios': 'Vous pouvez annuler ou modifier l’abonnement dans la gestion des abonnements d’Apple.',   // TARKISTA
     'pro.view.manageNote.android': 'Vous pouvez annuler ou modifier l’abonnement dans les paramètres d’abonnement de Google Play.',   // TARKISTA
     'pro.view.morePass': 'Acheter plus de jours',   // TARKISTA
-    'pro.view.morePassNote': 'Le nouveau pass prend le relais à la fin du pass actuel.',   // TARKISTA
+    'pro.view.morePassNote': 'Un nouveau Pro 7 jours prend le relais à la fin de l’actuel.',   // TARKISTA (päätös 98)
     'pro.view.subscribe': 'Ou abonnez-vous',   // TARKISTA
-    'pro.view.overlap': 'L’abonnement commence dès l’achat. Les jours restants du pass se chevauchent avec l’abonnement et ne sont pas remboursés.',   // TARKISTA
+    'pro.view.overlap': 'Pro 6 mois et Pro 1 an commencent dès l’achat. Les jours restants de Pro 7 jours se chevauchent et ne sont pas remboursés.',   // TARKISTA (päätös 98)
     'pro.b.alerts': 'Alertes aurores',   // TARKISTA
     'pro.b.cloudLayers': 'Nuages bas, moyens et hauts',   // TARKISTA
     'pro.b.fog': 'Brouillard sur la carte',   // TARKISTA

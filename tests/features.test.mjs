@@ -266,7 +266,8 @@ test('Pro-näkymä: uusiutuva iOS-tilaus, peruttu tilaus ja Google Play', () => 
   const s = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.1y', willRenew: true,
     latestPurchaseDateMillis: NOW - 10 * D, expirationDateMillis: NOW + 355 * D}), NOW);
   assert.deepEqual(s, {pro: true, kind: 'sub', product: 'pro_1y', purchased: NOW - 10 * D, expires: NOW + 355 * D,
-    willRenew: true, sku: null, store: 'APP_STORE', passUntil: null});
+    willRenew: true, sku: null, store: 'APP_STORE', passUntil: null,
+    items: [{product: 'pro_1y', purchased: NOW - 10 * D, expires: NOW + 355 * D, renews: true, willRenew: true}]});
   const c = F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: false,
     unsubscribeDetectedAtMillis: NOW - D, latestPurchaseDateMillis: NOW - 20 * D, expirationDateMillis: NOW + 160 * D}), NOW);
   assert.equal(c.kind, 'sub'); assert.equal(c.product, 'pro_6m'); assert.equal(c.willRenew, false);
@@ -311,4 +312,22 @@ test('Pro-näkymä: tilaus ensisijaisesti, kun myös passi on voimassa', () => {
   // ilman passia passUntil puuttuu
   assert.equal(F.proStatusFromCustomerInfo(ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: true,
     expirationDateMillis: NOW + D}), NOW).passUntil, null);
+});
+
+// Päätös 98 (27.11.2026): Pro-näkymä ostoittain (items).
+test('Pro-näkymä: ostot omina ryhminään (tilaus ensin, passi perässä)', () => {
+  const ci = ent({productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: false, unsubscribeDetectedAtMillis: NOW - 1,
+    latestPurchaseDateMillis: NOW - 60e3, expirationDateMillis: NOW + D});
+  ci.nonSubscriptionTransactions = [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - 3600e3}];
+  assert.deepEqual(F.proStatusFromCustomerInfo(ci, NOW).items, [
+    {product: 'pro_6m', purchased: NOW - 60e3, expires: NOW + D, renews: true, willRenew: false},
+    {product: 'pro_pass_7d', purchased: NOW - 3600e3, expires: NOW - 3600e3 + 7 * D, renews: false, willRenew: false}]);
+  // pelkkä iOS-passi ja Googlen passi: yksi ryhmä
+  const p = F.proStatusFromCustomerInfo({entitlements: {active: {}, all: {}},
+    nonSubscriptionTransactions: [{productIdentifier: 'fi.suni.auroraweather.pro.pass7', purchaseDateMillis: NOW - D}]}, NOW);
+  assert.deepEqual(p.items, [{product: 'pro_pass_7d', purchased: NOW - D, expires: NOW + 6 * D, renews: false, willRenew: false}]);
+  const g = F.proStatusFromCustomerInfo(ent({productIdentifier: 'pro:pass-7d', store: 'PLAY_STORE', latestPurchaseDateMillis: NOW - D,
+    expirationDateMillis: NOW + 6 * D}), NOW);
+  assert.equal(g.items.length, 1); assert.equal(g.items[0].product, 'pro_pass_7d');
+  assert.deepEqual(F.proStatusFromCustomerInfo(null, NOW).items, []);
 });

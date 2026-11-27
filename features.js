@@ -237,6 +237,8 @@ function entitlementFromCustomerInfo(ci, deviceNow = Date.now()){
     willRenew: bool, sku: Google Playn tilaustunnus (Hallitse tilausta -linkki) | null, store: kauppa | null}.
    kind 'pass' = 7 päivän passi (iOS nonSubscriptionTransactions tai Googlen prepaid), 'sub' = uusiutuva tilaus.
    willRenew: tilaus uusiutuu (RevenueCat willRenew eikä peruttu, unsubscribeDetectedAt); passilla aina false.
+   items (päätös 98, 27.11.2026): jokainen voimassa oleva osto omana ryhmänään Pro-näkymässä {product, purchased, expires,
+   renews, willRenew}; tilaus ensin, sitten passi (iOS-passiketju yhtenä: viimeisin ostoaika, ketjun päättyminen).
    Tuotetunnus: iOS = App Store -tunnus, Android = "tilaus:perussuunnitelma" tai tilaus + productPlanIdentifier. */
 function productOf(id, plan){
   if(!id) return null;
@@ -244,7 +246,7 @@ function productOf(id, plan){
   return PRODUCTS.find(p => p.ios === id || p.id === id || p.android === full || p.android === id) || null;
 }
 function proStatusFromCustomerInfo(ci, deviceNow = Date.now()){
-  const off = {pro: false, kind: null, product: null, purchased: null, expires: null, willRenew: false, sku: null, store: null, passUntil: null};
+  const off = {pro: false, kind: null, product: null, purchased: null, expires: null, willRenew: false, sku: null, store: null, passUntil: null, items: []};
   const e = entitlementFromCustomerInfo(ci, deviceNow);
   if(!e.pro) return off;
   const server = ciServerTime(ci), now = server != null ? Math.max(server, deviceNow) : deviceNow;
@@ -272,15 +274,21 @@ function proStatusFromCustomerInfo(ci, deviceNow = Date.now()){
       const cancelled = ent.unsubscribeDetectedAtMillis != null || !!ent.unsubscribeDetectedAt;
       const store = ent.store || null;
       const sku = /PLAY/i.test(String(store || '')) ? String(ent.productIdentifier || '').split(':')[0] || null : null;
-      return {...off, pro: true, kind: 'sub', product: p ? p.id : null, purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate),
-        expires: x, willRenew: !!ent.willRenew && !cancelled, sku, store, passUntil};
+      const sub = {product: p ? p.id : null, purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate), expires: x,
+        renews: true, willRenew: !!ent.willRenew && !cancelled};
+      const items = [sub];
+      if(passUntil) items.push({product: 'pro_pass_7d', purchased: passAt, expires: passUntil, renews: false, willRenew: false});
+      return {...off, pro: true, kind: 'sub', product: sub.product, purchased: sub.purchased,
+        expires: x, willRenew: sub.willRenew, sku, store, passUntil, items};
     }
     if(live && !passUntil && e.source !== 'pass'){   // Googlen passi (prepaid) oikeudesta
-      return {...off, pro: true, kind: 'pass', product: p ? p.id : 'pro_pass_7d', purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate),
-        expires: x, store: ent.store || null};
+      const it = {product: p ? p.id : 'pro_pass_7d', purchased: ms(ent.latestPurchaseDateMillis, ent.latestPurchaseDate), expires: x,
+        renews: false, willRenew: false};
+      return {...off, pro: true, kind: 'pass', product: it.product, purchased: it.purchased, expires: x, store: ent.store || null, items: [it]};
     }
   }
-  return {...off, pro: true, kind: 'pass', product: 'pro_pass_7d', purchased: passAt, expires: e.expires, store: 'APP_STORE'};
+  return {...off, pro: true, kind: 'pass', product: 'pro_pass_7d', purchased: passAt, expires: e.expires, store: 'APP_STORE',
+    items: [{product: 'pro_pass_7d', purchased: passAt, expires: e.expires, renews: false, willRenew: false}]};
 }
 
 // Tarjouksen paketit -> tuotteet. Ensin kaupan tuotetunnus (ios / android), sitten paketin tunnus (pkg) ja

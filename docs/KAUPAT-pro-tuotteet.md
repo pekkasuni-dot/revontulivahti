@@ -75,6 +75,25 @@ Googlen ostoikkunassa automaattisesti.
 
 (Edut erotettu tässä merkillä ·; syötä konsoliin kukin omaan kenttäänsä.)
 
+## Google Play – hinnat maittain (päätös 99, asetettu 27.11.2026)
+
+**Google lisää perushinnan päälle ALV:n.** Pelkkä perushinta euroina ei siis riitä: esimerkiksi Suomessa
+17,99 €:n perushinta näkyi ostajalle 22,99 €:na. Siksi hinnat asetettiin maittain veroineen.
+
+| Alue | Pro 1 vuosi (`p1y`) | Pro 6 kuukautta (`p6m`) | Pro 7 päivää (`pass-7d`) |
+|---|---|---|---|
+| Euromaat (myös "Muut maat/alueet (EUR)") ja Islanti | 17,99 € | 9,99 € | 3,99 € |
+| Iso-Britannia ja Gibraltar | 14,99 £ | 8,49 £ | 3,49 £ |
+| Muut maat | Googlen muunnokset | Googlen muunnokset | Googlen muunnokset |
+
+Hinnat ovat veroineen ja euromaissa samat kuin Applella. Sovellus näyttää aina kaupan hinnan (`priceString`).
+
+`p1y` on merkitty taaksepäin yhteensopivaksi perussuunnitelmaksi (vanha, passiivinen `6pm` ei enää).
+
+**Tarkastajan pääsy Pro-ominaisuuksiin:** tarjouskoodikampanja "Play review": 2 kertakäyttöistä koodia, 90 päivän
+ilmaisjakso Pro 1 vuoteen, voimassa 31.3.2027. Koodi on Play Consolen kirjautumistiedoissa (Sovelluksen sisältö),
+EI repossa eikä sovelluksessa (repo on julkinen).
+
 ## Tarkastuskuva (Apple Review Information)
 
 Kuvakaappaus ostonäkymästä: Aurora Dev -> Asetukset -> Kehittäjä -> Pro-tila pois -> napauta lukittua

@@ -104,10 +104,17 @@ error", API-avaimen Access ei ole Admin. Jos "No profiles for 'fi.suni.aurorawea
 vaihe 1. Avaimen voi perua (Revoke) ja tehdä uuden milloin tahansa; vaihda silloin salaisuudet.
 Ilman salaisuuksia työnkulku tekee allekirjoittamattoman koekäännöksen (tarkistaa vain kääntymisen).
 
-## Android: AAB (ei vielä Play Consoleen)
+## Android: AAB -> Google Playn sisäinen testi
 `.github/workflows/android-aab.yml` (Ubuntu, Java 21) tekee release-AAB:n työnkulun artefaktiksi
-(Actions -> ajo -> Artifacts, säilyy 3 vrk (2026-11-04)). Play Consoleen ei lähetetä ennen kuin yritystilin
-D-U-N-S-numero on saatu.
+(Actions -> ajo -> Artifacts, säilyy 3 vrk (2026-11-04)) ja **mainista ajettuna lataa sen automaattisesti
+Google Playn sisäiseen testiin** (2026-11-27): paketti `fi.suni.auroraweather`, kanava `internal`, tila `completed`,
+julkaisutiedot fi-FI = PR:n otsikko (yhdistämiskommitti) tai commit-viestin otsikko, enintään 500 merkkiä.
+Ei käsin latausta Play Consoleen.
+- Salaisuus `PLAY_SERVICE_ACCOUNT_JSON` = palvelutilin JSON-avain (github-play-upload@aurora-weather-7d550,
+  Play Consolessa oikeus vain testikanaviin). Puuttuu -> lataus ohitetaan varoituksella, ajo ei epäonnistu.
+- Ladataan vain, kun AAB on allekirjoitettu latausavaimella ja `jarsigner -verify` hyväksyi sen. Haara-ajo ja
+  Aurora Dev (`android-dev.yml`) eivät lataa. Tuotantokanavaan ei ladata koskaan (tuotanto Play Consolessa käsin).
+- versionCode = työnkulun ajonumero (`github.run_number`), kasvaa joka ajossa.
 - **Latausavain (upload key)** tehdään kerran omalla koneella (Windows; `keytool` tulee Javan mukana,
   esim. Android Studio tai Eclipse Temurin 21). Komentokehotteessa:
   `keytool -genkeypair -v -keystore aurora-upload.jks -alias aurora -keyalg RSA -keysize 4096 -validity 10000`

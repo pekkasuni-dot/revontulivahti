@@ -71,7 +71,7 @@ Ei IDFA:ta eikä App Tracking Transparency -kyselyä.
   Yhdysvaltoihin EU:n vakiosopimuslausekkeilla (2021/914, moduuli 2), RevenueCat ei ole DPF-listalla (päätös 94).
 - *IP-osoite:* palvelinlokeja ei koota eikä käytetä, joten niitä ei ilmoiteta erikseen
   (Applen ohje: ei tarvitse ilmoittaa, jos tietoa ei käytetä eikä säilytetä palvelun
-  toimittamisen jälkeen). TARKISTA, jos Cloudflare- tai GitHub-lokeja aletaan käyttää.
+  toimittamisen jälkeen). **Pysyvä muistutus:** jos Cloudflaren tai GitHubin lokeja aletaan käyttää, päivitä seloste ja lomakkeet.
 - *Reittiohjeet:* siirto toiseen sovellukseen käyttäjän pyynnöstä, ei kerää tekijä eikä kumppani.
 - *Optional disclosure* -poikkeus (harvoin kerätty, käyttäjän erikseen valitsema) ei sovi
   sijaintiin, koska tilaus on pysyvä -> ilmoitetaan.
@@ -90,7 +90,7 @@ kategoriat Weather / Travel, App Store Server Notifications (v2) RevenueCatin os
 |---|---|
 | Does your app collect or share any of the required user data types? | **Yes** |
 | Is all of the user data collected by your app encrypted in transit? | **Yes** (kaikki yhteydet HTTPS/TLS; FCM TLS) |
-| Do you provide a way for users to request that their data is deleted? | **Yes** – hälytysten kytkeminen pois peruu aiheet, sovelluksen poisto poistaa kaiken laitteesta; pyyntö sähköpostilla (selosteen kohta 1). TARKISTA: Play vaatii tilin luovissa sovelluksissa poistolinkin; tilejä ei ole, joten verkkolinkkiä ei vaadita |
+| Do you provide a way for users to request that their data is deleted? | **Yes** – hälytysten kytkeminen pois peruu aiheet, sovelluksen poisto poistaa kaiken laitteesta; pyyntö sähköpostilla (selosteen kohta 1). **Ratkaistu 27.11.:** poistopyyntölinkkiä ei tarvita, koska sovellus ei salli tilien luomista (Data safety: "Sovellukseni ei salli käyttäjien luoda tiliä"); muut poistot sähköpostilla selosteen mukaan |
 | Has your app been independently validated (MASA)? | No |
 | Families / Target audience | Kohderyhmä 13+ (Pekan päätös 22.11.2026), **ei** lapsille suunnattu -> ei Families-ohjelmaa |
 | Account creation | Sovellus ei luo tilejä |
@@ -113,8 +113,9 @@ sovellukseen (reittiohje). Siksi kaikki rivit "Collected", ei "Shared".
 - *Approximate location:* Playn määritelmä = sijainti, joka on vähintään 3 km² tarkka tai
   karkeampi; aiheen ruutu (~2 500 km²) täyttää sen. Ei ohimenevä, koska FCM säilyttää
   tilauksen. Sovellus pyytää Androidilla `ACCESS_FINE_LOCATION`-luvan (paikannus), mutta
-  laitteelta lähtee vain karkea alue -> Precise ei kerätä. TARKISTA, että manifestin luvat ja
-  vastaus ovat linjassa (Play voi kysyä, miksi tarkka lupa).
+  laitteelta lähtee vain karkea alue -> Precise ei kerätä. **Ratkaistu 27.11.:** `ACCESS_FINE_LOCATION` on oman
+  sijainnin näyttöön ja reittiohjeeseen, vain etualalla; tarkka sijainti ei lähde laitteelta -> ei Data safety
+  -keruuta eikä erillistä ilmoitusta (ei taustasijaintia).
 - *Device or other IDs:* Googlen Firebase-ohjeen mukaan Firebase Cloud Messaging kerää
   Firebase installation ID:n / FCM-tunnuksen ("Device or other IDs", App functionality).
 - *Purchase history:* RevenueCatin Data safety -ohje: Financial info > Purchase history ja
@@ -133,6 +134,9 @@ ei mainostunnusta; ei viranomais-, finanssi- eikä terveysominaisuuksia; elinkei
 https://suniapps.com/aurora/terms/.
 
 ## 3. Tarkistettavaa (päivitetty 27.11.2026)
+
+Ratkaistu 27.11.: poistopyyntölinkki (ei tarvita, ei tilejä), tarkan sijainnin lupa (vain laitteessa, etualalla).
+Pysyvä muistutus: jos Cloudflaren tai GitHubin lokeja aletaan käyttää, päivitä seloste ja lomakkeet.
 
 1. (Ratkaistu 27.11.: osoitteet annettu konsoleihin, ks. yllä; englanninkielinen Apple-sivu kauppakuvausten yhteydessä.)
 2. Päätös 73 toteutettu: palaute-Workerin osoite (`ALERT_FB.url`) ja lähetyskoodi poistettu

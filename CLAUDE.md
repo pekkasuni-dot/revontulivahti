@@ -35,7 +35,7 @@ piirroksesta pyöristetyin kulmin (rx 230).
   `FILES`/`DIRS`-listaan. Omat paikat sovelluksessa `@capacitor/preferences` (`PLACES_STORE`). Kuvakkeet YHDESTÄ
   lähdekuvasta `assets/kuvake.png` (1024², ei läpinäkyvyyttä) -> `node scripts/app-icons.mjs` (iOS, Android, PWA
   `icons/icon-*.png`). Käännökset: `ios-testflight.yml` (macos-26, API-avain + automaattinen allekirjoitus, lähetys
-  vain mainista) ja `android-aab.yml` (artefakti, ei Play Consoleen); haaralla koekäännös `.github/sovellus-koe.env`.
+  vain mainista) ja `android-aab.yml` (artefakti + mainista automaattisesti Google Playn sisäiseen testiin, `PLAY_SERVICE_ACCOUNT_JSON`); haaralla koekäännös `.github/sovellus-koe.env`.
   Avaimet, vaiheet ja natiiviominaisuuksien lista (Apple 4.2): OHJE-kaupat.md.
   **Kehitysversio "Aurora Dev" (2026-10-30, `fi.suni.auroraweather.dev`, `ios-dev.yml`):**
   `APP_DEV=1 node scripts/build-app.mjs` -> paketissa vain latain `scripts/app-dev-loader.html` + capacitor.js;

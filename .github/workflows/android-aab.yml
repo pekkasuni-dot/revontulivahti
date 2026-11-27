@@ -1,7 +1,9 @@
 name: Android-sovellus (AAB)
 
 # Capacitor-sovelluksen Android-käännös (2026-10-27, ks. OHJE-kaupat.md): release-AAB
-# työnkulun artefaktiksi (3 vrk, 2026-11-04). EI lähetetä Play Consoleen (yritystili odottaa D-U-N-S-numeroa).
+# työnkulun artefaktiksi (3 vrk, 2026-11-04). 2026-11-27: mainista ajettuna allekirjoitettu AAB ladataan myös
+# Google Playn SISÄISEEN testiin (internal, completed), salaisuus PLAY_SERVICE_ACCOUNT_JSON. Ei koskaan tuotantoon,
+# ei Dev-käännöstä, ei allekirjoittamatonta AAB:tä. Ilman salaisuutta lataus ohitetaan varoituksella.
 # Latausavain GitHubin salaisuuksista; ilman niitä AAB jää allekirjoittamatta (koekäännös).
 # Käynnistys käsin (Actions -> Run workflow) tai haaralla .github/sovellus-koe.env-muutoksesta.
 on:
@@ -119,6 +121,7 @@ jobs:
               case "$VERIFY" in *"jar verified"*) ;; *) echo "::error::AAB:n allekirjoitus ei kelpaa"; exit 1;; esac
               CERT=$(keytool -printcert -jarfile "$AAB" 2>&1 || true)
               echo "$CERT" | grep -E "Owner|SHA256:" | head -2 || true
+              echo "signed=true" >> "$GITHUB_OUTPUT"
               echo "::notice::AAB allekirjoitettu latausavaimella: aurora-android-aab-${{ github.run_number }} (versionCode $CODE)."
             else
               mv "$AAB" "${AAB%.aab}-ALLEKIRJOITTAMATON.aab"
@@ -146,3 +149,41 @@ jobs:
           name: aurora-android-apk-debug-${{ github.run_number }}
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 3   # 2026-11-04
+      # Google Play, sisäinen testi (2026-11-27). Ehdot: ei Dev, vain main, AAB allekirjoitettu ja tarkistettu
+      # (signed=true asetetaan vain jarsignerin hyväksymälle AAB:lle). Kanava AINA internal (ei tuotantoa).
+      - name: Play-lataus - salaisuus ja julkaisutiedot
+        id: play
+        if: ${{ !inputs.dev && github.ref == 'refs/heads/main' && steps.build.outputs.signed == 'true' }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$PLAY_JSON" ]; then
+            echo "::warning::PLAY_SERVICE_ACCOUNT_JSON puuttuu -> AAB:tä ei ladattu Google Playhin (artefakti tehty)."
+            echo "upload=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Julkaisutiedot fi-FI: PR:n otsikko (yhdistämiskommitin runko) tai commit-viestin otsikko, enintään 500 merkkiä.
+          SUBJ=$(git log -1 --format=%s)
+          case "$SUBJ" in
+            "Merge pull request"*) NOTE=$(git log -1 --format=%b | sed '/^[[:space:]]*$/d' | head -1) ;;
+            *) NOTE="$SUBJ" ;;
+          esac
+          [ -n "$NOTE" ] || NOTE="$SUBJ"
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          printf '%s' "$NOTE" | python3 -c 'import sys; sys.stdout.write(sys.stdin.read()[:500])' > "$RUNNER_TEMP/whatsnew/whatsnew-fi-FI"
+          echo "Julkaisutiedot (fi-FI): $(cat "$RUNNER_TEMP/whatsnew/whatsnew-fi-FI")"
+          echo "upload=true" >> "$GITHUB_OUTPUT"
+      - name: Play-lataus - sisäinen testi
+        if: ${{ steps.play.outputs.upload == 'true' }}
+        # r0adkll/upload-google-play v1.1.5, kiinnitetty commit-tunnisteeseen
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: fi.suni.auroraweather
+          releaseFiles: android/app/build/outputs/bundle/release/*.aab
+          track: internal
+          status: completed
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+      - name: Play-lataus - tulos
+        if: ${{ steps.play.outputs.upload == 'true' }}
+        run: echo "::notice::Ladattu Google Playn sisäiseen testiin - fi.suni.auroraweather versionCode ${{ steps.build.outputs.code }} (${{ steps.build.outputs.version }})."

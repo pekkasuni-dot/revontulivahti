@@ -40,10 +40,9 @@ Mitä on tehty (haara `claude/capacitor`):
 - Tunnistetta EI voi vaihtaa julkaisun jälkeen (uusi tunniste = uusi sovellus).
 
 ## Kuvakkeen vaihto
-Kaikki kuvakkeet tehdään YHDESTÄ lähdekuvasta: **`assets/kuvake.png`, 1024 × 1024 PNG, ei
-läpinäkyvyyttä** (2026-10-28: Suni-design systemin `aurora.svg`, lähde `assets/kuvake.svg`;
-PNG: `sharp('assets/kuvake.svg').resize(1024,1024).removeAlpha().png()`).
-1. Korvaa `assets/kuvake.png` uudella kuvalla (sama nimi). Tärkeä sisältö keskelle: Android rajaa
+Kaikki kuvakkeet tehdään YHDESTÄ lähdekuvasta: **`design/icon/aurora_atlas_master.png`, 1024 × 1024 PNG, ei
+läpinäkyvyyttä** (27.11.2026: Aurora Atlas -kuvake; ennen `assets/kuvake.png`/`.svg`, Suni `aurora.svg`, poistettu).
+1. Korvaa `design/icon/aurora_atlas_master.png` uudella kuvalla (sama nimi). Tärkeä sisältö keskelle: Android rajaa
    kuvakkeen ympyräksi, jonka halkaisija on n. 60-66 % kuvan leveydestä. iOS pyöristää kulmat itse.
    Älä tee kuvaan omia pyöristettyjä kulmia tai läpinäkyvää reunaa.
 2. Aja `node scripts/app-icons.mjs` (skripti tarkistaa koon ja läpinäkyvyyden). Se luo:

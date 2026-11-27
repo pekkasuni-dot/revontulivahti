@@ -12,7 +12,7 @@
    - Päätös 42 (11.11.2026): yksi ilmoitusteksti (title/body) Nyt ja Tulossa; Tänä yönä -tekstit poistettu;
      report.* = sovelluksen sääraporttiikkuna.
    - Prosentti: fi, es ja fr "62 %" (sitova välilyönti), en ja zh "62%".
-   - zh: natiivilukijan tarkistus ennen kauppaversiota (päätös 36).
+   - Kaikki kielet tarkistettu 27.11.2026 (päätös 69).
    Lataus: selain <script src="alert-texts.js"> ENNEN i18n.js:ää (globalThis.AlertTexts), Node require().
    ══════════════════════════════════════════════════════════════ */
 (function(root){
@@ -68,7 +68,7 @@ const TEXTS = {
     'report.at': 'Estimated time',
     'report.cloud': 'Cloud cover (median)',
   },
-  zh: {   // TARKISTAMATON (natiivilukija ennen kauppaversiota)
+  zh: {   // tarkistettu 27.11.2026 (päätös 69)
     'type.now': '现在有极光',
     'type.coming': '极光即将出现',
     'title': '你所在区域可能看到极光',
@@ -81,16 +81,16 @@ const TEXTS = {
     'channel': '极光提醒',
     'report.title': '极光报告',
     'report.sent': '发送时间 {time}',
-    'report.place': '地点',   // TARKISTAMATON
-    'report.south': 'Bz 向南',   // TARKISTAMATON
-    'report.southVal': '{min} 分钟',   // TARKISTAMATON
-    'report.own': '你的位置',   // TARKISTAMATON
-    'report.ownLast': '你的位置（最后已知）',   // TARKISTAMATON
+    'report.place': '地点',
+    'report.south': 'Bz 南向',
+    'report.southVal': '{min} 分钟',
+    'report.own': '你的位置',
+    'report.ownLast': '你的位置（上次已知）',
     'report.vis': '机会',
     'report.at': '预计时间',
     'report.cloud': '云量（中位数）',
   },
-  es: {   // TARKISTA (26.11.2026; ennen es-käyttäjät saivat englanninkieliset hälytykset)
+  es: {   // 26.11.2026, tarkistettu 27.11.2026 (päätös 69)
     'type.now': 'Auroras ahora',
     'type.coming': 'Auroras pronto',
     'title': 'Las auroras podrían verse en tu zona',
@@ -112,7 +112,7 @@ const TEXTS = {
     'report.at': 'Hora estimada',
     'report.cloud': 'Nubosidad (mediana)',
   },
-  fr: {   // TARKISTA (26.11.2026; ennen fr-käyttäjät saivat englanninkieliset hälytykset)
+  fr: {   // 26.11.2026, tarkistettu 27.11.2026 (päätös 69)
     'type.now': 'Aurores maintenant',
     'type.coming': 'Aurores bientôt',
     'title': 'Des aurores pourraient être visibles dans votre zone',
@@ -122,7 +122,7 @@ const TEXTS = {
     'models.most': 'La plupart des modèles météo prévoient un ciel assez dégagé.',
     'models.half': 'Les modèles météo divergent sur la nébulosité.',
     'kp': 'Kp {range}.',
-    'channel': 'Alertes aurores',
+    'channel': 'Alertes d’aurores',
     'report.title': 'Rapport d’aurores',
     'report.sent': 'Envoyé à {time}',
     'report.place': 'Lieu',

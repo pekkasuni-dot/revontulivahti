@@ -1,3 +1,2 @@
 /* Sijaintiluvan selitys (Julkaisutarkistus 2, kohta 4.1, 21.11.2026). Sama sisältö kuin Info.plist (en). */
-/* TARKISTA: käännös tarkistamatta (päätös 69) */
-"NSLocationWhenInUseUsageDescription" = "你的位置仅在手机上使用，用于显示你所在地的极光机会、云量和天黑时间。如果开启极光提醒，只有大致区域（约 50 公里）会提供给 Google 的通知服务，用于发送提醒。";
+"NSLocationWhenInUseUsageDescription" = "你的位置在手机上用于显示你所在地的极光机会、云量和天黑时间。如果开启极光提醒，仅会将大致区域（约 50 公里）提供给 Google 的通知服务，以便发送提醒。";

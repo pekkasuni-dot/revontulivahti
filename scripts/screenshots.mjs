@@ -1120,6 +1120,63 @@ const STATES = {
     await page.evaluate(() => { setProTestMode('free'); if(!state.cloudsOn) toggleClouds(); if(!state.windOn) setWindOn(true); });
     await openLayers(page);
   },
+  // Päätös 69 (27.11.2026): mahtuvatko tekstit valitulla kielellä. Käy läpi näkymät, kuvaa jokaisen ja etsii tekstit,
+  // jotka leikkautuvat (overflow/ellipsis), menevät näytön yli tai napin/välilehden reunan yli. Tulos konsoliin ja
+  // <koko>-kielet-mahtuu-<kieli>.json. Ajo: node scripts/screenshots.mjs --offline --sizes=360x640 --states=kielet-mahtuu --lang=fr
+  'kielet-mahtuu': async page => {
+    const ev = (f, a) => page.evaluate(f, a);
+    const audit = () => ev(() => {
+      const out = [], W = innerWidth;
+      const vis = el => { const cs = getComputedStyle(el); if(cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return false;
+        const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < innerHeight; };
+      for(const el of document.querySelectorAll('body *')){
+        if(el.closest('#map, svg, script, style, #dbgMap, .maplibregl-ctrl, [hidden], [aria-hidden="true"]')) continue;
+        const txt = [...el.childNodes].filter(n => n.nodeType === 3 && n.textContent.trim()).map(n => n.textContent.trim()).join(' ');
+        if(!txt || !vis(el) || el.clientWidth <= 2) continue;   // ruudunlukijan piilotekstit (sr-only)
+        let p = el, ok = true; while(p && p !== document.body){ if(!vis(p)) { ok = false; break; } p = p.parentElement; }
+        if(!ok) continue;
+        // osuuko päällimmäinen elementti tekstiin (ei toisen ikkunan alla)
+        const range = document.createRange(); range.selectNodeContents(el); const tr = range.getBoundingClientRect();
+        const cx = Math.min(W - 1, Math.max(0, tr.left + tr.width / 2)), cy = Math.min(innerHeight - 1, Math.max(0, tr.top + tr.height / 2));
+        const top = document.elementFromPoint(cx, cy); if(top && !el.contains(top) && !top.contains(el)) continue;
+        const cs = getComputedStyle(el), sel = (el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/).join('.') : ''));
+        const why = [];
+        if((/hidden|clip/.test(cs.overflowX) || cs.textOverflow === 'ellipsis') && el.scrollWidth > el.clientWidth + 1) why.push('leikkautuu ' + el.scrollWidth + '>' + el.clientWidth);
+        if(tr.right > W + 0.5 || tr.left < -0.5) why.push('näytön yli');
+        const box = el.parentElement && el.closest('button, [role=tab], [role=switch], .seg, .lm-pill');
+        if(box && box !== el){ const b = box.getBoundingClientRect(); if(tr.right > b.right + 1 || tr.left < b.left - 1) why.push('napin yli'); }
+        if(why.length) out.push({sel, txt: txt.slice(0, 80), why: why.join(', ')});
+      }
+      return out;
+    });
+    const res = {};
+    const step = async (name, f, arg) => {
+      try{ await ev(f, arg); await page.waitForTimeout(450); res[name] = await audit(); await page.screenshot({path: page.__shot(name)}); }
+      catch(e){ res[name] = [{sel: '-', txt: 'VIRHE: ' + e.message.split('\n')[0], why: ''}]; }
+    };
+    await page.waitForTimeout(800);
+    await step('kartta', () => { closeMenu(); setInfoOpen(false); });
+    await step('nyt', () => { setInfoOpen(true, true); selectInfoTab('tabBtnNow'); $('info').classList.add('full'); });
+    await step('nyt-alas', () => { const b = $('info').querySelector('.is-body'); if(b) b.scrollTop = b.scrollHeight; });
+    await step('yo', () => selectInfoTab('tabBtnNight'));
+    await step('viikko', () => selectInfoTab('tabBtn7d'));
+    await step('yon-tunnit', () => { const k = (week.nights || []).findIndex(n => n && n.kind === 'ok'); if(k >= 0) openNightDetail(k); });
+    await step('selitykset', () => openGlossary());
+    await step('kaavio-kp', () => { closeInfoAll(); setInfoOpen(true, true); $('info').classList.add('full'); selectInfoTab('tabBtnNow'); openSwChart('kp'); });
+    await step('tasot', () => { closeInfoAll(); openMenu('layerMenu'); setLmView('lmMain'); });
+    for(const v of ['settingsPanel', 'aboutPanel', 'lmInfoView', 'placesView', 'alertsView']) await step(v, v => setLmView(v), v);
+    await step('pro-nakyma', () => openProView());
+    await step('pro-ikkuna', () => { closeMenu(); openProSheet('cloudLayers'); });
+    await step('saamalli', () => { closeProSheet(); setModelQuickOpen(true); });
+    await step('opastus-0', async () => { setModelQuickOpen(false); await introStart(); });
+    for(let i = 1; i < 6; i++) await step('opastus-' + i, i => introShowStep(i), i);
+    await ev(() => { try{ introEnd(false); }catch(e){} });
+    await step('lippu', () => { setPoint(68.9, 20.8); });
+    let n = 0;
+    for(const [k, list] of Object.entries(res)) for(const x of list){ n++; console.log(`kielet-mahtuu ${LANG} ${k}: ${x.sel} "${x.txt}" ${x.why}`); }
+    fs.writeFileSync(page.__shot('tulos').replace(/\.png$/, '.json'), JSON.stringify(res, null, 1));
+    console.log(`kielet-mahtuu ${LANG}: ${n} havaintoa`);
+  },
   'pro-ikkuna': async page => {
     await page.evaluate(() => { setProTestMode('free'); if(!state.cloudsOn) toggleClouds(); });
     await openLayers(page); await lmClick(page, 'cloud', 'low'); await page.waitForTimeout(400);

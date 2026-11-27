@@ -1,7 +1,7 @@
 {
-  "name": "Aurora Weather by Suni",
+  "name": "Aurora Atlas",
   "short_name": "Aurora",
-  "description": "Näenkö revontulet tästä pisteestä tänä yönä? Revontuliennuste, pilvisyys ja pimeys yhdessä kartassa.",
+  "description": "Näenkö revontulet tästä pisteestä tänä yönä? Revontulien ennuste, pilvisyys ja pimeys yhdessä kartassa.",
   "lang": "fi",
   "start_url": "./",
   "scope": "./",

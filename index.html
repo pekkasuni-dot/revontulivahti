@@ -41,7 +41,7 @@
 <meta name="application-name" content="Aurora Atlas">
 <meta name="description" content="Näenkö revontulet tästä pisteestä tänä yönä? Revontulien ennuste, pilvisyys ja pimeys yhdessä kartassa.">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="icon" type="image/png" href="icons/logo.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <!-- MapLibre omista tiedostoista (2026-10, latausnopeus): tulee Service Workerin
@@ -138,7 +138,7 @@
     box-shadow:0 4px 16px rgba(0,0,0,.45);
   }
   header .logo{
-    width:30px;height:30px;flex:none;
+    width:30px;height:30px;flex:none;border-radius:7px;display:block;   /* iOS-kuvakkeen kulmasäde ~22,5 % */
   }
   header h1{display:none}
   /* Haaran esikatselu (data-preview, esikatselu.yml): merkintä nimen perään. */
@@ -1435,13 +1435,8 @@
 <div id="map" role="application" aria-label="Revontulikartta" data-i18n-aria="map.aria"></div>
 
 <header id="logoBtn">
-  <!-- Logo = Suni-design systemin Aurora Weather -kuvake (2026-10-28), sama kuin icons/logo.svg. -->
-  <svg class="logo" viewBox="0 0 1024 1024" aria-hidden="true">
-    <rect width="1024" height="1024" rx="230" fill="#0B1630"/>
-    <path d="M330 700 Q512 460 694 700" fill="none" stroke="#1E8F68" stroke-width="56" stroke-linecap="round"/>
-    <path d="M250 640 Q512 220 774 640" fill="none" stroke="#3DF2A0" stroke-width="88" stroke-linecap="round"/>
-    <path d="M700 228 Q700 300 772 300 Q700 300 700 372 Q700 300 628 300 Q700 300 700 228 Z" fill="#F4F7FF"/>
-  </svg>
+  <!-- Logo = Aurora Atlas -sovelluskuvake (27.11.2026), icons/logo.png = scripts/app-icons.mjs lähteestä design/icon/aurora_atlas_master.png. -->
+  <img class="logo" src="icons/logo.png" width="30" height="30" alt="" aria-hidden="true">
   <h1 data-i18n="app.name">Aurora Atlas</h1>
   <span class="pro-chip" id="proChip" hidden>PRO</span>
 </header>
@@ -2102,7 +2097,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.437';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.438';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

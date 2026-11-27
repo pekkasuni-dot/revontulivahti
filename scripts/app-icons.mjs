@@ -109,7 +109,8 @@ execFileSync('npx', ['capacitor-assets', 'generate', '--ios', '--android', '--as
   '--iconBackgroundColor', BG, '--splashBackgroundColor', BG, '--splashBackgroundColorDark', BG], {stdio: 'inherit'});
 
 // PWA (verkkoversio): maskable-kuvakkeen turva-alue on keskimmäinen 80 %.
-for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512]])
+for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512],
+                    ['icons/logo.png', 96]])   // logo.png (27.11.2026): välilehtikuvake + yläreunan logo (30 px @3x)
   await sharp(src).resize(n, n, {kernel: 'lanczos3'}).png({compressionLevel: 9}).toFile(f);
 fs.rmSync(TMP, {recursive: true, force: true});
-console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png');
+console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png, icons/logo.png');

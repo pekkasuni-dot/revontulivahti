@@ -51,8 +51,8 @@ läpinäkyvyyttä** (27.11.2026: Aurora Atlas -kuvake; ennen `assets/kuvake.png`
    - Android-kuvakkeet kaikkiin kokoihin (myös adaptiivinen ja pyöreä) ja käynnistyskuvat,
    - PWA-kuvakkeet `icons/icon-192.png`, `icons/icon-512.png`, `icons/icon-512-maskable.png`.
 3. Commit (versio nousee automaattisesti, koska `icons/` muuttui) ja aja käännökset uudelleen.
-- Erikseen (ei skriptin piirissä): välilehden kuvake `icons/logo.svg` ja yläreunan logo (sama piirros
-  inline-SVG:nä `index.html`:ssä). Vaihda ne käsin, jos brändimerkki muuttuu.
+- Välilehden kuvake ja yläreunan logo: `icons/logo.png` (96 px), skripti luo sen samasta lähdekuvasta (27.11.2026;
+  ennen käsin piirretty `icons/logo.svg` + inline-SVG).
 - Claude-ympäristössä kuvan voi myös piirtää skriptillä; omalla koneella riittää kuvan korvaaminen
   ja `npm install` + `node scripts/app-icons.mjs`.
 

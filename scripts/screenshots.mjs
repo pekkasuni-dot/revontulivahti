@@ -1299,6 +1299,9 @@ const STATES = {
       rcApply(window.__rc.ci); });
     await page.waitForTimeout(300);
     if(await ev(() => !Features.isPro() || state.cloudModel !== 'harmonie' || state.windLevel !== '500')) fail('valmistelu');
+    // 27.11.: päättyy tänään -> kellonaika mukaan ("Voimassa tänään klo 15.40 asti")
+    const today = await ev(() => $('proNavSum').textContent);
+    if(!/^Voimassa tänään klo \d{1,2}[.:]\d{2} asti$/.test(today)) fail('tänään-teksti ' + today);
     await page.waitForTimeout(3000);
     const r5 = await ev(() => ({pro: Features.isPro(), chip: !$('proChip').hidden, model: state.cloudModel, layer: state.cloudLayer, wind: state.windLevel}));
     if(r5.pro || r5.chip || r5.model !== 'ecmwf' || r5.layer !== 'total' || r5.wind !== 'surface') fail('päättyminen ajastimella ' + JSON.stringify(r5));

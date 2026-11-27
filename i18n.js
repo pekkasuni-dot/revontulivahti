@@ -272,6 +272,9 @@ const I18N = {
     'pro.status.on': 'Käytössä',
     'pro.status.until': 'Voimassa {date} asti',
     'pro.status.renews': 'Uusiutuu {date}',
+    'pro.status.untilToday': 'Voimassa tänään klo {time} asti',
+    'pro.status.renewsToday': 'Uusiutuu tänään klo {time}',
+    'pro.todayAt': 'tänään klo {time}',
     'pro.view.status': 'Tila',
     'pro.view.product': 'Tuote',
     'pro.view.purchased': 'Ostettu',
@@ -876,6 +879,9 @@ const I18N = {
     'pro.status.on': 'Active',
     'pro.status.until': 'Active until {date}',
     'pro.status.renews': 'Renews {date}',
+    'pro.status.untilToday': 'Active until {time} today',
+    'pro.status.renewsToday': 'Renews today at {time}',
+    'pro.todayAt': 'today at {time}',
     'pro.view.status': 'Status',
     'pro.view.product': 'Product',
     'pro.view.purchased': 'Purchased',
@@ -1483,6 +1489,9 @@ const I18N = {
     'pro.status.on': '已启用',   // TARKISTAMATON
     'pro.status.until': '有效期至 {date}',   // TARKISTAMATON
     'pro.status.renews': '{date} 续订',   // TARKISTAMATON
+    'pro.status.untilToday': '今天 {time} 前有效',   // TARKISTAMATON
+    'pro.status.renewsToday': '今天 {time} 续订',   // TARKISTAMATON
+    'pro.todayAt': '今天 {time}',   // TARKISTAMATON
     'pro.view.status': '状态',   // TARKISTAMATON
     'pro.view.product': '产品',   // TARKISTAMATON
     'pro.view.purchased': '购买日期',   // TARKISTAMATON
@@ -2088,6 +2097,9 @@ const I18N = {
     'pro.status.on': 'Activo',   // TARKISTA
     'pro.status.until': 'Activo hasta el {date}',   // TARKISTA
     'pro.status.renews': 'Se renueva el {date}',   // TARKISTA
+    'pro.status.untilToday': 'Activo hasta hoy a las {time}',   // TARKISTA
+    'pro.status.renewsToday': 'Se renueva hoy a las {time}',   // TARKISTA
+    'pro.todayAt': 'hoy a las {time}',   // TARKISTA
     'pro.view.status': 'Estado',   // TARKISTA
     'pro.view.product': 'Producto',   // TARKISTA
     'pro.view.purchased': 'Comprado',   // TARKISTA
@@ -2693,6 +2705,9 @@ const I18N = {
     'pro.status.on': 'Actif',   // TARKISTA
     'pro.status.until': 'Actif jusqu’au {date}',   // TARKISTA
     'pro.status.renews': 'Renouvellement le {date}',   // TARKISTA
+    'pro.status.untilToday': 'Actif aujourd’hui jusqu’à {time}',   // TARKISTA
+    'pro.status.renewsToday': 'Renouvellement aujourd’hui à {time}',   // TARKISTA
+    'pro.todayAt': 'aujourd’hui à {time}',   // TARKISTA
     'pro.view.status': 'État',   // TARKISTA
     'pro.view.product': 'Produit',   // TARKISTA
     'pro.view.purchased': 'Acheté le',   // TARKISTA

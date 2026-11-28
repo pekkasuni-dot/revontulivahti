@@ -1,15 +1,16 @@
 #!/usr/bin/env node
-// Sovelluksen kuvakkeet YHDESTÄ lähdekuvasta (2026-10-27, ks. OHJE-kaupat.md "Kuvakkeen vaihto"):
-//   design/icon/aurora_atlas_master.png  1024 x 1024 PNG, ei läpinäkyvyyttä (Aurora Atlas, 27.11.2026; ennen assets/kuvake.png).
-// Luo: iOS-kuvake + käynnistyskuva (ios/), Android-kuvakkeet (myös adaptiivinen) + käynnistyskuva
-// (android/) sekä PWA-kuvakkeet icons/icon-192.png, icon-512.png ja icon-512-maskable.png.
-// Android rajaa kuvakkeen ympyräksi tai pyöreäkulmaiseksi: tärkeä sisältö keskelle (halkaisija
-// n. 60 % kuvan leveydestä). iOS pyöristää kulmat itse.
-//   node scripts/app-icons.mjs [lähdekuva.png]
-// Kehitysversion "Aurora Dev" kuvake (2026-10-31): sama kuva + DEV-nauha alareunassa ->
-// ios/App/App/Assets.xcassets/AppIcon-Dev.appiconset (Xcode-konfiguraatio Dev) ja Androidin
-// mipmap-*/ic_launcher_dev* (2026-11-01, Gradle -PappDev=1). Luodaan aina;
-// pelkkä Dev-kuvake (muut ennallaan): node scripts/app-icons.mjs --dev-only
+// Sovelluksen kuvakkeet YHDESTÄ lähdekuvasta (ks. OHJE-kaupat.md "Kuvakkeen vaihto"):
+//   design/icon/aurora_atlas_master.png  neliö, vähintään 1024 x 1024 PNG, ei läpinäkyvyyttä (skaalataan 1024:ään).
+//   node scripts/app-icons.mjs [lähdekuva.png] [--dev-only]
+// Luo (28.11.2026, Atlas-perheen kuvaketyyli, ks. ARCHITECTURE.md):
+// - iOS: AppIcon 1024 RGB ilman alfaa (koko kuva, iOS pyöristää kulmat), AppIcon-Dev (+ DEV-nauha), käynnistyskuvat.
+// - Android: adaptiivinen kuvake (mipmap-anydpi-v26 ic_launcher*.xml, kerrokset 108 dp kaikkiin tiheyksiin) sekä
+//   legacy ic_launcher / ic_launcher_round (48 dp). Androidille kuva PIENENNETÄÄN (ANDROID_SCALE) ja häivytetään
+//   reunaväriin, jotta symboli pysyy 66 dp:n turva-alueella (ympyrä-, neliö- ja pisaramaski). Dev: sama + DEV-nauha.
+// - Play Console: design/icon/play-store-512.png (512, 32-bit, alfa 255).
+// - Verkko: icons/icon-192.png, icon-512.png, icon-512-maskable.png (pienennetty, maskable-turva-alue 80 %) ja
+//   icons/logo.png (favicon + yläreunan logo).
+// Ilmoituskuvake android/.../drawable/ic_stat_aurora.xml on käsin piirretty vektori (ei tämän skriptin piirissä).
 import sharp from 'sharp';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,19 +21,45 @@ const DEV_ONLY = ARGS.includes('--dev-only');
 const SRC = ARGS.find(a => !a.startsWith('--')) || 'design/icon/aurora_atlas_master.png';
 const TMP = 'build/app-icons';
 const BG = '#070E20';   // käynnistyskuvan tausta = sovelluksen tausta (manifest background_color)
+const RES = 'android/app/src/main/res';
+const DPI = {ldpi: .75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4};
+// Symbolin pienennys Androidin adaptiiviselle kuvakkeelle: turva-alue 66/72 dp = ympyrä, säde 45,8 % kuvan leveydestä.
+// Karttalehden kauimmat kulmat ovat lähdekuvassa ~54 % leveydestä keskeltä -> 0,8 -> ~43 % (marginaalia hehkulle).
+const ANDROID_SCALE = 0.8;
+// PWA:n maskable-kuvake: turva-alue ympyrä, säde 40 % -> 0,72.
+const MASKABLE_SCALE = 0.72;
 
 const meta = await sharp(SRC).metadata();
-if(meta.width !== 1024 || meta.height !== 1024) throw new Error(`${SRC}: koko ${meta.width} x ${meta.height}, pitää olla 1024 x 1024`);
+if(meta.width !== meta.height || meta.width < 1024) throw new Error(`${SRC}: koko ${meta.width} x ${meta.height}, pitää olla neliö ja vähintään 1024 x 1024`);
 if(meta.hasAlpha){
   const {channels} = await sharp(SRC).stats();
   if(channels[3].min < 255) throw new Error(`${SRC}: kuvassa on läpinäkyvyyttä (iOS-kuvake ei salli sitä)`);
 }
-const src = await sharp(SRC).removeAlpha().png().toBuffer();
+const src = await sharp(SRC).removeAlpha().resize(1024, 1024, {kernel: 'lanczos3'}).png().toBuffer();
 
+// Kuvan reunojen keskiväri (pienennettyjen versioiden täyttö).
+async function edgeColor(img){
+  const {data} = await sharp(img).resize(32, 32).raw().toBuffer({resolveWithObject: true});
+  const c = [0, 0, 0]; let n = 0;
+  for(let i = 0; i < 32; i++) for(const j of [0, 31]) for(const [x, y] of [[i, j], [j, i]]){
+    for(let k = 0; k < 3; k++) c[k] += data[(y * 32 + x) * 3 + k]; n++;
+  }
+  return c.map(v => Math.round(v / n));
+}
+// Pienennetty versio: kuva skaalataan, reunat häivytetään pehmeästi reunaväriin (ei näkyvää saumaa).
+async function shrink(img, scale){
+  const W = 1024, k = Math.round(W * scale), off = Math.round((W - k) / 2), f = Math.round(k * 0.06);
+  const [r, g, b] = await edgeColor(img);
+  const mask = await sharp(Buffer.from(`<svg width="${k}" height="${k}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="${f}" y="${f}" width="${k - 2 * f}" height="${k - 2 * f}" rx="${f}" fill="#fff"/></svg>`))
+    .blur(f / 2).extractChannel('alpha').toBuffer();
+  const inner = await sharp(await sharp(img).resize(k, k, {kernel: 'lanczos3'}).removeAlpha().toBuffer()).joinChannel(mask).png().toBuffer();
+  return sharp({create: {width: W, height: W, channels: 3, background: {r, g, b}}})
+    .composite([{input: inner, left: off, top: off}]).removeAlpha().png().toBuffer();
+}
 // DEV-nauha: oranssi vaakakaista alareunassa, valkoinen "DEV" viivoina (ei fonttia -> sama tulos kaikkialla).
-// Kaista pysyy iOS:n pyöristettyjen kulmien sisällä (alareunasta 120 px ylöspäin, kulmasäde ~225 px
-// leikkaa vain kaistan päistä).
-async function devIcon(){
+// Kaista pysyy iOS:n pyöristettyjen kulmien ja Androidin turva-alueen sisällä.
+function devBand(img){
   const W = 1024, Y0 = 704, H = 200, cy = Y0 + H / 2, h = 112, w = 80, sw = 26, g = 46;
   const x1 = (W - (3 * w + 2 * g)) / 2, x2 = x1 + w + g, x3 = x2 + w + g, t = cy - h / 2, b = cy + h / 2;
   const svg = `<svg width="${W}" height="${W}" xmlns="http://www.w3.org/2000/svg">
@@ -43,77 +70,55 @@ async function devIcon(){
       <path d="M${x2 + w} ${t} H${x2} V${b} H${x2 + w} M${x2} ${cy} H${x2 + w * .82}"/>
       <path d="M${x3} ${t} L${x3 + w / 2} ${b} L${x3 + w} ${t}" stroke-linecap="butt" stroke-linejoin="bevel"/>
     </g></svg>`;
-  const dir = 'ios/App/App/Assets.xcassets/AppIcon-Dev.appiconset';
-  fs.mkdirSync(dir, {recursive: true});
-  await sharp(src).composite([{input: Buffer.from(svg)}]).removeAlpha().png({compressionLevel: 9})
-    .toFile(path.join(dir, 'AppIcon-512@2x.png'));
-  fs.writeFileSync(path.join(dir, 'Contents.json'), JSON.stringify({
-    images: [{idiom: 'universal', size: '1024x1024', filename: 'AppIcon-512@2x.png', platform: 'ios'}],
-    info: {author: 'xcode', version: 1}}, null, 2) + '\n');
-  console.log('Dev-kuvake luotu: ' + dir);
-  // Android (2026-11-01): ic_launcher_dev(+_round, _background) jokaiseen mipmap-kansioon. Muoto (pyöristys/ympyrä)
-  // otetaan tuotantokuvakkeen läpinäkyvyydestä -> sama rajaus. Adaptiivinen kuvake: tausta = Dev-kuva,
-  // etuala = tuotannon läpinäkyvä ic_launcher_foreground. Manifesti valitsee kuvakkeen (build.gradle appDev).
-  const devPng = await sharp(path.join(dir, 'AppIcon-512@2x.png')).png().toBuffer();
-  const RES = 'android/app/src/main/res';
-  for(const d of fs.readdirSync(RES).filter(n => /^mipmap-[a-z]+dpi$/.test(n))){
-    for(const [from, to] of [['ic_launcher.png', 'ic_launcher_dev.png'], ['ic_launcher_round.png', 'ic_launcher_dev_round.png'],
-                             ['ic_launcher_background.png', 'ic_launcher_dev_background.png']]){
-      const ref = path.join(RES, d, from);
-      if(!fs.existsSync(ref)) continue;
-      const {width, height, hasAlpha} = await sharp(ref).metadata();
-      let img = sharp(devPng).resize(width, height, {kernel: 'lanczos3'});
-      if(hasAlpha){
-        const mask = await sharp(ref).extractChannel('alpha').toBuffer();
-        img = sharp(await img.removeAlpha().toBuffer()).joinChannel(mask);
-      } else img = img.removeAlpha();
-      await img.png({compressionLevel: 9}).toFile(path.join(RES, d, to));
-    }
-  }
-  const adaptive = `<?xml version="1.0" encoding="utf-8"?>
-<!-- Aurora Dev (scripts/app-icons.mjs): tausta = Dev-kuvake, etuala sama kuin tuotannossa. -->
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background>
-        <inset android:drawable="@mipmap/ic_launcher_dev_background" android:inset="16.7%" />
-    </background>
-    <foreground>
-        <inset android:drawable="@mipmap/ic_launcher_foreground" android:inset="16.7%" />
-    </foreground>
-</adaptive-icon>
-`;
-  for(const f of ['ic_launcher_dev.xml', 'ic_launcher_dev_round.xml']) fs.writeFileSync(path.join(RES, 'mipmap-anydpi-v26', f), adaptive);
-  console.log('Dev-kuvakkeet luotu: ' + RES + '/mipmap-*/ic_launcher_dev*');
+  return sharp(img).composite([{input: Buffer.from(svg)}]).removeAlpha().png().toBuffer();
 }
-async function adaptiveLayers(img, name, xmls, fgName){
-  const RES = 'android/app/src/main/res', DPI = {mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4};
-  const {data} = await sharp(img).resize(16, 16).raw().toBuffer({resolveWithObject: true});
-  const edge = [0, 1, 2].map(c => { let s = 0, n = 0; for(let i = 0; i < 16; i++) for(const j of [0, 15]) { s += data[(j * 16 + i) * 3 + c] + data[(i * 16 + j) * 3 + c]; n += 2; } return Math.round(s / n); });
+// Android: adaptiivisen kerrokset 108 dp (kuva sisimmässä 72 dp:ssä, ympärillä reunaväri), läpinäkyvä etuala,
+// xml ilman insetiä, sekä legacy ic_launcher (pyöristetty neliö) ja ic_launcher_round (ympyrä) 48 dp.
+async function androidIcons(img, name, fgName){
+  const [r, g, b] = await edgeColor(img);
   for(const [d, k] of Object.entries(DPI)){
-    const full = Math.round(108 * k), inner = Math.round(72 * k), off = Math.round((full - inner) / 2);
+    const dir = path.join(RES, 'mipmap-' + d);
+    const full = Math.round(108 * k), inner = Math.round(72 * k), off = Math.round((full - inner) / 2), leg = Math.round(48 * k);
     const layer = await sharp(img).resize(inner, inner, {kernel: 'lanczos3'}).png().toBuffer();
-    await sharp({create: {width: full, height: full, channels: 3, background: {r: edge[0], g: edge[1], b: edge[2]}}})
-      .composite([{input: layer, left: off, top: off}]).png({compressionLevel: 9}).toFile(path.join(RES, 'mipmap-' + d, name + '_background.png'));
+    await sharp({create: {width: full, height: full, channels: 3, background: {r, g, b}}})
+      .composite([{input: layer, left: off, top: off}]).png({compressionLevel: 9}).toFile(path.join(dir, name + '_background.png'));
     if(!fgName) await sharp({create: {width: full, height: full, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}})
-      .png().toFile(path.join(RES, 'mipmap-' + d, name + '_foreground.png'));
+      .png().toFile(path.join(dir, name + '_foreground.png'));
+    for(const [suffix, shape] of [['', `<rect width="${leg}" height="${leg}" rx="${Math.round(leg * .2)}"/>`],
+                                  ['_round', `<circle cx="${leg / 2}" cy="${leg / 2}" r="${leg / 2}"/>`]])
+      await sharp(img).resize(leg, leg, {kernel: 'lanczos3'}).ensureAlpha()
+        .composite([{input: Buffer.from(`<svg width="${leg}" height="${leg}" xmlns="http://www.w3.org/2000/svg">${shape}</svg>`), blend: 'dest-in'}])
+        .png({compressionLevel: 9}).toFile(path.join(dir, name + suffix + '.png'));
   }
   const xml = `<?xml version="1.0" encoding="utf-8"?>
-<!-- scripts/app-icons.mjs (27.11.2026): kerrokset 108 dp, kuva sisimmässä 72 dp:ssä, ei insetiä. -->
+<!-- scripts/app-icons.mjs: kerrokset 108 dp, kuva sisimmässä 72 dp:ssä, ei insetiä. -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/${name}_background" />
     <foreground android:drawable="@mipmap/${fgName || name}_foreground" />
 </adaptive-icon>
 `;
-  for(const f of xmls) fs.writeFileSync(path.join(RES, 'mipmap-anydpi-v26', f), xml);
+  for(const f of [name + '.xml', name + '_round.xml']) fs.writeFileSync(path.join(RES, 'mipmap-anydpi-v26', f), xml);
+}
+function iosIcon(dir, png){
+  fs.mkdirSync(dir, {recursive: true});
+  fs.writeFileSync(path.join(dir, 'AppIcon-512@2x.png'), png);
+  fs.writeFileSync(path.join(dir, 'Contents.json'), JSON.stringify({
+    images: [{idiom: 'universal', size: '1024x1024', filename: 'AppIcon-512@2x.png', platform: 'ios'}],
+    info: {author: 'xcode', version: 1}}, null, 2) + '\n');
 }
 
-await devIcon();
+const androidSrc = await shrink(src, ANDROID_SCALE);
+// Kehitysversio "Aurora Dev": iOS AppIcon-Dev ja Android ic_launcher_dev* (Gradle -PappDev=1).
+iosIcon('ios/App/App/Assets.xcassets/AppIcon-Dev.appiconset', await sharp(await devBand(src)).png({compressionLevel: 9}).toBuffer());
+await androidIcons(await devBand(androidSrc), 'ic_launcher_dev', 'ic_launcher');
+console.log('Dev-kuvakkeet luotu (iOS AppIcon-Dev, Android ic_launcher_dev*)');
 if(DEV_ONLY) process.exit(0);
 
+// Käynnistyskuvat (ja iOS-kuvake) capacitor-assetsilla; Androidin kuvakkeet kirjoitetaan sen jälkeen itse yli.
 fs.rmSync(TMP, {recursive: true, force: true});
 fs.mkdirSync(TMP, {recursive: true});
 await sharp(src).toFile(path.join(TMP, 'icon-only.png'));
-// Adaptiivinen Android-kuvake: koko kuva taustakerroksena, läpinäkyvä etuala.
-await sharp(src).toFile(path.join(TMP, 'icon-background.png'));
+await sharp(androidSrc).toFile(path.join(TMP, 'icon-background.png'));
 await sharp({create: {width: 1024, height: 1024, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}}).png().toFile(path.join(TMP, 'icon-foreground.png'));
 // Käynnistyskuva: kuvake (pyöristetyt kulmat) keskellä tummalla taustalla.
 const S = 2732, K = 512, R = Math.round(K * 0.225);
@@ -122,7 +127,6 @@ const rounded = await sharp(src).resize(K, K).composite([{input: Buffer.from(
 for(const f of ['splash.png', 'splash-dark.png'])
   await sharp({create: {width: S, height: S, channels: 3, background: BG}})
     .composite([{input: rounded, left: (S - K) / 2, top: (S - K) / 2}]).png().toFile(path.join(TMP, f));
-
 // Capacitorin pohjan oletuskäynnistyskuvat pois (ei viitattu Contents.jsonissa).
 const SPLASH_DIR = 'ios/App/App/Assets.xcassets/Splash.imageset';
 for(const f of fs.existsSync(SPLASH_DIR) ? fs.readdirSync(SPLASH_DIR) : [])
@@ -130,19 +134,15 @@ for(const f of fs.existsSync(SPLASH_DIR) ? fs.readdirSync(SPLASH_DIR) : [])
 execFileSync('npx', ['capacitor-assets', 'generate', '--ios', '--android', '--assetPath', TMP,
   '--iconBackgroundColor', BG, '--splashBackgroundColor', BG, '--splashBackgroundColorDark', BG], {stdio: 'inherit'});
 
-// Androidin adaptiivinen kuvake oikeassa koossa (27.11.2026): capacitor-assets tekee kerrokset 48 dp:n kokoisina ja
-// ic_launcher.xml venytti ne insetillä 72 dp:hen (suttuinen). Nyt kerrokset 108 dp (mdpi 108 ... xxxhdpi 432 px):
-// tausta = koko kuva sisimpään 72 dp:hen + reunaväri ympärille, etuala läpinäkyvä, xml ilman insetiä.
-// Turva-alue: kuvan sisältö (karttalehti) on 66 dp:n ympyrän sisällä (tarkistettu ympyrä-, neliö- ja pisaramaskilla).
-await adaptiveLayers(src, 'ic_launcher', ['ic_launcher.xml', 'ic_launcher_round.xml']);
-await adaptiveLayers(await sharp('ios/App/App/Assets.xcassets/AppIcon-Dev.appiconset/AppIcon-512@2x.png').removeAlpha().png().toBuffer(),
-  'ic_launcher_dev', ['ic_launcher_dev.xml', 'ic_launcher_dev_round.xml'], 'ic_launcher');
+// iOS-kuvake: 1024 RGB ilman alfakanavaa (varmistus capacitor-assetsin jälkeen).
+iosIcon('ios/App/App/Assets.xcassets/AppIcon.appiconset', await sharp(src).removeAlpha().png({compressionLevel: 9}).toBuffer());
+await androidIcons(androidSrc, 'ic_launcher');
 
-// PWA (verkkoversio): maskable-kuvakkeen turva-alue on keskimmäinen 80 %.
-for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/icon-512-maskable.png', 512],
-                    ['icons/logo.png', 96]])   // logo.png (27.11.2026): välilehtikuvake + yläreunan logo (30 px @3x)
+// Verkko (PWA): tavalliset kuvakkeet koko kuvasta, maskable pienennettynä (turva-alue 80 %), favicon/logo.
+for(const [f, n] of [['icons/icon-192.png', 192], ['icons/icon-512.png', 512], ['icons/logo.png', 96]])
   await sharp(src).resize(n, n, {kernel: 'lanczos3'}).png({compressionLevel: 9}).toFile(f);
-// Google Playn kaupan kuvake (27.11.2026): 512 x 512, 32-bit PNG (RGBA), täysin peittävä (alfa 255 kaikkialla).
+await sharp(await shrink(src, MASKABLE_SCALE)).resize(512, 512, {kernel: 'lanczos3'}).png({compressionLevel: 9}).toFile('icons/icon-512-maskable.png');
+// Google Playn kaupan kuvake: 512 x 512, 32-bit PNG (RGBA), täysin peittävä (alfa 255 kaikkialla).
 await sharp(src).resize(512, 512, {kernel: 'lanczos3'}).ensureAlpha(1).png({compressionLevel: 9}).toFile('design/icon/play-store-512.png');
 fs.rmSync(TMP, {recursive: true, force: true});
-console.log('Kuvakkeet luotu: ios/, android/, icons/icon-192.png, icons/icon-512.png, icons/icon-512-maskable.png, icons/logo.png, design/icon/play-store-512.png');
+console.log('Kuvakkeet luotu: ios/, android/, icons/, design/icon/play-store-512.png');

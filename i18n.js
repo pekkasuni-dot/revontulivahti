@@ -2214,7 +2214,7 @@ const I18N = {
     'locate.insecure': 'La ubicación requiere una conexión segura (https).',
     'locate.unsupported': 'La ubicación no está disponible en este navegador.',
     'locate.working': 'Buscando tu ubicación…',
-    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Sitios web de Safari (o Brave) → «Al usar la app»; después permite la ubicación para este sitio desde el menú de la barra de direcciones. Android: icono del candado en la barra de direcciones → Permisos → Ubicación.',
+    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Aurora Atlas → «Al usarse la app». Android: icono del candado en la barra de direcciones → Permisos → Ubicación.',
     'locate.err2': 'No se ha podido determinar tu ubicación. Comprueba que la localización está activada e inténtalo de nuevo.',
     'locate.err3': 'La búsqueda de ubicación tardó demasiado. Inténtalo de nuevo (el GPS funciona mejor al aire libre) o revisa la localización.',
 

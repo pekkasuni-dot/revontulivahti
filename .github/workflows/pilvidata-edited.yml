@@ -136,5 +136,9 @@ jobs:
           path: fetched
       - uses: ./.github/actions/publish-pages
         with:
+          # Varajakelu Cloudflare R2:een (päätös 106): virhe näkyy lokissa, ei kaada julkaisua.
+          r2-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2-endpoint: ${{ secrets.R2_ENDPOINT }}
           label: 'Pilvidata FMI editoitu'
           data-source-dir: fetched

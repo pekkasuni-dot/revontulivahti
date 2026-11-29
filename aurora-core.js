@@ -1354,6 +1354,23 @@ function netOfflineFrom(errAt, lastOk, onLine, cfg = NET_OFFLINE){
   for(const at of (errAt && errAt.values ? errAt.values() : [])) if(at > (lastOk || 0)) n++;
   return n >= cfg.minHosts;
 }
+// Datan varajakelu (päätös 106, 30.11.2026): data/-polut ensin GitHub Pagesista (base), virheessä tai aikakatkaisussa
+// (DATA_MIRROR.primaryTimeoutMs) sama polku varaosoitteesta (Cloudflare R2, data.suniapps.com). Kun pääosoite on
+// todettu alhaalla (verkkovirhe, aikakatkaisu tai 5xx), se muistetaan istunnon ajan: varaosoite ensin, pääosoite sen
+// varana. 4xx (esim. puuttuva tiedosto) kokeilee varaosoitetta tälle haulle, mutta ei merkitse pääosoitetta alhaalla.
+const DATA_MIRROR = {base: 'https://data.suniapps.com/', primaryTimeoutMs: 6000};
+function dataFetchPlan(u, o = {}){
+  const base = o.base || '', isData = /^data\//.test(u);
+  const primary = {url: base && isData ? base + u : u, mirror: false};   // = dataUrl()
+  if(!o.mirror || !base || !isData) return [primary];
+  const m = {url: o.mirror + u, mirror: true};
+  if(o.blockPrimary) return [m];
+  return o.primaryDown ? [m, primary] : [primary, m];
+}
+// kind: 'network' | 'timeout' | HTTP-tilakoodi. true = pääosoite alhaalla istunnon ajan.
+function dataPrimaryDown(kind){
+  return kind === 'network' || kind === 'timeout' || (typeof kind === 'number' && (kind >= 500 || kind === 408 || kind === 429));
+}
 const NET_NOTICE = {
   src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180, sat: 30},   // sat: vaihe 3 (4.6), kuva 10 min välein
   key: [[/noaa-planetary-k-index(-forecast)?\.json/, 180]],   // Kp:n 3 h jaksot ja ennuste: päivittyvät 3 h välein
@@ -1396,7 +1413,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, ERR_REPORT, errSanitize, errReportDecide,
+  NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

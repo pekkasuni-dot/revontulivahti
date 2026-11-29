@@ -352,6 +352,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   kuukausissa, ja HARMONIEn aluelaajennus Skandinaviaan (ks. alla)
   olisi moninkertaistanut vauhdin satoihin megatavuihin PÄIVÄSSÄ -
   ks. MUISTIO-korkeudet-tuuli.md "Julkaisuarkkitehtuurin korjaus".
+  **VARAJAKELU R2:een (2026-11-30, päätös 106):** publish-pages kopioi julkaisun jälkeen samat `data/`-tiedostot R2-säilöön
+  `aurora-data` (`https://data.suniapps.com/data/...`, `.github/actions/publish-pages/r2-mirror.sh`, ei koskaan kaada julkaisua,
+  virhe ::warning). Uusi julkaiseva työnkulku -> välitä `r2-access-key-id/-secret-access-key/-endpoint` (secrets.R2_*). Sovellus:
+  `netFetchText` -> `AuroraCore.dataFetchPlan` (Pages ensin, 6 s vastauksen alkuun, sitten varaosoite; alhaalla -> istunnon ajan
+  varaosoite ensin; vain kun `DATA_BASE` asetettu). CORS/täyttö/tarkistus `r2-varajakelu.yml`. Dev-testi: Kehittäjä > Estä pääosoite.
   **VERKKOVERSIO POIS (2026-11-29, päätös 101):** gh-pagesin juuressa EI sovellusta (404), vain `data/`, `esikatselu/`,
   `sw.js` (= `pages/sw.js`, tyhjentää vanhat välimuistit ja poistaa itsensä) ja `robots.txt` (= `pages/robots.txt`). Sovellus
   kansiossa `dev/` vain Aurora Dev -lataimelle (`app-dev-loader.html`: main = `dev/`). index.html:ssä `<meta name="robots" content="noindex">`.

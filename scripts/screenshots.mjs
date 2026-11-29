@@ -1202,6 +1202,105 @@ const STATES = {
     const c1 = await center(); await drag(vp.width / 2, vp.height / 2);
     if(Math.abs(await center() - c1) < 1e-4) throw new Error('suojakaista: kartta ei liikkunut kartalta (testi ei toimi)');
   },
+  // Päätös 102 (29.11.2026), kohta 1: karttanappien suojakaista. Kaista nappien vasemmasta reunasta oikeaan reunaan,
+  // ☰:sta alimpaan nappiin; napautus napin oikealla / ylä- tai alapuolella (48 px) = nappi; napautus nappien välissä ja
+  // veto kaistalta eivät mene kartalle.
+  'napit-kaista': async page => {
+    const fail = m => { throw new Error('napit-kaista: ' + m); };
+    await page.evaluate(() => document.body.classList.add('edge-guard-show'));
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => {
+      const g = $('btnGuard').getBoundingClientRect(), m = layoutRect($('menuBtn')), l = layoutRect($('locateBtn')), c = layoutRect($('camerasBtn')), p = layoutRect($('placesBtn'));
+      const xs = btnGuardButtons().map(el => layoutRect(el).left);
+      return {g: {l: g.left, r: g.right, t: g.top, b: g.bottom}, m, l, c, p, minLeft: Math.min(...xs), W: innerWidth};
+    });
+    if(Math.abs(r.g.r - r.W) > 1 || Math.abs(r.g.l - r.minLeft) > 1) fail('kaistan vaakarajat ' + JSON.stringify(r.g) + ' / ' + r.minLeft);
+    if(r.g.t > r.m.top + 0.5 || r.g.b < r.l.bottom - 0.5) fail('kaista ei kata ☰ - Oma sijainti ' + JSON.stringify(r.g));
+    console.log('napit-kaista', JSON.stringify(r.g));
+    await page.screenshot({path: page.__shot('napit-kaista')});
+    await page.evaluate(() => document.body.classList.remove('edge-guard-show'));
+    const pt = () => page.evaluate(() => !!state.point);
+    const cam = () => page.evaluate(() => !!state.camerasOn);
+    // Napin oikealla puolella (näytön reunassa) ja 2 px alapuolella = nappi.
+    const c0 = await cam();
+    await page.mouse.click(r.W - 3, (r.c.top + r.c.bottom) / 2); await page.waitForTimeout(400);
+    if(await cam() === c0) fail('napautus kamera-napin oikealla puolella ei osunut nappiin');
+    const c1 = await cam();
+    await page.mouse.click((r.c.left + r.c.right) / 2 + 4, r.c.bottom + 1.5); await page.waitForTimeout(400);
+    if(await cam() === c1) fail('napautus 1,5 px kamera-napin alapuolella ei osunut nappiin');
+    // Nappien välissä (kosketusalueiden ulkopuolella, ei vasemmalle laajennusta): ei nappia, ei karttapistettä.
+    if(await pt()) await page.evaluate(() => clearPoint());
+    const gapY = (r.c.bottom + r.p.top) / 2;
+    const camBefore = await cam();
+    await page.mouse.click(r.c.left + 2, gapY); await page.waitForTimeout(600);
+    if(await pt()) fail('napautus nappien välissä valitsi karttapisteen');
+    if(await cam() !== camBefore) fail('napautus nappien välissä osui nappiin');
+    // Vasemmalla, kaistan ulkopuolella: kartta saa napautuksen (testi toimii).
+    await page.mouse.click(r.minLeft - 30, gapY); await page.waitForTimeout(600);
+    if(!await pt()) fail('napautus kaistan vasemmalla puolella ei valinnut pistettä (testi ei toimi)');
+    // Veto kaistalta ei liikuta karttaa.
+    const center = () => page.evaluate(() => map.getCenter().lng);
+    await page.waitForTimeout(1500);   // pisteen valinta voi siirtää karttaa (fitFlagClear) -> odota liike loppuun
+    const lng0 = await center();
+    await page.mouse.move(r.c.left + 4, gapY); await page.mouse.down();
+    for(let i = 1; i <= 8; i++) await page.mouse.move(r.c.left + 4 - i * 25, gapY + i * 5);
+    await page.mouse.up(); await page.waitForTimeout(400);
+    if(Math.abs(await center() - lng0) > 1e-6) fail('veto kaistalta liikutti karttaa');
+  },
+  // Päätös 102, kohdat 2-5: kuun kuvake (7 vrk + KUU-kortti), päivänäkymä ilman KUU-riviä, selaus, heikon yön teksti.
+  'paivanakyma-102': async page => {
+    const fail = m => { throw new Error('paivanakyma-102: ' + m); };
+    await openWeek(page);
+    const icons = await page.evaluate(() => document.querySelectorAll('#weekList .wk-moon svg.moon-ico').length);
+    if(icons < 5) fail('7 vrk:n kuukuvakkeita ' + icons);
+    await page.click('#weekList .wk-row[data-k="0"]'); await page.waitForTimeout(600);
+    const st = () => page.evaluate(() => {
+      const nav = [...document.querySelectorAll('#ndNav .nd-nav-btn')].map(b => ({dis: b.disabled, txt: b.textContent.trim()}));
+      return {k: week.detail, nav, moonLab: [...document.querySelectorAll('#ndBody text')].some(t => t.textContent === window.t('night.chart.moon')),
+        moonLine: !!document.querySelector('#ndBody .nt-moon'), card: !!document.querySelector('#ndFacts .nt-moon-card svg.moon-ico'),
+        cardTxt: (document.querySelector('#ndFacts .nt-moon-card') || {}).textContent || '', title: $('ndTitle').textContent};
+    });
+    let s = await st();
+    console.log('paivanakyma-102 yö 1', JSON.stringify(s));
+    if(s.moonLab || s.moonLine) fail('päivänäkymän kaaviossa on yhä KUU-rivi');
+    if(!s.card) fail('KUU-kortista puuttuu kuvake');
+    if(!/(nousee|ei nouse)/.test(s.cardTxt) || !/(laskee|ei laske)/.test(s.cardTxt)) fail('KUU-kortista puuttuu nousu/lasku: ' + s.cardTxt);
+    if(!s.nav[0].dis || s.nav[0].txt !== '‹') fail('ensimmäisellä päivällä ‹ ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[0]));
+    if(s.nav[1].dis) fail('› himmeä ensimmäisellä päivällä');
+    await page.screenshot({path: page.__shot('paivanakyma-102-eka')});
+    const t0 = s.title;
+    await page.click('#ndNav .nd-nav-btn.next'); await page.waitForTimeout(500);
+    s = await st();
+    if(s.k !== 1 || s.title === t0 || s.nav[0].dis) fail('› ei siirtänyt seuraavaan yöhön ' + JSON.stringify(s));
+    for(let i = 0; i < 10; i++){ const dis = await page.evaluate(() => $('ndNav').querySelector('.next').disabled); if(dis) break;
+      await page.click('#ndNav .nd-nav-btn.next'); await page.waitForTimeout(300); }
+    s = await st();
+    if(!s.nav[1].dis || s.nav[1].txt !== '›') fail('viimeisellä päivällä › ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[1]));
+    console.log('paivanakyma-102 viimeinen', s.k, s.title);
+    await page.screenshot({path: page.__shot('paivanakyma-102-viimeinen')});
+    // Heikko yö (< 5 %): "Ei hyviä mahdollisuuksia" ajan sijaan.
+    const weak = await page.evaluate(() => { const n = week.nights[week.detail]; return nightBestHeadHTML({...n, best: {...(n.best || {runs: [], good: false}), max: 3}}); });
+    if(!/Ei hyviä mahdollisuuksia/.test(weak)) fail('heikon yön teksti: ' + weak);
+    if(/nt-best-time/.test(weak)) fail('heikolla yöllä näkyy yhä aika');
+    // Kuvake: valaistu osa oikealla kasvavassa, vasemmalla vähenevässä (rasteroitu).
+    const side = await page.evaluate(async () => {
+      const draw = (illum, waxing) => new Promise(res => {
+        const svg = moonIconSVG({illum, waxing}, 64).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
+          .replace('class="m-dark"', 'fill="#000"').replace('class="m-lit"', 'fill="#fff"');
+        const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 64;
+          const x = c.getContext('2d'); x.drawImage(img, 0, 0, 64, 64); const d = x.getImageData(0, 0, 64, 64).data;
+          let lit = 0, all = 0, sx = 0; for(let i = 0; i < 64*64; i++){ const px = i % 64; if(d[i*4+3] < 128) continue; all++; if(d[i*4] > 128){ lit++; sx += px - 31.5; } }
+          res({f: +(lit / all).toFixed(2), side: Math.sign(sx)}); };
+        img.src = 'data:image/svg+xml,' + encodeURIComponent(svg); });
+      return {w20: await draw(.2, true), w50: await draw(.5, true), w80: await draw(.8, true), n20: await draw(.2, false), n80: await draw(.8, false)};
+    });
+    console.log('kuukuvake', JSON.stringify(side));
+    for(const [k, v] of Object.entries(side)){
+      const want = +k.slice(1) / 100;
+      if(Math.abs(v.f - want) > 0.06) fail('kuvakkeen valaistu osuus ' + k + ' = ' + v.f);
+      if(v.side !== (k[0] === 'w' ? 1 : -1)) fail('kuvakkeen valaistu puoli väärin ' + k);
+    }
+  },
   // Ostonäkymä (päätös 46): Pro-ikkunan pääpainikkeesta; 3 tuotetta, laskutettava hinta näkyvimpänä.
   'pro-osto': async page => {
     await page.evaluate(() => { setProTestMode('free'); openProSheet('satelliteClouds'); }); await page.waitForTimeout(400);

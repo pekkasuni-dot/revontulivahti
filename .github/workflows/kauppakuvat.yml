@@ -1,0 +1,41 @@
+# Kauppakuvat (tehtävä G): ajaa scripts/store-shots.mjs oikealla pohjakartalla ja kommitoi kuvat design/store/ samaan haaraan.
+# Käynnistys: .github/kauppakuvat.env -muutos claude/**-haaralla (LANGS=en tai LANGS=en,fi,zh,es,fr) tai käsin haaralta.
+# Ei koskaan mainiin (kuvat tarkistetaan haarassa ja yhdistetään PR:llä).
+name: kauppakuvat
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/kauppakuvat.env']
+  workflow_dispatch:
+    inputs:
+      langs: {description: 'Kielet pilkulla (en,fi,zh,es,fr)', default: 'en'}
+permissions: {contents: read}
+concurrency: {group: kauppakuvat-${{ github.ref }}, cancel-in-progress: false}
+jobs:
+  kuvat:
+    if: ${{ github.ref != 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - name: Riippuvuudet
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null
+      - name: Kuvat
+        run: |
+          L="${{ github.event.inputs.langs }}"
+          [ -z "$L" ] && L=$(grep -oP '^LANGS=\K.*' .github/kauppakuvat.env || echo en)
+          node scripts/store-shots.mjs --lang="$L"
+      - name: Kommitoi haaraan
+        run: |
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          git add design/store
+          git diff --cached --quiet && { echo "Ei muutoksia"; exit 0; }
+          git commit -m "Kauppakuvat: design/store (store-shots.mjs)"
+          for i in 1 2 3 4; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && exit 0; sleep $((i*5)); done
+          exit 1

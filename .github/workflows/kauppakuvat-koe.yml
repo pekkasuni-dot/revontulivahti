@@ -1,16 +1,41 @@
-# VÄLIAIKAINEN (tehtävä G): IRF Kiirunan arkiston koehaku. Poistetaan ennen mainiin yhdistämistä.
+# VÄLIAIKAINEN (tehtävä G): IRF Kiirunan arkiston revontulikuvien haku. Poistetaan ennen mainiin yhdistämistä.
 name: kauppakuvat-koe
 on:
   push:
     branches: ['claude/**']
     paths: ['.github/kauppakuvat-koe.env']
-permissions: {contents: read}
+permissions: {contents: write}
+concurrency: {group: kauppakuvat-koe, cancel-in-progress: false}
 jobs:
   koe:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
       - name: IRF
         run: |
-          for u in https://www.irf.se/alis/allsky/krn/ https://www.irf.se/alis/allsky/krn/latest_medium.jpeg https://www.irf.se/alis/allsky/ https://www.irf.se/alis/allsky/krn/2025/ https://www.irf.se/alis/allsky/krn/2025/01/ https://www.irf.se/alis/allsky/krn/2025/01/01/; do
-            echo "== $u"; curl -sL -m 20 -o /tmp/o -w '%{http_code} %{content_type} %{size_download}\n' "$u"; head -c 3000 /tmp/o | tr -d '\0' | grep -o 'href="[^"]*"' | head -40; done
+          mkdir -p kand; B=https://www.irf.se/alis/allsky/krn
+          curl -sL -m 20 "$B/2025/01/01/20/" | grep -o 'href="[^"]*"' | head -20
+          for d in 2025/01/01 2024/10/10 2025/03/24 2024/05/10; do
+            n=$(echo $d | tr / -)
+            curl -sL -m 30 -o kand/keo-$n.gif "$B/$d/keo$(echo $d | tr -d /).gif" || true
+            for h in 18 19 20 21 22 23; do
+              f=$(curl -sL -m 20 "$B/$d/$h/" | grep -o 'href="[^"]*\.jpe\?g"' | sed 's/href="//;s/"//' | grep -v small | sed -n '1p;30p' )
+              for x in $f; do curl -sL -m 30 -o "kand/$n-$h-$(basename $x)" "$B/$d/$h/$x" || true; done
+            done
+          done
+          ls -la kand | head -80
+      - name: Talteen
+        run: |
+          python3 - <<'PY'
+          from PIL import Image; import os
+          for f in os.listdir('kand'):
+              p='kand/'+f
+              try:
+                  im=Image.open(p).convert('RGB'); im.thumbnail((360,360)); im.save(p.rsplit('.',1)[0]+'.t.jpg',quality=80)
+              except Exception as e: print(f,e)
+              if not f.endswith('.t.jpg'): os.remove(p)
+          PY
+          git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
+          mkdir -p design/store/kandidaatit && mv kand/* design/store/kandidaatit/ && git add design/store/kandidaatit
+          git commit -m "Väliaikainen: IRF-kandidaatit" && git push

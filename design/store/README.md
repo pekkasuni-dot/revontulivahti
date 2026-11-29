@@ -5,7 +5,7 @@ App Storen ja Google Playn kuvakaappaukset sekä Playn ominaisuuskuva. **Ei viet
 ## Tee uudelleen
 
 ```bash
-npm run store-shots                       # kaikki kielet, molemmat kaupat, ominaisuuskuva
+npm run store-shots                       # kaikki kielet, App Store 6,9" ja 6,3" sekä Google Play
 npm run store-shots -- --lang=en          # yksi kieli (fi, en, zh, es, fr; useampi pilkulla)
 npm run store-shots -- --store=play --shots=1,4
 npm run store-shots -- --offline-map      # ilman verkkoa: pohjakartta tyhjä (vain asettelun tarkistus)
@@ -14,7 +14,7 @@ npm run store-shots -- --offline-map      # ilman verkkoa: pohjakartta tyhjä (v
 Skripti `scripts/store-shots.mjs` tarvitsee verkkoyhteyden vain pohjakarttaan (OpenFreeMap ja maastovarjostus).
 Claude-ympäristöstä niihin ei pääse, joten kuvat tehdään GitHub Actionsissa: `.github/workflows/kauppakuvat.yml`
 käynnistyy, kun `.github/kauppakuvat.env` (`LANGS=en` tai `LANGS=en,fi,zh,es,fr`) muuttuu `claude/**`-haaralla,
-tai käsin haaralta. Se kommitoi kuvat samaan haaraan (ei koskaan mainiin). Kiinan otsikot: Noto Sans CJK.
+tai käsin haaralta. Valinnainen `STORES=appstore,appstore-63,play` rajaa kaupat. Se kommitoi kuvat samaan haaraan (ei koskaan mainiin). Kiinan otsikot: Noto Sans CJK.
 
 ## Kuvat
 
@@ -23,8 +23,9 @@ Kansiot `design/store/<kieli>/<kauppa>/`, kielet `en`, `fi`, `zh`, `es`, `fr`.
 | Kauppa | Koko | Kansio |
 |---|---|---|
 | App Store (iPhone 6,9") | 1320 × 2868 | `<kieli>/appstore/` |
+| App Store (iPhone 6,1"/6,3", pakollinen) | 1206 × 2622 | `<kieli>/appstore-63/` |
 | Google Play (puhelin, enintään 2:1) | 1080 × 2160 | `<kieli>/play/` |
-| Google Play, ominaisuuskuva | 1024 × 500 | `en/play/feature-graphic.png` (vain englanniksi) |
+| Google Play, ominaisuuskuva | 1024 × 500 | Käytössä Pekan oma kuva (ChatGPT-maisema + kuvake + Sora, päätös 104), ei repossa. `en/play/feature-graphic.png` on vanha luonnos (`--feature`). |
 
 PNG, RGB ilman alfakanavaa (ei läpinäkyvyyttä).
 

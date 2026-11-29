@@ -17,7 +17,7 @@ jobs:
   kuvat:
     if: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-24.04   # Playwright 1.56 ei tue ubuntu-latest (26.04) -kuvaa
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions: {contents: write}
     steps:
       - uses: actions/checkout@v4

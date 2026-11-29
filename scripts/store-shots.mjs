@@ -42,15 +42,15 @@ const H = 3600e3;
 // ---------- Otsikot (sovelluksen termit, i18n.js) ----------
 const TITLES = {
   en: ['Aurora and clouds on one map', 'Tonight’s best time, hour by hour', '7-night forecast', 'Live aurora cameras',
-       'Alerts when your chances rise', 'Cloud layers & satellite', 'Space weather: Kp, solar wind and Bz'],
+       'Alerts when your chances rise', 'Cloud layers, fog and satellite', 'Space weather: Kp, solar wind and Bz'],
   fi: ['Revontulet ja pilvet samalla kartalla', 'Tämän yön paras aika tunneittain', '7 yön ennuste', 'Revontulikamerat suorana',
-       'Hälytys, kun mahdollisuus kasvaa', 'Pilvikerrokset ja satelliitti', 'Avaruussää: Kp, aurinkotuuli ja Bz'],
+       'Hälytys, kun mahdollisuus kasvaa', 'Pilvikerrokset, sumu ja satelliitti', 'Avaruussää: Kp, aurinkotuuli ja Bz'],
   zh: ['极光和云量尽在一张地图', '今晚最佳时间，逐小时查看', '7 晚预报', '极光实时摄像头',
-       '机会升高时发送提醒', '云层与卫星云图', '空间天气：Kp、太阳风和 Bz'],
+       '机会升高时发送提醒', '云层、雾和卫星云图', '空间天气：Kp、太阳风和 Bz'],
   es: ['Auroras y nubes en un solo mapa', 'El mejor momento de esta noche, hora a hora', 'Previsión de 7 noches', 'Cámaras de auroras en directo',
-       'Alertas cuando suben tus posibilidades', 'Capas de nubes y satélite', 'Clima espacial: Kp, viento solar y Bz'],
+       'Alertas cuando suben tus posibilidades', 'Capas de nubes, niebla y satélite', 'Clima espacial: Kp, viento solar y Bz'],
   fr: ['Aurores et nuages sur une même carte', 'Le meilleur moment de la nuit, heure par heure', 'Prévisions sur 7 nuits', 'Caméras d’aurores en direct',
-       'Des alertes quand vos chances augmentent', 'Couches nuageuses et satellite', 'Météo spatiale\u00a0: Kp, vent solaire et Bz'],
+       'Des alertes quand vos chances augmentent', 'Couches nuageuses, brouillard et satellite', 'Météo spatiale\u00a0: Kp, vent solaire et Bz'],
 };
 const SLUGS = ['kartta', 'tana-yona', '7-yota', 'kamerat', 'halytykset', 'pilvikerrokset', 'avaruussaa'];
 const PRO = [false, false, false, false, true, true, false];
@@ -236,7 +236,9 @@ async function route(r){
   if(/\/data\/wind-(ecmwf|icon_eu|edited)-/.test(url)) return windRoute(r, BODY.windEc);
   if(/\/data\/clouds-ecmwf\.json/.test(url)) return json(JSON.stringify(CL));
   if(/\/data\/clouds-ecmwf-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaLayers(CL)));
-  if(/\/data\/clouds-harmonie-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaLayers(CL_H)));
+  if(/\/data\/clouds-harmonie-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaFog(CL_H)));
+  let f = url.match(/\/data\/clouds-harmonie-fog-step(\d+)\.json/);
+  if(f) return json(JSON.stringify(fx.cloudsFogStep(CL_H, +f[1])));
   let m = url.match(/\/data\/clouds-(ecmwf|harmonie)-layers-step(\d+)\.json/);
   if(m) return json(JSON.stringify(layerStep(m[1] === 'ecmwf' ? CL : CL_H, +m[2])));
   m = url.match(/\/data\/clouds-(ecmwf|harmonie)-step(\d+)\.json/);
@@ -313,12 +315,13 @@ const SCENES = [
     await page.waitForFunction(() => $('alertSurveyBackdrop').classList.contains('open'), null, {timeout: 10000});
     await wait(page, 2200);
   },
-  // 6. Pilvikerrokset (HARMONIE, yläpilvet) + lippu
+  // 6. Tasovalikko: HARMONIE, Yläpilvet valittuna, tuuli 1,5 km (kaikki Pro-säävalinnat näkyvissä)
   async page => {
-    await page.evaluate(() => { switchCloudModel('harmonie'); if(!state.cloudsOn) toggleClouds(); if(state.auroraOn) toggleAurora(); setCloudLayer('high'); });
+    await page.evaluate(() => { switchCloudModel('harmonie'); if(!state.cloudsOn) toggleClouds(); if(!state.auroraOn) toggleAurora(); setCloudLayer('high');
+      setWindOn(true); setWindLevel('850'); });
     await wait(page, 1500);
-    await page.evaluate(() => map.jumpTo({center: [21.5, 66.2], zoom: 4.6})); await wait(page, 2500);
-    await page.evaluate(() => setPoint(68.35, 18.83)); await wait(page, 1500);
+    await page.evaluate(() => { map.jumpTo({center: [21.5, 66.2], zoom: 4.6}); openMenu('layerMenu'); }); await wait(page, 1500);
+    await hideMap(page);
   },
   // 7. Avaruussää: Bz-kaavio
   async page => {
@@ -454,7 +457,7 @@ for(const lang of LANGS){
         serviceWorkers: 'block', locale: LOCALES[lang], timezoneId: 'Europe/Helsinki', permissions: ['geolocation'], geolocation: {latitude: OWN.lat, longitude: OWN.lon}});
       await ctx.clock.install({time: NOW});
       await ctx.addInitScript(([l, places]) => {
-        try{ localStorage.setItem('rv-lang', l); localStorage.setItem('rv-intro', '99'); localStorage.setItem('rv-clock', l === 'en' ? '24' : '24');
+        try{ localStorage.setItem('rv-lang', l); localStorage.setItem('rv-intro', '99'); localStorage.setItem('rv-clock', '24'); localStorage.setItem('rv-dist', 'km');
           localStorage.setItem('rv-places', JSON.stringify({v: 1, places: places.map(([name, lat, lon], i) => ({id: 'p' + i, name, lat, lon, createdAt: '2026-12-01T18:00:00Z', updatedAt: '2026-12-01T18:00:00Z'}))}));
         }catch(e){}
       }, [lang, PLACES]);

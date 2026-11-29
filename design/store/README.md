@@ -35,7 +35,7 @@ PNG, RGB ilman alfakanavaa (ei läpinäkyvyyttä).
 | 3 | `03-7-yota.png` | 7-night forecast | | 7 vrk -taulukko kuun kuvakkeineen |
 | 4 | `04-kamerat.png` | Live aurora cameras | | IRF Kiirunan kaikkitaivaskameran kortti (CC BY 4.0, tekijärivi) |
 | 5 | `05-halytykset.png` | Alerts when your chances rise | PRO | Hälytysilmoitus + Revontuliraportti |
-| 6 | `06-pilvikerrokset.png` | Cloud layers & satellite | PRO | Kartta: HARMONIE, yläpilvet + lippu |
+| 6 | `06-pilvikerrokset.png` | Cloud layers, fog and satellite | PRO | Tasovalikko: HARMONIE, Yläpilvet valittuna, tuuli 1,5 km |
 | 7 | `07-avaruussaa.png` | Space weather: Kp, solar wind and Bz | | Bz-kaavio (6 h) |
 
 Otsikot kaikilla kielillä: `TITLES` skriptissä. Skripti varoittaa, jos otsikko menee yli kahden rivin.

@@ -50,7 +50,7 @@ const TITLES = {
   es: ['Auroras y nubes en un solo mapa', 'El mejor momento de esta noche, hora a hora', 'Previsión de 7 noches', 'Cámaras de auroras en directo',
        'Alertas cuando suben tus posibilidades', 'Capas de nubes y satélite', 'Clima espacial: Kp, viento solar y Bz'],
   fr: ['Aurores et nuages sur une même carte', 'Le meilleur moment de la nuit, heure par heure', 'Prévisions sur 7 nuits', 'Caméras d’aurores en direct',
-       'Des alertes quand vos chances augmentent', 'Couches nuageuses et satellite', 'Météo spatiale : Kp, vent solaire et Bz'],
+       'Des alertes quand vos chances augmentent', 'Couches nuageuses et satellite', 'Météo spatiale\u00a0: Kp, vent solaire et Bz'],
 };
 const SLUGS = ['kartta', 'tana-yona', '7-yota', 'kamerat', 'halytykset', 'pilvikerrokset', 'avaruussaa'];
 const PRO = [false, false, false, false, true, true, false];

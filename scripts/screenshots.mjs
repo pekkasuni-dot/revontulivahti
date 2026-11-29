@@ -476,10 +476,11 @@ const STATES = {
   'tasot-info-pilvet': async page => { await openLayers(page); await page.click('#lmInfoBtn'); await page.waitForTimeout(300);
     await page.click('#lmiTog-clouds'); await page.waitForTimeout(200);   // aiheet avattavia (2026-11-20)
     await page.evaluate(() => document.querySelector('.lmi-h[data-lmi="clouds"]').scrollIntoView({block: 'start'})); await page.waitForTimeout(200); },
-  // Pikapalkki piilotettuna (asetus "Näytä pikapalkki" pois): vain oma sijainti näkyy.
+  // Päätös 103 (29.11.2026): asetus "Näytä pikapalkki" poistettu; vanha tallennettu arvo pois (rv-quickbar = 0, init-skripti)
+  // ei piilota pikapalkkia. Kuva: kartta + Asetukset.
   'pikapalkki-pois': async page => {
-    await openLayers(page); await lmClick(page, 'settings'); await page.click('#quickbarSwitch'); await page.waitForTimeout(200);
-    await page.click('#menuBtn'); await page.waitForTimeout(400);
+    if(await page.evaluate(() => $('cloudsBtn').classList.contains('btn-off') || !$('cloudsBtn').getClientRects().length)) throw new Error('pikapalkki piilossa');
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(300);
   },
   // Tasovalikossa ei Pohjakartta-osiota (2026-11-11, päätös 44): yksi pohja, ei ilmakuvaa.
   'tasot-ei-pohjaa': async page => {
@@ -1248,6 +1249,124 @@ const STATES = {
     if(Math.abs(await center() - lng0) > 1e-6) fail('veto kaistalta liikutti karttaa');
   },
   // Päätös 102, kohdat 2-5: kuun kuvake (7 vrk + KUU-kortti), päivänäkymä ilman KUU-riviä, selaus, heikon yön teksti.
+  // Päätös 103 (29.11.2026): yön tuntinäkymän ja Tänä yönä -näkymän asettelu lukittu. Ajetaan kielittäin (--lang) ja
+  // leveyksillä 360/390/430; sisällä 24 h ja 12 h. Epäonnistuu, jos kaavion, vihjeen, päivänvaihtorivin tai laatikoiden
+  // y eroaa (> 0 px) Paras aika- ja Ei hyviä -tilan välillä tai kuun vaiheen mukaan, jos arvoikkuna leikkaa otsikkoalueen,
+  // jos Kuu-laatikko leikkautuu tai jos pikapalkki ei näy vanhalla tallennetulla arvolla "pois" (rv-quickbar = 0).
+  'yo-lukitus': async page => {
+    const fail = m => { throw new Error('yo-lukitus ' + LANG + ': ' + m); };
+    const qb = await page.evaluate(() => ['cloudsBtn', 'camerasBtn', 'placesBtn', 'locateBtn'].map(id => { const e = $(id);
+      return {id, ls: localStorage.getItem('rv-quickbar'), vis: !!e.getClientRects().length && getComputedStyle(e).display !== 'none' && !e.classList.contains('btn-off')}; }));
+    console.log('pikapalkki', JSON.stringify(qb));
+    if(qb.some(b => !b.vis)) fail('pikapalkki ei näy vanhalla arvolla pois: ' + JSON.stringify(qb));
+    if(qb[0].ls !== '0') fail('testin oletus: rv-quickbar = 0 puuttuu');
+    if(await page.evaluate(() => !!$('quickbarSwitch'))) fail('Näytä pikapalkki -rivi yhä Asetuksissa');
+    await openWeek(page);
+    const k0 = await page.evaluate(() => { const i = (week.nights || []).findIndex(n => n && n.kind === 'ok' && n.best && !n.approx); return i; });
+    if(k0 < 0) fail('ei yötä, jolla Paras aika');
+    await page.evaluate(k => openNightDetail(k), k0); await page.waitForTimeout(700);
+    // Mittaus: y-koordinaatit suhteessa vierittävän laatikon yläreunaan (vieritys nollattu).
+    const meas = (view) => page.evaluate(view => {
+      const V = view === 'nd' ? {box: 'ndBox', sum: 'ndSum', body: 'ndBody', facts: 'ndFacts', nav: 'ndNav'}
+                              : {box: null, sum: 'nightSum', body: 'nightBody', facts: 'nightFacts', nav: null};
+      const ref = (V.box ? $(V.box) : $('tabNight')).getBoundingClientRect().top;
+      const y = el => el ? Math.round((el.getBoundingClientRect().top - ref) * 100) / 100 : null;
+      const sum = $(V.sum), body = $(V.body), cells = [...$(V.facts).querySelectorAll('.sw-cell')];
+      const bg = body.querySelector('.ch-bg'), hint = body.querySelector('.ch-hint');
+      const moonB = $(V.facts).querySelector('.nt-moon-card b');
+      const lh = moonB ? parseFloat(getComputedStyle(moonB).lineHeight) : 0;
+      const r = {sumH: Math.round(sum.getBoundingClientRect().height * 100) / 100, chart: y(bg), hint: y(hint), nav: V.nav ? y($(V.nav)) : null,
+        facts: cells.map(c => y(c)), heights: cells.map(c => Math.round(c.getBoundingClientRect().height * 100) / 100),
+        moonLines: moonB ? Math.round(moonB.scrollHeight / lh) : null,
+        clip: cells.some(c => c.scrollHeight > c.clientHeight + 1 || [...c.querySelectorAll('small,b,.sw-sub,.nt-moon-pct')].some(e => e.scrollWidth > e.clientWidth + 1))};
+      if(V.nav){
+        // Nuolet päivämäärätekstin pystykeskellä (ei-tyhjä päiväys), napautusalue >= 44 px.
+        r.navOff = [...$(V.nav).querySelectorAll('.nd-nav-btn')].map(b => { const a = b.querySelector('.nd-nav-arr svg').getBoundingClientRect(), d = b.querySelector('.nd-nav-date');
+          const dr = d.getBoundingClientRect(), bb = b.getBoundingClientRect();
+          return {d: d.textContent ? Math.abs((a.top + a.bottom) / 2 - (dr.top + dr.bottom) / 2) : 0, tap: Math.min(bb.width, bb.height)}; });
+      }
+      const pill = sum.querySelector('.nt-pill'), tt = sum.querySelector('.nt-head .nt-best');
+      if(pill && tt){ const c = e => { const q = e.getBoundingClientRect(); return (q.top + q.bottom) / 2; }; r.pillOff = Math.abs(c(pill) - c(tt)); }
+      r.sumTop = y(sum);
+      return r;
+    }, view);
+    const same = (a, b, what) => {
+      for(const k of ['chart', 'hint', 'nav']) if(a[k] !== b[k]) fail(what + ': ' + k + ' ' + a[k] + ' != ' + b[k]);
+      if(JSON.stringify(a.facts) !== JSON.stringify(b.facts)) fail(what + ': laatikot ' + a.facts + ' != ' + b.facts);
+      if(JSON.stringify(a.heights) !== JSON.stringify(b.heights)) fail(what + ': laatikoiden korkeus ' + a.heights + ' != ' + b.heights);
+    };
+    const PHASES = ['new', 'waxCres', 'firstQ', 'waxGib', 'full', 'waneGib', 'lastQ', 'waneCres'];
+    for(const clock of ['24', '12']){
+      await page.evaluate(c => { UNITS.clock = c; renderNightDetail(); $('ndBox').scrollTop = 0; }, clock); await page.waitForTimeout(250);
+      const good = await meas('nd');
+      console.log('yo-lukitus', LANG, clock, 'Paras aika', JSON.stringify(good));
+      if(good.sumTop < 11.5) fail('otsikkoalue ei ala 12 px otsikkorivin alapuolelta: ' + good.sumTop);
+      if(good.pillOff == null || good.pillOff > 1) fail('pillerin ja tekstin keskikohdat eri korkeudella: ' + good.pillOff);
+      if(good.clip) fail('laatikossa leikkautuu teksti');
+      if(good.moonLines > 2) fail('vaiheen nimi yli kahden rivin');
+      if(good.heights[0] !== good.heights[1]) fail('Pimeää- ja Kuu-laatikko eri korkeita: ' + good.heights);
+      if(good.navOff.some(o => o.d > 0.5 || o.tap < 44)) fail('päivänvaihtorivin nuolet: ' + JSON.stringify(good.navOff));
+      await page.screenshot({path: page.__shot('yo-lukitus-' + clock + '-paras')});
+      // Ei hyviä -tila (< 5 %): sama yö, paras arvo pakotettu alle rajan.
+      await page.evaluate(() => { const n = week.nights[week.detail]; n._best = n.best; n.best = {...n.best, max: 3, good: false}; renderNightDetail(); });
+      await page.waitForTimeout(200);
+      const weak = await meas('nd');
+      console.log('yo-lukitus', LANG, clock, 'Ei hyviä', JSON.stringify(weak));
+      same(good, weak, clock + ' Paras aika vs Ei hyviä');
+      await page.screenshot({path: page.__shot('yo-lukitus-' + clock + '-eihyvia')});
+      await page.evaluate(() => { const n = week.nights[week.detail]; n.best = n._best; delete n._best; });
+      // Kuun vaihe ja puuttuva nousu/lasku: laatikoiden y ja korkeus samat.
+      for(const ph of PHASES){
+        const r = await page.evaluate(ph => { window._mpk = window._mpk || moonPhaseKey; moonPhaseKey = () => ph; renderNightDetail(); return 1; }, ph);
+        const m = await meas('nd');
+        if(m.clip || m.moonLines > 2) fail(clock + ' vaihe ' + ph + ' leikkautuu tai yli 2 riviä: ' + JSON.stringify(m));
+        same(good, m, clock + ' vaihe ' + ph);
+      }
+      await page.evaluate(() => { const n = week.nights[week.detail], d = n.moon.day || (n.moon.day = {}); n._day = {...d}; d.rise = null; renderNightDetail(); });
+      const nr = await meas('nd'); same(good, nr, clock + ' kuu ei nouse');
+      const evTxt = await page.evaluate(() => $('ndFacts').querySelector('.nt-moon-ev').textContent);
+      if(!evTxt.includes('–')) fail('puuttuva nousu ei näy viivana: ' + evTxt);
+      await page.evaluate(() => { const n = week.nights[week.detail]; n.moon.day = n._day; delete n._day; moonPhaseKey = window._mpk; renderNightDetail(); });
+      // Kuu-laatikon alarivi: nuolikuvakkeet nimillä, ei sanoja nousee/laskee, järjestys aikajärjestys.
+      const ev = await page.evaluate(() => { const n = week.nights[week.detail], d = n.moon.day || {}, e = $('ndFacts').querySelector('.nt-moon-ev');
+        return {labels: [...e.querySelectorAll('svg[role=img]')].map(s => s.getAttribute('aria-label')), txt: e.textContent,
+          riseFirst: !(d.rise && d.set) || d.rise < d.set, card: $('ndFacts').querySelector('.nt-moon-card').textContent}; });
+      console.log('kuun alarivi', JSON.stringify(ev));
+      const want = await page.evaluate(() => [t('night.moonRiseA'), t('night.moonSetA')]);
+      if(JSON.stringify(ev.riseFirst ? ev.labels : [...ev.labels].reverse()) !== JSON.stringify(want)) fail('nuolien nimet/järjestys: ' + JSON.stringify(ev));
+      // Arvoikkuna auki: ei leikkaa otsikkoaluetta; väli = arvoikkuna + 12 px.
+      const svg = await page.$('#ndChartWrap svg'), bb = await svg.boundingBox();
+      await page.mouse.move(bb.x + bb.width * 0.5, bb.y + bb.height * 0.5); await page.mouse.down();
+      await page.mouse.move(bb.x + bb.width * 0.52, bb.y + bb.height * 0.5, {steps: 3}); await page.waitForTimeout(700);
+      const ro = await page.evaluate(() => { const r = document.querySelector('#ndBody .ch-readout .ch-tip') || document.querySelector('#ndBody .ch-readout'), s = $('ndSum').getBoundingClientRect(), bg = document.querySelector('#ndBody .ch-bg').getBoundingClientRect();
+        const rr = r && r.getBoundingClientRect(); return rr && rr.height ? {h: rr.height, gapTop: rr.top - s.bottom, space: bg.top - s.bottom} : null; });
+      console.log('arvoikkuna', JSON.stringify(ro));
+      await page.screenshot({path: page.__shot('yo-lukitus-' + clock + '-arvoikkuna')});
+      await page.mouse.up();
+      if(!ro) fail('arvoikkuna ei avautunut');
+      if(ro.gapTop < 0) fail('arvoikkuna leikkaa otsikkoalueen: ' + JSON.stringify(ro));
+      if(Math.abs(ro.space - (ro.h + 12)) > 1) fail('otsikkoalueen ja kaavion väli ei ole arvoikkuna + 12 px: ' + JSON.stringify(ro));
+      // Tänä yönä -välilehti: sama lukitus.
+      await page.evaluate(() => { closeNightDetail(); }); await page.waitForTimeout(400);
+      await page.click('#tabBtnNight'); await page.waitForTimeout(600);
+      const tg = await page.evaluate(() => { const n = computeNight(infoSubject().lat, infoSubject().lon, new Date()); return n.best ? 1 : 0; });
+      if(tg){
+        await page.evaluate(() => { renderNight(); });
+        const a = await meas('night');
+        await page.evaluate(() => { window._cn = window._cn || computeNight; computeNight = (...x) => { const n = window._cn(...x); if(n.best) n.best = {...n.best, max: 3, good: false}; return n; }; renderNight(); });
+        const b = await meas('night');
+        await page.evaluate(() => { computeNight = window._cn; renderNight(); });
+        console.log('Tänä yönä', clock, JSON.stringify(a), JSON.stringify(b));
+        same(a, b, clock + ' Tänä yönä');
+      } else console.log('Tänä yönä: ei parasta aikaa synteettisellä datalla, ohitettu');
+      await page.click('#tabBtn7d'); await page.waitForTimeout(500);
+      await page.evaluate(k => openNightDetail(k), k0); await page.waitForTimeout(500);
+    }
+    await page.evaluate(() => { UNITS.clock = '24'; });
+    const gl = await page.evaluate(() => GLOSSARY.some(g => g.id === 'moonEv') && t('gl.moonEv').includes('↑') && t('gl.moonEv').includes('↓'));
+    if(!gl) fail('Selityksistä puuttuu ↑/↓-kohta');
+    console.log('yo-lukitus ' + LANG + ': OK');
+  },
   'paivanakyma-102': async page => {
     const fail = m => { throw new Error('paivanakyma-102: ' + m); };
     await openWeek(page);
@@ -1264,8 +1383,8 @@ const STATES = {
     console.log('paivanakyma-102 yö 1', JSON.stringify(s));
     if(s.moonLab || s.moonLine) fail('päivänäkymän kaaviossa on yhä KUU-rivi');
     if(!s.card) fail('KUU-kortista puuttuu kuvake');
-    if(!/(nousee|ei nouse)/.test(s.cardTxt) || !/(laskee|ei laske)/.test(s.cardTxt)) fail('KUU-kortista puuttuu nousu/lasku: ' + s.cardTxt);
-    if(!s.nav[0].dis || s.nav[0].txt !== '‹') fail('ensimmäisellä päivällä ‹ ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[0]));
+    if(!/↑|svg/.test(s.cardTxt) && !await page.evaluate(() => $('ndFacts').querySelectorAll('.nt-moon-ev svg[role=img]').length === 2)) fail('KUU-kortista puuttuu nousu/lasku: ' + s.cardTxt);   // päätös 103: nuolikuvakkeet
+    if(!s.nav[0].dis || s.nav[0].txt !== '') fail('ensimmäisellä päivällä ‹ ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[0]));
     if(s.nav[1].dis) fail('› himmeä ensimmäisellä päivällä');
     await page.screenshot({path: page.__shot('paivanakyma-102-eka')});
     const t0 = s.title;
@@ -1275,15 +1394,15 @@ const STATES = {
     for(let i = 0; i < 10; i++){ const dis = await page.evaluate(() => $('ndNav').querySelector('.next').disabled); if(dis) break;
       await page.click('#ndNav .nd-nav-btn.next'); await page.waitForTimeout(300); }
     s = await st();
-    if(!s.nav[1].dis || s.nav[1].txt !== '›') fail('viimeisellä päivällä › ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[1]));
+    if(!s.nav[1].dis || s.nav[1].txt !== '') fail('viimeisellä päivällä › ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[1]));
     console.log('paivanakyma-102 viimeinen', s.k, s.title);
     await page.screenshot({path: page.__shot('paivanakyma-102-viimeinen')});
     // Täydennys 29.11.: KUU-rivi pois myös Tänä yönä -kaaviosta.
     if(await page.evaluate(() => { const h = nightChartHTML(week.nights[0], NIGHT_IDS); return h.includes('nt-moon') || h.includes('>' + t('night.chart.moon') + '<'); }))
       fail('Tänä yönä -kaaviossa on yhä KUU-rivi');
-    // Heikko yö (< 5 %): "Ei hyviä mahdollisuuksia" ajan sijaan.
+    // Heikko yö (< 5 %): "Ei hyviä hetkiä" (päätös 103) ajan sijaan.
     const weak = await page.evaluate(() => { const n = week.nights[week.detail]; return nightBestHeadHTML({...n, best: {...(n.best || {runs: [], good: false}), max: 3}}); });
-    if(!/Ei hyviä mahdollisuuksia/.test(weak)) fail('heikon yön teksti: ' + weak);
+    if(!weak.includes(await page.evaluate(() => t('night.noGood')))) fail('heikon yön teksti: ' + weak);
     if(/nt-best-time/.test(weak)) fail('heikolla yöllä näkyy yhä aika');
     // Kuvake: valaistu osa oikealla kasvavassa, vasemmalla vähenevässä (rasteroitu).
     const side = await page.evaluate(async () => {
@@ -2305,8 +2424,7 @@ const STATES = {
     }
     await page.click('#lmBody .lm-pill[data-act="cloud"]:not(.sel)'); await expect('pilleri', 'none');
     await page.click('#lmBody [data-act="settings"]'); await page.waitForTimeout(400); await hap();
-    await page.click('#quickbarSwitch'); await expect('asetuskytkin', 'sel');
-    await page.click('#quickbarSwitch'); await hap();
+    // Päätös 103: Näytä pikapalkki -kytkin poistettu; asetusikkunan kytkimiä ei tässä tilassa enää ole näkyvissä.
     await page.click('#lmClose'); await expect('X tasovalikko', 'imp');
     await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(800); await hap();
     await page.click('#tabBtnNight'); await expect('välilehti', 'sel');
@@ -2755,9 +2873,11 @@ const STATES = {
     console.log('arvoikkunan aika', JSON.stringify(tm));
     if(!/04[:.]00/.test(tm['24'])) fail('24 h: ' + tm['24']);
     const yoBest = await page.evaluate(() => (document.querySelector('#tabNight .nt-best-time') || {}).textContent || '');
-    const top = await page.evaluate(() => { const h = document.querySelector('#tabNight .nt-head.top'); if(!h) return null;
-      return Math.round(h.querySelector('.nt-best').getBoundingClientRect().top - h.querySelector('.nt-pill').getBoundingClientRect().top); });
-    console.log('yläreunojen ero px', top); if(top == null || Math.abs(top) > 2) fail('otsikon ja pillerin yläreunat eri tasolla: ' + top);
+    // Päätös 103: otsikon ja pillerin pystykeskikohdat samalla korkeudella (ennen yläreunat, 11.11.).
+    const top = await page.evaluate(() => { const h = document.querySelector('#tabNight .nt-head'); if(!h || !h.querySelector('.nt-pill')) return null;
+      const c = el => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      return Math.round(c(h.querySelector('.nt-best')) - c(h.querySelector('.nt-pill'))); });
+    console.log('keskikohtien ero px', top); if(top == null || Math.abs(top) > 1) fail('otsikon ja pillerin keskikohdat eri tasolla: ' + top);
     console.log('Tänä yönä', yoBest); if(yoBest && !/\d\d[:.]00/.test(yoBest)) fail('Tänä yönä ilman minuutteja: ' + yoBest);
     await page.click('#tabBtn7d'); await page.waitForTimeout(800);
     const wk = await page.evaluate(() => ({src: document.querySelectorAll('#tab7d .wk-src').length, foot: $('tab7d').textContent,
@@ -3371,6 +3491,7 @@ for(const size of sizes){
     await ctx.addInitScript(l => { try{ localStorage.setItem('rv-lang', l); }catch(e){} }, LANG);
     // Opastus (päätös 50) vain opastus-tilassa; muut kuvat ilman tervetuloa-ikkunaa.
     if(state !== 'opastus') await ctx.addInitScript(() => { try{ if(!localStorage.getItem('rv-intro')) localStorage.setItem('rv-intro', '1'); }catch(e){} });
+    if(state === 'yo-lukitus' || state === 'pikapalkki-pois') await ctx.addInitScript(() => { try{ localStorage.setItem('rv-quickbar', '0'); }catch(e){} });
     if(MODEL) await ctx.addInitScript(m => { try{ localStorage.setItem('rv-cloud-model', m); }catch(e){} }, MODEL);
     // Sovellus (Capacitor) simuloituna: Preferences-plugin tallentaa avaimeen 'cap-pref:<avain>'
     // (eri kuin sivun oma localStorage-avain) -> testi näkee, kumpaan tallennus menee.

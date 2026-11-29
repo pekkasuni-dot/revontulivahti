@@ -830,8 +830,8 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     uudelleenkäynnistyksen yli (ei ennenkään). **Viimeistely (2026-10-25):** pikapalkki KIINTEÄ `BTN_STACK`: pilvet (`#cloudsBtn`, kuvake
     `cloudLayerIcon()`), kamerat (sumu on pilvinapin valinta) ja viimeisenä oma sijainti
     samalla välillä kuin muut (`placeLocate`; 10 px lisäväli poistettu 2026-10-28, käyttäjän päätös). Ei nastoja/pitkää painallusta. Asetuksissa
-    "Näkymä"-osio: yksi kytkin "Näytä pikapalkki" (`#quickbarSwitch`, `rv-quickbar`, `applyQuickbar`,
-    `body.qb-hidden`); piilotettuna vain oma sijainti näkyy, tasojen tila ennallaan. Yksittäisten nappien
+    "Näkymä"-osio: (HISTORIA) kytkin "Näytä pikapalkki" POISTETTU 29.11.2026 (päätös 103): pikapalkki aina näkyvissä,
+    vanha `rv-quickbar` jätetään huomiotta (testi `--states=yo-lukitus,pikapalkki-pois`). Yksittäisten nappien
     piilotus (`rv-hidden-btns`, `renderButtonSwitches`) POISTETTU. Pois päältä oleva pikanappi neutraali
     (`--ink`), päällä vihreä reunus -> sama tila kuin tasovalikon kytkin. Tasokohtaiset i-napit ja
     selite-ikkunat (`.lm-pop`, `openLmPop`) POISTETTU: yksi i-nappi otsikon vieressä ("Tasot ⓘ", `#lmInfoBtn`)
@@ -1120,7 +1120,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     Paras aika -otsikko, 24 h "01:00–03:00"; 7 vrk:n listarivit lyhyinä);
     kaavion arvoikkunan aika `nightReadoutTime` (24 h "04:00"); tuntinäkymässä mallipilleri kuten Tänä yönä,
     mallijaksorivi ("Pilvet: ECMWF 20.10–07.43", `weekSrcSegments`) poistettu. Testi `--states=infotekstit`.
-    Paras aika kahdella rivillä (`nightBestHeadHTML`, otsikko + pilleri yläreunat tasan, aika alla). Nyt-välilehden pimeä aika
+    Paras aika kahdella rivillä (`nightBestHeadHTML`, aika alla). **Päätös 103 (29.11.2026):** otsikko + pilleri KESKIKOHDAT tasan, otsikkoalue `.nt-sum` kiinteä 54 px (tyhjä 2. rivi säilyy), `#ndSum` 12 px otsikkorivin alla, väli kaavioon = arvoikkuna + 12 px (`.nt-body` 4 px + `NIGHT_CHART.top` 53) -> kaavio, vihje, ‹ ›-rivi ja laatikot eivät hypi; Kuu-laatikko: otsikkorivillä % + kuva, vaiheen nimi 2 riviä varattuna, alarivi nuolikuvakkeet ↑ ↓ (`night.moonRiseA/SetA`); ‹ › SVG-chevronit. Testi `--states=yo-lukitus` (--lang kaikki, 360/390/430). Fonttikokoihin EI kosketa. Nyt-välilehden pimeä aika
     laatikkona `#darkChip` (kolme laatikkoa rinnakkain; ks. ARCHITECTURE.md nykytila).
     Revontulet-laatikon alarivi = lähde `chip.auroraSrc` ("NOAA:n havaintomalli"), EI luokkasanaa: OVATIONin % ei ole Tänä yönä
     -asteikolla (päätös 47 lykätty, kalibrointiloki `scripts/kpcal-log.mjs` jatkuu). Selitykset: `gl.idxScale`.

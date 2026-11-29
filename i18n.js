@@ -378,7 +378,7 @@ const I18N = {
     'locate.insecure': 'Paikannus vaatii suojatun (https) yhteyden.',
     'locate.unsupported': 'Paikannus ei ole käytettävissä tässä selaimessa.',
     'locate.working': 'Paikannetaan…',
-    'locate.err1': 'Sijaintilupa on estetty. iPhone: Asetukset → Tietosuoja ja suojaus → Sijaintipalvelut → Safari-sivustot (tai Brave) → "Kun appia käytetään", ja salli sijainti tälle sivulle selaimen osoiterivin valikosta. Android: osoiterivin lukko-kuvake → Luvat → Sijainti.',
+    'locate.err1': 'Sijaintilupa on estetty. iPhone: Asetukset → Tietosuoja ja suojaus → Sijaintipalvelut → Aurora Atlas → "Kun appia käytetään". Android: Asetukset → Sovellukset → Aurora Atlas → Luvat → Sijainti.',
     'locate.err2': 'Sijaintia ei saatu juuri nyt. Varmista että puhelimen sijaintipalvelut ovat päällä ja yritä uudelleen.',
     'locate.err3': 'Paikannus kesti liian kauan. Yritä uudelleen (ulkona GPS löytyy nopeammin) tai tarkista sijaintipalvelut.',
 
@@ -990,7 +990,7 @@ const I18N = {
     'locate.insecure': 'Location requires a secure (https) connection.',
     'locate.unsupported': 'Location is not available in this browser.',
     'locate.working': 'Locating…',
-    'locate.err1': 'Location permission is blocked. iPhone: Settings → Privacy & Security → Location Services → Safari Websites (or Brave) → "While Using the App", then allow location for this site from the browser\'s address bar menu. Android: lock icon in the address bar → Permissions → Location.',
+    'locate.err1': 'Location permission is blocked. iPhone: Settings → Privacy & Security → Location Services → Aurora Atlas → "While Using the App". Android: Settings → Apps → Aurora Atlas → Permissions → Location.',
     'locate.err2': 'Your location could not be determined right now. Make sure location services are on and try again.',
     'locate.err3': 'Locating took too long. Try again (GPS works faster outdoors) or check location services.',
 
@@ -1602,7 +1602,7 @@ const I18N = {
     'locate.insecure': '定位需要安全（https）连接。',
     'locate.unsupported': '此浏览器不支持定位。',
     'locate.working': '正在定位…',
-    'locate.err1': '定位权限已被阻止。iPhone：设置 → 隐私与安全性 → 定位服务 → Safari 网站（或 Brave）→“使用 App 期间”，然后在浏览器地址栏菜单中允许此网站使用位置。Android：地址栏中的锁形图标 → 权限 → 位置。',
+    'locate.err1': '定位权限已被阻止。iPhone：设置 → 隐私与安全性 → 定位服务 → Aurora Atlas →“使用 App 期间”。Android：设置 → 应用 → Aurora Atlas → 权限 → 位置信息。',
     'locate.err2': '暂时无法获取你的位置。请确认已开启定位服务后重试。',
     'locate.err3': '定位时间过长。请重试（在室外 GPS 定位更快），或检查定位服务。',
 
@@ -2214,7 +2214,7 @@ const I18N = {
     'locate.insecure': 'La ubicación requiere una conexión segura (https).',
     'locate.unsupported': 'La ubicación no está disponible en este navegador.',
     'locate.working': 'Buscando tu ubicación…',
-    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Aurora Atlas → «Al usarse la app». Android: icono del candado en la barra de direcciones → Permisos → Ubicación.',
+    'locate.err1': 'El permiso de ubicación está bloqueado. iPhone: Ajustes → Privacidad y seguridad → Localización → Aurora Atlas → «Al usarse la app». Android: Ajustes → Aplicaciones → Aurora Atlas → Permisos → Ubicación.',
     'locate.err2': 'No se ha podido determinar tu ubicación. Comprueba que la localización está activada e inténtalo de nuevo.',
     'locate.err3': 'La búsqueda de ubicación tardó demasiado. Inténtalo de nuevo (el GPS funciona mejor al aire libre) o revisa la localización.',
 
@@ -2826,7 +2826,7 @@ const I18N = {
     'locate.insecure': 'La localisation nécessite une connexion sécurisée (https).',
     'locate.unsupported': 'La localisation n’est pas disponible dans ce navigateur.',
     'locate.working': 'Localisation en cours…',
-    'locate.err1': 'L’accès à la position est bloqué. iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Sites web Safari (ou Brave) → « Lorsque l’app est active », puis autorisez la localisation pour ce site depuis le menu de la barre d’adresse. Android : icône du cadenas dans la barre d’adresse → Autorisations → Position.',
+    'locate.err1': 'L’accès à la position est bloqué. iPhone : Réglages → Confidentialité et sécurité → Service de localisation → Aurora Atlas → « Lorsque l’app est active ». Android : Paramètres → Applications → Aurora Atlas → Autorisations → Position.',
     'locate.err2': 'Impossible de déterminer votre position pour le moment. Vérifiez que la localisation est activée et réessayez.',
     'locate.err3': 'La localisation a pris trop de temps. Réessayez (le GPS est plus rapide en extérieur) ou vérifiez que la localisation est activée.',
 

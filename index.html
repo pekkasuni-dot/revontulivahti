@@ -997,27 +997,42 @@
   /* Otsikkorivi + säämallipilleri oikealla (2026-10-28). Pilleri korostettu reunuksella, kosketusalue 44 px (::after). */
   .nt-head{display:flex;align-items:center;gap:10px}
   .nt-head .nt-best{flex:1;min-width:0}
-  /* Paras aika -otsikko: tekstin ja pillerin yläreunat samalla tasolla (2026-11-11); line-height 1 -> tekstilaatikon
-     yläreuna on kirjainten yläreunassa. */
+  /* Päätös 103 (29.11.2026): kiinteä otsikkoalue kahdelle riville (tila + pilleri keskikohdat tasattuina / kellonaika).
+     Korkeus = rivi 1 (pillerin 30 px) + 2 + rivi 2 (17 px * 1,3); tyhjä 2. rivi säilyttää tilansa -> kaavio ei hypi.
+     Fonttikoot ennallaan (.nt-best 17 px molemmilla riveillä). */
+  .nt-sum{min-height:54px}
+  #ndSum{margin-top:12px}   /* 12 px otsikkorivin (56 px, päätös 26) alapuolelta */
+  .nt-head{min-height:30px}
+  /* Nyt-välilehden Mahdollisuus-otsikko (2026-11-11): tekstin ja pillerin yläreunat samalla tasolla (ennallaan). */
   .nt-head.top{align-items:flex-start}
   .nt-head.top .nt-best{line-height:1;margin-top:-1px}
-  .nt-best-time{margin-top:2px}
+  .nt-best-time{margin-top:2px;line-height:22px}
   .nt-src-btn.nt-pill{position:relative;flex:none;min-height:30px;margin:0;padding:0 11px 0 13px;gap:5px;border:1px solid var(--aurora);
     border-radius:15px;background:color-mix(in srgb,var(--aurora) 12%,transparent);color:var(--ink);font:600 12.5px/1 var(--font-body);white-space:nowrap}
   .nt-src-btn.nt-pill span{color:var(--aurora);font-size:10px}
   .nt-src-btn.nt-pill::after{content:'';position:absolute;inset:-8px -4px}   /* 46 px (päätös 28) */
   .nt-src-btn.nt-pill:active{background:color-mix(in srgb,var(--aurora) 22%,transparent)}
-  .nt-body{margin-top:12px}
+  /* Päätös 103: otsikkoalueen ja kaavion piirtoalueen väli = arvoikkunan korkeus + 12 px (4 px tässä + NIGHT_CHART.top). */
+  .nt-body{margin-top:4px}
   .nt-facts{margin-top:14px;grid-template-columns:1fr 1fr}
-  .nt-moon-row{display:flex;align-items:center;gap:8px;margin-top:2px}
-  .nt-moon-row .moon-ico{flex:none}
-  .nt-moon-row > div{min-width:0}
+  /* Pimeää- ja Kuu-laatikko (päätös 103): yläriville kiinteä 18 px, keskiarvo (vaiheen nimi) varaa aina kaksi riviä ->
+     laatikot samankorkuiset ja korkeus sama joka päivä. Teksti alkaa vasemmasta sisäreunasta molemmissa. */
+  .nt-facts .sw-cell .nt-ftop{display:flex;align-items:center;justify-content:space-between;gap:6px;height:18px}
+  .nt-facts .sw-cell .nt-ftop small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nt-moon-pct{display:flex;align-items:center;gap:5px;flex:none;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+  .nt-moon-pct .moon-ico{flex:none}
+  .nt-moon-card b{min-height:2.5em}
+  .nt-facts .sw-cell .nt-moon-ev{display:flex;align-items:center;gap:10px;white-space:nowrap}
+  .nt-moon-ev > span{display:inline-flex;align-items:center;gap:2px}
+  .nt-moon-ev svg{flex:none;color:var(--dim)}
   /* Päätös 102: päivien selaus kaavion alla */
   .nd-nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
   .nd-nav-btn{display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 6px;background:none;border:0;color:var(--ink);
     font:500 13px var(--font-sans);cursor:pointer;-webkit-tap-highlight-color:transparent}
   .nd-nav-btn.next{margin-left:auto;text-align:right}
-  .nd-nav-btn .nd-nav-arr{font-size:26px;line-height:1;color:var(--aurora)}
+  /* Päätös 103: nuolet kuvakkeina päivämäärätekstin pystykeskellä (sama rivikorkeus). */
+  .nd-nav-btn .nd-nav-date{line-height:20px}
+  .nd-nav-btn .nd-nav-arr{display:flex;align-items:center;height:20px;color:var(--aurora)}
   .nd-nav-btn:disabled{opacity:.35;cursor:default}
   .nd-nav-btn:disabled .nd-nav-arr{color:var(--ink-muted)}
   .nt-facts .sw-cell b{white-space:normal;font-size:14px;line-height:1.25;overflow:visible}
@@ -1542,10 +1557,6 @@
     <button class="set-row al-nav" id="alertsNavRow" type="button" hidden>
       <span class="al-nav-l"><span data-i18n="alerts.title">Revontulihälytykset</span> <span class="pro-b" id="alertsNavPro" aria-hidden="true" hidden>PRO</span></span>
       <span class="al-sum" id="alertsSum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-    </button>
-    <button class="sw-row" id="quickbarSwitch" type="button" role="switch" aria-checked="true">
-      <span class="sw-txt" data-i18n="settings.quickbar">Näytä pikapalkki</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
     <!-- Opastus uudelleen (päätös 50): 52 px rivi kuten Revontulihälytykset (päätös 28). -->
     <button class="set-row al-nav" id="introNavRow" type="button">
@@ -2118,7 +2129,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.446';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.447';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -8502,11 +8513,8 @@ const BTN_STACK = [
   {id:'locateBtn', name:'btnName.locate', fixed:true},
 ];
 // fixed: aina näkyvissä (ei piilotettavissa asetuksista eikä valikkonapista).
-// Pikapalkki (2026-10-28): kiinteä (pilvet, kamerat, omat paikat; revontulet ja tuuli vain tasovalikossa), asetuksissa
-// yksi kytkin "Näytä pikapalkki" (rv-quickbar). Piilotettuna oma sijainti jää näkyviin.
-const QUICKBAR_KEY = 'rv-quickbar';
-let quickbarOn = true;
-try{ quickbarOn = localStorage.getItem(QUICKBAR_KEY) !== '0'; }catch(e){}
+// Pikapalkki (2026-10-28): kiinteä (pilvet, kamerat, omat paikat; revontulet ja tuuli vain tasovalikossa).
+// Päätös 103 (29.11.2026): aina näkyvissä, asetus "Näytä pikapalkki" poistettu; vanha tallennettu rv-quickbar jätetään huomiotta.
 // Koko ja väli CSS-muuttujista (--btn, --btn-gap: 40/10 tietokone, 44/11 puhelin).
 const BTN_RIGHT = 14;
 const btnMetrics = () => {
@@ -8521,7 +8529,7 @@ function timelineReserve(){
   return window.innerHeight - $('tlRow').getBoundingClientRect().top;
 }
 function placeLocate(){
-  // Pikapalkki ylärivin alle oikeaan reunaan (piilotetut ohitetaan). Oma
+  // Pikapalkki ylärivin alle oikeaan reunaan. Oma
   // sijainti viimeisenä samalla välillä kuin muut (lisäväli poistettu 2026-10-28).
   // Sijainti CSS-lausekkeena samasta --btn-top-muuttujasta kuin ☰ (2026-10-27): sovelluksessa
   // (iOS WKWebView) loven turva-alue (env(safe-area-inset-top)) asettuu vasta käynnistyksen
@@ -8532,7 +8540,6 @@ function placeLocate(){
     const st = $(b.id).style;
     st.right = BTN_RIGHT + 'px';
     st.bottom = 'auto';
-    if(!quickbarOn && !b.fixed) continue;
     st.top = 'calc(var(--btn-top) + var(--btn) + ' + y + 'px)';
     y += step;
   }
@@ -10266,19 +10273,7 @@ $('hapticsSwitch').addEventListener('click', ()=>{
   renderHapticsSwitch();
 });
 renderHapticsSwitch();
-// Pikapalkin näkyvyys: vain napit piiloon, tasojen tila ennallaan (tasovalikko ohjaa).
-function applyQuickbar(){
-  document.body.classList.toggle('qb-hidden', !quickbarOn);
-  for(const b of BTN_STACK) if(!b.fixed) $(b.id).classList.toggle('btn-off', !quickbarOn);
-  $('quickbarSwitch').setAttribute('aria-checked', String(quickbarOn));
-  placeLocate();
-}
-$('quickbarSwitch').addEventListener('click', () => {
-  quickbarOn = !quickbarOn;
-  try{ localStorage.setItem(QUICKBAR_KEY, quickbarOn ? '1' : '0'); }catch(e){}
-  applyQuickbar();
-});
-applyQuickbar();
+placeLocate();   // päätös 103: pikapalkki aina näkyvissä
 $('timeSlider').addEventListener('change', () => haptic.end());   // veto päättyi
 $('timeSlider').addEventListener('input', e=>{
   const prev = state.hour;
@@ -10936,15 +10931,16 @@ function renderNight(){
 }
 // Paras aika tekstinä: "20–22" (huippu +-1 h), useita huippuja kielen luettelona.
 // full (2026-11-11: 7 vrk:n otsikko, Tänä yönä ja yön tuntinäkymä; 7 vrk:n listarivit lyhyinä): 24 h -muodossa minuuttien kanssa ("01:00–03:00"), 12 h ennallaan.
-// Paras aika kahdella rivillä (2026-11-11, käyttäjän päätös): "Paras aika" + mallipilleri samalla rivillä
-// yläreunat tasattuina, kellonaika omalla rivillään -> ei katkea kesken millään kielellä eikä mallilla.
+// Paras aika kahdella rivillä (2026-11-11, käyttäjän päätös): "Paras aika" + mallipilleri samalla rivillä,
+// kellonaika omalla rivillään -> ei katkea kesken millään kielellä eikä mallilla. Päätös 103 (29.11.2026): tekstin ja
+// pillerin pystykeskikohdat tasattuina (ei enää yläreunat), otsikkoalue kiinteän korkuinen (.nt-sum, tyhjä 2. rivi säilyy).
 // Päätös 102: yön paras mahdollisuus alle NIGHT_WEAK_MAX % -> "Ei hyviä mahdollisuuksia" ajan sijaan.
 const NIGHT_WEAK_MAX = 5;
 function nightBestHeadHTML(n){
-  if(n.best.max < NIGHT_WEAK_MAX) return '<div class="nt-head top"><p class="nt-best">' + escHtml(t('night.noGood')) + '</p>'
+  if(n.best.max < NIGHT_WEAK_MAX) return '<div class="nt-head"><p class="nt-best">' + escHtml(t('night.noGood')) + '</p>'
     + nightModelPillHTML(nightSrcOf(n.hours)) + '</div>';
   const hi = n.best.good ? ' hi' : '';
-  return '<div class="nt-head top"><p class="nt-best' + hi + '">' + escHtml(t('night.bestTitle')) + '</p>'
+  return '<div class="nt-head"><p class="nt-best' + hi + '">' + escHtml(t('night.bestTitle')) + '</p>'
     + nightModelPillHTML(nightSrcOf(n.hours)) + '</div>'
     + '<p class="nt-best nt-best-time' + hi + '">' + escHtml(nightBestTimes(n.best, true)) + '</p>';
 }
@@ -10966,7 +10962,9 @@ function nightBestTimes(best, full){
 // 2026-10-30: selitteet kaistan sisällä nolla-akselin yläpuolella (labH 0, ei omaa riviä), kuukaista 16 px.
 // 2026-10-31: näkyvyys-, revontuli- ja pilvisyysselitteet kaistan nollatason ALAPUOLELLA (gap 15 = seliterivi),
 // kuun selite kaistan sisällä.
-const NIGHT_CHART = {cloudSmooth: true, top: 58, w: 340, axisW: 26, pad: 6, labH: 0, chanceH: 120, gap: 15, aurH: 66, kpMinSpan: 2, cloudH: 44, moonH: 16, axisH: 18, noDataMinPx: 46};
+// Päätös 103: top = arvoikkunan korkeus (3 riviä * 12 px * 1,25 = 45, mitattu screenshots.mjs yo-lukitus) + CHART.readoutGap 8;
+// .nt-body:n 4 px:n kanssa otsikkoalueen ja piirtoalueen väli = arvoikkuna + 12 px.
+const NIGHT_CHART = {cloudSmooth: true, top: 53, w: 340, axisW: 26, pad: 6, labH: 0, chanceH: 120, gap: 15, aurH: 66, kpMinSpan: 2, cloudH: 44, moonH: 16, axisH: 18, noDataMinPx: 46};
 // Aika-akseli (2026-10, aikakorjaus): x lasketaan AJASTA. Tunnin datapiste ja
 // kellonaika ovat täsmälleen tasatunnilla (h.t), Kp-jaksojen rajat NOAA:n
 // UTC-jaksoista (paikallinen aika tulee Date-olioista -> kesäajan vaihto
@@ -11116,18 +11114,21 @@ function bindNightChart(n, ids = NIGHT_IDS){
   })});
 }
 function nightFactsHTML(n){
-  const box = (k, v, sub) => '<div class="sw-cell"><small>' + escHtml(t(k)) + '</small><b>' + escHtml(v) + '</b><span class="sw-sub">' + escHtml(sub || '') + '</span></div>';
+  // Päätös 103 (29.11.2026): molemmissa laatikoissa yläriville otsikko (Kuu: oikealla valaistus-% + kuun kuva), keskelle
+  // arvo (vaiheen nimi saa rivittyä kahdelle riville), alariville lisätieto. Ei vasenta kuvasaraketta.
+  const top = (k, right) => '<div class="nt-ftop"><small>' + escHtml(t(k)) + '</small>' + (right || '') + '</div>';
   const dark = (n.p.from ? fmtClock(n.p.from) : '…') + '–' + (n.p.to ? fmtClock(n.p.to) : '…');
   const m = n.moon, day = m.day || {};
-  // Päätös 102 (29.11.2026): aina vaihe, valaistu osuus sekä nousu- ja laskuaika yön vuorokautena (12 h molemmin puolin
-  // yön keskikohtaa, AuroraCore.moonDay); jos kuu ei nouse / laske, kortissa lukee se. Aikajärjestyksessä.
-  const ev = [day.rise ? {t: day.rise, s: t('night.moonRise', {t: fmtClock(day.rise)})} : {t: Infinity, s: t('night.moonNoRise')},
-              day.set ? {t: day.set, s: t('night.moonSet', {t: fmtClock(day.set)})} : {t: Infinity, s: t('night.moonNoSet')}];
+  // Nousu ja lasku yön vuorokautena (12 h molemmin puolin yön keskikohtaa, AuroraCore.moonDay, päätös 102): nuolikuvake
+  // + aika, aikajärjestyksessä; puuttuva tapahtuma "–" (silloin nousu ensin).
+  const arrow = up => '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="'
+    + escHtml(t(up ? 'night.moonRiseA' : 'night.moonSetA')) + '"><path d="' + (up ? 'M12 20V5M5.5 11.5 12 5l6.5 6.5' : 'M12 4v15M5.5 12.5 12 19l6.5-6.5') + '"/></svg>';
+  const ev = [{t: day.rise, up: true}, {t: day.set, up: false}];
   if(day.rise && day.set) ev.sort((a, b) => a.t - b.t);
-  const when = ev.map(e => e.s).join(', ');
-  return box('night.fact.dark', dark, n.p.all ? t('info.dark.all') : '')
-    + '<div class="sw-cell nt-moon-card"><small>' + escHtml(t('night.fact.moon')) + '</small><div class="nt-moon-row">' + moonIconSVG(m, 22)
-    + '<div><b>' + escHtml(t('night.moon.' + moonPhaseKey(m))) + '</b><span class="sw-sub">' + escHtml(Math.round(m.illum*100) + ' % · ' + when) + '</span></div></div></div>';
+  const evHTML = ev.map(e => '<span>' + arrow(e.up) + escHtml(e.t ? fmtClock(e.t) : '–') + '</span>').join('');
+  return '<div class="sw-cell">' + top('night.fact.dark') + '<b>' + escHtml(dark) + '</b><span class="sw-sub">' + escHtml(n.p.all ? t('info.dark.all') : '') + '</span></div>'
+    + '<div class="sw-cell nt-moon-card">' + top('night.fact.moon', '<span class="nt-moon-pct">' + escHtml(Math.round(m.illum*100) + ' %') + moonIconSVG(m, 16) + '</span>')
+    + '<b>' + escHtml(t('night.moon.' + moonPhaseKey(m))) + '</b><span class="sw-sub nt-moon-ev">' + evHTML + '</span></div>';
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -11422,9 +11423,12 @@ function nightNavTarget(dir){
   return null;
 }
 function renderNightNav(){
+  // Päätös 103: nuolet kuvakkeina (chevron), päivämäärätekstin pystykeskellä.
+  const chev = dir => '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="'
+    + (dir < 0 ? 'm15 18-6-6 6-6' : 'm9 6 6 6-6 6') + '"/></svg>';
   const btn = (dir, ch) => {
     const j = nightNavTarget(dir), d = j == null ? '' : weekDayDate(week.nights[j].date);
-    const lab = '<span class="nd-nav-date">' + escHtml(d) + '</span>', arrow = '<span class="nd-nav-arr" aria-hidden="true">' + ch + '</span>';
+    const lab = '<span class="nd-nav-date">' + escHtml(d) + '</span>', arrow = '<span class="nd-nav-arr" aria-hidden="true">' + chev(dir) + '</span>';
     return '<button type="button" class="nd-nav-btn ' + (dir < 0 ? 'prev' : 'next') + '" data-dir="' + dir + '"' + (j == null ? ' disabled' : '')
       + ' aria-label="' + escHtml(t(dir < 0 ? 'week.prevNight' : 'week.nextNight') + (d ? ': ' + d : '')) + '">'
       + (dir < 0 ? arrow + lab : lab + arrow) + '</button>';
@@ -11488,6 +11492,7 @@ const GLOSSARY = [
   {id: 'clouds',  title: 'swc.name.clouds', body: 'gl.clouds', extra: 'gl.cloudsMedian'},   // päätös 74
   {id: 'dark',    title: 'gl.dark.t',       body: 'gl.dark'},
   {id: 'moon',    title: 'night.fact.moon', body: 'gl.moon'},
+  {id: 'moonEv',  title: 'gl.moonEv.t',     body: 'gl.moonEv'},   // päätös 103: Kuu-laatikon nuolet
 ];
 const gl = {open: false, skipPop: false, from: null};
 // Yksi kohta HTML:ksi: sama teksti infoikkunan Selityksissä ja raportin i-napin selitteessä (ei rinnakkaista versiota).

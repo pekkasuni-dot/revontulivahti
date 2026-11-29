@@ -272,8 +272,13 @@ const PLACES = [['Kilpisjärvi', 69.05, 20.79], ['Abisko', 68.35, 18.83], ['Trom
 const wait = (p, ms) => p.waitForTimeout(ms);
 async function openInfo(page, tab){
   await page.click('#infoBar'); await wait(page, 900);
-  if(tab){ await page.click(tab); await wait(page, 1200); }
+  // Välilehti varmistetaan: kuvassa 03 alleviivaus ja aktiivinen nimi jäivät joskus Nyt-välilehdelle (30.11.2026).
+  if(tab) for(let k = 0; k < 3; k++){
+    await page.evaluate(id => selectInfoTab(id), tab.slice(1)); await wait(page, 1200);
+    if(await page.evaluate(id => document.getElementById(id).getAttribute('aria-selected') === 'true', tab.slice(1))) break;
+  }
   await page.evaluate(() => $('info').classList.add('full')); await wait(page, 900);
+  await page.evaluate(() => placeTabInd(false)); await wait(page, 300);
   await hideMap(page);
 }
 // Täysi ikkuna: kartta piiloon, ettei sen kaistale näy ikkunan pyöristettyjen kulmien takana.

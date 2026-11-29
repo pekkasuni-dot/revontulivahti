@@ -1278,6 +1278,9 @@ const STATES = {
     if(!s.nav[1].dis || s.nav[1].txt !== '›') fail('viimeisellä päivällä › ei himmeä tai päiväys näkyy: ' + JSON.stringify(s.nav[1]));
     console.log('paivanakyma-102 viimeinen', s.k, s.title);
     await page.screenshot({path: page.__shot('paivanakyma-102-viimeinen')});
+    // Täydennys 29.11.: KUU-rivi pois myös Tänä yönä -kaaviosta.
+    if(await page.evaluate(() => { const h = nightChartHTML(week.nights[0], NIGHT_IDS); return h.includes('nt-moon') || h.includes('>' + t('night.chart.moon') + '<'); }))
+      fail('Tänä yönä -kaaviossa on yhä KUU-rivi');
     // Heikko yö (< 5 %): "Ei hyviä mahdollisuuksia" ajan sijaan.
     const weak = await page.evaluate(() => { const n = week.nights[week.detail]; return nightBestHeadHTML({...n, best: {...(n.best || {runs: [], good: false}), max: 3}}); });
     if(!/Ei hyviä mahdollisuuksia/.test(weak)) fail('heikon yön teksti: ' + weak);

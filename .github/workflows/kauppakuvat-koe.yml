@@ -1,0 +1,16 @@
+# VÄLIAIKAINEN (tehtävä G): IRF Kiirunan arkiston koehaku. Poistetaan ennen mainiin yhdistämistä.
+name: kauppakuvat-koe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/kauppakuvat-koe.env']
+permissions: {contents: read}
+jobs:
+  koe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: IRF
+        run: |
+          for u in https://www.irf.se/alis/allsky/krn/ https://www.irf.se/alis/allsky/krn/latest_medium.jpeg https://www.irf.se/alis/allsky/ https://www.irf.se/alis/allsky/krn/2025/ https://www.irf.se/alis/allsky/krn/2025/01/ https://www.irf.se/alis/allsky/krn/2025/01/01/; do
+            echo "== $u"; curl -sL -m 20 -o /tmp/o -w '%{http_code} %{content_type} %{size_download}\n' "$u"; head -c 3000 /tmp/o | tr -d '\0' | grep -o 'href="[^"]*"' | head -40; done

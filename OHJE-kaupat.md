@@ -40,8 +40,8 @@ Mitä on tehty (haara `claude/capacitor`):
 - Tunnistetta EI voi vaihtaa julkaisun jälkeen (uusi tunniste = uusi sovellus).
 
 ## Kuvakkeen vaihto
-Kaikki kuvakkeet tehdään YHDESTÄ lähdekuvasta: **`design/icon/aurora_atlas_master.png`, 1024 × 1024 PNG, ei
-läpinäkyvyyttä** (27.11.2026: Aurora Atlas -kuvake; ennen `assets/kuvake.png`/`.svg`, Suni `aurora.svg`, poistettu).
+Kaikki kuvakkeet tehdään YHDESTÄ lähdekuvasta: **`design/icon/aurora_atlas_master.png`, neliö vähintään 1024 × 1024 PNG, ei
+läpinäkyvyyttä** (28.11.2026: Androidille ja PWA:n maskable-kuvakkeelle skripti pienentää symbolin turva-alueelle) (27.11.2026: Aurora Atlas -kuvake; ennen `assets/kuvake.png`/`.svg`, Suni `aurora.svg`, poistettu).
 1. Korvaa `design/icon/aurora_atlas_master.png` uudella kuvalla (sama nimi). Tärkeä sisältö keskelle: Android rajaa
    kuvakkeen ympyräksi, jonka halkaisija on n. 60-66 % kuvan leveydestä. iOS pyöristää kulmat itse.
    Älä tee kuvaan omia pyöristettyjä kulmia tai läpinäkyvää reunaa.

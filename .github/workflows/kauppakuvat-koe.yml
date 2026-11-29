@@ -14,29 +14,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: IRF
         run: |
-          mkdir -p kand; B=https://www.irf.se/alis/allsky/krn
-          curl -sL -m 20 "$B/2025/01/01/20/" | grep -o 'href="[^"]*"' | head -20
-          for d in 2025/11/11 2025/11/12 2026/01/19 2026/01/20 2025/02/15; do
-            n=$(echo $d | tr / -)
-            curl -sL -m 30 -o kand/keo-$n.gif "$B/$d/keo$(echo $d | tr -d /).gif" || true
-            for h in 17 18 19 20 21 22 23; do
-              f=$(curl -sL -m 20 "$B/$d/$h/" | grep -o 'href="[^"]*\.jpe\?g"' | sed 's/href="//;s/"//' | grep medium | sed -n '1p;20p;40p' )
-              for x in $f; do curl -sL -m 30 -o "kand/$n-$h-$(basename $x)" "$B/$d/$h/$x" || true; done
-            done
-          done
-          ls -la kand | head -80
-      - name: Talteen
-        run: |
-          pip install -q pillow
-          python3 - <<'PY'
-          from PIL import Image; import os
-          for f in os.listdir('kand'):
-              p='kand/'+f
-              try:
-                  im=Image.open(p).convert('RGB'); im.thumbnail((360,360)); im.save(p.rsplit('.',1)[0]+'.t.jpg',quality=80)
-              except Exception as e: print(f,e)
-              if not f.endswith('.t.jpg'): os.remove(p)
-          PY
+          mkdir -p design/store/kandidaatit; B=https://www.irf.se/alis/allsky/krn/2025/01/01
+          for t in 20.19 20.39 21.00 21.19 22.19 23.39 23.19 20.29 20.49; do h=${t%%.*}; f="2025-01-01T${t}.00.000KRN_medium.jpeg"
+            curl -sfL -m 30 -o "design/store/kandidaatit/$f" "$B/$h/$f" || echo "puuttuu $f"; done
+          ls -la design/store/kandidaatit
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com
-          mkdir -p design/store/kandidaatit && mv kand/* design/store/kandidaatit/ && git add design/store/kandidaatit
-          git commit -m "Väliaikainen: IRF-kandidaatit" && git push
+          git add design/store/kandidaatit && git commit -m "Väliaikainen: IRF-kandidaatit 3" && git push

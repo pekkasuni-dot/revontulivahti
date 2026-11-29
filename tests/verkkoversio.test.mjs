@@ -26,3 +26,11 @@ test('publish.sh: ei omaa 404-sivua eikä sovellusta juuressa', () => {
   assert.match(s, /GONE="[^"]*\b404\.html\b[^"]*\bindex\.html\b/);
   assert.ok(!/ROOT_FILES="[^"]*index\.html/.test(s));
 });
+test('julkaisevat työnkulut hakevat publish-pagesin mainista (ref: main)', () => {
+  const dir = new URL('../.github/workflows/', import.meta.url);
+  for(const f of fs.readdirSync(dir)){
+    const y = fs.readFileSync(new URL(f, dir), 'utf8');
+    if(!y.includes('uses: ./.github/actions/publish-pages')) continue;
+    assert.match(y, /sparse-checkout: \.github\/actions\n(?:.*\n){0,4}?\s+ref: main\n/, f);
+  }
+});

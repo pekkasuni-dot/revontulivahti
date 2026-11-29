@@ -9,6 +9,7 @@ name: Päivitä pilvidata (FMI editoitu ennuste)
 on:
   schedule:
     # VARAJASTUS: ajaa vain, jos ajastin ei ole käynnistänyt työnkulkua 90 min sisällä (vahti).
+    # 29.11.2026: tiedosto muutettu, jotta GitHub rekisteröi schedule-ajastuksen uudelleen tilin liputuksen (28.11.) jälkeen.
     - cron: '25 */6 * * *'   # varalla 6 h
   workflow_dispatch:
     inputs:
@@ -126,6 +127,9 @@ jobs:
         with:
           sparse-checkout: .github/actions
           filter: blob:none
+          # Päätös 101 (29.11.2026): julkaisuskripti AINA mainin uusimmasta, ei ajon omasta commitista (ennen yhdistämistä
+          # alkanut ajo palautti vanhalla publish.sh:lla sovelluksen Pagesin juureen).
+          ref: main
       - uses: actions/download-artifact@v4
         with:
           name: clouds-edited

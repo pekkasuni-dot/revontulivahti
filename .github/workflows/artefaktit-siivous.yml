@@ -11,6 +11,7 @@ name: Artefaktien siivous
 # Kevyt: ei checkoutia, vain scripts/artefaktit.py haetaan Contents-rajapinnasta (standardikirjaston Python).
 on:
   schedule:
+    # 29.11.2026: tiedosto muutettu, jotta GitHub rekisteröi schedule-ajastuksen uudelleen tilin liputuksen (28.11.) jälkeen.
     - cron: '17 */6 * * *'   # 6 h välein (vaihe 3, 2026-11-23: ennen tunnin välein)
   workflow_dispatch:
     inputs:

@@ -12,6 +12,7 @@ on:
   schedule:
     # VARAJASTUS: pääajastin on Cloudflare Worker (workers/ajastin, xx.30). Tämä ajaa
     # vain, jos ajastin ei ole käynnistänyt työnkulkua 50 min sisällä (vahti).
+    # 29.11.2026: tiedosto muutettu, jotta GitHub rekisteröi schedule-ajastuksen uudelleen tilin liputuksen (28.11.) jälkeen.
     - cron: '45 */3 * * *'   # varalla 3 h (vaihe 3, 2026-11-23: ennen 1 h)
   workflow_dispatch:
 

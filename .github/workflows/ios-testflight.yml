@@ -14,6 +14,10 @@ on:
         description: 'Lähetä TestFlightiin (vaatii salaisuudet)'
         type: boolean
         default: true
+      version:
+        description: 'Versionumero (tyhjä = APP_VERSION). Kauppajulkaisu: 1.0'
+        type: string
+        default: ''
   # Kehitysversio "Aurora Dev" (2026-10-31): käynnistetään työnkulusta ios-dev.yml (oma build-numerosarja),
   # joka kutsuu tätä dev: true. Xcode-konfiguraatio Dev / scheme "Aurora Dev" (tunniste, nimi, kuvake).
   workflow_call:
@@ -53,9 +57,9 @@ jobs:
       - name: Riippuvuudet ja verkkosisältö (www/)
         run: |
           npm ci
-          # APP_TEST_BUILD=1: Pro-testikytkin asetuksissa; kauppaversiossa pois (CLAUDE.md tarkistuslista)
+          # Kauppaversio ilman APP_TEST_BUILD (30.11.2026: data-testbuild ei vaikuta mihinkään, päätös 53/85; kauppabinääri puhtaaksi)
           # APP_DEV=1 (dev-valinta): kehitysversio, paketissa vain latainsivu (OHJE-kaupat.md "Kehitysversio")
-          if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/build-app.mjs; else APP_TEST_BUILD=1 node scripts/build-app.mjs; fi
+          if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/build-app.mjs; else node scripts/build-app.mjs; fi
           npx cap sync ios
       - name: Firebase-asetukset (hälytykset, salaisuuksista)
         # 2026-11-02, päätös 29: GoogleService-Info.plist base64:nä salaisuudesta (tuotanto / Aurora Dev erikseen,
@@ -77,7 +81,8 @@ jobs:
       - name: Versio
         id: ver
         run: |
-          echo "version=$(cat www/app-version.txt)" >> "$GITHUB_OUTPUT"
+          V="${{ inputs.version }}"; [ -n "$V" ] || V=$(cat www/app-version.txt)
+          echo "version=$V" >> "$GITHUB_OUTPUT"
           # Build-numero = ajon numero; kehitysversiolla oma työnkulku (oma run_number) + 1000 -> oma sarja,
           # ei ristiin kauppaversion kanssa eikä aiempien (tämän työnkulun numeroilla tehtyjen) Dev-käännösten kanssa.
           echo "build=$(( ${{ github.run_number }} + ${{ inputs.build_offset || 0 }} ))" >> "$GITHUB_OUTPUT"

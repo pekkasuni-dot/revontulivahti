@@ -1,5 +1,5 @@
 # Kauppakuvat (tehtävä G): ajaa scripts/store-shots.mjs oikealla pohjakartalla ja kommitoi kuvat design/store/ samaan haaraan.
-# Käynnistys: .github/kauppakuvat.env -muutos claude/**-haaralla (LANGS=en tai LANGS=en,fi,zh,es,fr) tai käsin haaralta.
+# Käynnistys: .github/kauppakuvat.env -muutos claude/**-haaralla (LANGS=en tai LANGS=en,fi,zh,es,fr; valinnainen STORES=appstore,appstore-63,play ja SHOTS=1,3) tai käsin haaralta.
 # Ei koskaan mainiin (kuvat tarkistetaan haarassa ja yhdistetään PR:llä).
 name: kauppakuvat
 on:
@@ -32,7 +32,9 @@ jobs:
         run: |
           L="${{ github.event.inputs.langs }}"
           [ -z "$L" ] && L=$(grep -oP '^LANGS=\K[^ #]*' .github/kauppakuvat.env || echo en)
-          node scripts/store-shots.mjs --lang="$L"
+          S=$(grep -oP '^STORES=\K[^ #]*' .github/kauppakuvat.env || true)
+          N=$(grep -oP '^SHOTS=\K[^ #]*' .github/kauppakuvat.env || true)
+          node scripts/store-shots.mjs --lang="$L" ${S:+--store="$S"} ${N:+--shots="$N"}
       - name: Kommitoi haaraan
         run: |
           git config user.name github-actions; git config user.email github-actions@users.noreply.github.com

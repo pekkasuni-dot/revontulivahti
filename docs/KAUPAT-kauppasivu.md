@@ -4,6 +4,8 @@
 > kiina (zh-Hans), espanja ja ranska käännetty englannin pohjalta (sovelluksen termit `i18n.js`, linjat
 > MUISTIO-kielet.md: zh ja es sinuttelu, fr teitittely). Käännösraportti tiedoston lopussa.
 >
+> - **Kielet ja nimi (päätös 104):** App Storen ensisijainen kieli English (U.S.), Playn oletuskieli en-US; muut fi, es-ES,
+>   fr-FR, zh-Hans/zh-CN. Ei es-419/es-MX. Kauppanimi "Aurora Atlas" kaikilla kielillä.
 > - **Rajat:** App Storen alaotsikko 30, avainsanat 100, mainosteksti 170, Playn lyhyt kuvaus 80, pitkä kuvaus 4000 merkkiä (molemmat kaupat).
 >   Pituus = merkkien (Unicode-merkkien) määrä, rivinvaihdot mukana yhtenä merkkinä kukin.
 > - **Linkit:** fi `suniapps.com/fi/aurora/...`, muut kielet `suniapps.com/aurora/...` (englanninkieliset sivut).

@@ -10,7 +10,9 @@ on:
     inputs:
       langs: {description: 'Kielet pilkulla (en,fi,zh,es,fr)', default: 'en'}
 permissions: {contents: read}
-concurrency: {group: kauppakuvat-${{ github.ref }}, cancel-in-progress: false}
+concurrency:
+  group: kauppakuvat-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   kuvat:
     if: ${{ github.ref != 'refs/heads/main' }}
@@ -29,7 +31,7 @@ jobs:
       - name: Kuvat
         run: |
           L="${{ github.event.inputs.langs }}"
-          [ -z "$L" ] && L=$(grep -oP '^LANGS=\K.*' .github/kauppakuvat.env || echo en)
+          [ -z "$L" ] && L=$(grep -oP '^LANGS=\K[^ #]*' .github/kauppakuvat.env || echo en)
           node scripts/store-shots.mjs --lang="$L"
       - name: Kommitoi haaraan
         run: |

@@ -5,6 +5,7 @@
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
     "screenshots": "node scripts/screenshots.mjs",
+    "store-shots": "node scripts/store-shots.mjs",
     "check-i18n": "node scripts/check-i18n.mjs",
     "build:app": "node scripts/build-app.mjs",
     "cap:sync": "node scripts/build-app.mjs && npx cap sync && node scripts/android-hostname.mjs",

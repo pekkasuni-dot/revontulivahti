@@ -253,10 +253,10 @@ Terms of Use: https://suniapps.com/aurora/terms/
 极光预报与云量地图
 ```
 
-**Avainsanat (Keywords)** – 62 / 100 merkkiä. Ei toistoa alaotsikon kanssa. "极光" poistettu annetusta listasta, koska se on alaotsikossa (极光预报); 极光指数 ja 追极光 pidetty (eri hakusanoja).
+**Avainsanat (Keywords)** – 79 / 100 merkkiä. Ei toistoa alaotsikon kanssa. "极光" poistettu annetusta listasta, koska se on alaotsikossa (极光预报); 极光指数 ja 追极光 pidetty (eri hakusanoja).
 
 ```text
-北极光,极光指数,KP指数,太阳风,空间天气,磁暴,天气,拉普兰,芬兰,冰岛,挪威,特罗姆瑟,罗瓦涅米,追极光,摄像头,星空
+北极光,极光指数,KP指数,太阳风,空间天气,磁暴,天气,拉普兰,芬兰,冰岛,挪威,特罗姆瑟,罗瓦涅米,追极光,摄像头,星空,极光预警,北欧,阿拉斯加,格陵兰
 ```
 
 **Mainosteksti (Promotional text)** – 28 / 170 merkkiä (= Playn lyhyt kuvaus)

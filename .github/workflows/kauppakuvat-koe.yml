@@ -20,13 +20,14 @@ jobs:
             n=$(echo $d | tr / -)
             curl -sL -m 30 -o kand/keo-$n.gif "$B/$d/keo$(echo $d | tr -d /).gif" || true
             for h in 18 19 20 21 22 23; do
-              f=$(curl -sL -m 20 "$B/$d/$h/" | grep -o 'href="[^"]*\.jpe\?g"' | sed 's/href="//;s/"//' | grep -v small | sed -n '1p;30p' )
+              f=$(curl -sL -m 20 "$B/$d/$h/" | grep -o 'href="[^"]*\.jpe\?g"' | sed 's/href="//;s/"//' | grep medium | sed -n '1p;20p;40p' )
               for x in $f; do curl -sL -m 30 -o "kand/$n-$h-$(basename $x)" "$B/$d/$h/$x" || true; done
             done
           done
           ls -la kand | head -80
       - name: Talteen
         run: |
+          pip install -q pillow
           python3 - <<'PY'
           from PIL import Image; import os
           for f in os.listdir('kand'):

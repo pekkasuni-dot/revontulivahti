@@ -4,7 +4,7 @@
 > kiina (zh-Hans), espanja ja ranska käännetty englannin pohjalta (sovelluksen termit `i18n.js`, linjat
 > MUISTIO-kielet.md: zh ja es sinuttelu, fr teitittely). Käännösraportti tiedoston lopussa.
 >
-> - **Rajat:** App Storen alaotsikko 30, Playn lyhyt kuvaus 80, pitkä kuvaus 4000 merkkiä (molemmat kaupat).
+> - **Rajat:** App Storen alaotsikko 30, avainsanat 100, mainosteksti 170, Playn lyhyt kuvaus 80, pitkä kuvaus 4000 merkkiä (molemmat kaupat).
 >   Pituus = merkkien (Unicode-merkkien) määrä, rivinvaihdot mukana yhtenä merkkinä kukin.
 > - **Linkit:** fi `suniapps.com/fi/aurora/...`, muut kielet `suniapps.com/aurora/...` (englanninkieliset sivut).
 >   Applen EULA-linkki sama kaikilla kielillä.
@@ -31,6 +31,18 @@
 
 ```text
 Revontuliennuste, pilvikartta
+```
+
+**Avainsanat (Keywords)** – 97 / 100 merkkiä. Ei toistoa alaotsikon kanssa. "ennuste" on alaotsikon yhdyssanan "Revontuliennuste" osa, ei erillinen sana, joten pidetty.
+
+```text
+revontulet,revontuli,ennuste,sää,pilvet,pilvisyys,hälytys,kamera,avaruussää,kp,Lappi,aurinkotuuli
+```
+
+**Mainosteksti (Promotional text)** – 79 / 170 merkkiä (= Playn lyhyt kuvaus)
+
+```text
+Näkyvätkö revontulet tänä yönä? Katso ennuste, pilvet ja paras paikka kartalta.
 ```
 
 **Kuvaus (Description)** – 1971 / 4000 merkkiä
@@ -131,6 +143,18 @@ Käyttöehdot: https://suniapps.com/fi/aurora/terms/
 Aurora forecast & cloud map
 ```
 
+**Avainsanat (Keywords)** – 99 / 100 merkkiä. Ei toistoa alaotsikon kanssa.
+
+```text
+northern,lights,borealis,kp,space,weather,solar,wind,alert,webcam,lapland,iceland,norway,tromso,sky
+```
+
+**Mainosteksti (Promotional text)** – 75 / 170 merkkiä (= Playn lyhyt kuvaus)
+
+```text
+Northern lights tonight? See the forecast, clouds and best spot on the map.
+```
+
 **Kuvaus (Description)** – 1965 / 4000 merkkiä
 
 ```text
@@ -227,6 +251,18 @@ Terms of Use: https://suniapps.com/aurora/terms/
 
 ```text
 极光预报与云量地图
+```
+
+**Avainsanat (Keywords)** – 62 / 100 merkkiä. Ei toistoa alaotsikon kanssa. "极光" poistettu annetusta listasta, koska se on alaotsikossa (极光预报); 极光指数 ja 追极光 pidetty (eri hakusanoja).
+
+```text
+北极光,极光指数,KP指数,太阳风,空间天气,磁暴,天气,拉普兰,芬兰,冰岛,挪威,特罗姆瑟,罗瓦涅米,追极光,摄像头,星空
+```
+
+**Mainosteksti (Promotional text)** – 28 / 170 merkkiä (= Playn lyhyt kuvaus)
+
+```text
+今晚能看到极光吗？在地图上查看预报、云量和最佳观赏地点。
 ```
 
 **Kuvaus (Description)** – 842 / 4000 merkkiä
@@ -327,6 +363,18 @@ Pro 提供三种选择：Pro 7 天、Pro 6 个月和 Pro 1 年。购买前，价
 Previsión de auroras y nubes
 ```
 
+**Avainsanat (Keywords)** – 94 / 100 merkkiä. Ei toistoa alaotsikon kanssa.
+
+```text
+boreales,kp,tiempo,espacial,solar,viento,alerta,cámara,laponia,islandia,noruega,finlandia,mapa
+```
+
+**Mainosteksti (Promotional text)** – 78 / 170 merkkiä (= Playn lyhyt kuvaus)
+
+```text
+¿Auroras esta noche? Mira la previsión, las nubes y el mejor lugar en el mapa.
+```
+
 **Kuvaus (Description)** – 2211 / 4000 merkkiä
 
 ```text
@@ -423,6 +471,18 @@ Condiciones de uso: https://suniapps.com/aurora/terms/
 
 ```text
 Aurores et nuages : prévisions
+```
+
+**Avainsanat (Keywords)** – 97 / 100 merkkiä. Ei toistoa alaotsikon kanssa.
+
+```text
+boréales,kp,météo,spatiale,vent,solaire,alerte,caméra,laponie,islande,norvège,finlande,carte,ciel
+```
+
+**Mainosteksti (Promotional text)** – 74 / 170 merkkiä (= Playn lyhyt kuvaus)
+
+```text
+Des aurores ce soir ? Prévisions, nuages et meilleur endroit sur la carte.
 ```
 
 **Kuvaus (Description)** – 2325 / 4000 merkkiä

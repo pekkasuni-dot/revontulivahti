@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Kauppakuvat (tehtävä G, 29.11.2026): App Storen ja Google Playn kuvakaappaukset + Playn ominaisuuskuva.
 //
-//   npm run store-shots                                kaikki kielet, molemmat kaupat, ominaisuuskuva
+//   npm run store-shots                                kaikki kielet, App Store 6,9" ja 6,3" sekä Google Play
 //   npm run store-shots -- --lang=en                   yksi kieli (fi, en, zh, es, fr; useampi pilkulla)
 //   npm run store-shots -- --store=appstore --shots=1,4
 //   npm run store-shots -- --offline-map               ilman verkkoa: pohjakartta = tyhjä tausta (vain asettelun tarkistus)
-//   npm run store-shots -- --no-feature                ilman ominaisuuskuvaa
+//   npm run store-shots -- --feature                   myös vanha ominaisuuskuvaluonnos (en/play/feature-graphic.png)
 //
 // Tallentaa design/store/<kieli>/<appstore|play>/NN-<nimi>.png ja design/store/en/play/feature-graphic.png
 // (ks. design/store/README.md). PNG ilman alfakanavaa (RGB).
@@ -29,7 +29,7 @@ const OUT = path.join(ROOT, 'design', 'store');
 const ASSETS = path.join(OUT, 'assets');
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v === undefined ? true : v]; }));
 const LANGS = typeof args.lang === 'string' ? args.lang.split(',') : ['en', 'fi', 'zh', 'es', 'fr'];
-const STORES = typeof args.store === 'string' ? args.store.split(',') : ['appstore', 'play'];
+const STORES = typeof args.store === 'string' ? args.store.split(',') : ['appstore', 'appstore-63', 'play'];
 const ONLY = typeof args.shots === 'string' ? args.shots.split(',').map(Number) : null;
 const OFFLINE_MAP = !!args['offline-map'];
 
@@ -61,6 +61,7 @@ const LOCALES = {fi: 'fi-FI', en: 'en-GB', zh: 'zh-CN', es: 'es-ES', fr: 'fr-FR'
 // joten näkymä alkaa samasta kohdasta kaikissa kuvissa.
 const STORE = {
   appstore: {w: 1320, h: 2868, side: 84, top: 640, title: 88, titleTop: 150, pro: 46, radius: 64},
+  'appstore-63': {w: 1206, h: 2622, side: 77, top: 585, title: 80, titleTop: 137, pro: 42, radius: 58},   // iPhone 6,1"/6,3" (päätös 104)
   play:     {w: 1080, h: 2160, side: 66, top: 500, title: 70, titleTop: 104, pro: 38, radius: 52},
 };
 for(const s of Object.values(STORE)){ s.vw = 430; s.dpr = (s.w - 2*s.side) / s.vw; s.vh = Math.round((s.h - s.top) / s.dpr); }
@@ -513,7 +514,9 @@ for(const lang of LANGS){
     }
   }
 }
-if(!args['no-feature'] && (LANGS.includes('en'))){
+// Ominaisuuskuva vain --feature-valinnalla: käytössä oleva kuva on Pekan tekemä (ChatGPT-maisema + kuvake + Sora, päätös 104),
+// tämä on vanha luonnos eikä saa korvata sitä vahingossa.
+if(args.feature && LANGS.includes('en')){
   const dir = path.join(OUT, 'en', 'play'); fs.mkdirSync(dir, {recursive: true});
   const {png} = await render(browser, 1024, 500, featureHTML());
   fs.writeFileSync(path.join(dir, 'feature-graphic.png'), png);

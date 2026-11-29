@@ -593,6 +593,18 @@ function kpBlockAt(kp, date, now = Date.now()){
   return null;
 }
 
+// Päätös 100 (29.11.2026): Kp:n varalähde 27 vrk:n ennusteesta. Ensisijaisesti kpBlockAt (Kp nyt + 3 vrk:n ennuste);
+// kun se ei kata hetkeä, NOAA:n 27 vrk:n ennusteen vuorokausiarvo (kp27 = [{t: UTC-päivän alku ms, kp}]) samana 3 h
+// jaksona (kpBlockStart) -> kaavio jatkuu samalla viivatyylillä eikä kahden lähteen jaksoilla ole samaa alkuaikaa.
+// Palauttaa {t, kp, src:'27d'} tai null.
+function kpBlockOrOutlook(kp, kp27, date, now = Date.now()){
+  const b = kpBlockAt(kp, date, now);
+  if(b) return b;
+  const t = date.getTime(), day = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  const r = (kp27 || []).find(x => x && x.t === day && Number.isFinite(x.kp));
+  return r ? {t: new Date(kpBlockStart(t)), kp: r.kp, src: '27d'} : null;
+}
+
 /* ── Uudet kokoavat apufunktiot (sovelluksen kaavat yhdessä paikassa) ── */
 // OVATION-JSON -> {grid: Float32Array(181*360), time, forecast}.
 // coordinates: [lon 0..359, lat -90..90, aurora prob 0..100]; time = mittaus
@@ -1353,7 +1365,7 @@ root.AuroraCore = {
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
-  kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt,
+  kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook,
   PLACES_CFG, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesRename, placesRemove,
   placeNear, distKm, mvtLayerPoints, mvtLayerFeatures, nearestPlaceName, tilesAround, tilesInRadius,
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,

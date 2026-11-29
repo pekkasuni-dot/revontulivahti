@@ -56,7 +56,7 @@ käyttöehtoja.
 
 ## 5. Ei takuuta ja vastuunrajoitus
 
-Ennusteet, revontulien mahdollisuus, hälytykset ja kamerakuvat ovat suuntaa-antavia. Ne
+Ennusteet, revontulten mahdollisuus, hälytykset ja kamerakuvat ovat suuntaa-antavia. Ne
 perustuvat malleihin ja kolmansien osapuolten tietoihin, jotka voivat olla virheellisiä,
 myöhässä tai puuttua. Hälytyksen perillemenoa tai oikeaa ajoitusta ei voida taata. Sovellus
 tarjotaan sellaisenaan, eikä palveluntarjoaja takaa sen keskeytyksetöntä saatavuutta.

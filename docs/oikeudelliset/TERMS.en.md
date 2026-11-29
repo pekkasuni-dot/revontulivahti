@@ -15,8 +15,8 @@ privacy policy: https://suniapps.com/aurora/privacy/
 
 ## 2. The service and the free version
 
-Aurora Atlas shows on a map the chance of seeing the aurora, cloud and wind forecasts, space
-weather and aurora cameras. The data comes from open sources; the list and licences are in the
+Aurora Atlas shows the chance of seeing the aurora, cloud and wind forecasts, space weather and
+aurora cameras on a map. The data comes from open sources; the list and licences are in the
 app under About and sources.
 
 The app's basic features are free. You receive a personal, non-exclusive and non-transferable
@@ -78,7 +78,7 @@ equipment.
 
 ## 7. Aurora cameras
 
-Camera images and streams are content of their owners (YouTube channels and operators of still
+Camera images and streams are the content of their owners (YouTube channels and operators of still
 cameras). The app shows the image directly from the owner's server or YouTube, an embedded
 YouTube player and a link to the stream; the app does not store or modify the images. The
 availability and content of cameras are the owners' responsibility. YouTube content is subject

@@ -57,13 +57,13 @@ const PRO = [false, false, false, false, true, true, false];
 const LOCALES = {fi: 'fi-FI', en: 'en-GB', zh: 'zh-CN', es: 'es-ES', fr: 'fr-FR'};
 
 // ---------- Kauppakohtaiset mitat ----------
-// Sovellus kuvataan 390 CSS px leveänä; tiheys = kuvan leveys / 390. Otsikkoalue on kiinteä (2 riviä + PRO-merkki),
+// Sovellus kuvataan 430 CSS px leveänä (iso iPhone); tiheys = kuvan leveys / 430. Otsikkoalue on kiinteä (2 riviä + PRO-merkki),
 // joten näkymä alkaa samasta kohdasta kaikissa kuvissa.
 const STORE = {
   appstore: {w: 1320, h: 2868, side: 84, top: 640, title: 88, titleTop: 150, pro: 46, radius: 64},
   play:     {w: 1080, h: 2160, side: 66, top: 500, title: 70, titleTop: 104, pro: 38, radius: 52},
 };
-for(const s of Object.values(STORE)){ s.dpr = (s.w - 2*s.side) / 390; s.vw = 390; s.vh = Math.round((s.h - s.top) / s.dpr); }
+for(const s of Object.values(STORE)){ s.vw = 430; s.dpr = (s.w - 2*s.side) / s.vw; s.vh = Math.round((s.h - s.top) / s.dpr); }
 
 // ---------- Synteettinen data: hyvä revontuliyö ----------
 function ovation(){
@@ -271,18 +271,22 @@ async function openInfo(page, tab){
   await page.click('#infoBar'); await wait(page, 900);
   if(tab){ await page.click(tab); await wait(page, 1200); }
   await page.evaluate(() => $('info').classList.add('full')); await wait(page, 900);
+  await hideMap(page);
 }
+// Täysi ikkuna: kartta piiloon, ettei sen kaistale näy ikkunan pyöristettyjen kulmien takana.
+async function hideMap(page){ await page.addStyleTag({content: '#map,.fab,#menuBtn,header,#infoBar,#tlRow,#timeline{visibility:hidden!important}'}); }
 const SCENES = [
   // 1. Kartta: OVATION + pilvet, Kilpisjärven lippu
   async page => {
     await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); if(!state.auroraOn) toggleAurora(); });
-    await page.evaluate(() => map.jumpTo({center: [19.5, 66.2], zoom: 3.75}));
+    await page.evaluate(() => map.jumpTo({center: [19, 65.2], zoom: 3.35}));
     await wait(page, 2500);
     await page.evaluate(() => setPoint(69.05, 20.79)); await wait(page, 1500);
   },
   // 2. Tänä yönä: kortit (Pimeää, Kuu) näkyviin vierittämällä
   async page => { await openInfo(page, '#tabBtnNight');
-    await page.evaluate(() => { const b = document.querySelector('#info .is-body'); if(b) b.scrollTop = b.scrollHeight; }); await wait(page, 500); },
+    await page.evaluate(() => { const b = document.querySelector('#info .is-body'), h = b && b.querySelector('#tabNight .nt-head, .nt-head');
+      if(h) b.scrollTop += h.getBoundingClientRect().top - b.getBoundingClientRect().top - 4; }); await wait(page, 500); },
   // 3. 7 vrk
   async page => { await openInfo(page, '#tabBtn7d'); },
   // 4. Kiirunan kamera
@@ -321,7 +325,7 @@ const SCENES = [
     await page.click('#infoBar'); await wait(page, 900);
     await page.evaluate(() => $('info').classList.add('full')); await wait(page, 600);
     await page.evaluate(() => document.getElementById('swGrid').scrollIntoView({block: 'center'}));
-    await page.click('#swGrid [data-chart="bz"]'); await wait(page, 1500);
+    await page.click('#swGrid [data-chart="bz"]'); await wait(page, 1500); await hideMap(page);
   },
 ];
 

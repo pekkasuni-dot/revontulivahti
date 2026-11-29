@@ -40,6 +40,9 @@ jobs:
         with:
           sparse-checkout: .github/actions
           filter: blob:none
+          # Päätös 101 (29.11.2026): julkaisuskripti AINA mainin uusimmasta, ei ajon omasta commitista (ennen yhdistämistä
+          # alkanut ajo palautti vanhalla publish.sh:lla sovelluksen Pagesin juureen).
+          ref: main
       - uses: ./.github/actions/publish-pages
         with:
           label: 'Sovelluskoodin synkkaus'

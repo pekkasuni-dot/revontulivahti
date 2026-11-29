@@ -80,7 +80,11 @@ for attempt in 1 2 3 4 5 6; do
   git ls-tree -r "$MAIN" -- $DEV_FILES $DEV_DIRS | sed 's#\t#\tdev/#' | git update-index --index-info
   git ls-tree "$MAIN" -- pages/sw.js pages/robots.txt | sed 's#\tpages/#\t#' | git update-index --index-info
   [ -s "$DATA_INFO" ] && git update-index --index-info < "$DATA_INFO"
-  TREE="$(git write-tree --missing-ok)"   # --missing-ok: muuten git hakee puuttuvat (vanhat) blobit
+  TREE="$(git write-tree --missing-ok)"
+  # Päätös 101: juuressa ei koskaan sovellusta (varmistus; GONE poistaa sen joka tapauksessa).
+  if git ls-tree --name-only "$TREE" | grep -qxE 'index.html|i18n.js|lib|vendor|icons|manifest.webmanifest'; then
+    echo "::error title=Julkaisu estetty::gh-pagesin juureen olisi tullut sovellus (päätös 101)"; exit 1
+  fi   # --missing-ok: muuten git hakee puuttuvat (vanhat) blobit
   unset GIT_INDEX_FILE
   if [ -n "$BASE" ] && [ "$TREE" = "$(git rev-parse "$BASE^{tree}")" ]; then
     echo "Ei muutoksia - ei julkaista uudelleen."

@@ -123,7 +123,7 @@ Koska tiedot ovat pääosin vain laitteessa, käyttäjä hallitsee niitä itse:
 
 - Omat paikat voi poistaa yksitellen sovelluksessa.
 - Hälytysten kytkeminen pois peruu ilmoitusaiheiden tilaukset.
-- Sovelluksen poistaminen poistaa kaikki laitteeseen tallennetut tiedot ja raukeuttaa
+- Sovelluksen poistaminen poistaa kaikki laitteeseen tallennetut tiedot ja mitätöi
   FCM-tunnuksen.
 - Sijainti- ja ilmoitusluvan voi perua laitteen asetuksista.
 - Ostot ja tilaukset hallitaan ja perutaan Apple- tai Google-tilillä.

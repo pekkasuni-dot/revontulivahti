@@ -2118,7 +2118,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.445';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.446';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10974,7 +10974,7 @@ const NIGHT_CHART = {cloudSmooth: true, top: 58, w: 340, axisW: 26, pad: 6, labH
 // KESKELLE piirrettiin piste ja kellonaika, mutta portaat ja korostus solun
 // REUNAAN -> portaat näkyivät 30 min ennen merkittyä kellonaikaa.
 // ids: elementtien id:t (Tänä yönä oletus, 7 vrk:n tuntinäkymä omansa).
-const NIGHT_IDS = {wrap: 'nightChartWrap', svg: 'nightChart', width: 'nightBody'};
+const NIGHT_IDS = {wrap: 'nightChartWrap', svg: 'nightChart', width: 'nightBody', noMoon: true};   // 29.11.2026 (Pekka, täydentää päätöksen 102): KUU-rivi pois myös Tänä yönä -kaaviosta
 function nightChartGeom(n, ids = NIGHT_IDS){
   const C = NIGHT_CHART, w = Math.max(240, Math.round(($(ids.width).clientWidth || C.w)));
   const x0 = C.axisW, x1 = w - C.pad, H = 3600e3, N = n.hours.length;

@@ -154,7 +154,11 @@ export function kpFixture(){
 }
 export function kpForecastFixture(){
   const H = 3600e3, cur = Math.floor(nowMs() / (3*H)) * 3*H, rows = [];
-  for(let i = 56; i >= -24; i--){
+  // KP_FC_H (env, oletus 72): ennusteen pituus tunteina -> lyhyellä arvolla testataan 27 vrk:n varalähdettä (päätös 100).
+  // KP_FC_H=noaa: kuten NOAA:n 3 vrk:n ennuste 29.11.: viimeinen jakso alkaa 3. päivän 00 UTC (7 vrk:n 3. yö katkesi klo 05).
+  const d3 = Date.UTC(new Date(nowMs()).getUTCFullYear(), new Date(nowMs()).getUTCMonth(), new Date(nowMs()).getUTCDate() + 3);
+  const ahead = process.env.KP_FC_H === 'noaa' ? Math.round((d3 - cur) / (3*H)) : Math.round((+process.env.KP_FC_H || 72) / 3);
+  for(let i = 56; i >= -ahead; i--){
     const kind = i >= 2 ? 'observed' : i >= 0 ? 'estimated' : 'predicted';   // päättynyt + kuluva jakso = arvio
     rows.push({time_tag: iso(cur - i*3*H).slice(0, 19).replace(' ', 'T'), kp: +KP_SERIES(56 - i).toFixed(2), observed: kind, noaa_scale: null});
   }

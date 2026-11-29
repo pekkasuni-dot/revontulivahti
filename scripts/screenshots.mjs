@@ -2672,6 +2672,24 @@ const STATES = {
   },
   'viikko-yo1':    async page => { await openWeek(page); await page.click('#weekList .wk-row[data-k="0"]'); await page.waitForTimeout(600); },
   'viikko-yo2':    async page => { await openWeek(page); await page.click('#weekList .wk-row[data-k="1"]'); await page.waitForTimeout(600); },
+  // Päätös 100 (29.11.2026): 3. yö -> Kp-porrasviiva jatkuu 27 vrk:n ennusteella (ei katkosta, ei "suuntaa-antava").
+  'viikko-yo3':    async page => {
+    const fail = m => { throw new Error('viikko-yo3: ' + m); };
+    await openWeek(page); await page.click('#weekList .wk-row[data-k="2"]'); await page.waitForTimeout(600);
+    const r = await page.evaluate(() => {
+      const p = document.querySelector('#nightDetail .nt-step'), d = p ? p.getAttribute('d') : '';
+      const n = (week.nights || [])[2] || {hours: []};
+      const xs = el => ((el && el.getAttribute('d')) || '').match(/-?\d+(\.\d+)?(?=,)/g) || [], mx = el => Math.max(0, ...xs(el).map(Number));
+      const stepEnd = mx(p), lineEnd = mx(document.querySelector('#nightDetail .ch-line'));
+      return {stepEnd: Math.round(stepEnd), lineEnd: Math.round(lineEnd), noKp: n.hours.filter(h => !h.aur).length, hours: n.hours.length, src27: n.hours.filter(h => h.aur && (h.aur.approx || h.aur.src === '27d')).length, moves: (d.match(/M/g) || []).length, nan: /NaN/.test(d), approxTxt: /~/.test(($('nightDetail').querySelector('svg') || {}).textContent || '')};
+    });
+    console.log('viikko-yo3 Kp-viiva', JSON.stringify(r));
+    if(!r.moves || r.nan) fail('3. yön Kp-viiva puuttuu');
+    if(r.stepEnd < r.lineEnd - 1) fail('3. yön Kp-viiva loppuu ennen yön loppua (' + r.stepEnd + ' < ' + r.lineEnd + ')');
+    if(r.noKp) fail('3. yöstä puuttuu Kp ' + r.noKp + ' tunnilta');
+    if(r.moves > 1) fail('3. yön Kp-viiva katkeaa (' + r.moves + ' osaa)');
+    if(r.approxTxt) fail('3. yön kaaviossa ~-merkintä (päätös 100: ei mainintaa)');
+  },
   'viikko-yo5':    async page => { await openWeek(page); await page.click('#weekList .wk-row[data-k="4"]'); await page.waitForTimeout(600); },
   // Aikajana (2026-10-22): pilvet päälle, levossa ja vedon aikana (pallo
   // pidetään pohjassa ~40 %:n kohdalla, peukalon paikka).

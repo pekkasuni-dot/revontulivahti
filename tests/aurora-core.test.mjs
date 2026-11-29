@@ -145,6 +145,35 @@ test('kpBlockAt: kuluva jakso = Kp nyt, tulevat ennusteesta', () => {
   assert.equal(C.kpBlockAt(kp, d('2026-10-23T13:00:00Z'), now), null);
 });
 
+test('kpBlockOrOutlook (päätös 100): 3 vrk:n ennusteen jälkeen 27 vrk:n Kp 3 h jaksoina', () => {
+  const now = Date.parse('2026-11-29T10:30:00Z');
+  const kp = {rt: [], obsRows: [], forecast: [{t: d('2026-12-01T21:00:00Z'), kp: 4}, {t: d('2026-12-02T00:00:00Z'), kp: 3.67}]};
+  const kp27 = [{t: Date.UTC(2026, 11, 2), kp: 2}, {t: Date.UTC(2026, 11, 3), kp: 5}];
+  // Ennuste kattaa -> ennuste.
+  assert.equal(C.kpBlockOrOutlook(kp, kp27, d('2026-12-02T01:00:00Z'), now).kp, 3.67);
+  // 7 vrk:n 3. yö klo 05 Suomen aikaa (03 UTC): ennuste loppunut -> 27 vrk, jakso alkaa 03 UTC (ei 00 UTC,
+  // joka on viimeisen ennustejakson alku ja poistettiin kaaviossa päällekkäisenä -> viiva katkesi).
+  const b = C.kpBlockOrOutlook(kp, kp27, d('2026-12-02T03:30:00Z'), now);
+  assert.equal(b.kp, 2); assert.equal(b.src, '27d'); assert.equal(b.t.toISOString(), '2026-12-02T03:00:00.000Z');
+  assert.equal(C.kpBlockOrOutlook(kp, kp27, d('2026-12-03T22:00:00Z'), now).kp, 5);
+  // Ei kumpaakaan -> null (Ei dataa); ilman 27 vrk:n dataa ennallaan.
+  assert.equal(C.kpBlockOrOutlook(kp, kp27, d('2026-12-05T01:00:00Z'), now), null);
+  assert.equal(C.kpBlockOrOutlook(kp, null, d('2026-12-02T03:30:00Z'), now), null);
+});
+
+test('computeNight (päätös 100): ei "Ei dataa" Kp:n puuttumisen takia, kun 27 vrk:n arvo on olemassa', () => {
+  const now = new Date('2026-11-29T16:00:00Z');
+  const kp = {rt: [], obsRows: [], forecast: [{t: d('2026-11-29T15:00:00Z'), kp: 3}, {t: d('2026-11-29T18:00:00Z'), kp: 3}]};
+  const kp27 = [{t: Date.UTC(2026, 10, 29), kp: 2}, {t: Date.UTC(2026, 10, 30), kp: 2}];
+  const src = {cloudAt: () => ({pct: 0, factor: 1}), kpBlockAt: at => C.kpBlockOrOutlook(kp, kp27, at, now.getTime())};
+  const n = C.computeNight(69.05, 20.8, now, src);
+  assert.equal(n.kind, 'ok');
+  assert.ok(n.hours.length > 6);
+  assert.ok(n.hours.every(h => h.aur && h.chance != null));
+  const ilman = C.computeNight(69.05, 20.8, now, {...src, kpBlockAt: at => C.kpBlockAt(kp, at, now.getTime())});
+  assert.ok(ilman.hours.some(h => h.chance == null));
+});
+
 /* ── Bz ── */
 const bzRows = (vals, t0 = Date.parse('2026-10-22T20:00:00Z')) => vals.map((bz, i) => ({t: new Date(t0 + i*MIN), bz, bt: 10}));
 

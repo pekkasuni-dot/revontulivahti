@@ -32,7 +32,8 @@
   var src = 'main';
   try{ src = localStorage.getItem(KEY) || 'main'; }catch(e){}
   if(!/^[A-Za-z0-9-]{1,40}$/.test(src)) src = 'main';
-  var base = src === 'main' ? PAGES : PAGES + 'esikatselu/' + src + '/';
+  // Päätös 101 (29.11.2026): mainin sovellus on Pagesin kansiossa dev/ (juuressa ei sovellusta).
+  var base = src === 'main' ? PAGES + 'dev/' : PAGES + 'esikatselu/' + src + '/';
   // Debug-tila (2026-10-31): kehitysversiossa ?debug oletuksena päällä (kehittäjäpaneeli, kartan testitiedot,
   // Pro-testikytkin). Sovellus lukee sen location.searchista -> asetetaan osoitteeseen ennen sivun kirjoitusta.
   var DKEY = 'rv-dev-debug', debug = true;

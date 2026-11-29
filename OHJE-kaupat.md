@@ -144,7 +144,7 @@ Nopeaan puhelintestaukseen ilman uutta TestFlight-käännöstä joka muutoksesta
 **Aurora Dev**, tunniste `fi.suni.auroraweather.dev` (tuotantoversion rinnalla samalla puhelimella).
 
 - **Toiminta:** paketissa on VAIN latainsivu `scripts/app-dev-loader.html` (+ `capacitor.js`).
-  Käynnistyksessä se hakee sovelluksen `index.html`:n GitHub Pagesista (`main` = sivun juuri tai
+  Käynnistyksessä se hakee sovelluksen `index.html`:n GitHub Pagesista (`main` = kansio `dev/` (päätös 101, 29.11.2026; juuressa ei sovellusta) tai
   `esikatselu/<haara>/`), tekee samat muokkaukset kuin `scripts/build-app.mjs` (`data-native`,
   `data-data-base`, `capacitor.js`, lisäksi `data-dev="<lähde>"` ja `data-testbuild`) ja kirjoittaa sivun
   samaan dokumenttiin (`document.write`, `<base href>` lähteeseen). Alkuperä pysyy `capacitor://localhost`,

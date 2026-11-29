@@ -27,13 +27,13 @@ function setup(){
   const seed = path.join(root, 'seed');
   git(root, 'init', '-q', '-b', 'main', seed);
   for(const f of ['index.html', 'i18n.js', 'alert-texts.js', 'aurora-core.js', 'features.js', 'sw.js', 'manifest.webmanifest',
-    'icons/a.png', 'lib/x.js', 'vendor/v.css', 'data/cameras.json', 'data/kunnat.json', 'ios/big.bin']) write(path.join(seed, f), f + ' v2\n');
+    'icons/a.png', 'lib/x.js', 'vendor/v.css', 'data/cameras.json', 'data/kunnat.json', 'pages/sw.js', 'pages/robots.txt', 'ios/big.bin']) write(path.join(seed, f), f + ' v2\n');
   git(seed, 'add', '-A'); git(seed, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'main');
   git(seed, 'push', '-q', bare, 'main');
   // Vanha gh-pages: vanha sovellus + data + poistettava tiedosto icons/vanha.png ja embed/.
   const pages = path.join(root, 'pages');
   git(root, 'init', '-q', '-b', 'gh-pages', pages);
-  for(const f of ['index.html', 'icons/vanha.png', 'embed/youtube.html', 'esikatselu/haara/index.html']) write(path.join(pages, f), f + ' v1\n');
+  for(const f of ['index.html', '404.html', 'i18n.js', 'lib/x.js', 'icons/vanha.png', 'embed/youtube.html', 'dev/vanha.js', 'esikatselu/haara/index.html']) write(path.join(pages, f), f + ' v1\n');
   write(path.join(pages, 'data/clouds-ecmwf-meta.json'), '{"run":1}\n');
   write(path.join(pages, 'data/big-old.json'), 'x'.repeat(200000));
   git(pages, 'add', '-A'); git(pages, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'pages');
@@ -59,13 +59,20 @@ test('julkaisu: vain puu haetaan, sovellus mainista, data päälle, vanhat sovel
   const out = await publish(work, src);
   assert.match(out, /Julkaistu: gh-pages/);
   assert.equal(show(bare, 'data/clouds-ecmwf-meta.json'), '{"run":2}');
-  assert.equal(show(bare, 'index.html'), 'index.html v2');
+  // Päätös 101: sovellus vain dev/-kansiossa, juuressa ei sovellusta; juuren sw.js = pages/sw.js (poistaa itsensä).
+  assert.equal(show(bare, 'dev/index.html'), 'index.html v2');
+  assert.equal(show(bare, 'dev/lib/x.js'), 'lib/x.js v2');
+  assert.equal(show(bare, 'dev/icons/a.png'), 'icons/a.png v2');
+  assert.equal(show(bare, 'sw.js'), 'pages/sw.js v2');
+  assert.equal(show(bare, 'robots.txt'), 'pages/robots.txt v2');
   assert.equal(show(bare, 'data/kunnat.json'), 'data/kunnat.json v2');
-  assert.equal(show(bare, 'lib/x.js'), 'lib/x.js v2');
+  assert.equal(show(bare, 'data/cameras.json'), 'data/cameras.json v2');
   assert.equal(show(bare, 'esikatselu/haara/index.html'), 'esikatselu/haara/index.html v1');   // esikatselu säilyy
   assert.equal(git(bare, 'show', 'gh-pages:data/big-old.json').length, 200000);               // vanha data säilyy
   const files = git(bare, 'ls-tree', '-r', '--name-only', 'gh-pages').split('\n');
   assert.ok(!files.includes('icons/vanha.png') && !files.some(f => f.startsWith('embed/')) && !files.includes('ios/big.bin'));
+  for(const f of ['index.html', '404.html', 'i18n.js', 'lib/x.js', 'manifest.webmanifest', 'dev/vanha.js', 'dev/sw.js', 'pages/sw.js', 'dev/data/cameras.json'])
+    assert.ok(!files.includes(f), f + ' ei saa olla gh-pagesilla');
   assert.equal(git(bare, 'rev-list', '--count', 'gh-pages'), '1');                            // orpokommitti
   // Vanhaa isoa datablobia ei ladattu julkaisijalle (blob:none).
   const big = git(bare, 'rev-parse', 'gh-pages:data/big-old.json');

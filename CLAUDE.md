@@ -352,6 +352,10 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   kuukausissa, ja HARMONIEn aluelaajennus Skandinaviaan (ks. alla)
   olisi moninkertaistanut vauhdin satoihin megatavuihin PÄIVÄSSÄ -
   ks. MUISTIO-korkeudet-tuuli.md "Julkaisuarkkitehtuurin korjaus".
+  **VERKKOVERSIO POIS (2026-11-29, päätös 101):** gh-pagesin juuressa EI sovellusta (404), vain `data/`, `esikatselu/`,
+  `sw.js` (= `pages/sw.js`, tyhjentää vanhat välimuistit ja poistaa itsensä) ja `robots.txt` (= `pages/robots.txt`). Sovellus
+  kansiossa `dev/` vain Aurora Dev -lataimelle (`app-dev-loader.html`: main = `dev/`). index.html:ssä `<meta name="robots" content="noindex">`.
+  Ei omaa 404.html:ää. Testit `tests/verkkoversio.test.mjs`, `tests/publish-pages.test.mjs`.
   **KRIITTINEN sääntö kaikille julkaiseville jobeille (VAIHE 3, 2026-11-23, KORVAA concurrency-ryhmän
   `gh-pages-publish`):** gh-pagesille AINA vain `.github/actions/publish-pages` (`publish.sh`) tai sama tapa:
   `--filter=blob:none` (vain puut), puu git-plumbingilla (`read-tree` + `update-index` + `write-tree --missing-ok`),

@@ -491,8 +491,12 @@ for(const lang of LANGS){
       if(n === 4) await banner(page, lang);
       await wait(page, OFFLINE_MAP ? 600 : 2500);
       await audit(page, n, lang);
-      const shot = await page.screenshot({type: 'png'});
+      // Kartta valmiiksi (tiilet ladattu), sitten kuva. Ohjelmistopiirto (swiftshader) on hidas -> pitkä aikaraja.
+      await page.evaluate(() => new Promise(res => { if(!window.map || map.areTilesLoaded()) return res(); map.once('idle', res); setTimeout(res, 20000); })).catch(() => {});
+      let shot = null;
+      for(let k = 0; k < 2 && !shot; k++) shot = await page.screenshot({type: 'png', timeout: 120000}).catch(e => { console.warn(`  ! ${lang}/${st} kuva ${n + 1}: ${e.message.split('\n')[0]}`); return null; });
       await ctx.close();
+      if(!shot) continue;
       const {png, info} = await render(browser, S.w, S.h, composeHTML(S, lang, TITLES[lang][n], PRO[n], shot.toString('base64')));
       if(info && info.lines > 2) console.warn(`  ! ${lang}/${st} otsikko ${n + 1} on ${info.lines} rivillä: ${TITLES[lang][n]}`);
       const file = path.join(dir, `${String(n + 1).padStart(2, '0')}-${SLUGS[n]}.png`);

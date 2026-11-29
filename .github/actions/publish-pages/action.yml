@@ -12,6 +12,8 @@ description: >
     jonoon tuli kolmas, kohta 3.1).
   - Varmistus: pushin jälkeen tarkistetaan gh-pagesin kärjestä, että jokainen tämän julkaisun datatiedosto on siellä
     samana (tiivisteenä). Jos ei ole (myöhempi julkaisu kumosi), kootaan ja pushataan uudelleen.
+  PÄÄTÖS 101 (29.11.2026): sovellus julkaistaan vain kansioon dev/ (Aurora Dev -latain); juuressa data/, esikatselu/,
+  pages/sw.js (poistaa itsensä vanhoilta selainkäyttäjiltä) ja pages/robots.txt, ei sovellusta eikä 404.html:ää.
   Kutsujan job tarvitsee contents: write ja checkoutin, jossa on token (persist-credentials oletus).
 
 inputs:

@@ -13,10 +13,15 @@ SRC="${SRC:-}"
 
 # Sovelluskoodi aina mainin uusimmasta commitista (2026-10-22, KATSELMOINTI): datatyönkulun oma commit voi olla
 # vanhempi kuin main. Juuritason tiedostot + hakemistot; hakemistot korvataan kokonaan (poistetut tiedostot häviävät).
-APP_FILES="index.html i18n.js alert-texts.js aurora-core.js features.js sw.js manifest.webmanifest data/cameras.json data/kunnat.json"
-APP_DIRS="icons lib vendor"
-# Poistuneet: avaussivu-testi.html (2026-10), fonts/ (2.11., suni-ui), embed/ (22.11., päätökset 78 ja 79).
-GONE="avaussivu-testi.html fonts embed"
+# PÄÄTÖS 101 (29.11.2026): verkkoversio pois julkisesta käytöstä. Juuressa EI ole sovellusta (osoite antaa 404:n),
+# vain data/ (kauppaversio, hälytysajo), esikatselu/ ja itsensä poistava sw.js (pages/sw.js: tyhjentää vanhojen
+# selainkäyttäjien välimuistin). Sovellus kansiossa dev/ vain Aurora Dev -lataimen käyttöön (scripts/app-dev-loader.html).
+ROOT_FILES="data/cameras.json data/kunnat.json"
+DEV_FILES="index.html i18n.js alert-texts.js aurora-core.js features.js manifest.webmanifest"
+DEV_DIRS="icons lib vendor"
+# Poistuneet juuresta: avaussivu-testi.html (2026-10), fonts/ (2.11., suni-ui), embed/ (22.11., päätökset 78 ja 79),
+# sovellus (29.11., päätös 101). dev/ korvataan kokonaan. Ei omaa 404.html:ää: GitHubin oletus-404 ei linkitä mihinkään.
+GONE="avaussivu-testi.html fonts embed 404.html index.html i18n.js alert-texts.js aurora-core.js features.js manifest.webmanifest icons lib vendor dev"
 
 data_files=()
 if [ -n "$SRC" ]; then
@@ -68,9 +73,12 @@ for attempt in 1 2 3 4 5 6; do
   rm -f "$IDX"
   if [ -n "$BASE" ]; then git read-tree "$BASE"; else git read-tree --empty; fi
   # shellcheck disable=SC2086
-  git ls-files -z -- $APP_DIRS $GONE | git update-index -z --force-remove --stdin
+  git ls-files -z -- $GONE | git update-index -z --force-remove --stdin
   # shellcheck disable=SC2086
-  git ls-tree -r "$MAIN" -- $APP_FILES $APP_DIRS | git update-index --index-info
+  git ls-tree -r "$MAIN" -- $ROOT_FILES | git update-index --index-info
+  # shellcheck disable=SC2086
+  git ls-tree -r "$MAIN" -- $DEV_FILES $DEV_DIRS | sed 's#\t#\tdev/#' | git update-index --index-info
+  git ls-tree "$MAIN" -- pages/sw.js pages/robots.txt | sed 's#\tpages/#\t#' | git update-index --index-info
   [ -s "$DATA_INFO" ] && git update-index --index-info < "$DATA_INFO"
   TREE="$(git write-tree --missing-ok)"   # --missing-ok: muuten git hakee puuttuvat (vanhat) blobit
   unset GIT_INDEX_FILE

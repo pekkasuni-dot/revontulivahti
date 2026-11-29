@@ -19,6 +19,7 @@ on:
       - 'vendor/**'
       - 'data/cameras.json'
       - 'data/kunnat.json'
+      - 'pages/**'   # päätös 101: juuren sw.js (poistaa itsensä) ja robots.txt
   workflow_dispatch:
 
 permissions:

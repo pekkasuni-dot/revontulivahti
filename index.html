@@ -1610,6 +1610,16 @@
     <button class="set-row al-nav" id="errTestRow" type="button" hidden>
       <span class="al-nav-l" data-i18n="dev.errTest">Lähetä koevirhe</span><span class="al-sum" id="errTestSum"></span>
     </button>
+    <!-- Datan varaosoite (päätös 106, 30.11.2026; kääntämätön testiteksti, vain DEV_TOOLS): estää GitHub Pagesin
+         datahaut -> kaikki data/-tiedostot varaosoitteesta (data.suniapps.com). Vaihto lataa sovelluksen uudelleen. -->
+    <div id="dataMirrorDiag" hidden>
+      <div class="set-label">Datan varaosoite (testi)</div>
+      <button class="sw-row" id="devBlockPrimarySwitch" type="button" role="switch" aria-checked="false">
+        <span class="sw-txt">Estä pääosoite (GitHub Pages)</span>
+        <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+      </button>
+      <div id="dataMirrorText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:4px 0 8px;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+    </div>
     <!-- YouTube-mittari (22.11.2026, päätökset 80-82 kiinteinä; kääntämätön testiteksti, vain DEV_TOOLS). -->
     <div id="ytPerfDiag" hidden>
       <div class="set-label">YouTube-soitin (testi)</div>
@@ -2129,7 +2139,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.448';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.449';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3635,26 +3645,64 @@ const netSleep = ms => new Promise(r => setTimeout(r, ms));
 // (<html data-data-base="../../">). Tuotannossa DATA_BASE on tyhjä.
 const DATA_BASE = document.documentElement.dataset.dataBase || '';
 const dataUrl = u => DATA_BASE && /^data\//.test(u) ? DATA_BASE + u : u;
+// Datan varajakelu (päätös 106, 30.11.2026): data/-polut ensin GitHub Pagesista (DATA_BASE); jos pääosoite ei vastaa
+// DATA_MIRROR.primaryTimeoutMs:ssä (vastauksen alku) tai antaa virheen, sama polku varaosoitteesta (Cloudflare R2,
+// data.suniapps.com, .github/actions/publish-pages/r2-mirror.sh). Pääosoite alhaalla -> muistetaan istunnon ajan
+// (dataMirror.down): varaosoite ensin, pääosoite sen varana. Vain kun DATA_BASE on asetettu (sovellus, Dev,
+// esikatselu); paikallinen kehitys ja kuvakaappaukset ennallaan. Logiikka AuroraCore.dataFetchPlan (testi
+// tests/data-mirror.test.mjs). Kehittäjä-näkymän testikytkin rv-dev-block-primary estää pääosoitteen (vain DEV_TOOLS).
+const DATA_MIRROR = AuroraCore.DATA_MIRROR;
+const DEV_BLOCK_PRIMARY_KEY = 'rv-dev-block-primary';
+const dataMirror = {down: 0, used: 0, block: DEV_TOOLS && (() => { try{ return localStorage.getItem(DEV_BLOCK_PRIMARY_KEY) === '1'; }catch(e){ return false; } })()};
 async function netFetchText(url, o = {}){
-  url = dataUrl(url);
+  const plan = AuroraCore.dataFetchPlan(url, {base: DATA_BASE, mirror: DATA_MIRROR.base, primaryDown: !!dataMirror.down, blockPrimary: dataMirror.block});
+  if(plan.length === 1 && !plan[0].mirror) return netFetchOnce(plan[0].url, o);
+  let err;
+  for(let k = 0; k < plan.length; k++){
+    const p = plan[k];
+    // Pääosoite ensimmäisenä: yksi yritys, lyhyt odotus vastauksen alkuun (sisällön lataus saa normaalin ajan).
+    const quick = !p.mirror && k === 0 && plan.length > 1;
+    try{
+      const text = await netFetchOnce(p.url, quick ? Object.assign({}, o, {attempts: 1, headTimeoutMs: DATA_MIRROR.primaryTimeoutMs}) : o);
+      if(p.mirror) dataMirror.used = Date.now();
+      else if(dataMirror.down){ dataMirror.down = 0; console.info('Datan pääosoite vastaa taas (varaosoite ei vastannut).'); }
+      return text;
+    }catch(e){
+      err = e;
+      if(!p.mirror && !dataMirror.down && AuroraCore.dataPrimaryDown(e && e.kind)){
+        dataMirror.down = Date.now();
+        console.warn('Datan pääosoite ei vastaa (' + (e && e.kind) + '), käytetään varaosoitetta istunnon ajan:', DATA_MIRROR.base);
+      }
+      if(navigator.onLine === false) break;
+    }
+  }
+  throw err;
+}
+// Yksi osoite: aikakatkaisu NET.timeoutMs per yritys (o.headTimeoutMs: lyhyempi raja vastauksen alulle), uusinnat
+// NET.backoffMs. Virheessä e.kind = 'network' | 'timeout' | HTTP-tilakoodi (AuroraCore.dataPrimaryDown).
+async function netFetchOnce(url, o = {}){
   const n = o.attempts || NET.backoffMs.length + 1;
   let err;
   for(let i = 0; i < n; i++){
     if(i) await netSleep(NET.backoffMs[Math.min(i-1, NET.backoffMs.length-1)]);
-    if(navigator.onLine === false){ err = new Error(url + ' → offline'); break; }
-    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), NET.timeoutMs);
+    if(navigator.onLine === false){ err = Object.assign(new Error(url + ' → offline'), {kind: 'network'}); break; }
+    const ac = new AbortController();
+    let tm = setTimeout(() => ac.abort(), o.headTimeoutMs || NET.timeoutMs);
     try{
+      if(dataMirror.block && DATA_BASE && url.startsWith(new URL(DATA_BASE, document.baseURI).href) && /\/data\//.test(url))
+        throw new TypeError('Dev-testi: pääosoite estetty');   // varmistus: estetty pääosoite ei koskaan mene verkkoon
       const r = await fetch(url, Object.assign({signal: ac.signal}, o.fetch));
       netLastOk = Date.now();   // palvelin vastasi (myös virhekoodi) -> yhteys on
+      if(o.headTimeoutMs){ clearTimeout(tm); tm = setTimeout(() => ac.abort(), NET.timeoutMs); }
       if(!r.ok){
-        err = new Error(url + ' → ' + r.status);
+        err = Object.assign(new Error(url + ' → ' + r.status), {kind: r.status});
         if(r.status >= 400 && r.status < 500 && r.status !== 408 && r.status !== 429) break;
         continue;
       }
       return await r.text();
     }catch(e){
-      if(e && e.name === 'AbortError') err = new Error(url + ' → timeout');
-      else { err = e; netLastNetErr = Date.now(); netErrHosts.set(netHost(url), netLastNetErr); }
+      if(e && e.name === 'AbortError') err = Object.assign(new Error(url + ' → timeout'), {kind: 'timeout'});
+      else { err = e; if(err && typeof err === 'object') err.kind = 'network'; netLastNetErr = Date.now(); netErrHosts.set(netHost(url), netLastNetErr); }
       // Ei yhteyttä (4.10: vähintään kaksi palvelinta) eikä mikään palvelin ole vastannut 10 s:iin:
       // ei turhia uusintoja (taustayritys ja 'online' hoitavat), tila näkyy heti.
       if(netLooksOffline() && Date.now() - netLastOk > 10000 && !(e && e.name === 'AbortError')) break;
@@ -5909,7 +5957,8 @@ function renderProTest(){
   $('devNavRow').hidden = !DEV_UI;
   $('hapticTestRow').hidden = !DEV_UI;
   $('errTestRow').hidden = !DEV_UI;
-  if(DEV_UI) renderHapticTest();
+  $('dataMirrorDiag').hidden = !DEV_UI;
+  if(DEV_UI){ renderHapticTest(); renderDataMirrorDiag(); }
   $('testLabel').hidden = $('proTestRow').hidden = !PRO_TEST_UI;
   if(!PRO_TEST_UI) return;
   renderSeg($('proTestSeg'), Features.TEST_MODES.map(m => [m, t('pro.mode.' + m)]), Features.getTestMode(), setProTestMode);
@@ -5988,6 +6037,19 @@ async function errTest(){
   }catch(e){ sum.textContent = t('dev.errTest.fail', {code: e && e.name || 'verkko'}); }
 }
 $('errTestRow').addEventListener('click', () => errTest());
+// Päätös 106: varaosoitteen tila Kehittäjä-näkymässä + pääosoitteen esto (testi).
+function renderDataMirrorDiag(){
+  $('devBlockPrimarySwitch').setAttribute('aria-checked', String(!!dataMirror.block));
+  const tm = at => at ? fmtClock(new Date(at)) : '–';
+  $('dataMirrorText').textContent = !DATA_BASE ? 'Ei käytössä (ei DATA_BASEa: paikallinen kehitys).'
+    : 'Pääosoite: ' + new URL(DATA_BASE, document.baseURI).href + '\nVaraosoite: ' + DATA_MIRROR.base
+      + '\nTila: ' + (dataMirror.block ? 'pääosoite estetty (testi)' : dataMirror.down ? 'pääosoite alhaalla klo ' + tm(dataMirror.down) : 'pääosoite käytössä')
+      + '\nViimeksi haettu varaosoitteesta: ' + tm(dataMirror.used);
+}
+$('devBlockPrimarySwitch').addEventListener('click', () => {
+  try{ if(dataMirror.block) localStorage.removeItem(DEV_BLOCK_PRIMARY_KEY); else localStorage.setItem(DEV_BLOCK_PRIMARY_KEY, '1'); }catch(e){}
+  setTimeout(() => location.reload(), 150);
+});
 $('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!D.debug); });
 // Korkeuden vaihto (tasovalikko). Tuuli kytkeytyy päälle.
 function setWindLevel(lvl){

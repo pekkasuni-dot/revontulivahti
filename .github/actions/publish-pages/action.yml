@@ -25,6 +25,18 @@ inputs:
       Hakemisto, josta *.json-tiedostot kopioidaan gh-pagesin data/-kansioon. Tyhjä = vain sovelluskoodin synkkaus.
     required: false
     default: ''
+  r2-access-key-id:
+    description: 'Varajakelu (päätös 106): R2:n S3-avain (secrets.R2_ACCESS_KEY_ID). Tyhjä = R2-vaihe ohitetaan varoituksella.'
+    required: false
+    default: ''
+  r2-secret-access-key:
+    description: 'secrets.R2_SECRET_ACCESS_KEY'
+    required: false
+    default: ''
+  r2-endpoint:
+    description: 'secrets.R2_ENDPOINT (https://<tili>.r2.cloudflarestorage.com)'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -34,3 +46,13 @@ runs:
         LABEL: ${{ inputs.label }}
         SRC: ${{ inputs.data-source-dir }}
       run: bash "${{ github.action_path }}/publish.sh"
+    # Varajakelu (päätös 106, 30.11.2026): samat tiedostot samoilla poluilla R2-säilöön aurora-data
+    # (https://data.suniapps.com/data/...). Ajetaan vain, kun Pages-julkaisu onnistui. r2-mirror.sh ei koskaan
+    # palauta virhettä: epäonnistuminen näkyy lokissa ::warning-rivinä, pääjulkaisu on jo tehty.
+    - shell: bash
+      env:
+        SRC: ${{ inputs.data-source-dir }}
+        R2_ACCESS_KEY_ID: ${{ inputs.r2-access-key-id }}
+        R2_SECRET_ACCESS_KEY: ${{ inputs.r2-secret-access-key }}
+        R2_ENDPOINT: ${{ inputs.r2-endpoint }}
+      run: bash "${{ github.action_path }}/r2-mirror.sh"

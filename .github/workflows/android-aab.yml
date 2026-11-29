@@ -8,6 +8,11 @@ name: Android-sovellus (AAB)
 # Käynnistys käsin (Actions -> Run workflow) tai haaralla .github/sovellus-koe.env-muutoksesta.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'versionName (tyhjä = APP_VERSION). Kauppajulkaisu: 1.0'
+        type: string
+        default: ''
   # Kehitysversio "Aurora Dev" (2026-11-01): käynnistetään työnkulusta android-dev.yml (oma versionCode-sarja),
   # joka kutsuu tätä dev: true -> APP_DEV=1 (latain) + Gradle -PappDev=1 (fi.suni.auroraweather.dev, nimi, kuvake).
   workflow_call:
@@ -53,9 +58,9 @@ jobs:
       - name: Riippuvuudet ja verkkosisältö (www/)
         run: |
           npm ci
-          # APP_TEST_BUILD=1: Pro-testikytkin asetuksissa; kauppaversiossa pois (CLAUDE.md tarkistuslista)
+          # Kauppaversio ilman APP_TEST_BUILD (30.11.2026: data-testbuild ei vaikuta mihinkään, päätös 53/85; kauppabinääri puhtaaksi)
           # APP_DEV=1 (dev): kehitysversio, paketissa vain latainsivu (OHJE-kaupat.md "Kehitysversio")
-          if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/build-app.mjs; else APP_TEST_BUILD=1 node scripts/build-app.mjs; fi
+          if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/build-app.mjs; else node scripts/build-app.mjs; fi
           npx cap sync android
           # Päätös 78: Androidin osoite https://fi.suni.auroraweather[.dev] (YouTube-tunniste), vain Androidille.
           if [ "${{ inputs.dev }}" = "true" ]; then APP_DEV=1 node scripts/android-hostname.mjs; else node scripts/android-hostname.mjs; fi
@@ -81,7 +86,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          VERSION=$(cat www/app-version.txt)
+          VERSION="${{ inputs.version }}"; [ -n "$VERSION" ] || VERSION=$(cat www/app-version.txt)
           if [ -n "$KS_B64" ]; then
             export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
             printf '%s' "$KS_B64" | base64 -d > "$ANDROID_KEYSTORE_FILE"

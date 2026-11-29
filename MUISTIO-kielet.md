@@ -105,3 +105,5 @@ Sensible/Normal/Seguro; fr Chances / Calques (tasot) / frise (aikajana) / vous /
 6. Espanjan iOS-sijaintipolku (`locate.err1`): tarkistettu iPhonelta 28.11.2026 (lupaikkuna: "Permitir una vez", "Permitir al usarse la app", "No permitir") -> «Al usarse la app», polku Ajustes → Privacidad y seguridad → Localización → Aurora Atlas (Safari-sivustojen polku poistettu).
 7. EUMETSAT-maininta: sanatarkka muoto pidetään kaikilla kielillä.
 8. Vanha virheviesti: myöhemmin.
+
+- 29.11.2026: `locate.err1` kaikilla kielillä sovelluksen polkuihin (Pekka): iPhone Asetukset → Tietosuoja ja suojaus → Sijaintipalvelut → Aurora Atlas → "Kun appia käytetään"; Android Asetukset → Sovellukset → Aurora Atlas → Luvat → Sijainti. Selaimen (Safari-sivustot, osoiterivin lukko) ohjeet poistettu.

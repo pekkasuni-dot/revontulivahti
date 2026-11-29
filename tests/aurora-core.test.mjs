@@ -327,3 +327,51 @@ test('kpNowFresh: reaaliaikainen, tuore mitattu, ennusteen kuluva jakso; vanha t
   // Ennuste, joka ei kata nykyhetkeä, ei kelpaa
   assert.equal(C.kpNowFresh({rt: [], obs: null, forecast: [{t: d('2026-11-20T18:00:00Z'), kp: 4}]}, now), null);
 });
+
+/* ── Päätös 102: kuun vaihekuvake ja vuorokauden nousu/lasku ── */
+test('moonLitPath: uusikuu tyhjä, täysikuu full, puolikas puoliympyrä oikealla/vasemmalla', () => {
+  assert.equal(C.moonLitPath(0, true), '');
+  assert.equal(C.moonLitPath(1, false), 'full');
+  // Kasvava puolikas: ulkokaari oikealta (sweep 1), terminaattori suora (rx 0).
+  assert.equal(C.moonLitPath(0.5, true), 'M0,-7A7,7 0 0 1 0,7A0,7 0 0 1 0,-7Z');
+  assert.equal(C.moonLitPath(0.5, false), 'M0,-7A7,7 0 0 0 0,7A0,7 0 0 0 0,-7Z');
+});
+test('moonLitPath: valaistu pinta-ala kasvaa osuuden mukana ja on oikealla puolella kasvavassa', () => {
+  // Pinta-ala ruudukolla: piste valaistu, jos se on ulkokaaren ja terminaattorin välissä (sama geometria kuin polku).
+  const area = (k, wax) => {
+    let lit = 0, sx = 0, n = 0;
+    const rx = Math.abs(1 - 2*k) * 7;
+    for(let x = -7; x <= 7; x += 0.05) for(let y = -7; y <= 7; y += 0.05){
+      if(x*x + y*y > 49) continue;
+      n++;
+      const xs = wax ? x : -x, tx = rx * Math.sqrt(Math.max(0, 1 - y*y/49));
+      const on = k < 0.5 ? xs > tx : xs > -tx;
+      if(on){ lit++; sx += x; }
+    }
+    return {f: lit / n, side: Math.sign(sx)};
+  };
+  for(const k of [0.1, 0.3, 0.5, 0.7, 0.9]){
+    const a = area(k, true), b = area(k, false);
+    assert.ok(Math.abs(a.f - k) < 0.02, k + ': ' + a.f);
+    assert.equal(a.side, 1); assert.equal(b.side, -1);
+    assert.match(C.moonLitPath(k, true), /^M0,-7A7,7 0 0 1 0,7A[\d.]+,7 0 0 [01] 0,-7Z$/);
+  }
+  // Sirppi (alle puolet): terminaattori kaartuu valaistulle puolelle (sweep 0 kasvavassa), kupera yli puolen (1).
+  assert.match(C.moonLitPath(0.2, true), / 0 0 0 0,-7Z$/);
+  assert.match(C.moonLitPath(0.8, true), / 0 0 1 0,-7Z$/);
+});
+test('moonDay: nousu ja lasku 24 h:n jaksolta yön keskikohdasta, puuttuva = null', () => {
+  const s = new Date('2026-12-01T14:00:00Z'), e = new Date('2026-12-02T06:00:00Z');
+  const m = C.moonDay(65.0, 25.5, s, e);
+  const mid = (s.getTime() + e.getTime()) / 2;
+  for(const k of ['rise', 'set']) if(m[k]) assert.ok(Math.abs(m[k].getTime() - mid) <= 12*3600e3);
+  assert.ok(m.rise || m.set || m.upAll !== undefined);
+  // Napapiirin pohjoispuolella kuu voi olla koko vuorokauden ylhäällä tai alhaalla -> ei nousua eikä laskua.
+  let none = 0;
+  for(let d = 0; d < 30; d++){
+    const a = new Date(Date.UTC(2026, 11, 1 + d, 14)), b = new Date(a.getTime() + 16*3600e3);
+    const r = C.moonDay(78.2, 15.6, a, b);   // Longyearbyen
+    if(!r.rise && !r.set) none++;
+  }
+  assert.ok(none > 0, 'Huippuvuorilla pitäisi olla vuorokausia ilman nousua ja laskua');
+});

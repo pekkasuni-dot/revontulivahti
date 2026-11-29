@@ -378,6 +378,27 @@ function moonEvents(lat, lon, a, b){
   return out;
 }
 
+// Päätös 102 (29.11.2026): kuun vaihekuvakkeen valaistu osa SVG-polkuna (keskipiste 0,0, säde r) valaistun osuuden
+// (0..1) mukaan, pohjoisen pallonpuoliskon näkymä: kasvavassa valaistu oikealla, vähenevässä vasemmalla.
+// Pieni osuus = kapea sirppi, 0,5 = puolikas, ~1 = täysi. Palauttaa '' (uusikuu), 'full' tai polun.
+function moonLitPath(illum, waxing, r = 7){
+  const k = Math.min(1, Math.max(0, +illum || 0));
+  if(k < 0.005) return '';
+  if(k > 0.995) return 'full';
+  const rx = Math.abs(1 - 2*k) * r, f = v => +v.toFixed(3);
+  // Ulkokaari valaistulla puolella ylhäältä alas, takaisin ylös terminaattoria (ellipsin puolikas) pitkin.
+  const outer = waxing ? 1 : 0, term = (k < 0.5) === waxing ? 0 : 1;
+  return 'M0,' + f(-r) + 'A' + f(r) + ',' + f(r) + ' 0 0 ' + outer + ' 0,' + f(r)
+    + 'A' + f(rx) + ',' + f(r) + ' 0 0 ' + term + ' 0,' + f(-r) + 'Z';
+}
+// Päätös 102: kuun nousu ja lasku yön "vuorokautena" = 12 h molemmin puolin yön keskikohtaa (keskipäivästä keskipäivään).
+// {rise, set} (ensimmäiset) tai null, jos kuu ei nouse / laske sinä aikana.
+function moonDay(lat, lon, start, end){
+  const mid = (start.getTime() + end.getTime()) / 2, H = 3600e3;
+  const ev = moonEvents(lat, lon, new Date(mid - 12*H), new Date(mid + 12*H));
+  return {rise: ev.rise, set: ev.set, upAll: ev.upAll};
+}
+
 // Paras aika (2026-10, käyttäjän päätös, 5. kierros): yön SUURIN näkyvyys ja
 // tunti molemmin puolin - ei kynnystä. Jos sama huippuarvo toistuu, kaikki
 // huiput +-1 h (vierekkäiset/päällekkäiset yhdistetään). Rajataan yön
@@ -422,7 +443,7 @@ function computeNight(lat, lon, now, src){
   const best = nightBest(hours);
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
   return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all), hours, best, loading,
-          moon: {...mm, ev: moonEvents(lat, lon, start, end)}};
+          moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};
 }
 
 const swNum = v => { const n = typeof v === 'number' ? v : parseFloat(v); return Number.isFinite(n) && n > -9990 ? n : null; };
@@ -1365,7 +1386,7 @@ root.AuroraCore = {
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
-  kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook,
+  kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,
   PLACES_CFG, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesRename, placesRemove,
   placeNear, distKm, mvtLayerPoints, mvtLayerFeatures, nearestPlaceName, tilesAround, tilesInRadius,
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,

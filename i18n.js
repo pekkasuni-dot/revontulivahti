@@ -496,7 +496,7 @@ const I18N = {
     'night.fact.moon': 'Kuu',
     'night.moonUp': 'taivaalla koko yön',
     'night.moonDown': 'ei taivaalla',
-    'night.noGood': 'Ei hyviä mahdollisuuksia',
+    'night.noGood': 'Ei hyviä hetkiä',
     'night.moonRiseA': 'Kuu nousee',   // päätös 103: Kuu-laatikon nuolikuvakkeen nimi ruudunlukijalle
     'night.moonSetA': 'Kuu laskee',
     'gl.moonEv.t': 'Kuun nousu ja lasku',
@@ -1112,7 +1112,7 @@ const I18N = {
     'night.fact.moon': 'Moon',
     'night.moonUp': 'up all night',
     'night.moonDown': 'not up',
-    'night.noGood': 'No good chances',
+    'night.noGood': 'No good moments',
     'night.moonRiseA': 'Moonrise',   // päätös 103: Kuu-laatikon nuolikuvakkeen nimi ruudunlukijalle
     'night.moonSetA': 'Moonset',
     'gl.moonEv.t': 'Moonrise and moonset',
@@ -1728,7 +1728,7 @@ const I18N = {
     'night.fact.moon': '月亮',
     'night.moonUp': '整夜在空中',
     'night.moonDown': '不在空中',
-    'night.noGood': '机会不大',
+    'night.noGood': '没有好时机',
     'night.moonRiseA': '月出',   // päätös 103: Kuu-laatikon nuolikuvakkeen nimi ruudunlukijalle
     'night.moonSetA': '月落',
     'gl.moonEv.t': '月出和月落',
@@ -2344,7 +2344,7 @@ const I18N = {
     'night.fact.moon': 'Luna',
     'night.moonUp': 'visible toda la noche',
     'night.moonDown': 'bajo el horizonte',
-    'night.noGood': 'No hay buenas oportunidades',
+    'night.noGood': 'No hay buenos momentos',
     'night.moonRiseA': 'Salida de la luna',   // päätös 103: Kuu-laatikon nuolikuvakkeen nimi ruudunlukijalle
     'night.moonSetA': 'Puesta de la luna',
     'gl.moonEv.t': 'Salida y puesta de la luna',
@@ -2960,7 +2960,7 @@ const I18N = {
     'night.fact.moon': 'Lune',
     'night.moonUp': 'visible toute la nuit',
     'night.moonDown': 'sous l’horizon',
-    'night.noGood': 'Pas de bonnes chances',
+    'night.noGood': 'Pas de bons moments',
     'night.moonRiseA': 'Lever de la lune',   // päätös 103: Kuu-laatikon nuolikuvakkeen nimi ruudunlukijalle
     'night.moonSetA': 'Coucher de la lune',
     'gl.moonEv.t': 'Lever et coucher de la lune',

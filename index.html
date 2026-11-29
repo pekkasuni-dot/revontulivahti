@@ -2129,7 +2129,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.447';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.448';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10934,7 +10934,7 @@ function renderNight(){
 // Paras aika kahdella rivillä (2026-11-11, käyttäjän päätös): "Paras aika" + mallipilleri samalla rivillä,
 // kellonaika omalla rivillään -> ei katkea kesken millään kielellä eikä mallilla. Päätös 103 (29.11.2026): tekstin ja
 // pillerin pystykeskikohdat tasattuina (ei enää yläreunat), otsikkoalue kiinteän korkuinen (.nt-sum, tyhjä 2. rivi säilyy).
-// Päätös 102: yön paras mahdollisuus alle NIGHT_WEAK_MAX % -> "Ei hyviä mahdollisuuksia" ajan sijaan.
+// Päätös 102: yön paras mahdollisuus alle NIGHT_WEAK_MAX % -> "Ei hyviä hetkiä" (päätös 103; ennen "Ei hyviä mahdollisuuksia") ajan sijaan.
 const NIGHT_WEAK_MAX = 5;
 function nightBestHeadHTML(n){
   if(n.best.max < NIGHT_WEAK_MAX) return '<div class="nt-head"><p class="nt-best">' + escHtml(t('night.noGood')) + '</p>'

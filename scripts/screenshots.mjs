@@ -1400,9 +1400,9 @@ const STATES = {
     // Täydennys 29.11.: KUU-rivi pois myös Tänä yönä -kaaviosta.
     if(await page.evaluate(() => { const h = nightChartHTML(week.nights[0], NIGHT_IDS); return h.includes('nt-moon') || h.includes('>' + t('night.chart.moon') + '<'); }))
       fail('Tänä yönä -kaaviossa on yhä KUU-rivi');
-    // Heikko yö (< 5 %): "Ei hyviä mahdollisuuksia" ajan sijaan.
+    // Heikko yö (< 5 %): "Ei hyviä hetkiä" (päätös 103) ajan sijaan.
     const weak = await page.evaluate(() => { const n = week.nights[week.detail]; return nightBestHeadHTML({...n, best: {...(n.best || {runs: [], good: false}), max: 3}}); });
-    if(!/Ei hyviä mahdollisuuksia/.test(weak)) fail('heikon yön teksti: ' + weak);
+    if(!weak.includes(await page.evaluate(() => t('night.noGood')))) fail('heikon yön teksti: ' + weak);
     if(/nt-best-time/.test(weak)) fail('heikolla yöllä näkyy yhä aika');
     // Kuvake: valaistu osa oikealla kasvavassa, vasemmalla vähenevässä (rasteroitu).
     const side = await page.evaluate(async () => {

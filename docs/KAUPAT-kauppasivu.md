@@ -1,6 +1,6 @@
 # Kauppasivujen tekstit (App Store ja Google Play)
 
-> Tehtävä F, 29.11.2026. **EI VIETY KAUPPOIHIN.** Suomi ja englanti = hyväksytyt tekstit sellaisinaan;
+> Tehtävä F, 29.11.2026, korjattu samana päivänä Pekan päätösten mukaan (alaotsikko, Apple-tili, tuotenimet, "el App Store"). **EI VIETY KAUPPOIHIN.** Suomi ja englanti = hyväksytyt tekstit (korjauksin);
 > kiina (zh-Hans), espanja ja ranska käännetty englannin pohjalta (sovelluksen termit `i18n.js`, linjat
 > MUISTIO-kielet.md: zh ja es sinuttelu, fr teitittely). Käännösraportti tiedoston lopussa.
 >
@@ -17,23 +17,23 @@
 
 | Kieli | Alaotsikko / 30 | Lyhyt kuvaus / 80 | Pitkä, App Store / 4000 | Pitkä, Google Play / 4000 |
 |---|---|---|---|---|
-| fi | **31 ⚠️** | 79 | 1967 | 1869 |
-| en | 27 | 75 | 1976 | 1882 |
-| zh-Hans | 9 | 28 | 836 | 769 |
-| es | 28 | 78 | 2227 | 2128 |
-| fr | 30 | 74 | 2340 | 2249 |
+| fi | 29 | 79 | 1971 | 1877 |
+| en | 27 | 75 | 1965 | 1874 |
+| zh-Hans | 9 | 28 | 842 | 778 |
+| es | 28 | 78 | 2211 | 2114 |
+| fr | 30 | 74 | 2325 | 2237 |
 
 ## Suomi (fi)
 
 ### App Store
 
-**Alaotsikko (Subtitle)** – 31 / 30 merkkiä ⚠️ **YLITTÄÄ RAJAN 1 merkillä**, ks. raportin kohta 1
+**Alaotsikko (Subtitle)** – 29 / 30 merkkiä
 
 ```text
-Revontuliennuste ja pilvikartta
+Revontuliennuste, pilvikartta
 ```
 
-**Kuvaus (Description)** – 1967 / 4000 merkkiä
+**Kuvaus (Description)** – 1971 / 4000 merkkiä
 
 ```text
 Aurora Atlas kertoo, missä ja milloin revontulia voi nähdä. Sovellus yhdistää revontuliennusteen ja pilviennusteen samalle kartalle, joten näet yhdellä silmäyksellä, kannattaako lähteä ja mihin suuntaan.
@@ -60,10 +60,10 @@ AURORA ATLAS PRO
 • Tuuli 1,5, 5,5 ja 9 kilometrin korkeudella
 • Jopa 50 omaa paikkaa (ilmaisversiossa 2)
 
-Pro on saatavilla 7 päivän passina sekä 6 kuukauden ja 1 vuoden tilauksena. Hinnat näkyvät sovelluksessa ennen ostoa.
+Pro on saatavilla kolmena vaihtoehtona: Pro 7 päivää, Pro 6 kuukautta ja Pro 1 vuosi. Hinnat näkyvät sovelluksessa ennen ostoa.
 
 TILAUSEHDOT
-6 kuukauden ja 1 vuoden tilaus uusiutuu automaattisesti, ellei sitä peruta viimeistään 24 tuntia ennen kauden päättymistä. Maksu veloitetaan Apple ID -tililtä. Tilausta voi hallita ja sen voi perua App Storen tiliasetuksista. 7 päivän passi ei uusiudu.
+6 kuukauden ja 1 vuoden tilaus uusiutuu automaattisesti, ellei sitä peruta viimeistään 24 tuntia ennen kauden päättymistä. Maksu veloitetaan Apple-tililtä. Tilausta voi hallita ja sen voi perua App Storen tiliasetuksista. Pro 7 päivää ei uusiudu.
 
 Revontulet ovat luonnonilmiö, eikä mikään ennuste voi taata niiden näkymistä. Aurora Atlas auttaa valitsemaan parhaan ajan ja paikan.
 
@@ -81,7 +81,7 @@ Käyttöehdot (Applen vakiokäyttöoikeussopimus): https://www.apple.com/legal/i
 Näkyvätkö revontulet tänä yönä? Katso ennuste, pilvet ja paras paikka kartalta.
 ```
 
-**Pitkä kuvaus (Full description)** – 1869 / 4000 merkkiä
+**Pitkä kuvaus (Full description)** – 1877 / 4000 merkkiä
 
 ```text
 Aurora Atlas kertoo, missä ja milloin revontulia voi nähdä. Sovellus yhdistää revontuliennusteen ja pilviennusteen samalle kartalle, joten näet yhdellä silmäyksellä, kannattaako lähteä ja mihin suuntaan.
@@ -108,10 +108,10 @@ AURORA ATLAS PRO
 • Tuuli 1,5, 5,5 ja 9 kilometrin korkeudella
 • Jopa 50 omaa paikkaa (ilmaisversiossa 2)
 
-Pro on saatavilla 7 päivän passina sekä 6 kuukauden ja 1 vuoden tilauksena. Hinnat näkyvät sovelluksessa ennen ostoa.
+Pro on saatavilla kolmena vaihtoehtona: Pro 7 päivää, Pro 6 kuukautta ja Pro 1 vuosi. Hinnat näkyvät sovelluksessa ennen ostoa.
 
 TILAUSEHDOT
-6 kuukauden ja 1 vuoden tilaus uusiutuu automaattisesti, kunnes se perutaan. Tilausta voi hallita ja sen voi perua Google Playn Tilaukset-kohdasta, ja peruutus tulee voimaan kauden lopussa. 7 päivän passi ei uusiudu.
+6 kuukauden ja 1 vuoden tilaus uusiutuu automaattisesti, kunnes se perutaan. Tilausta voi hallita ja sen voi perua Google Playn Tilaukset-kohdasta, ja peruutus tulee voimaan kauden lopussa. Pro 7 päivää ei uusiudu.
 
 Revontulet ovat luonnonilmiö, eikä mikään ennuste voi taata niiden näkymistä. Aurora Atlas auttaa valitsemaan parhaan ajan ja paikan.
 
@@ -131,7 +131,7 @@ Käyttöehdot: https://suniapps.com/fi/aurora/terms/
 Aurora forecast & cloud map
 ```
 
-**Kuvaus (Description)** – 1976 / 4000 merkkiä
+**Kuvaus (Description)** – 1965 / 4000 merkkiä
 
 ```text
 Aurora Atlas shows where and when you can see the northern lights. It combines the aurora forecast and the cloud forecast on one map, so you can tell at a glance whether it's worth heading out and which way to go.
@@ -158,10 +158,10 @@ AURORA ATLAS PRO
 • Wind at 1.5, 5.5 and 9 km altitude
 • Up to 50 saved places (2 in the free version)
 
-Pro is available as a 7-day pass or as a 6-month or 1-year subscription. Prices are shown in the app before purchase.
+Pro comes in three options: Pro 7 days, Pro 6 months and Pro 1 year. Prices are shown in the app before purchase.
 
 SUBSCRIPTION TERMS
-The 6-month and 1-year subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple ID account. You can manage and cancel your subscription in your App Store account settings. The 7-day pass does not renew.
+The 6-month and 1-year subscriptions renew automatically unless cancelled at least 24 hours before the end of the current period. Payment is charged to your Apple Account. You can manage and cancel your subscription in your App Store account settings. Pro 7 days does not renew.
 
 The northern lights are a natural phenomenon, and no forecast can guarantee you will see them. Aurora Atlas helps you choose the best time and place.
 
@@ -179,7 +179,7 @@ Terms of Use (Apple Standard EULA): https://www.apple.com/legal/internet-service
 Northern lights tonight? See the forecast, clouds and best spot on the map.
 ```
 
-**Pitkä kuvaus (Full description)** – 1882 / 4000 merkkiä
+**Pitkä kuvaus (Full description)** – 1874 / 4000 merkkiä
 
 ```text
 Aurora Atlas shows where and when you can see the northern lights. It combines the aurora forecast and the cloud forecast on one map, so you can tell at a glance whether it's worth heading out and which way to go.
@@ -206,10 +206,10 @@ AURORA ATLAS PRO
 • Wind at 1.5, 5.5 and 9 km altitude
 • Up to 50 saved places (2 in the free version)
 
-Pro is available as a 7-day pass or as a 6-month or 1-year subscription. Prices are shown in the app before purchase.
+Pro comes in three options: Pro 7 days, Pro 6 months and Pro 1 year. Prices are shown in the app before purchase.
 
 SUBSCRIPTION TERMS
-The 6-month and 1-year subscriptions renew automatically until cancelled. You can manage and cancel your subscription under Subscriptions in Google Play; cancellation takes effect at the end of the current period. The 7-day pass does not renew.
+The 6-month and 1-year subscriptions renew automatically until cancelled. You can manage and cancel your subscription under Subscriptions in Google Play; cancellation takes effect at the end of the current period. Pro 7 days does not renew.
 
 The northern lights are a natural phenomenon, and no forecast can guarantee you will see them. Aurora Atlas helps you choose the best time and place.
 
@@ -229,7 +229,7 @@ Terms of Use: https://suniapps.com/aurora/terms/
 极光预报与云量地图
 ```
 
-**Kuvaus (Description)** – 836 / 4000 merkkiä
+**Kuvaus (Description)** – 842 / 4000 merkkiä
 
 ```text
 Aurora Atlas 告诉你在哪里、什么时候可以看到极光。应用将极光预报和云量预报整合在同一张地图上，让你一眼就能判断是否值得出门，以及该往哪个方向走。
@@ -256,10 +256,10 @@ AURORA ATLAS PRO
 • 1.5、5.5 和 9 km 高度的风
 • 最多可保存 50 个地点（免费版为 2 个）
 
-Pro 提供 7 天通行证，以及 6 个月和 1 年订阅。购买前，价格会显示在应用中。
+Pro 提供三种选择：Pro 7 天、Pro 6 个月和 Pro 1 年。购买前，价格会显示在应用中。
 
 订阅条款
-6 个月和 1 年订阅会自动续订，除非在当前订阅期结束前至少 24 小时取消。费用将从你的 Apple ID 账户中扣除。你可以在 App Store 账户设置中管理和取消订阅。7 天通行证不会自动续订。
+6 个月和 1 年订阅会自动续订，除非在当前订阅期结束前至少 24 小时取消。费用将从你的 Apple 账户中扣除。你可以在 App Store 账户设置中管理和取消订阅。Pro 7 天不会自动续订。
 
 极光是一种自然现象，任何预报都无法保证你一定能看到。Aurora Atlas 帮助你选择最佳的时间和地点。
 
@@ -277,7 +277,7 @@ Pro 提供 7 天通行证，以及 6 个月和 1 年订阅。购买前，价格�
 今晚能看到极光吗？在地图上查看预报、云量和最佳观赏地点。
 ```
 
-**Pitkä kuvaus (Full description)** – 769 / 4000 merkkiä
+**Pitkä kuvaus (Full description)** – 778 / 4000 merkkiä
 
 ```text
 Aurora Atlas 告诉你在哪里、什么时候可以看到极光。应用将极光预报和云量预报整合在同一张地图上，让你一眼就能判断是否值得出门，以及该往哪个方向走。
@@ -304,10 +304,10 @@ AURORA ATLAS PRO
 • 1.5、5.5 和 9 km 高度的风
 • 最多可保存 50 个地点（免费版为 2 个）
 
-Pro 提供 7 天通行证，以及 6 个月和 1 年订阅。购买前，价格会显示在应用中。
+Pro 提供三种选择：Pro 7 天、Pro 6 个月和 Pro 1 年。购买前，价格会显示在应用中。
 
 订阅条款
-6 个月和 1 年订阅会自动续订，直至你取消为止。你可以在 Google Play 的“订阅”中管理和取消订阅，取消将在当前订阅期结束时生效。7 天通行证不会自动续订。
+6 个月和 1 年订阅会自动续订，直至你取消为止。你可以在 Google Play 的“订阅”中管理和取消订阅，取消将在当前订阅期结束时生效。Pro 7 天不会自动续订。
 
 极光是一种自然现象，任何预报都无法保证你一定能看到。Aurora Atlas 帮助你选择最佳的时间和地点。
 
@@ -327,7 +327,7 @@ Pro 提供 7 天通行证，以及 6 个月和 1 年订阅。购买前，价格�
 Previsión de auroras y nubes
 ```
 
-**Kuvaus (Description)** – 2227 / 4000 merkkiä
+**Kuvaus (Description)** – 2211 / 4000 merkkiä
 
 ```text
 Aurora Atlas te muestra dónde y cuándo puedes ver la aurora boreal. Combina la previsión de auroras y la previsión de nubes en un solo mapa, para que sepas de un vistazo si merece la pena salir y hacia dónde ir.
@@ -354,10 +354,10 @@ AURORA ATLAS PRO
 • Viento a 1,5, 5,5 y 9 km de altitud
 • Hasta 50 lugares guardados (2 en la versión gratuita)
 
-Pro está disponible como pase de 7 días o como suscripción de 6 meses o de 1 año. Los precios se muestran en la app antes de la compra.
+Pro está disponible en tres opciones: Pro 7 días, Pro 6 meses y Pro 1 año. Los precios se muestran en la app antes de la compra.
 
 CONDICIONES DE LA SUSCRIPCIÓN
-Las suscripciones de 6 meses y de 1 año se renuevan automáticamente, salvo que se cancelen al menos 24 horas antes de que termine el periodo actual. El pago se carga en tu cuenta de Apple ID. Puedes gestionar y cancelar la suscripción en los ajustes de tu cuenta de App Store. El pase de 7 días no se renueva.
+Las suscripciones de 6 meses y de 1 año se renuevan automáticamente, salvo que se cancelen al menos 24 horas antes de que termine el periodo actual. El pago se carga en tu Cuenta de Apple. Puedes gestionar y cancelar la suscripción en los ajustes de tu cuenta del App Store. Pro 7 días no se renueva.
 
 La aurora boreal es un fenómeno natural y ninguna previsión puede garantizar que la veas. Aurora Atlas te ayuda a elegir el mejor momento y el mejor lugar.
 
@@ -375,7 +375,7 @@ Condiciones de uso (EULA estándar de Apple): https://www.apple.com/legal/intern
 ¿Auroras esta noche? Mira la previsión, las nubes y el mejor lugar en el mapa.
 ```
 
-**Pitkä kuvaus (Full description)** – 2128 / 4000 merkkiä
+**Pitkä kuvaus (Full description)** – 2114 / 4000 merkkiä
 
 ```text
 Aurora Atlas te muestra dónde y cuándo puedes ver la aurora boreal. Combina la previsión de auroras y la previsión de nubes en un solo mapa, para que sepas de un vistazo si merece la pena salir y hacia dónde ir.
@@ -402,10 +402,10 @@ AURORA ATLAS PRO
 • Viento a 1,5, 5,5 y 9 km de altitud
 • Hasta 50 lugares guardados (2 en la versión gratuita)
 
-Pro está disponible como pase de 7 días o como suscripción de 6 meses o de 1 año. Los precios se muestran en la app antes de la compra.
+Pro está disponible en tres opciones: Pro 7 días, Pro 6 meses y Pro 1 año. Los precios se muestran en la app antes de la compra.
 
 CONDICIONES DE LA SUSCRIPCIÓN
-Las suscripciones de 6 meses y de 1 año se renuevan automáticamente hasta que las canceles. Puedes gestionar y cancelar la suscripción en el apartado Suscripciones de Google Play; la cancelación se aplica al final del periodo actual. El pase de 7 días no se renueva.
+Las suscripciones de 6 meses y de 1 año se renuevan automáticamente hasta que las canceles. Puedes gestionar y cancelar la suscripción en el apartado Suscripciones de Google Play; la cancelación se aplica al final del periodo actual. Pro 7 días no se renueva.
 
 La aurora boreal es un fenómeno natural y ninguna previsión puede garantizar que la veas. Aurora Atlas te ayuda a elegir el mejor momento y el mejor lugar.
 
@@ -425,7 +425,7 @@ Condiciones de uso: https://suniapps.com/aurora/terms/
 Aurores et nuages : prévisions
 ```
 
-**Kuvaus (Description)** – 2340 / 4000 merkkiä
+**Kuvaus (Description)** – 2325 / 4000 merkkiä
 
 ```text
 Aurora Atlas vous indique où et quand observer des aurores boréales. L’application réunit la prévision des aurores et la prévision nuageuse sur une même carte : vous voyez d’un coup d’œil s’il vaut la peine de sortir, et dans quelle direction.
@@ -452,10 +452,10 @@ AURORA ATLAS PRO
 • Vent à 1,5, 5,5 et 9 km d’altitude
 • Jusqu’à 50 lieux enregistrés (2 dans la version gratuite)
 
-Pro est proposé sous forme de pass 7 jours ou d’abonnement de 6 mois ou d’un an. Les prix sont affichés dans l’application avant l’achat.
+Pro est proposé en trois formules : Pro 7 jours, Pro 6 mois et Pro 1 an. Les prix sont affichés dans l’application avant l’achat.
 
 CONDITIONS D’ABONNEMENT
-Les abonnements de 6 mois et d’un an se renouvellent automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Le paiement est débité de votre compte Apple ID. Vous pouvez gérer et résilier votre abonnement dans les réglages de votre compte App Store. Le pass 7 jours ne se renouvelle pas.
+Les abonnements de 6 mois et d’un an se renouvellent automatiquement, sauf résiliation au moins 24 heures avant la fin de la période en cours. Le paiement est débité de votre compte Apple. Vous pouvez gérer et résilier votre abonnement dans les réglages de votre compte App Store. Pro 7 jours ne se renouvelle pas.
 
 Les aurores boréales sont un phénomène naturel, et aucune prévision ne peut garantir que vous les verrez. Aurora Atlas vous aide à choisir le meilleur moment et le meilleur endroit.
 
@@ -473,7 +473,7 @@ Conditions d’utilisation (CLUF standard d’Apple) : https://www.apple.com/le
 Des aurores ce soir ? Prévisions, nuages et meilleur endroit sur la carte.
 ```
 
-**Pitkä kuvaus (Full description)** – 2249 / 4000 merkkiä
+**Pitkä kuvaus (Full description)** – 2237 / 4000 merkkiä
 
 ```text
 Aurora Atlas vous indique où et quand observer des aurores boréales. L’application réunit la prévision des aurores et la prévision nuageuse sur une même carte : vous voyez d’un coup d’œil s’il vaut la peine de sortir, et dans quelle direction.
@@ -500,10 +500,10 @@ AURORA ATLAS PRO
 • Vent à 1,5, 5,5 et 9 km d’altitude
 • Jusqu’à 50 lieux enregistrés (2 dans la version gratuite)
 
-Pro est proposé sous forme de pass 7 jours ou d’abonnement de 6 mois ou d’un an. Les prix sont affichés dans l’application avant l’achat.
+Pro est proposé en trois formules : Pro 7 jours, Pro 6 mois et Pro 1 an. Les prix sont affichés dans l’application avant l’achat.
 
 CONDITIONS D’ABONNEMENT
-Les abonnements de 6 mois et d’un an se renouvellent automatiquement jusqu’à leur résiliation. Vous pouvez gérer et résilier votre abonnement dans la rubrique Abonnements de Google Play ; la résiliation prend effet à la fin de la période en cours. Le pass 7 jours ne se renouvelle pas.
+Les abonnements de 6 mois et d’un an se renouvellent automatiquement jusqu’à leur résiliation. Vous pouvez gérer et résilier votre abonnement dans la rubrique Abonnements de Google Play ; la résiliation prend effet à la fin de la période en cours. Pro 7 jours ne se renouvelle pas.
 
 Les aurores boréales sont un phénomène naturel, et aucune prévision ne peut garantir que vous les verrez. Aurora Atlas vous aide à choisir le meilleur moment et le meilleur endroit.
 
@@ -515,10 +515,13 @@ Conditions d’utilisation : https://suniapps.com/aurora/terms/
 
 ## Käännösraportti
 
-### 1. Hyväksytyn tekstin ylitys (fi)
-- **Suomen App Store -alaotsikko "Revontuliennuste ja pilvikartta" on 31 merkkiä, raja 30.** App Store Connect ei
-  hyväksy sitä. En muuttanut hyväksyttyä tekstiä. Ehdotuksia: "Revontuliennuste, pilvikartta" (29),
-  "Revontuliennuste + pilvikartta" (30) tai "Revontulet ja pilvikartta" (25). Päätettävä.
+### 1. Pekan päätökset 29.11.2026 (toteutettu)
+- Suomen alaotsikko "Revontuliennuste, pilvikartta" (29; alkuperäinen 31 ylitti rajan).
+- Apple ID -> Applen nykyinen nimi: fi "Apple-tili", en "Apple Account", zh "Apple 账户", es "Cuenta de Apple", fr "compte Apple".
+- Tuotteet päätöksen 98 nimillä (`pro.prod.*.name`): fi Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi, en Pro 7 days / Pro 6 months / Pro 1 year,
+  zh Pro 7 天 / Pro 6 个月 / Pro 1 年, es Pro 7 días / Pro 6 meses / Pro 1 año, fr Pro 7 jours / Pro 6 mois / Pro 1 an. Ei "passia" missään.
+- Espanja "el App Store" (Applen oma merkki "Descárgalo en el App Store").
+- Hyväksytty sellaisenaan: es- ja fr-alaotsikot, kielirivien järjestys (oma kieli ensin) ja muut valinnat.
 
 ### 2. Termivalinnat (sovelluksen `i18n.js`:n mukaan)
 | Englanti | zh-Hans | es | fr | Huomio |
@@ -534,27 +537,20 @@ Conditions d’utilisation : https://suniapps.com/aurora/terms/
 | low/mid/high clouds, fog | 低云、中云、高云和雾 | nubes bajas, medias y altas; niebla | nuages bas, moyens et hauts ; brouillard | `cloud.layer.*.long` |
 | Satellite cloud imagery | 卫星云图 | imágenes de nubes por satélite | nuages par satellite | zh/fr = `pro.f.satelliteClouds.name` |
 | forecaster-edited forecast | 由预报员订正的预报 | previsión editada por los meteorólogos | prévision expertisée par les prévisionnistes | Sovelluksen 订正 / editada / expertisée + "meteorologit" lähdetekstistä |
-| 7-day pass | 7 天通行证 | pase de 7 días | pass 7 jours | Ks. kohta 3 |
+| Pro 7 days | Pro 7 天 | Pro 7 días | Pro 7 jours | `pro.prod.pass7d.name`, päätös 98 |
 | Aurora oval | 极光椭圆区 | óvalo auroral | ovale auroral | Ei sovelluksessa; vakiintuneet alan termit |
 | northern lights | 极光 | aurora boreal / auroras | aurores boréales / aurores | Sovellus käyttää lyhyttä muotoa (极光 / Auroras / Aurores) |
 
 ### 3. Kohdat, joista en ole varma
-1. **"Passi" (7 päivän passi).** Päätös 98: sovelluksessa tuotteen nimi on "Pro 7 päivää", ei "passi". Kauppateksti
-   käyttää hyväksytysti passia, joten käänsin sen (通行证 / pase / pass). Ristiriita sovelluksen ostonäkymään on pieni,
-   mutta jos halutaan yhtenäisyys: "Pro 7 päivää (kertaostos)" -tyylinen muotoilu kaikille kielille.
-2. **"Apple ID" -tili.** Apple nimesi Apple ID:n uudelleen Apple-tiliksi (Apple Account) vuonna 2024. Hyväksytty fi/en
-   sanoo "Apple ID", joten pidin sen kaikilla kielillä. Kannattaa harkita: fi "Apple-tililtä", en "Apple Account",
-   zh "Apple 账户", es "cuenta de Apple", fr "compte Apple".
-3. **es "App Store" ja artikkeli.** Kirjoitin "ajustes de tu cuenta de App Store" ilman artikkelia, koska en ole varma,
-   käyttääkö Apple Espanjassa muotoa "el App Store" vai "la App Store".
-4. **es alaotsikko** "Previsión de auroras y nubes" (28): "kartta" jäi pois, koska "y mapa de nubes" ei mahdu 30 merkkiin.
-5. **fr alaotsikko** "Aurores et nuages : prévisions" (30, tasan raja sitovan välilyönnin kanssa). Lyhyempi vaihtoehto
+1. Ratkaistu (kohta 1): tuotenimet, Apple-tili ja espanjan artikkeli.
+2. **es alaotsikko** "Previsión de auroras y nubes" (28): "kartta" jäi pois, koska "y mapa de nubes" ei mahdu 30 merkkiin.
+3. **fr alaotsikko** "Aurores et nuages : prévisions" (30, tasan raja sitovan välilyönnin kanssa). Lyhyempi vaihtoehto
    "Prévisions aurores et nuages" (28) on kauppakielessä tavallinen mutta kieliopillisesti tiiviimpi.
-6. **Kielirivi:** suomenkielinen teksti mainitsee oman kielen ensin, joten jokaisessa käännöksessä oma kieli on ensin
+4. **Kielirivi:** suomenkielinen teksti mainitsee oman kielen ensin, joten jokaisessa käännöksessä oma kieli on ensin
    (zh 中文…, es español…, fr français…). Espanjassa suomen kieli "finés" (RAE suosittaa; "finlandés" myös yleinen).
-7. **zh EULA-nimi:** "Apple 标准最终用户许可协议". Applen oma kiinankielinen nimitys voi olla eri; linkki sama.
-8. **zh Google Play:** Play ei toimi Manner-Kiinassa; zh-Hans-kuvaus näkyy muualla asuville kiinankielisille. Ei vaikuta tekstiin.
-9. **fr "Ovale auroral" ja es "Óvalo auroral"** ovat alan termejä; suomen lähde puhuu "esiintymisalueesta". Jos halutaan
+5. **zh EULA-nimi:** "Apple 标准最终用户许可协议". Applen oma kiinankielinen nimitys voi olla eri; linkki sama.
+6. **zh Google Play:** Play ei toimi Manner-Kiinassa; zh-Hans-kuvaus näkyy muualla asuville kiinankielisille. Ei vaikuta tekstiin.
+7. **fr "Ovale auroral" ja es "Óvalo auroral"** ovat alan termejä; suomen lähde puhuu "esiintymisalueesta". Jos halutaan
    yleiskielisempi: fr "Zone des aurores", es "Zona de auroras".
-10. **Tilausehtojen oikeudellinen muotoilu** (kaikki käännökset): käänsin englannin sisällön tarkasti, mutta en ole
+8. **Tilausehtojen oikeudellinen muotoilu** (kaikki käännökset): käänsin englannin sisällön tarkasti, mutta en ole
     tarkistanut, vastaavatko sanamuodot Applen tai Googlen omia kielikohtaisia mallitekstejä.

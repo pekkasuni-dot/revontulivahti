@@ -106,4 +106,6 @@ Sensible/Normal/Seguro; fr Chances / Calques (tasot) / frise (aikajana) / vous /
 7. EUMETSAT-maininta: sanatarkka muoto pidetään kaikilla kielillä.
 8. Vanha virheviesti: myöhemmin.
 
+Vahvistettu uudelleen 29.11.2026 (Pekka): suomenkielinen nimi Aurora Atlas; App Storen nimi Aurora Atlas (varattu 27.11.2026, kirjattu päätökseen 93); "FMI (expertisé)", 稳妥 / Seguro / Sûr, 机会 / Posibilidad / Chances ja fr "Calques" pidetään; EUMETSAT-maininta sanatarkkana; vanha virheviesti myöhemmin. Ei muutoksia i18n.js:ään.
+
 - 29.11.2026: `locate.err1` kaikilla kielillä sovelluksen polkuihin (Pekka): iPhone Asetukset → Tietosuoja ja suojaus → Sijaintipalvelut → Aurora Atlas → "Kun appia käytetään"; Android Asetukset → Sovellukset → Aurora Atlas → Luvat → Sijainti. Selaimen (Safari-sivustot, osoiterivin lukko) ohjeet poistettu.

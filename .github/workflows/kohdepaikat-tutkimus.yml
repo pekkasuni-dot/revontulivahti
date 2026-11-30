@@ -1,0 +1,17 @@
+# VÄLIAIKAINEN tutkimustyönkulku (poistetaan ennen yhdistämistä): aineistorajapintojen muoto kohdepaikkojen esilaskentaan.
+name: kohdepaikat-tutkimus
+on:
+  push:
+    branches: ['feature/kohdepaikat-lappi']
+    paths: ['.github/kohdepaikat-tutkimus.env']
+permissions:
+  contents: read
+jobs:
+  tutki:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash .github/kohdepaikat-tutkimus.sh

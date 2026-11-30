@@ -60,6 +60,8 @@ Kenttien nimet on valittu ilman Rovaniemen testitiedostoa. Vertailu listaa erot,
   kohteet rajapinnasta sivu kerrallaan). Tarkempi arvio tulee Rovaniemen testistä: se lataa 6 ruudun aineistot,
   ja loki näyttää keston ruuduittain. Rovaniemen testi kestää arviolta 1–2 tuntia.
 - VIIRS: gzip-virran läpikäynti kerran, arviolta 5–15 min. Sen jälkeen Lapin kaistale on välimuistissa.
+- OSM (Overpass) haetaan 30 palana ennen ensimmäistä ruutua. Palvelin on usein ruuhkainen: GitHubista kokeiltuna
+  16 palaa vei 38 min. Skripti yrittää uudelleen kolmelta palvelimelta, ja haetut palat säilyvät välimuistissa.
 
 ## Menetelmä lyhyesti
 1. Lappi jaetaan 50 × 50 km ruutuihin (ETRS-TM35FIN), joissa on 3 km reunavara. Laskentahila 10 m.
@@ -101,3 +103,11 @@ kirjoitettiin. Nämä ovat `asetukset.py`:ssä merkinnällä OLETUS:
 ## Lähteet ja lisenssit (päätös 114)
 MML (CC BY 4.0), Luke VMI 2023 (CC BY 4.0, "©Natural Resources Institute Finland, 2023"), Digiroad (CC BY 4.0),
 Lipas (CC BY 4.0), OpenStreetMap (ODbL), EOG / Payne Institute (VIIRS VNL V2.2).
+
+## Mitä on kokeiltu ja mitä ei (30.11.2026)
+- Kokeiltu: testit keksityllä aineistolla (`testit.py`), ja skriptin omat haut oikeista rajapinnoista GitHubissa:
+  Luke VMI (ruutu E400_N7350: 90 % metsämaata, josta 8 % alle 2 m), Digiroadin valaistut tiet ja talvihoitoluokat
+  (arvot 3–7, 9 ja 10), OSM Overpass (16 palaa 30:stä ehti aikarajassa). Lipaksen ja Digiroadin palvelupisteiden
+  rajapinnat on kokeiltu erillisillä pyynnöillä.
+- Ei kokeiltu: MML:n haut (korkeusmalli, maastotietokanta, kiinteistöpalstat) ja VIIRS-tiedoston luku, koska avain ja
+  tiedosto ovat vain Pekan koneella. `python aja.py tarkista-lahteet` kokeilee ne ensimmäiseksi.

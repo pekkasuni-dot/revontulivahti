@@ -23,3 +23,6 @@
 
 ## 1. versio Dev-versioon (30.11.2026)
 Toteutettu haaraan `feature/guide`; ratkaisut, tulkinnat ja testausohje ARCHITECTURE.md §9.9. Yllä olevista huomioista toteutumatta: `features.js`-taso ja osto, reitityspalvelu, "Sopii bussille", lähteet `ABOUT_SOURCES`iin, versioitu avain (nyt `GUIDE_DATA.version` välimuistiavaimessa).
+
+## Versio 2 (1.12.2026)
+Pikapalkin nappi, lähtöpaikan valinta, ajoneuvovalinta pois, tulokset kartalla ja vedettävässä paneelissa, haptiikka. Ratkaisut ARCHITECTURE.md §9.9. Viennistä puuttuu kenttä `sektori_suunta` (sektorin keskisuunta) -> lisättävä Python-skriptiin ja QGIS-vientiin.

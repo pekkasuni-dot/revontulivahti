@@ -41,7 +41,7 @@ const SAME_OK = new Set([
   // kielessä sama sana (tarkistettu 27.11.2026)
   'alerts.sens.n',                                   // es/fr "Normal"
   'geo.asia',                                        // es "Asia"
-  'guide.title', 'guide.min', 'guide.hm', 'guide.veh.minibus',   // tuotenimi, yksiköt; fr "Minibus" (30.11.2026)
+  'guide.title', 'guide.min', 'guide.hm',   // tuotenimi, yksiköt (30.11.2026)
   'geo.europe', 'wind.surface.name', 'lm.sat', 'cloud.layer.sat.long', 'sat.chip', 'sat.flag', 'dev.source', 'settings.distance', // fr
 ]);
 // Kiinankielisessä tekstissä sallitut latinalaiset sanat (nimet, lyhenteet, yksiköt).

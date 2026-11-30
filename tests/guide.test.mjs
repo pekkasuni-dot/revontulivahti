@@ -12,7 +12,7 @@ const src = (cloud = (lat) => lat > 66.6 ? 0 : 90) => ({
   kpBlockAt: at => ({kp: 4, t: at}),
 });
 const pre = (lat, lon, o = {}) => ({kind: 'pre', lat, lon, name: '', pts: 50, winter: true, lit: false, ...o});
-const opts = (o = {}) => ({driveMin: 60, window: 'dark', places: 'both', vehicle: 'car', order: 'best', ...o});
+const opts = (o = {}) => ({driveMin: 60, window: 'dark', places: 'both', order: 'best', ...o});
 
 test('suunta: neljä pääsuuntaa ±45°', () => {
   assert.deepEqual([0, 44, 46, 134, 136, 224, 226, 314, 316, 359].map(A.guideDir), ['n', 'n', 'e', 'e', 's', 's', 'w', 'w', 'n', 'n']);
@@ -20,9 +20,8 @@ test('suunta: neljä pääsuuntaa ±45°', () => {
   assert.ok(Math.abs(A.guideBearing(66, 25, 66, 26) - 90) < 1);
 });
 
-test('ajoajan arvio: linnuntie × 1,3 / 70 km/h, pikkubussi hitaampi', () => {
-  assert.ok(Math.abs(A.guideDriveEstMin(70, 'car') - 78) < 0.01);
-  assert.ok(A.guideDriveEstMin(70, 'minibus') > A.guideDriveEstMin(70, 'car'));
+test('ajoajan arvio: linnuntie × 1,3 / 70 km/h', () => {
+  assert.ok(Math.abs(A.guideDriveEstMin(70) - 78) < 0.01);
 });
 
 test('kuukerroin 0,85..1; kuu horisontin alla ei vähennä', () => {
@@ -114,12 +113,24 @@ test('omat paikat: pisteytetään aina, lähellä oleva esilaskettu piiloon, ajo
   assert.equal(A.guideAnalyze(ROV, many, list, opts(), NOW, src()).places.filter(c => c.kind === 'own').length, 10);
 });
 
-test('pikkubussi: vain talvihoidetun tien esilasketut paikat; omat aina', () => {
-  const list = [pre(66.7, 25.73, {winter: false}), pre(66.8, 25.73)];
-  const own = [{id: 'a', name: 'Oma', lat: 66.9, lon: 25.73}];
-  const r = A.guideAnalyze(ROV, own, list, opts({vehicle: 'minibus', driveMin: 90}), NOW, src());
-  assert.deepEqual(r.places.map(c => c.kind).sort(), ['own', 'pre']);
-  assert.equal(r.places.find(c => c.kind === 'pre').winter, true);
+test('pysäköinti, kajo, sektorin suunta ja paras tunti (versio 2, oikean aineiston arvot)', () => {
+  const p = A.guideParsePlaces({features: [
+    {geometry: {type: 'Point', coordinates: [25.7, 66.7]}, properties: {lahde: 'levähdysalue', nimi: 'Vikajärvi', aukea: '-', pysakointi_m: 3000, laavu_m: 3000, kajo_vahennys: 0, sektori_deg: 120, sektori_suunta: -30}},
+    {geometry: {type: 'Point', coordinates: [25.7, 66.8]}, properties: {lahde: 'aukean reuna', nimi: '', aukea: 'avosuo', pysakointi_m: 90, kajo_vahennys: 4, sektori_deg: 75}},
+    {geometry: {type: 'Point', coordinates: [25.7, 66.9]}, properties: {lahde: 'laavu', aukea: 'vesistö', pysakointi_m: 400, kajo_vahennys: 12, sektori_suunta: 20}},
+  ]});
+  assert.deepEqual(p.map(A.guideParking), ['yes', {m: 90}, null]);
+  assert.deepEqual(p.map(c => A.guideGlowClass(c.glow)), ['none', 'mild', 'strong']);
+  assert.deepEqual(p.map(c => c.sectorDir), [330, null, 20]);
+  assert.deepEqual(p.map(c => c.open), ['', 'avosuo', 'vesistö']);
+  const r = A.guideAnalyze(ROV, [], p, opts({driveMin: 120}), NOW, src());
+  for(const c of r.places){
+    assert.ok(c.peak && c.peak.pct === Math.max(...c.hours.slice(0, -1).map(h => h.chance)));
+    assert.ok(c.peak.t >= r.win.hours[0] && c.peak.t <= r.win.hours[r.win.hours.length - 1]);
+  }
+  // Ajoneuvovalintaa ei ole: yksityistien paikka on aina mukana.
+  const priv = A.guideAnalyze(ROV, [], [pre(66.7, 25.73, {winter: false})], opts(), NOW, src());
+  assert.equal(priv.places.length, 1);
 });
 
 test('kaikki Heikkoja -> allWeak; ei dataa -> esilaskettu pois, oma jää; latautuva askel -> loading', () => {

@@ -2554,44 +2554,161 @@ const STATES = {
     if(r.topics.includes('p-rvk') || !r.topics.includes('p-kilpis')) fail('aiheet ' + JSON.stringify(r.topics));
     console.log('halytysalue OK:', r.rvk, '|', r.sum);
   },
-  // Aurora Atlas Guide (30.11.2026, §9): Kehittäjä > Aurora Atlas Guide, analyysi synteettisillä kohdepaikoilla Rovaniemeltä.
-  //   node scripts/screenshots.mjs --offline --sizes=360x640,430x932 --states=guide [--guide=virhe] [--lang=en]
+  // Aurora Atlas Guide, versio 2 (§9.9): pikapalkin nappi -> syötteet -> lähtöpaikka (kartalta / oma paikka) -> analyysi ->
+  // tulokset kartalla ja vedettävässä paneelissa. Synteettiset kohdepaikat tai oikea tiedosto:
+  //   node scripts/screenshots.mjs --offline --sizes=360x640,430x932 --states=guide [--guide-file=kohdepaikat_test.geojson] [--guide=virhe] [--lang=en]
   'guide': async page => {
     const fail = m => { throw new Error('guide: ' + m); };
-    await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid, null, {timeout: 15000});
+    const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
+    const real = !!args['guide-file'], err = args.guide === 'virhe';
+    await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     await page.evaluate(() => {
-      state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own';
+      window.__hap = []; haptic.call = (fn, arg) => { window.__hap.push(fn + (arg && (arg.style || arg.type) ? ':' + (arg.style || arg.type) : '')); };
+      state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
       const add = (name, lat, lon) => { const r = AuroraCore.placesAdd(places.list, {name, lat, lon}); if(!r.error) places.list = r.places; };
       add('Oma kota, Norvajärvi', 66.672, 25.63); add('Kilpisjärvi', 69.05, 20.79);
-      guideSet('driveMin', 60); guideSet('window', 'dark'); guideSet('places', 'both'); guideSet('vehicle', 'car'); guideSet('order', 'best');
-      openMenu('layerMenu'); setLmView('settingsPanel');
+      guide.o = {driveMin: 60, window: 'dark', places: 'both', order: 'best', start: {kind: 'own'}};
+      map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
-    await page.waitForTimeout(500);
-    if(!await page.isVisible('#devNavRow')) fail('Kehittäjä-rivi ei näy');
-    await page.click('#devNavRow'); await page.waitForTimeout(300);
-    await page.click('#guideNavRow'); await page.waitForTimeout(400);
-    await page.screenshot({path: page.__shot ? page.__shot('syotteet') : undefined}).catch(() => {});
+    // Tarkat tarkistukset vain puhelinleveydellä ja suomeksi (tekstit); muuten savutesti: avaus, analyysi, kuva.
+    if(LANG !== 'fi' || (await page.evaluate(() => innerWidth)) >= 700){
+      await page.click('#guideBtn'); await page.waitForTimeout(450); await shot('syotteet');
+      await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+      await page.waitForTimeout(1100);
+      if(await page.evaluate(() => !guide.markers.length || $('guideBody').scrollWidth > $('guideBody').clientWidth + 1)) fail('savutesti');
+      await page.evaluate(() => document.querySelector('#guideReport .gd-rowh').click()); await page.waitForTimeout(400);
+      return;
+    }
+    // 1) Nappi pikapalkissa heti Oma sijainti -napin alla, sama koko.
+    const btn = await page.evaluate(() => { const g = $('guideBtn').getBoundingClientRect(), l = $('locateBtn').getBoundingClientRect();
+      return {vis: !$('guideBtn').hidden && g.width > 0, w: g.width, lw: l.width, dx: Math.abs(g.left - l.left), gap: g.top - l.bottom, step: l.top - $('placesBtn').getBoundingClientRect().bottom}; });
+    if(!btn.vis || btn.w !== btn.lw || btn.dx > 0.5 || Math.abs(btn.gap - btn.step) > 0.5) fail('nappi ' + JSON.stringify(btn));
+    await shot('nappi');
+    await page.click('#guideBtn'); await page.waitForTimeout(450);
+    const form = await page.evaluate(() => ({open: $('guideSheet').classList.contains('open'), full: $('guideSheet').classList.contains('full'), start: $('guideStart').textContent,
+      veh: !!document.querySelector('#guideVehSeg'), on: $('guideBtn').classList.contains('on')}));
+    if(!form.open || !form.full || form.veh || !form.on || form.start !== 'Oma sijainti') fail('syötteet ' + JSON.stringify(form));
+    await shot('syotteet');
+    // 2) Lähtöpaikka kartalta: paneeli pienenee, tähtäin, napautus + vahvistus.
+    await page.click('#guideStartSeg button:nth-child(2)'); await page.waitForTimeout(700);
+    const pick = await page.evaluate(() => ({mode: guide.mode, h: $('guideSheet').offsetHeight, H: innerHeight, cross: !$('guideCross').hidden, c: $('guideCross').getBoundingClientRect().top + 24}));
+    if(pick.mode !== 'pick' || !pick.cross || pick.h > pick.H * 0.4 || pick.c > pick.H - pick.h) fail('valinta kartalta ' + JSON.stringify(pick));
+    await shot('kartalta');
+    await page.mouse.click(120, 200); await page.waitForTimeout(600);
+    const tapped = await page.evaluate(() => { const p = state.point; return {ll: guide.pickLL, flag: !!p}; });
+    if(!tapped.ll || tapped.flag) fail('napautus valinnassa ' + JSON.stringify(tapped));
+    await page.click('#guidePickOk'); await page.waitForTimeout(400);
+    const picked = await page.evaluate(() => ({mode: guide.mode, s: guide.o.start, txt: $('guideStart').textContent}));
+    if(picked.mode !== 'form' || picked.s.kind !== 'point' || Math.abs(picked.s.lat - tapped.ll.lat) > 1e-4 || !picked.txt.startsWith('Valittu piste')) fail('vahvistus ' + JSON.stringify(picked));
+    // 3) Tallennettu oma paikka listasta, sitten takaisin omaan sijaintiin.
+    await page.click('#guideStartSeg button:nth-child(3)'); await page.waitForTimeout(150);
+    await page.click('#guideStartPlaces button:nth-child(1)'); await page.waitForTimeout(150);
+    const pl = await page.evaluate(() => ({s: guide.o.start.kind, txt: $('guideStart').textContent, n: document.querySelectorAll('#guideStartPlaces button').length}));
+    if(pl.s !== 'place' || pl.txt !== 'Oma kota, Norvajärvi' || pl.n !== 2) fail('oma paikka ' + JSON.stringify(pl));
+    await shot('oma-paikka');
+    await page.click('#guideStartSeg button:nth-child(1)'); await page.waitForTimeout(150);
+    // 4) Haptiikka: liukusäädin askel kerrallaan, Analysoi isku + onnistumisvärinä.
+    await page.evaluate(() => { window.__hap.length = 0; const s = $('guideDrive'); for(const v of [90, 120, 120, 60]){ s.value = v; s.dispatchEvent(new Event('input', {bubbles: true})); }
+      s.dispatchEvent(new Event('change', {bubbles: true})); });
+    const hap1 = await page.evaluate(() => window.__hap.join());
+    if(hap1 !== 'selectionStart,selectionChanged,selectionEnd' && (hap1.match(/selectionChanged/g) || []).length < 1) fail('liukusäätimen haptiikka ' + hap1);
+    await page.evaluate(() => { window.__hap.length = 0; });
     await page.click('#guideRun');
-    await page.waitForFunction(() => guide.res && !guide.busy, null, {timeout: 30000});
-    const r = await page.evaluate(() => { const g = guide.res; return {kind: g.kind, n: g.places.length, pre: g.places.filter(c => c.kind === 'pre').length,
-      own: g.places.filter(c => c.kind === 'own').map(c => c.name), far: g.ownFar.map(c => c.name), dirs: g.dirs.map(d => d.dir), counts: g.counts, ms: Math.round(guide.ms),
-      minSep: Math.min(...g.places.flatMap((a, i) => g.places.slice(i + 1).filter(b => a.kind === 'pre' && b.kind === 'pre').map(b => AuroraCore.distKm(a.lat, a.lon, b.lat, b.lon)))),
-      maxDrive: Math.max(...g.places.map(c => c.driveMin)), heads: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent),
-      small: [...document.querySelectorAll('#guideView button')].filter(b => b.offsetParent).map(b => [b.textContent.trim().slice(0, 16), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44),
-      wide: $('guideView').scrollWidth > $('guideView').clientWidth + 1}; });
-    console.log('    guide: ' + JSON.stringify(r));
-    if(args.guide === 'virhe'){ if(r.pre !== 0 || !r.own.length) fail('tiedostovirhe: ' + JSON.stringify(r)); }
+    await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    await page.waitForTimeout(1100);
+    const r = await page.evaluate(() => { const g = guide.res, sh = $('guideSheet').getBoundingClientRect(), mb = $('menuBtn').getBoundingClientRect();
+      const mk = guide.markers.map(m => { const b = m.getElement().getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2, t: m.getElement().textContent.trim(), sel: m.getElement().classList.contains('sel'), w: b.width,
+        cls: [...m.getElement().classList].find(c => c.startsWith('gd-cls-')), wedge: !!m.getElement().querySelector('.gd-wedge'), star: !!m.getElement().querySelector('.gd-own')}; });
+      const ob = guide.originMk.getElement().getBoundingClientRect();
+      return {kind: g.kind, n: g.places.length, pre: g.places.filter(c => c.kind === 'pre').length, own: g.places.filter(c => c.kind === 'own').map(c => c.name), far: g.ownFar.map(c => c.name),
+        counts: g.counts, ms: Math.round(guide.ms), hap: window.__hap.join(), snap: guide.snap, sheetTop: sh.top, H: innerHeight, W: innerWidth, top: mb.bottom, mk, origin: {x: ob.left + 11, y: ob.top + 11},
+        pos: $('guidePos').textContent, nav: !$('guideNav').hidden, dirs: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent),
+        minSep: Math.min(...g.places.flatMap((a, i) => g.places.slice(i + 1).filter(b => a.kind === 'pre' && b.kind === 'pre').map(b => AuroraCore.distKm(a.lat, a.lon, b.lat, b.lon)))),
+        maxDrive: Math.max(...g.places.map(c => c.driveMin)), ranks: g.places.map(c => c.best ? c.best.rank : -1)}; });
+    console.log('    guide: ' + JSON.stringify({...r, mk: r.mk.length}));
+    if(err){ if(r.pre !== 0 || !r.own.length) fail('tiedostovirhe: ' + JSON.stringify(r.counts)); }
     else{
-      if(r.kind !== 'ok' || r.pre < 2 || r.n - r.own.length > 8) fail('tulos ' + JSON.stringify(r));
+      if(r.kind !== 'ok' || r.pre < 2 || r.pre > 8) fail('tulos ' + JSON.stringify(r.counts));
+      if(real && r.counts.pre !== 2848) fail('oikeassa tiedostossa ' + r.counts.pre + ' paikkaa');
       if(r.minSep < 5) fail('paikat alle 5 km toisistaan: ' + r.minSep);
     }
     if(r.maxDrive > 60) fail('ajoaika yli rajan ' + r.maxDrive);
-    if(!r.own.includes('Oma kota, Norvajärvi') || r.far.join() !== 'Kilpisjärvi') fail('omat paikat ' + JSON.stringify(r));
-    if(r.small.length) fail('alle 44 px ' + JSON.stringify(r.small));
-    if(r.wide) fail('näkymä vierii sivusuunnassa');
-    await page.evaluate(() => { $('guideView').scrollTop = $('guideRun').offsetTop - 8; }); await page.waitForTimeout(200);
-    await page.screenshot({path: page.__shot ? page.__shot('raportti') : undefined}).catch(() => {});
-    await page.evaluate(() => { $('guideView').scrollTop = $('guideView').scrollHeight; }); await page.waitForTimeout(200);
+    if(!r.own.includes('Oma kota, Norvajärvi') || r.far.join() !== 'Kilpisjärvi') fail('omat paikat ' + JSON.stringify([r.own, r.far]));
+    if(!r.hap.startsWith('impact:MEDIUM') || !r.hap.includes('notification:SUCCESS')) fail('Analysoi-haptiikka ' + r.hap);
+    if(r.snap !== 'half' || Math.abs(r.sheetTop - r.H * 0.5) > 3) fail('paneeli ei puolivälissä ' + r.snap + ' ' + r.sheetTop);
+    if(r.mk.length !== r.n || r.mk.map(m => m.t).join() !== r.mk.map((m, i) => i + 1).join() || !r.mk[0].sel || r.mk.filter(m => m.sel).length !== 1) fail('merkit ' + JSON.stringify(r.mk.map(m => [m.t, m.sel])));
+    if(r.mk[0].w <= r.mk[1].w) fail('valittu merkki ei ole isompi');
+    if(r.ranks.some((v, i) => i && v > r.ranks[i - 1] + 1e-9 && r.own.length === 0)) fail('numerot eivät ole paremmuusjärjestyksessä ' + r.ranks);
+    if(r.mk.filter(m => m.star).length !== r.own.length) fail('oman paikan tähti puuttuu');
+    if(!real && !err && !r.mk.some(m => m.wedge)) fail('kiila puuttuu (synteettisessä aineistossa on sektori_suunta)');
+    for(const m of [...r.mk, r.origin]) if(m.x < 8 || m.x > r.W - 8 || m.y < r.top || m.y > r.sheetTop - 4) fail('merkki paneelin alla tai näkymän ulkopuolella ' + JSON.stringify(m) + ' top ' + r.top + ' sheet ' + r.sheetTop);
+    if(!r.nav || r.pos !== '1 / ' + r.n) fail('selaus ' + r.pos);
+    await shot('tulokset');
+    // 5) Selaus: seuraava-nappi, kartan merkki, vaakapyyhkäisy otsikossa.
+    await page.click('#guideNext'); await page.waitForTimeout(650);
+    let st = await page.evaluate(() => { const c = guide.res.places[guide.sel], p = map.project([c.lon, c.lat]), sel = document.querySelector('#guideReport .gd-item.sel');
+      return {sel: guide.sel, pos: $('guidePos').textContent, y: p.y, x: p.x, sheetTop: $('guideSheet').getBoundingClientRect().top, rowTop: sel ? sel.getBoundingClientRect().top - $('guideBody').getBoundingClientRect().top : null, mkSel: guide.markers.findIndex(m => m.getElement().classList.contains('sel'))}; });
+    if(st.sel !== 1 || !st.pos.startsWith('2 /') || st.mkSel !== 1) fail('seuraava ' + JSON.stringify(st));
+    if(st.y > st.sheetTop - 20 || st.y < r.top || Math.abs(st.x - r.W / 2) > r.W * 0.25) fail('valittu ei paneelin yläpuolella keskellä ' + JSON.stringify(st));
+    if(st.rowTop == null || st.rowTop < -2 || st.rowTop > 160) fail('lista ei vierinyt valittuun ' + st.rowTop);
+    if(r.n >= 3){
+      await page.evaluate(() => guide.markers[2].getElement().click()); await page.waitForTimeout(650);
+      st = await page.evaluate(() => ({sel: guide.sel, point: !!state.point}));
+      if(st.sel !== 2 || st.point) fail('merkin napautus ' + JSON.stringify(st));
+      const hb = await page.evaluate(() => { const b = $('guidePos').getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
+      await page.mouse.move(hb.x, hb.y); await page.mouse.down(); await page.mouse.move(hb.x + 30, hb.y + 2, {steps: 3}); await page.mouse.move(hb.x + 90, hb.y + 3, {steps: 4}); await page.mouse.up();
+      await page.waitForTimeout(600);
+      if(await page.evaluate(() => guide.sel) !== 1) fail('vaakapyyhkäisy oikealle ei vaihtanut edelliseen');
+    }
+    // 6) Avattava rivi: yksi auki kerrallaan, tiedot.
+    const rows = await page.evaluate(() => { const a = [...document.querySelectorAll('#guideReport .gd-item[data-list="places"]')]; const pre = a.find(x => guide.res.places[+x.dataset.i].kind === 'pre'), other = a.find(x => x !== pre);
+      return {pre: pre ? +pre.dataset.i : null, other: other ? +other.dataset.i : null}; });
+    const openRow = i => page.evaluate(i => document.querySelector('#guideReport .gd-item[data-list="places"][data-i="' + i + '"] .gd-rowh').click(), i);
+    if(rows.other != null){ await openRow(rows.other); await page.waitForTimeout(200); }
+    if(rows.pre != null){
+      await openRow(rows.pre); await page.waitForTimeout(500);
+      const det = await page.evaluate(i => { const it = document.querySelector('#guideReport .gd-item[data-list="places"][data-i="' + i + '"]'), c = guide.res.places[i];
+        return {open: [...document.querySelectorAll('#guideReport .gd-rowh[aria-expanded="true"]')].length, txt: it.querySelector('.gd-det').innerText, sel: guide.sel, compass: !!it.querySelector('.gd-compass'), dir: c.sectorDir,
+          src: c.src, parkM: c.parkM, glow: c.glow, lit: c.lit, laavuM: c.laavuM,
+          small: [...it.querySelectorAll('button')].map(b => [b.textContent.trim().slice(0, 14), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 44)}; }, rows.pre);
+      if(det.open !== 1 || det.sel !== rows.pre) fail('avattava rivi ' + JSON.stringify({open: det.open, sel: det.sel}));
+      for(const w of ['Saapuessa', 'Paras tunti', 'Avoin näkymä', 'Ajoaika n.', 'Navigoi', 'Kopioi koordinaatit'].concat(det.lit ? ['Katuvaloalue'] : []))
+        if(!det.txt.includes(w)) fail('avatusta rivistä puuttuu "' + w + '": ' + det.txt.replace(/\n/g, ' | '));
+      if(!/Laavu lähellä|Ei laavua lähellä/.test(det.txt) || !/Pysäköinti|Ei tietoa pysäköinnistä/.test(det.txt) || !/Talvihoidettu tie|Yksityistie/.test(det.txt) || !/Matka tielle/.test(det.txt)
+        || !/Ei valosaastetta pohjoisessa|Lievää kajoa|Selvää kajoa pohjoisessa/.test(det.txt)) fail('avatun rivin tiedot ' + det.txt.replace(/\n/g, ' | '));
+      if(['parkkipaikka', 'levähdysalue'].includes(det.src) && !/(^|\n)Pysäköinti(\n|$)/.test(det.txt)) fail('parkkipaikan pysäköinti ' + det.txt);
+      if((det.dir != null) !== det.compass) fail('kompassi ' + JSON.stringify([det.dir, det.compass]));
+      if(det.small.length) fail('alle 44 px ' + JSON.stringify(det.small));
+      await page.evaluate(() => { $('guideSheet').querySelector('.gd-item .gd-rowh[aria-expanded="true"]').scrollIntoView({block: 'start'}); });
+      // Kopiointi (leikepöytä voi puuttua testiselaimesta: riittää, että nappi vastaa).
+      await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').click()); await page.waitForTimeout(250);
+      if(await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').textContent) !== 'Kopioitu') fail('kopiointinappi ei vastannut');
+    }
+    // 7) Kolme pysähdyskohtaa vetämällä otsikkorivistä: puoliväli -> koko -> pieni.
+    const drag = async dy => { const hb = await page.evaluate(() => { const b = $('guidePos').getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2}; });
+      await page.mouse.move(hb.x, hb.y); await page.mouse.down(); for(let k = 1; k <= 8; k++){ await page.mouse.move(hb.x, hb.y + dy * k / 8); await page.waitForTimeout(40); }
+      await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(450);
+      return page.evaluate(() => ({snap: guide.snap, h: $('guideSheet').offsetHeight, H: innerHeight, full: $('guideSheet').classList.contains('full'), nav: $('guidePrev').getBoundingClientRect().bottom < innerHeight})); };
+    let sn = await drag(-260);
+    if(sn.snap !== 'full' || !sn.full) fail('veto ylös -> koko ' + JSON.stringify(sn));
+    await shot('koko');
+    sn = await drag(600);
+    if(sn.snap !== 'small' || Math.abs(sn.h - Math.max(120, Math.round(sn.H * 0.2))) > 3 || !sn.nav) fail('veto alas -> pieni ' + JSON.stringify(sn));
+    await shot('pieni');
+    sn = await drag(-Math.round(sn.H * 0.3));
+    if(sn.snap !== 'half') fail('veto ylös -> puoliväli ' + JSON.stringify(sn));
+    const audit = await page.evaluate(() => ({small: [...document.querySelectorAll('#guideSheet button')].filter(b => b.getClientRects().length).map(b => { const q = b.getBoundingClientRect(); return [(b.textContent.trim() || b.id).slice(0, 14), Math.round(q.width), Math.round(q.height)]; }).filter(([, w, h]) => w < 44 || h < 44),
+      wide: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1}));
+    if(audit.small.length) fail('alle 44 px ' + JSON.stringify(audit.small));
+    if(audit.wide) fail('paneeli vierii sivusuunnassa');
+    // 8) Takaisin syötteisiin poistaa merkit; sulku ja uusi avaus näyttää tuoreet tulokset uudelleen.
+    await page.click('#guideBack'); await page.waitForTimeout(300);
+    if(await page.evaluate(() => guide.markers.length || guide.originMk || guide.mode !== 'form')) fail('takaisin syötteisiin');
+    await page.click('#guideClose'); await page.waitForTimeout(350);
+    if(await page.evaluate(() => $('guideSheet').classList.contains('open') || $('guideBtn').classList.contains('on'))) fail('sulku');
+    await page.evaluate(() => { guide.res && (guide.resAt = Date.now()); }); await page.click('#guideBtn'); await page.waitForTimeout(900);
+    if(await page.evaluate(() => guide.mode !== 'results' || !guide.markers.length)) fail('uusi avaus ei näyttänyt tuloksia');
+    if(rows.pre != null){ await openRow(rows.pre); await page.waitForTimeout(500); }
   },
   'halytysasetukset': async page => {
     const fail = m => { throw new Error('halytysasetukset: ' + m); };
@@ -3492,8 +3609,9 @@ function routeOffline(route){
     const body = real && fs.existsSync(real) ? fs.readFileSync(real) : fx.satPng(url);
     return route.fulfill({body, contentType: 'image/png', headers: {'access-control-allow-origin': '*'}});
   }
+  // --guide-file=polku: oikea kohdepaikkatiedosto (ladattu data.suniapps.comista), muuten synteettinen.
   if(url.includes('/guide/kohdepaikat')) return args.guide === 'virhe' ? route.fulfill({status: 404, body: ''})
-    : route.fulfill({body: fx.guidePlacesFixture(), contentType: 'application/geo+json', headers: {'access-control-allow-origin': '*'}});
+    : route.fulfill({body: args['guide-file'] ? fs.readFileSync(String(args['guide-file'])) : fx.guidePlacesFixture(), contentType: 'application/geo+json', headers: {'access-control-allow-origin': '*'}});
   if(url.includes('ovation_aurora_latest')) return json(b.ovation);
   if(url.includes('planetary-k-index-forecast')) return json(b.kpFc);
   if(url.includes('propagated-solar-wind')) return json(b.prop);

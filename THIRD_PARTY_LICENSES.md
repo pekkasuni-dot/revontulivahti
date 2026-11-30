@@ -33,6 +33,7 @@ Käytössä (SVG-polut upotettu `index.html`:ään):
 | `video` | kameranappi ja kartan kameramerkit |
 | `settings` | Asetukset |
 | `chevron-down`, `check` | pudotusvalikot |
+| `sliders-horizontal` | Guide-paneelin "takaisin syötteisiin" -nappi (1.12.2026) |
 | `chevron-left` | paluunuoli "‹ Tasot" (`map` poistettu 20.11., Karttapohja-valinta poistui päätöksellä 44) |
 | `navigation` | Reittiohjeet-nappi (lippu, Omat paikat) |
 

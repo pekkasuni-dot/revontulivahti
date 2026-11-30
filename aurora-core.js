@@ -1404,11 +1404,13 @@ const GUIDE = {
   windows: {evening: [17, 24], night: [0, 5]},   // puhelimen kellonaikaa; 'dark' = koko pimeä aika (darkPeriod lähtöpaikassa)
   crudeKmh: 90,                // karkea rajaus: linnuntie / tämä nopeus <= ajoaika (mikään reitti ei ole nopeampi)
   detour: 1.3,                 // ajoajan ARVIO: linnuntie × kerroin = tiematka
-  kmh: {car: 70, minibus: 65}, // ... / keskinopeus
+  kmh: 70,                     // ... / keskinopeus (ajoneuvovalinta poistettu versiossa 2)
   maxPlaces: 8, minSepKm: 5,   // päätös 110
   hideNearOwnKm: 0.3,          // päätös 111
   moonMaxCut: 0.15, moonFullAlt: 20,   // kuu vähentää enintään 15 % (täysikuu vähintään 20° korkeudella)
-  parkMaxM: 150, laavuMaxM: 1000,      // "Pysäköinti" / "Laavu lähellä" -rajat (tarkistetaan oikealla aineistolla)
+  parkMaxM: 150, laavuMaxM: 1000,      // "Pysäköinti" / "Laavu lähellä" -rajat (aineistossa 3000 = ei löytynyt)
+  parkSrc: ['parkkipaikka', 'levähdysalue'],   // lähde itse on pysäköintipaikka -> "Pysäköinti" aina
+  glowClear: 0, glowStrong: 10,        // kajo_vahennys: 0 ei valosaastetta, 1–9 lievää, >= 10 selvää
   dirs: ['n', 'e', 's', 'w'],
 };
 function guideBearing(lat1, lon1, lat2, lon2){
@@ -1423,9 +1425,13 @@ function guideMoonFactor(date, lat, lon){
   const m = moonPos(date, lat, lon);
   return 1 - GUIDE.moonMaxCut * m.illum * clamp(m.alt / GUIDE.moonFullAlt, 0, 1);
 }
-function guideDriveEstMin(km, vehicle){
-  return km * GUIDE.detour / (GUIDE.kmh[vehicle] || GUIDE.kmh.car) * 60;
+function guideDriveEstMin(km){ return km * GUIDE.detour / GUIDE.kmh * 60; }
+// Pysäköinti: 'yes' (lähde on parkkipaikka tai levähdysalue), {m} (pysäköinti enintään parkMaxM päässä) tai null (ei tietoa).
+function guideParking(c){
+  if(GUIDE.parkSrc.includes(c.src)) return 'yes';
+  return c.parkM != null && c.parkM <= GUIDE.parkMaxM ? {m: c.parkM} : null;
 }
+function guideGlowClass(v){ return !(v > GUIDE.glowClear) ? 'none' : v >= GUIDE.glowStrong ? 'strong' : 'mild'; }
 /* Aikaikkuna: {from, to, hours:[Date tasatunnit], extra: Date (ikkunan jälkeinen tunti, vain "+1 h" -arvoon)} tai null.
    ilta/yö = seuraava kellonaikaväli, joka ei ole vielä päättynyt (puhelimen aika, kuten kaikki sovelluksen kellonajat);
    dark = lähtöpaikan pimeä jakso (nyt tai seuraava), enintään NIGHT_CFG.maxHours. */
@@ -1462,8 +1468,10 @@ function guideParsePlaces(gj){
     const lon = +g.coordinates[0], lat = +g.coordinates[1];
     if(!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
     const road = p.tieyhteys == null ? '' : String(p.tieyhteys);
-    out.push({kind: 'pre', lat, lon, name: p.nimi ? String(p.nimi) : '', pts: guideNum(p.pisteet) || 0, src: p.lahde == null ? '' : String(p.lahde),
-      sector: guideNum(p.sektori_deg), open: p.aukea == null ? '' : String(p.aukea), roadM: guideNum(p.tie_m),
+    const dir = guideNum(p.sektori_suunta);   // sektorin keskisuunta asteina pohjoisesta (−90…+90 tai 0–360); puuttuu 1. testitiedostosta
+    out.push({kind: 'pre', lat, lon, name: p.nimi ? String(p.nimi).trim() : '', pts: guideNum(p.pisteet) || 0, src: p.lahde == null ? '' : String(p.lahde).trim().toLowerCase(),
+      sector: guideNum(p.sektori_deg), sectorDir: dir == null ? null : ((dir % 360) + 360) % 360,
+      open: p.aukea == null || p.aukea === '-' ? '' : String(p.aukea).trim().toLowerCase(), roadM: guideNum(p.tie_m),
       winter: /talvi/i.test(road) || guideTrue(p.tieyhteys), road, laavuM: guideNum(p.laavu_m), parkM: guideNum(p.pysakointi_m),
       lit: guideTrue(p.katuvaloalue), glow: guideNum(p.kajo_vahennys) || 0});
   }
@@ -1498,7 +1506,7 @@ function guideBestArrival(hours, earliest){
   return best;
 }
 /* Koko analyysi. origin {lat, lon}; own = Omat paikat [{id, name, lat, lon}]; pre = guideParsePlaces();
-   o = {driveMin, window: 'evening'|'night'|'dark', places: 'own'|'pre'|'both', vehicle: 'car'|'minibus', order: 'best'|'drive'};
+   o = {driveMin, window: 'evening'|'night'|'dark', places: 'own'|'pre'|'both', order: 'best'|'drive'};
    src = {cloudAt, kpBlockAt} kuten computeNight. Palauttaa {kind: 'ok'|'nowindow'|'loading', ...}. */
 function guideAnalyze(origin, own, pre, o, now, src){
   const win = guideWindow(o.window, now, origin.lat, origin.lon);
@@ -1512,7 +1520,6 @@ function guideAnalyze(origin, own, pre, o, now, src){
     nPre++;
     const km = distKm(origin.lat, origin.lon, p.lat, p.lon);
     if(km / GUIDE.crudeKmh * 60 > limit) continue;                     // 1) karkea rajaus linnuntietä
-    if(o.vehicle === 'minibus' && !p.winter) continue;                 // pikkubussi: vain talvihoidetun tien paikat
     if(placeNear(mine, p.lat, p.lon, GUIDE.hideNearOwnKm)) continue;   // päätös 111: alle 300 m omasta paikasta piiloon
     nCrude++;
     cand.push({...p, km});
@@ -1522,11 +1529,13 @@ function guideAnalyze(origin, own, pre, o, now, src){
   for(const c of cand){                                                // 2) pisteytys tunneittain
     if(c.km == null) c.km = distKm(origin.lat, origin.lon, c.lat, c.lon);
     c.bearing = guideBearing(origin.lat, origin.lon, c.lat, c.lon); c.dir = guideDir(c.bearing);
-    c.driveMin = guideDriveEstMin(c.km, o.vehicle); c.driveEst = true;   // 3) ajoaika: 1. versiossa arvio kaikille
+    c.driveMin = guideDriveEstMin(c.km); c.driveEst = true;   // 3) ajoaika: 1. versiossa arvio kaikille
     c.hours = guideHours(c.lat, c.lon, win, now, src);
     if(c.hours.loading) loading = true;
     c.inRange = c.driveMin <= limit;
     c.best = guideBestArrival(c.hours, c.inRange ? t0 + c.driveMin * 60e3 : t0);
+    c.peak = null;                                                     // aikaikkunan paras tunti (ajoajasta riippumatta)
+    for(let i = 0; i < win.hours.length; i++){ const h = c.hours[i]; if(h.chance != null && (!c.peak || h.chance > c.peak.pct)) c.peak = {t: h.t, pct: h.chance}; }
     if(c.kind === 'own' && !c.inRange) far.push(c);                    // omat paikat pisteytetään aina (päätös 111)
     else if(c.inRange && (c.best || c.kind === 'own')) ok.push(c);
   }
@@ -1575,7 +1584,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

@@ -342,11 +342,12 @@ export function guidePlacesFixture(){
   let k = 0;
   for(let i = -14; i <= 14; i++) for(let j = -14; j <= 14; j++, k++){
     if((i * 7 + j * 13) % 5 === 0) continue;
-    pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukea', nimi: null, sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'suo' : 'pelto',
-      tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie', laavu_m: k % 9 ? null : 120 + (k * 7) % 600,
-      pysakointi_m: k % 6 ? null : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: (k % 20) / 2});
+    pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukean reuna', nimi: '', sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'avosuo' : 'pelto',
+      tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: k % 9 ? 3000 : 120 + (k * 7) % 600,
+      pysakointi_m: k % 6 ? 3000 : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: k % 17,
+      ...(k % 3 ? {sektori_suunta: (k * 23) % 121 - 60} : {})});   // sektori_suunta puuttuu osalta (kuten 1. testitiedostosta kokonaan)
   }
-  pt(66.83, 25.95, {pisteet: 88, lahde: 'levahdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, aukea: 'vesisto', tie_m: 20, tieyhteys: 'Talvihoidettu tie', laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
-  pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, aukea: 'vesisto', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie', laavu_m: 0, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
+  pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: -20, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
+  pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, sektori_suunta: 30, aukea: 'vesistö', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: 40, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
   return JSON.stringify({type: 'FeatureCollection', name: 'ehdokaspaikat_v2', features: f});
 }

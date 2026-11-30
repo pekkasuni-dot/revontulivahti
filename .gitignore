@@ -33,3 +33,6 @@ node_modules/
 *.p12
 *.jks
 *.mobileprovision
+
+# Kohdepaikkojen esilaskennan työkansio (pipeline/kohdepaikat, ajetaan Pekan koneella): välimuisti ja tulokset.
+/pipeline/kohdepaikat/tyo/

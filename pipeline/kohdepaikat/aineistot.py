@@ -318,7 +318,8 @@ class Lahteet:
                     loki.warning('Luke VMI: %s -> uusi yritys', e)
                     time.sleep(30 * (i + 1))
             os.replace(polku + '.osa', polku)
-        return gdal.Open(polku).GetRasterBand(1).ReadAsArray()
+        ds = gdal.Open(polku)                     # viite talteen: kanava ei elä ilman tiedostoa
+        return ds.GetRasterBand(1).ReadAsArray()
 
     # ---- WFS (Digiroad, Lipas) ----------------------------------------------------------------
     def _wfs(self, pohja, taso, bbox, kentat, nimi):
@@ -362,33 +363,35 @@ class Lahteet:
         lon0, lon1 = min(p[0] for p in kulmat), max(p[0] for p in kulmat)
         lat0, lat1 = min(p[1] for p in kulmat), max(p[1] for p in kulmat)
         elementit = {}
-        lat = math.floor(lat0)
-        while lat < lat1:                       # asteen levyinen kaista kerrallaan, jokainen omaan välimuistiin
-            osa = os.path.join(self.vm, 'pisteet', 'osm_%02d.json' % lat)
+        palat = [(la, lo) for la in range(int(math.floor(lat0)), int(math.ceil(lat1)))
+                 for lo in range(int(math.floor(lon0 / A.OSM_PALA_LON)) * A.OSM_PALA_LON, int(math.ceil(lon1)), A.OSM_PALA_LON)]
+        for n, (lat, lon) in enumerate(palat):          # pala kerrallaan, jokainen omaan välimuistiin
+            osa = os.path.join(self.vm, 'pisteet', 'osm_%02d_%02d.json' % (lat, lon))
             if not os.path.exists(osa):
-                bb = '(%.4f,%.4f,%.4f,%.4f)' % (max(lat, lat0), lon0, min(lat + 1, lat1), lon1)
-                q = ('[out:json][timeout:300];(nwr["amenity"="parking"]%s;nwr["highway"="rest_area"]%s;nwr["amenity"="shelter"]%s;'
+                bb = '(%.4f,%.4f,%.4f,%.4f)' % (max(lat, lat0), max(lon, lon0), min(lat + 1, lat1), min(lon + A.OSM_PALA_LON, lon1))
+                q = ('[out:json][timeout:120];(nwr["amenity"="parking"]%s;nwr["highway"="rest_area"]%s;nwr["amenity"="shelter"]%s;'
                      'nwr["tourism"="wilderness_hut"]%s;nwr["leisure"="firepit"]%s;);out center tags;' % (bb, bb, bb, bb, bb))
                 data, virhe = None, None
-                for i in range(A.HTTP_YRITYKSET):
+                for i in range(A.OSM_YRITYKSET):
                     palvelin = A.OVERPASS[i % len(A.OVERPASS)]
                     try:
                         data = http(palvelin, data=urllib.parse.urlencode({'data': q}).encode(), yritykset=1,
-                                    aikakatkaisu=360, nimi='Overpass %d°' % lat)
+                                    aikakatkaisu=150, nimi='Overpass %d° %d°' % (lat, lon))
                         json.loads(data)['elements']
                         break
                     except Exception as e:
                         data, virhe = None, e
-                        odotus = A.HTTP_ODOTUS_S[min(i, len(A.HTTP_ODOTUS_S) - 1)]
-                        loki.warning('Overpass %d° (%s): %s -> uusi yritys %.0f s kuluttua', lat, palvelin.split('/')[2], e, odotus)
+                        odotus = A.HTTP_ODOTUS_S[min(i // len(A.OVERPASS), len(A.HTTP_ODOTUS_S) - 1)]
+                        loki.warning('Overpass %d° %d° (%s): %s -> uusi yritys %.0f s kuluttua', lat, lon, palvelin.split('/')[2],
+                                     str(e)[:160], odotus)
                         time.sleep(odotus)
                 if data is None:
-                    raise RuntimeError('Overpass: kaista %d° ei onnistunut (%s)' % (lat, virhe))
+                    raise RuntimeError('Overpass: pala %d° %d° ei onnistunut (%s)' % (lat, lon, virhe))
                 _kirjoita(osa, data)
+                loki.info('OSM: pala %d/%d haettu', n + 1, len(palat))
             with open(osa, encoding='utf-8') as f:
                 for e in json.load(f)['elements']:
                     elementit['%s/%s' % (e['type'], e['id'])] = e
-            lat += 1
         ulos = {'laavut': [], 'parkit': []}
         for e in elementit.values():
             t = e.get('tags') or {}
@@ -485,9 +488,8 @@ class Lahteet:
             os.replace(kajo + '.osa.tif', kajo)
             os.replace(hila + '.osa.tif', hila)
             loki.info('VIIRS: 500 m hila ja kajo laskettu (kajo enintään %.0f)', float(k.max()))
-        ds = gdal.Open(hila)
-        self._valo = (np.nan_to_num(ds.GetRasterBand(1).ReadAsArray()), gdal.Open(kajo).GetRasterBand(1).ReadAsArray(),
-                      ds.GetGeoTransform())
+        ds, kds = gdal.Open(hila), gdal.Open(kajo)
+        self._valo = (np.nan_to_num(ds.GetRasterBand(1).ReadAsArray()), kds.GetRasterBand(1).ReadAsArray(), ds.GetGeoTransform())
         return self._valo
 
     # ---- esitarkistus -------------------------------------------------------------------------

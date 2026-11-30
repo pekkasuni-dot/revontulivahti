@@ -124,7 +124,10 @@ DIGIROAD_TALVI_ARVOT = (1, 2, 3, 4, 5, 6, 7, 8)
 LIPAS_WFS = 'https://lipas.fi/geoserver/lipas/ows'
 LIPAS_TASOT = ('lipas:lipas_301_laavu_kota_kammi', 'lipas:lipas_206_ruoanlaittopaikka')
 
-OVERPASS = ('https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter')
+OVERPASS = ('https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter',
+            'https://overpass.kumi.systems/api/interpreter')
+OSM_PALA_LON = 3          # haku 1° × 3° paloina (koko Lappi kerralla aikakatkeaa ruuhkassa)
+OSM_YRITYKSET = 15
 OSM_YHDISTA_M = 50       # sama laavu OSM:ssä ja Lipaksessa, jos alle 50 m
 
 # Luke MVMI 2023, puuston keskipituus (dm), 16 m, koko maa yhtenä COG-tiedostona (1,9 Gt). Luetaan ikkuna kerrallaan

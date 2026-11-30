@@ -96,6 +96,8 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   **Aurora Atlas Guide (2026-11-30, päätökset 107–114, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
+  **Kohdepaikkojen esilaskenta (30.11.2026):** `pipeline/kohdepaikat/` (Python + GDAL, ajetaan Pekan koneella, ohje LUEMINUT.md, ARCHITECTURE.md §9.9);
+  raja-arvot vain `asetukset.py`:ssä, testit `python testit.py` (vaatii GDALin, ei mukana `npm test`issä). Työkansio `tyo/` ei repoon.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

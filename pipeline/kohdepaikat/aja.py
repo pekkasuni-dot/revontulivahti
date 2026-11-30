@@ -31,6 +31,10 @@ loki = logging.getLogger('kohdepaikat')
 
 def lokitus(tyo, alue):
     os.makedirs(tyo, exist_ok=True)
+    try:                                # Windowsin konsoli: merkki, jota koodisivu ei tunne, ei saa kaataa ajoa
+        sys.stdout.reconfigure(errors='replace')
+    except Exception:
+        pass
     loki.setLevel(logging.INFO)
     if loki.handlers:
         return

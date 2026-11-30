@@ -169,6 +169,7 @@ def _karsi(p, kentat):
 
 
 CRS_URI = 'http://www.opengis.net/def/crs/EPSG/0/%d' % A.EPSG
+MML_ACCEPT = 'application/geo+json, application/json;q=0.9, image/tiff, */*;q=0.5'
 
 
 class Lahteet:
@@ -180,6 +181,7 @@ class Lahteet:
         self.viirs_polku = viirs_polku or A.VIIRS_OLETUS
         self.avain = avain if avain is not None else os.environ.get('MML_API_KEY', '').strip()
         self.avain_parametrina = False
+        self.ogc_limit = A.OGC_LIMIT
         self._valo = None
         self._pisteet = None
         self._lappi = None
@@ -205,26 +207,37 @@ class Lahteet:
         if not self.avain_parametrina:
             try:
                 tunnus = base64.b64encode((self.avain + ':').encode()).decode()
-                return http(url, {'Authorization': 'Basic ' + tunnus}, nimi=nimi)
+                return http(url, {'Authorization': 'Basic ' + tunnus, 'Accept': MML_ACCEPT}, nimi=nimi)
             except HttpVirhe as e:
                 if e.koodi != 401:
                     raise
                 loki.info('MML: Basic-tunnistus ei kelvannut, kokeillaan api-key-parametria')
                 self.avain_parametrina = True
-        return http(url + ('&' if '?' in url else '?') + 'api-key=' + urllib.parse.quote(self.avain), nimi=nimi)
+        return http(url + ('&' if '?' in url else '?') + 'api-key=' + urllib.parse.quote(self.avain), {'Accept': MML_ACCEPT}, nimi=nimi)
 
     def mml_kokoelmat(self, pohja=A.MML_FEATURES):
-        d = json.loads(self._mml(pohja + '/collections?f=json', 'MML collections'))
+        d = json.loads(self._mml(pohja + '/collections', 'MML collections'))
         return [c['id'] for c in d.get('collections', [])]
 
     def _ogc(self, pohja, kokoelma, bbox, kentat, suodin=None):
-        url = '%s/collections/%s/items?f=json&limit=%d&bbox=%s&bbox-crs=%s&crs=%s' % (
-            pohja, kokoelma, A.OGC_LIMIT, ','.join('%d' % v for v in bbox),
-            urllib.parse.quote(CRS_URI, safe=''), urllib.parse.quote(CRS_URI, safe=''))
+        def osoite(limit):
+            return '%s/collections/%s/items?limit=%d&bbox=%s&bbox-crs=%s&crs=%s' % (
+                pohja, kokoelma, limit, ','.join('%d' % v for v in bbox),
+                urllib.parse.quote(CRS_URI, safe=''), urllib.parse.quote(CRS_URI, safe=''))
+
+        url = osoite(self.ogc_limit)
         ulos, sivu = [], 0
         while url:
             sivu += 1
-            d = json.loads(self._mml(url, 'MML %s (sivu %d)' % (kokoelma, sivu)))
+            try:
+                d = json.loads(self._mml(url, 'MML %s (sivu %d)' % (kokoelma, sivu)))
+            except HttpVirhe as e:
+                if e.koodi == 400 and sivu == 1 and self.ogc_limit > 1000:     # palvelin ei hyväksy näin suurta sivukokoa
+                    loki.warning('MML %s: %s -> kokeillaan sivukokoa 1000', kokoelma, e)
+                    self.ogc_limit, sivu = 1000, 0
+                    url = osoite(1000)
+                    continue
+                raise
             for p in d.get('features', []):
                 if suodin is None or suodin(p.get('properties') or {}):
                     ulos.append(_karsi(p, kentat))
@@ -265,7 +278,7 @@ class Lahteet:
 
     def dem(self, ruutu):
         """Korkeusmalli 10 m ruudun hilaan (float32, NaN = ei dataa). Haetaan WCS:stä 20 km lohkoina."""
-        L, lohkot, tyhjia = A.DEM_LOHKO_M, [], 0
+        L, lohkot, tyhjia, uudet_tyhjat = A.DEM_LOHKO_M, [], 0, []
         for lx in range(ruutu.x0 // L * L, ruutu.x1, L):
             for ly in range(ruutu.y0 // L * L, ruutu.y1, L):
                 polku = os.path.join(self.vm, 'dem', 'E%03d_N%04d.tif' % (lx // 1000, ly // 1000))
@@ -280,7 +293,7 @@ class Lahteet:
                     except HttpVirhe as e:
                         if e.koodi in (400, 404):      # lohko kokonaan aineiston ulkopuolella (naapurimaa, meri)
                             loki.warning('Korkeusmalli: lohko %d,%d ei saatavilla (%s) -> ei dataa', lx, ly, e)
-                            _kirjoita(polku + '.tyhja', str(e))
+                            uudet_tyhjat.append((polku + '.tyhja', str(e)))
                             tyhjia += 1
                             continue
                         raise
@@ -290,6 +303,8 @@ class Lahteet:
                 lohkot.append(polku)
         if not lohkot:
             raise RuntimeError('Korkeusmalli: ruudulle %s ei saatu yhtään lohkoa (%d tyhjää)' % (ruutu.tunnus, tyhjia))
+        for polku, viesti in uudet_tyhjat:      # merkitään tyhjäksi vasta, kun samasta ruudusta on saatu dataa (pyyntö siis toimii)
+            _kirjoita(polku, viesti)
         vrt = gdal.BuildVRT('', lohkot)
         ds = gdal.Warp('', vrt, format='MEM', outputBounds=ruutu.bbox, xRes=A.PIX, yRes=A.PIX, dstSRS='EPSG:%d' % A.EPSG,
                        resampleAlg='near', outputType=gdal.GDT_Float32, dstNodata=float('nan'))

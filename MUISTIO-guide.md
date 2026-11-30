@@ -20,3 +20,6 @@
   avain kuten `kunnat-v<N>` (uusi vuosiaineisto = uusi versio).
 - **Lähteet:** `ABOUT_SOURCES` + `about.*` kaikille viidelle kielelle; ODbL-tietokanta pyydettäessä (päätös 114).
 - **Uudet tekstit** kaikille viidelle kielelle heti (check-i18n).
+
+## 1. versio Dev-versioon (30.11.2026)
+Toteutettu haaraan `feature/guide`; ratkaisut, tulkinnat ja testausohje ARCHITECTURE.md §9.9. Yllä olevista huomioista toteutumatta: `features.js`-taso ja osto, reitityspalvelu, "Sopii bussille", lähteet `ABOUT_SOURCES`iin, versioitu avain (nyt `GUIDE_DATA.version` välimuistiavaimessa).

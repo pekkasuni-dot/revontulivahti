@@ -96,6 +96,10 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   **Aurora Atlas Guide (2026-11-30, päätökset 107–114, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
+  **Guide, 1. versio (30.11.2026, haara `feature/guide`, EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):** vain Kehittäjä-näkymässä
+  (`#guideNavRow` -> `#guideView`, `DEV_TOOLS`), laskenta `AuroraCore.guideAnalyze` (+ `GUIDE`-vakiot, testit `tests/guide.test.mjs`), kohdepaikat
+  `GUIDE_DATA.url` (R2 `guide/kohdepaikat_test.geojson`; koko Lapin tiedosto = osoitteen ja versionin vaihto), ajoaika ARVIO linnuntiestä, tekstit `guide.*`.
+  Ratkaisut ja tulkinnat ARCHITECTURE.md §9.9. Testi `screenshots.mjs --offline --states=guide`. Esikatselu Dev-versioon haarasta `claude/funny-dirac-j0in1q` (sama sisältö).
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

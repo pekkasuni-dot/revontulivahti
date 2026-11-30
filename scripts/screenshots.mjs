@@ -2554,6 +2554,45 @@ const STATES = {
     if(r.topics.includes('p-rvk') || !r.topics.includes('p-kilpis')) fail('aiheet ' + JSON.stringify(r.topics));
     console.log('halytysalue OK:', r.rvk, '|', r.sum);
   },
+  // Aurora Atlas Guide (30.11.2026, §9): Kehittäjä > Aurora Atlas Guide, analyysi synteettisillä kohdepaikoilla Rovaniemeltä.
+  //   node scripts/screenshots.mjs --offline --sizes=360x640,430x932 --states=guide [--guide=virhe] [--lang=en]
+  'guide': async page => {
+    const fail = m => { throw new Error('guide: ' + m); };
+    await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid, null, {timeout: 15000});
+    await page.evaluate(() => {
+      state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own';
+      const add = (name, lat, lon) => { const r = AuroraCore.placesAdd(places.list, {name, lat, lon}); if(!r.error) places.list = r.places; };
+      add('Oma kota, Norvajärvi', 66.672, 25.63); add('Kilpisjärvi', 69.05, 20.79);
+      guideSet('driveMin', 60); guideSet('window', 'dark'); guideSet('places', 'both'); guideSet('vehicle', 'car'); guideSet('order', 'best');
+      openMenu('layerMenu'); setLmView('settingsPanel');
+    });
+    await page.waitForTimeout(500);
+    if(!await page.isVisible('#devNavRow')) fail('Kehittäjä-rivi ei näy');
+    await page.click('#devNavRow'); await page.waitForTimeout(300);
+    await page.click('#guideNavRow'); await page.waitForTimeout(400);
+    await page.screenshot({path: page.__shot ? page.__shot('syotteet') : undefined}).catch(() => {});
+    await page.click('#guideRun');
+    await page.waitForFunction(() => guide.res && !guide.busy, null, {timeout: 30000});
+    const r = await page.evaluate(() => { const g = guide.res; return {kind: g.kind, n: g.places.length, pre: g.places.filter(c => c.kind === 'pre').length,
+      own: g.places.filter(c => c.kind === 'own').map(c => c.name), far: g.ownFar.map(c => c.name), dirs: g.dirs.map(d => d.dir), counts: g.counts, ms: Math.round(guide.ms),
+      minSep: Math.min(...g.places.flatMap((a, i) => g.places.slice(i + 1).filter(b => a.kind === 'pre' && b.kind === 'pre').map(b => AuroraCore.distKm(a.lat, a.lon, b.lat, b.lon)))),
+      maxDrive: Math.max(...g.places.map(c => c.driveMin)), heads: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent),
+      small: [...document.querySelectorAll('#guideView button')].filter(b => b.offsetParent).map(b => [b.textContent.trim().slice(0, 16), Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height)]).filter(([, w, h]) => w < 44 || h < 44),
+      wide: $('guideView').scrollWidth > $('guideView').clientWidth + 1}; });
+    console.log('    guide: ' + JSON.stringify(r));
+    if(args.guide === 'virhe'){ if(r.pre !== 0 || !r.own.length) fail('tiedostovirhe: ' + JSON.stringify(r)); }
+    else{
+      if(r.kind !== 'ok' || r.pre < 2 || r.n - r.own.length > 8) fail('tulos ' + JSON.stringify(r));
+      if(r.minSep < 5) fail('paikat alle 5 km toisistaan: ' + r.minSep);
+    }
+    if(r.maxDrive > 60) fail('ajoaika yli rajan ' + r.maxDrive);
+    if(!r.own.includes('Oma kota, Norvajärvi') || r.far.join() !== 'Kilpisjärvi') fail('omat paikat ' + JSON.stringify(r));
+    if(r.small.length) fail('alle 44 px ' + JSON.stringify(r.small));
+    if(r.wide) fail('näkymä vierii sivusuunnassa');
+    await page.evaluate(() => { $('guideView').scrollTop = $('guideRun').offsetTop - 8; }); await page.waitForTimeout(200);
+    await page.screenshot({path: page.__shot ? page.__shot('raportti') : undefined}).catch(() => {});
+    await page.evaluate(() => { $('guideView').scrollTop = $('guideView').scrollHeight; }); await page.waitForTimeout(200);
+  },
   'halytysasetukset': async page => {
     const fail = m => { throw new Error('halytysasetukset: ' + m); };
     const sum = () => page.evaluate(() => $('alertsSum').textContent);
@@ -3453,6 +3492,8 @@ function routeOffline(route){
     const body = real && fs.existsSync(real) ? fs.readFileSync(real) : fx.satPng(url);
     return route.fulfill({body, contentType: 'image/png', headers: {'access-control-allow-origin': '*'}});
   }
+  if(url.includes('/guide/kohdepaikat')) return args.guide === 'virhe' ? route.fulfill({status: 404, body: ''})
+    : route.fulfill({body: fx.guidePlacesFixture(), contentType: 'application/geo+json', headers: {'access-control-allow-origin': '*'}});
   if(url.includes('ovation_aurora_latest')) return json(b.ovation);
   if(url.includes('planetary-k-index-forecast')) return json(b.kpFc);
   if(url.includes('propagated-solar-wind')) return json(b.prop);
@@ -3698,7 +3739,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja'];
+    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');

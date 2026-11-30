@@ -406,7 +406,6 @@ _Testit: `tests/aurora-core.test.mjs`, `screenshots.mjs --states=napit-kaista,pa
 - [ ] **Viides säämalli:** etsitään ilmainen, kaupalliseen käyttöön sopiva, riippumaton ja tiheästi päivittyvä malli Pohjois-Euroopalle. Viidellä mallilla mediaani olisi keskimmäinen arvo. Palataan julkaisun jälkeen; ei tehdä nyt.
 - [ ] **Mallien ajoikä ja HARMONIEn 9 h ikäraja:** ECMWF-ajo oli 11 h ja ICON-EU 8 h vanha hälytyshetkellä; yhtenäistä ikärajat.
 - [ ] **Pilvikynnys 0,40 / 61,25 %:** harkittu oletus, ei kalibroitu havaintoja vasten; arvioidaan palautteiden ja lokin perusteella julkaisun jälkeen. Vaihtoehtoina 3/4-sääntö ja mediaani Nyt-hälytykseen.
-
 - [ ] **Guide-analyysin avoimet kohdat (päätös 107):** horisonttisektori ja kulmaraja (alustavasti luode–koillinen, ≤ 5–8°), etäisyysraja valaistuun tiehen (testi 100/200/300/500 m), reitityspalvelun valinta, Ruotsin ja Norjan valaistustietojen saatavuus. Ks. MUISTIO-guide.md.
 
 ## 7. Seuraavat askeleet

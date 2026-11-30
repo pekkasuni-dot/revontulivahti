@@ -93,8 +93,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   ominaisuus: `proGate(id, after)` -> onnistunut osto/palautus sulkee ikkunan ja ajaa `after` (avaa ominaisuuden). Pro-tilan muutos AINA
   `proCheck()`/`proStateChanged` kautta (näytetty tila `proShown`; EI `was = Features.isPro()` päättymishetkellä). Pro-tekstit (`pro.*`)
   käännettävä kaikille kielille (check-i18n hylkää englanninkielisen). Testi `--states=kauppa-pro-nakyma`.
-  **Aurora Atlas Guide (2026-11-30, päätös 107, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
-  + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Kaikki MUISTIO-guide.md.
+  **Aurora Atlas Guide (2026-11-30, päätökset 107–114, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
+  + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
+  (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
@@ -248,6 +249,10 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   **Oma sijainti säilyy (2026-11-11, päätös 40):** viimeksi tunnettu ruutu `rv-alert-lastcell` (`alerts.lastCell`, ruutu + keskipiste)
   pitää oman sijainnin tilattuna, kunnes uusi paikannus korvaa sen; `alertsRefreshOwn` paikantaa avautuessa; kytkin = tallennettu `own`.
   Testi `--states=halytys-sijainti`.
+  **FCM-tunnuksen tiiviste (30.11.2026, Julkaisutarkastus 3 V7):** `rv-alert-token` aihelistan vieressä; `alertsSync` -> `alertsTokenCheck`: eri tunnus
+  (palautettu tai uudelleen asennettu sovellus) -> `alerts.topics` nollataan ja kaikki tilataan uudelleen. Hälytykset päällä ilman ilmoituslupaa ->
+  varoitusrivi + Salli ilmoitukset (`alertsNoPerm`, `alertsAllow`). Sijaintivirhe `locate.err1.ios/.android` alustan mukaan (K1, ÄLÄ mainitse toista alustaa UI-tekstissä).
+  Workerien `[observability]` pois (K7): tietosuojaseloste lupaa, ettei IP-osoitetta tallenneta -> ÄLÄ kytke Workers Logsia päälle käyttäjäpyyntöjä palveleville Workereille.
   **Hälytystyypit (2026-11-11, päätös 42):** Tänä yönä -hälytys POISTETTU (sovelluksen välilehti säilyy). Nyt ja Tulossa = sama
   ilmoitus (`alert-texts.js` `title`/`body`), tyyppi vain datassa (`kind`). Tiheysraja 2 h ruutua kohti (`FCM_ALERT_CFG.minGapH`, tila `s.last`,
   `migrateCell`). Data `r_*` = sääraportti (`alerts/fcm.js reportData`); napautus -> Nyt-välilehti + `#alertSurvey` sääraportti
@@ -359,6 +364,8 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   virhe ::warning). Uusi julkaiseva työnkulku -> välitä `r2-access-key-id/-secret-access-key/-endpoint` (secrets.R2_*). Sovellus:
   `netFetchText` -> `AuroraCore.dataFetchPlan` (Pages ensin, 6 s vastauksen alkuun, sitten varaosoite; alhaalla -> istunnon ajan
   varaosoite ensin; vain kun `DATA_BASE` asetettu). CORS/täyttö/tarkistus `r2-varajakelu.yml`. Dev-testi: Kehittäjä > Estä pääosoite.
+  **R2:n valvonta (30.11.2026, Julkaisutarkastus 3):** `r2-valvonta.yml` + `scripts/r2-watch.mjs` (Cloudflare-ajastin xx.50) menee punaiseksi, jos R2:n
+  metatiedostojen ajo on Pagesia vanhempi vielä 10 min uusinnan jälkeen. Uusi malli tai taso -> lisää metatiedosto `WATCH_FILES`iin.
   **VERKKOVERSIO POIS (2026-11-29, päätös 101):** gh-pagesin juuressa EI sovellusta (404), vain `data/`, `esikatselu/`,
   `sw.js` (= `pages/sw.js`, tyhjentää vanhat välimuistit ja poistaa itsensä) ja `robots.txt` (= `pages/robots.txt`). Sovellus
   kansiossa `dev/` vain Aurora Dev -lataimelle (`app-dev-loader.html`: main = `dev/`). index.html:ssä `<meta name="robots" content="noindex">`.

@@ -23,5 +23,7 @@ SAT_LAYER = "mtg_fd:ir105_hrfi"
 SAT_BBOX = "-2,54,42,72.5"
 SAT_WIDTH = "1100"
 
+# K7 (Julkaisutarkastus 3, 30.11.2026): Workers Logs POIS. Kutsulokiin tallentuisi pyynnön tiedot (mahdollisesti myös
+# IP-osoite) muutamaksi päiväksi; tietosuojaseloste sanoo, ettei IP-osoitetta tallenneta. Vianhaku: wrangler tail.
 [observability]
-enabled = true
+enabled = false

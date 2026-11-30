@@ -1,6 +1,6 @@
 # Tietosuojaseloste – Aurora Atlas
 
-Voimassa 2026-11-26
+Voimassa 2026-12-01
 
 Tämä seloste koskee Aurora Atlas -sovellusta iPhonelle ja Androidille (App Store ja Google Play,
 sovellustunniste `fi.suni.auroraweather`). Sovelluksen kehitys- ja testiversiot eivät kuulu tämän
@@ -19,8 +19,9 @@ Aurora Atlas on revontuli- ja sääkartta. Sovelluksessa ei ole käyttäjätilej
 mainontaa eikä analytiikkaa. Useimmat tiedot (asetukset, omat paikat, sijainti) käsitellään vain
 käyttäjän laitteessa.
 
-Sovelluksella on kuitenkin palvelinpuolen osia: säädata julkaistaan GitHub Pagesissa,
-satelliittikuva ja kameroiden tila välitetään Cloudflare Workerin kautta, ohjelmavirheiden
+Sovelluksella on kuitenkin palvelinpuolen osia: säädata julkaistaan GitHub Pagesissa ja
+varaosoitteena Cloudflare R2 -tallennuksessa (`data.suniapps.com`), satelliittikuva ja kameroiden
+tila välitetään Cloudflare Workerin kautta, ohjelmavirheiden
 ilmoitukset vastaanotetaan Cloudflare Workerilla, revontulihälytykset (Pro) lähetetään Google
 Firebase Cloud Messagingin (FCM) kautta ja Pro-oikeudet hallitaan RevenueCat-palvelulla. Näistä
 kerrotaan alla.
@@ -44,7 +45,9 @@ kerrotaan alla.
 | Yhteydenotot sähköpostilla: lähettäjän osoite ja viestin sisältö | Kysymyksiin ja pyyntöihin vastaaminen | Viesti välitetään Cloudflaren sähköpostinvälityksellä rekisterinpitäjän Gmail-postilaatikkoon (Google) | Niin kauan kuin asian hoitaminen vaatii | Oikeutettu etu / käyttäjän pyyntö |
 
 Sovellus **ei** lähetä tarkkaa sijaintia, omia paikkoja, paikkojen nimiä eikä koordinaatteja
-millekään palvelimelle. Hälytykset lähettävä palvelin tietää vain, mitkä ilmoitusaiheet ovat
+millekään palvelimelle. Karttapalojen haku kertoo karttapalvelulle (kohta 4), mitä aluetta kartalla
+katsotaan, mutta ei käyttäjän sijaintia eikä käyttäjän tai laitteen tunnistetta (IP-osoite näkyy
+kuten kaikissa hauissa). Hälytykset lähettävä palvelin tietää vain, mitkä ilmoitusaiheet ovat
 olemassa; se ei tiedä, kuka niitä tilaa.
 
 ## 4. Ulkopuoliset palvelut
@@ -58,7 +61,7 @@ ellei taulukossa toisin sanota.
 | Google Firebase Cloud Messaging (Google) | Hälytysaiheiden tilaukset (karkea ruutu, kieli ja herkkyysluokka), FCM-tunnus; ilmoitusten toimitus | Aiheet tilataan vain, kun Pro-hälytys on päällä. Ei Firebase Analyticsia eikä Crashlyticsia |
 | Apple Push Notification service (Apple) | Ilmoitusten toimitus iPhoneen | Osa ilmoitusten toimitusta iOS:llä |
 | GitHub Pages (GitHub / Microsoft) | Valmiiksi haettu säädata (pilvet, tuuli, kamerat, kuntarajat) | Sovelluksen omat tiedostot ovat sovelluspaketissa |
-| Cloudflare (Workers) | Satelliittikuva ja kameroiden tila; ohjelmavirheiden ilmoitukset (kohta 3) | Satelliittikuva vain, kun taso on valittu; virheilmoitus vain virheen sattuessa |
+| Cloudflare (Workers, R2) | Satelliittikuva ja kameroiden tila; sama säädata kuin GitHub Pagesissa varaosoitteesta `data.suniapps.com` (R2); ohjelmavirheiden ilmoitukset (kohta 3) | Satelliittikuva vain, kun taso on valittu; virheilmoitus vain virheen sattuessa |
 | OpenFreeMap | Pohjakartan vektoritiilet ja karttafontit | Paikannimiehdotus ja lähimmän tien haku tehdään laitteessa näistä tiilistä |
 | AWS Terrain Tiles (Amazon) | Maaston varjostus (korkeustiilet) | |
 | NOAA SWPC (Yhdysvallat) | Revontuliennuste (OVATION), Kp-indeksi, aurinkotuuli | |
@@ -82,7 +85,7 @@ palvelut ja niiden siirtoperusteet:
   tietosuoja-asetuksen 46 artiklan mukaisina suojatoimina.
   Lähteet: [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms),
   [Google: Legal frameworks for data transfers](https://policies.google.com/privacy/frameworks).
-- **Cloudflare (Workerit ja sähköpostinvälitys).** Cloudflare, Inc. on aktiivinen osallistuja
+- **Cloudflare (Workerit, R2-tallennus ja sähköpostinvälitys).** Cloudflare, Inc. on aktiivinen osallistuja
   EU–USA-tietosuojakehyksessä. Cloudflaren tietojenkäsittelyliitteen mukaan siirrot Yhdysvaltoihin
   tehdään tietosuojakehyksen perusteella; jos sertifiointi raukeaa, käytetään komission
   vakiosopimuslausekkeita (päätös 2021/914).

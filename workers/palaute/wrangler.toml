@@ -14,5 +14,7 @@ workers_dev = true
 binding = "PALAUTE"
 id = "7fc3baba38dc426cb7d98054d59af286"
 
+# K7 (Julkaisutarkastus 3, 30.11.2026): Workers Logs POIS. Kutsulokiin tallentuisi pyynnön tiedot (mahdollisesti myös
+# IP-osoite) muutamaksi päiväksi; tietosuojaseloste sanoo, ettei IP-osoitetta tallenneta. Vianhaku: wrangler tail.
 [observability]
-enabled = true
+enabled = false

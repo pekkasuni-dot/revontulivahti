@@ -71,6 +71,9 @@ jobs:
             printf '%s' "$PLIST_B64" | base64 --decode > ios/App/App/GoogleService-Info.plist
             plutil -lint ios/App/App/GoogleService-Info.plist
             echo "Firebase: BUNDLE_ID $(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' ios/App/App/GoogleService-Info.plist)"
+          elif [ "${{ inputs.dev }}" != "true" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            # K6 (Julkaisutarkastus 3): kauppakäännös ei saa lähteä ilman ilmoituksia (hälytykset ovat maksullinen ominaisuus).
+            echo "::error::Firebase-salaisuus (FIREBASE_IOS_PLIST_B64) puuttuu -> kauppakäännöstä ei tehdä ilman ilmoituksia."; exit 1
           else
             echo "::notice::Firebase-salaisuus puuttuu -> käännös ilman ilmoituksia (hälytykset eivät toimi)."
           fi
@@ -138,7 +141,10 @@ jobs:
           fi
           codesign -f -s - --entitlements "$APP_ENT" --generate-entitlement-der "$APPD_A"
           echo "Arkiston oikeudet:"; codesign -d --entitlements :- "$APPD_A" 2>/dev/null | grep -A1 -E 'aps-environment|application-groups' || echo "::warning::aps-environment ei tarttunut arkistoon"
-          DEST=export; [ "$UPLOAD" = "true" ] && DEST=upload
+          # K6 (Julkaisutarkastus 3): vienti tehdään AINA ensin levylle (destination export), jotta allekirjoitetun
+          # sovelluksen oikeudet voidaan tarkistaa ENNEN lähetystä; lähetys (destination upload) on erillinen toinen vienti.
+          # Ennen: suorassa lähetyksessä .ipa ei jäänyt levylle eikä tarkistusta ajettu (käännös 74).
+          DEST=export
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -153,7 +159,8 @@ jobs:
           PLIST
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" "${AUTH[@]}" | tail -40
-          rm -f "$KEY"
+          STORE=true; [ "${{ inputs.dev }}" = "true" ] && STORE=false
+          CHECK_FAIL=""
           # Hälytykset (2026-11-02): tarkista, että allekirjoitetussa sovelluksessa on ilmoitusoikeus (aps-environment)
           # ja Firebase-asetukset. Arkisto tehdään allekirjoittamattomana -> varmistetaan, että vienti lisää oikeuden.
           IPA=$(ls "$RUNNER_TEMP"/export/*.ipa 2>/dev/null | head -1 || true)
@@ -163,8 +170,9 @@ jobs:
             codesign -d --entitlements :- "$APPD" 2>/dev/null > "$RUNNER_TEMP/ent.plist" || true
             APS=$(/usr/libexec/PlistBuddy -c 'Print :aps-environment' "$RUNNER_TEMP/ent.plist" 2>/dev/null || echo puuttuu)
             echo "Ilmoitusoikeus (aps-environment): $APS"
-            [ "$APS" = puuttuu ] && echo "::warning::Sovelluksesta puuttuu aps-environment -> ilmoitukset eivät toimi (OHJE-fcm.md)."
-            [ -f "$APPD/GoogleService-Info.plist" ] && echo "Firebase-asetukset paketissa" || echo "::notice::GoogleService-Info.plist ei paketissa"
+            if [ "$APS" = puuttuu ]; then echo "::warning::Sovelluksesta puuttuu aps-environment -> ilmoitukset eivät toimi (OHJE-fcm.md)."; fi
+            if [ "$APS" != production ]; then CHECK_FAIL="$CHECK_FAIL aps-environment=$APS (pitää olla production);"; fi
+            if [ -f "$APPD/GoogleService-Info.plist" ]; then echo "Firebase-asetukset paketissa"; else echo "::notice::GoogleService-Info.plist ei paketissa"; CHECK_FAIL="$CHECK_FAIL GoogleService-Info.plist puuttuu;"; fi
             # Päätös 61: App Group sovelluksessa ja laajennuksessa (sama ryhmä), laajennus mukana paketissa.
             echo "Sovelluksen App Group: $(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.application-groups:0' "$RUNNER_TEMP/ent.plist" 2>/dev/null || echo puuttuu)"
             if [ -d "$APPD/PlugIns/NotificationService.appex" ]; then
@@ -173,7 +181,22 @@ jobs:
             else
               echo "::warning::NotificationService.appex puuttuu paketista"
             fi
+          else
+            CHECK_FAIL="$CHECK_FAIL vienti ei tuottanut .ipa-tiedostoa;"
           fi
+          # Kauppakäännös (ei Dev): virhe pysäyttää ajon ennen lähetystä. Dev-käännöksellä vain varoitus.
+          if [ -n "$CHECK_FAIL" ]; then
+            if [ "$STORE" = true ]; then rm -f "$KEY"; echo "::error::Kauppakäännöksen tarkistus epäonnistui:$CHECK_FAIL ei lähetetä."; exit 1
+            else echo "::warning::Tarkistus (Dev):$CHECK_FAIL"; fi
+          fi
+          if [ "$UPLOAD" = "true" ]; then
+            DEST=upload
+            sed -i '' 's#<key>destination</key><string>export</string>#<key>destination</key><string>upload</string>#' "$RUNNER_TEMP/ExportOptions.plist"
+            grep -q '<string>upload</string>' "$RUNNER_TEMP/ExportOptions.plist"
+            xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+              -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export-upload" "${AUTH[@]}" | tail -40
+          fi
+          rm -f "$KEY"
           if [ "$DEST" = upload ]; then
             echo "::notice::Lähetetty App Store Connectiin: versio $VERSION ($BUILD)${{ inputs.dev && ', KEHITYSVERSIO Aurora Dev' || '' }}. Näkyy TestFlightissa käsittelyn jälkeen (5-30 min)."
           else

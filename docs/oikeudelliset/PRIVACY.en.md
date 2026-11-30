@@ -1,6 +1,6 @@
 # Privacy Policy – Aurora Atlas
 
-Effective 2026-11-26
+Effective 2026-12-01
 
 This policy applies to the Aurora Atlas app for iPhone and Android (App Store and Google Play,
 app identifier `fi.suni.auroraweather`). Development and test versions of the app are not covered
@@ -19,8 +19,9 @@ Aurora Atlas is an aurora and weather map. The app has no user accounts, no sign
 advertising and no analytics. Most data (settings, saved places, location) is processed only on
 the user's device.
 
-The app does, however, have server-side parts: weather data is published on GitHub Pages, the
-satellite image and camera status are delivered through a Cloudflare Worker, error reports are
+The app does, however, have server-side parts: weather data is published on GitHub Pages and,
+as a fallback address, in Cloudflare R2 storage (`data.suniapps.com`), the satellite image and
+camera status are delivered through a Cloudflare Worker, error reports are
 received by a Cloudflare Worker, aurora alerts (Pro) are sent through Google Firebase Cloud
 Messaging (FCM), and Pro entitlements are managed with RevenueCat. These are described below.
 
@@ -43,7 +44,9 @@ Messaging (FCM), and Pro entitlements are managed with RevenueCat. These are des
 | Contact by email: sender's address and message content | Answering questions and requests | Messages are forwarded by Cloudflare's email routing to the controller's Gmail mailbox (Google) | As long as handling the matter requires | Legitimate interest / user's request |
 
 The app does **not** send precise location, saved places, place names or coordinates to any
-server. The server that sends alerts only knows which notification topics exist; it does not know
+server. Fetching map tiles tells the map service (section 4) which area of the map is being viewed,
+but not the user's location and no user or device identifier (the IP address is visible as in all
+requests). The server that sends alerts only knows which notification topics exist; it does not know
 who subscribes to them.
 
 ## 4. Third-party services
@@ -57,7 +60,7 @@ table says otherwise.
 | Google Firebase Cloud Messaging (Google) | Alert topic subscriptions (approximate cell, language and sensitivity level), FCM token; notification delivery | Topics are subscribed only when Pro alerts are on. No Firebase Analytics or Crashlytics |
 | Apple Push Notification service (Apple) | Notification delivery to iPhone | Part of notification delivery on iOS |
 | GitHub Pages (GitHub / Microsoft) | Pre-fetched weather data (clouds, wind, cameras, municipal boundaries) | The app's own files are in the app package |
-| Cloudflare (Workers) | Satellite image and camera status; error reports (section 3) | Satellite image only when the layer is selected; error report only when an error occurs |
+| Cloudflare (Workers, R2) | Satellite image and camera status; the same weather data as on GitHub Pages from the fallback address `data.suniapps.com` (R2); error reports (section 3) | Satellite image only when the layer is selected; error report only when an error occurs |
 | OpenFreeMap | Base map vector tiles and map fonts | Place name suggestions and nearest-road lookup are done on the device from these tiles |
 | AWS Terrain Tiles (Amazon) | Terrain shading (elevation tiles) | |
 | NOAA SWPC (United States) | Aurora forecast (OVATION), Kp index, solar wind | |
@@ -80,7 +83,7 @@ data and their transfer mechanisms:
   the European Commission's Standard Contractual Clauses as safeguards under Article 46 GDPR.
   Sources: [Firebase Data Processing and Security Terms](https://firebase.google.com/terms/data-processing-terms),
   [Google: Legal frameworks for data transfers](https://policies.google.com/privacy/frameworks).
-- **Cloudflare (Workers and email routing).** Cloudflare, Inc. is an active participant in the
+- **Cloudflare (Workers, R2 storage and email routing).** Cloudflare, Inc. is an active participant in the
   EU–U.S. Data Privacy Framework. Under Cloudflare's Data Processing Addendum, transfers to the
   United States are based on the framework; if the certification lapses, the Commission's Standard
   Contractual Clauses (Decision 2021/914) apply.

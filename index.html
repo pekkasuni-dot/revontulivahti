@@ -1304,8 +1304,8 @@
   #proView .pv-btn.btn{display:block;width:100%;min-height:48px;border-radius:24px;font:700 15px var(--font-body);margin-top:4px}
   #pvMsg{min-height:18px;margin:10px 0 0;text-align:center;font-size:13px;color:var(--info)}
   #pvMsg.ok{color:var(--accent)}
-  #proView .pv-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;padding-bottom:4px}
-  #proView .pv-links :is(button,a){background:none;border:0;color:var(--dim);font:13px var(--font-body);min-height:44px;min-width:44px;
+  #proView .pv-links,#aboutPanel .ab-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:0 4px;padding-bottom:4px}
+  #proView .pv-links :is(button,a),#aboutPanel .ab-legal a{background:none;border:0;color:var(--dim);font:13px var(--font-body);min-height:44px;min-width:44px;
     padding:0 8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:underline;text-underline-offset:2px}
   header.pro-tap{cursor:pointer}
   #placeDlgBg{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.35);display:none}
@@ -1619,6 +1619,9 @@
         <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
       </button>
       <div id="dataMirrorText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:4px 0 8px;white-space:pre-wrap;user-select:text;-webkit-user-select:text"></div>
+      <!-- P1 (Julkaisutarkastus 3): välimuistin rv-data-v1 avainten määrä (kääntämätön testiteksti, vain DEV_TOOLS). -->
+      <div class="set-label">Datan välimuisti (testi)</div>
+      <div id="cacheDiagText" style="font:12px/1.45 var(--font-sans);color:var(--dim);padding:4px 0 8px;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text"></div>
     </div>
     <!-- YouTube-mittari (22.11.2026, päätökset 80-82 kiinteinä; kääntämätön testiteksti, vain DEV_TOOLS). -->
     <div id="ytPerfDiag" hidden>
@@ -1639,6 +1642,11 @@
     <ul class="about-list" id="aboutList"></ul>
     <!-- 4.15 (22.11.2026): avoimen lähdekoodin lisenssit lib/oss-licenses.json:sta (scripts/build-licenses.mjs), ladataan avattaessa. -->
     <details class="oss" id="ossDetails"><summary data-i18n="about.oss">Avoimen lähdekoodin lisenssit</summary><div id="ossList"></div></details>
+    <!-- V13 (Julkaisutarkastus 3): ehdot ja tietosuojaseloste myös ostopolun ulkopuolella (Apple 5.1.1(i)). Kieli napautushetkellä (proLink). -->
+    <div class="pv-links ab-legal">
+      <a id="abTerms" href="https://suniapps.com/aurora/terms/" target="_blank" rel="noopener" data-i18n="pro.terms">Käyttöehdot</a>
+      <a id="abPrivacy" href="https://suniapps.com/aurora/privacy/" target="_blank" rel="noopener" data-i18n="pro.privacy">Tietosuojaseloste</a>
+    </div>
   </div>
   <!-- Tietoa tasoista (2026-10-25): yksi tietonäkymä otsikon i-napista, väliotsikot tasojen järjestyksessä. -->
   <div class="lm-view" id="lmInfoView" role="group" aria-labelledby="lmInfoTitle" hidden>
@@ -2139,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.449';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.450';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3437,7 +3445,8 @@ const LOCATE = {
   zoom: 7,
 };
 // Paikannuksen viestit käännöksistä (locate.*), virhekoodi 1-3 -> err1-3.
-const locateText = k => t('locate.' + k);
+// K1 (Julkaisutarkastus 3): err1 alustakohtaisena (iPhonella ei mainintaa Androidista, Applen ohje 2.3.10).
+const locateText = k => t('locate.' + (k === 'err1' ? (RC_PLATFORM === 'ios' ? 'err1.ios' : 'err1.android') : k));
 let locating = false;
 function setOwnLocState(st, msgKey){
   state.ownLocState = st;
@@ -3621,6 +3630,7 @@ async function netCacheGet(key){
 // Laiskat aika-askeleet tallennetaan ajon tunnisteella (?run=). Uuden ajon
 // askel poistaa saman tiedostoperheen vanhojen ajojen askeleet (tila).
 const netStepFamily = u => u.origin + u.pathname.replace(/-step\d+\.json$/, '');
+let netCachePutErr = null;   // viimeisin tallennusvirhe (Kehittäjä-näkymän välimuistirivi, P1)
 async function netCachePut(key, text, at){
   if(!NET_CACHE_OK) return;
   try{
@@ -3637,7 +3647,7 @@ async function netCachePut(key, text, at){
       }
     }catch(e){}
     return true;   // tallennettu (vaihe 4: askel saa vapautua muistista, stepsTrim)
-  }catch(e){ console.warn('Välimuistiin tallennus epäonnistui:', e && e.name); return false; }
+  }catch(e){ netCachePutErr = {key: String(key).slice(0, 80), name: (e && e.name) || 'virhe', n: (netCachePutErr ? netCachePutErr.n : 0) + 1}; console.warn('Välimuistiin tallennus epäonnistui:', e && e.name); return false; }
 }
 const netSleep = ms => new Promise(r => setTimeout(r, ms));
 // Haaran esikatselu (2026-10-24, .github/workflows/esikatselu.yml): sovellus on
@@ -3844,7 +3854,15 @@ async function netRevalidate(src, url, key, apply, ctx, o){
     // päivitys). PAITSI jos näkymä on tyhjennetty välissä (o.isEmpty: mallin
     // tai tuulikorkeuden vaihto nollaa hilan) - muuten aiemmin käytettyyn
     // malliin/korkeuteen palatessa taso jäi tyhjäksi (korjattu 2026-10-21).
-    if(!prev || prev.text !== text || (o.isEmpty && o.isEmpty())) await apply(JSON.parse(text), {cached: false, later: ctx.later});
+    // V2 (Julkaisutarkastus 3): vastaus 200 mutta sisältö ei kelpaa (kirjautumissivun HTML, katkennut JSON, hylätty
+    // rakenne) -> sama virhetila ja taustayritys kuin verkkovirheessä (ennen: ei uutta yritystä ennen tunnin päivitystä).
+    if(!prev || prev.text !== text || (o.isEmpty && o.isEmpty())){
+      try{ await apply(JSON.parse(text), {cached: false, later: ctx.later}); }
+      catch(e){
+        netFail(src, key, prev ? prev.at : null, () => netRevalidate(src, url, key, apply, ctx, o));
+        throw e;
+      }
+    }
     netShown.set(key, {text, at: now});
     netCachePut(key, text, now);
     netOk(src, key);
@@ -5536,6 +5554,8 @@ const PRO_LINKS = {
   privacy: {fi: 'https://suniapps.com/fi/aurora/privacy/', en: 'https://suniapps.com/aurora/privacy/'},
 };
 const proLink = k => PRO_LINKS[k][LANG === 'fi' ? 'fi' : 'en'];
+$('abTerms').addEventListener('click', e => { e.currentTarget.href = proLink('terms'); });
+$('abPrivacy').addEventListener('click', e => { e.currentTarget.href = proLink('privacy'); });
 // Pron edut: Features.proBenefits() (Pro + live) + paikkaraja LIMITSistä.
 // Pilvikerrokset ja sumu yhdellä rivillä (2026-11-11): "Ala-, keski- ja yläpilvet sekä sumu".
 function proBenefitsHTML(){
@@ -5987,7 +6007,7 @@ async function renderDevRow(){
   }
 }
 renderDevRow();
-$('devNavRow').addEventListener('click', () => setLmView('devView'));
+$('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
   try{ localStorage.setItem(RC_DEV_KEY, RC_DEV_MODE ? '0' : '1'); }catch(e){}
@@ -6045,6 +6065,24 @@ function renderDataMirrorDiag(){
     : 'Pääosoite: ' + new URL(DATA_BASE, document.baseURI).href + '\nVaraosoite: ' + DATA_MIRROR.base
       + '\nTila: ' + (dataMirror.block ? 'pääosoite estetty (testi)' : dataMirror.down ? 'pääosoite alhaalla klo ' + tm(dataMirror.down) : 'pääosoite käytössä')
       + '\nViimeksi haettu varaosoitteesta: ' + tm(dataMirror.used);
+  renderCacheDiag();
+}
+// P1 (Julkaisutarkastus 3): tallentuuko data Cache API:in tällä alustalla (iPhonen capacitor://-avaimet)? Avainten määrä
+// välimuistissa rv-data-v1, niistä omat data/-tiedostot, ja viimeisin tallennusvirhe. Vain Kehittäjä-näkymä (DEV_TOOLS).
+async function renderCacheDiag(){
+  const el = $('cacheDiagText'); if(!el) return;
+  let txt;
+  if(!NET_CACHE_OK) txt = 'Välimuisti ' + NET.cacheName + ': ei käytössä (caches: ' + (typeof caches) + ', isSecureContext: ' + window.isSecureContext + ')';
+  else{
+    try{
+      const keys = await (await caches.open(NET.cacheName)).keys();
+      const own = keys.filter(r => /\/data\//.test(r.url)).length, steps = keys.filter(r => /-step\d+\.json/.test(r.url)).length;
+      txt = 'Välimuisti ' + NET.cacheName + ': ' + keys.length + ' avainta (data/: ' + own + ', askeleita: ' + steps + ')';
+    }catch(e){ txt = 'Välimuisti ' + NET.cacheName + ': luku epäonnistui (' + (e && e.name) + ')'; }
+  }
+  txt += '\nAlkuperä: ' + location.origin + '\nTallennusvirheitä: ' + (netCachePutErr ? netCachePutErr.n + ' (viimeisin ' + netCachePutErr.name + ': ' + netCachePutErr.key + ')' : '0')
+    + '\nMuistista vapautettuja askeleita: ' + STEP_MEM.freed;
+  el.textContent = txt;
 }
 $('devBlockPrimarySwitch').addEventListener('click', () => {
   try{ if(dataMirror.block) localStorage.removeItem(DEV_BLOCK_PRIMARY_KEY); else localStorage.setItem(DEV_BLOCK_PRIMARY_KEY, '1'); }catch(e){}
@@ -7272,6 +7310,9 @@ function ytNativeStart(cam){
   ytNativeSync();
   return true;
 }
+// V15 (Julkaisutarkastus 3): WebViewn uudelleenlataus (iOS tappoi sisältöprosessin) hukkaa JS-tilan, mutta natiivi
+// soitinnäkymä jää WebViewn päälle -> piilotetaan aina käynnistyksessä.
+if(ytNative) try{ Promise.resolve(ytNative.hide()).catch(() => {}); }catch(e){}
 function ytNativeStop(){
   if(!ytN.on) return;
   ytN.on = false; ytN.id = null;
@@ -9416,7 +9457,7 @@ document.addEventListener('keydown', e => {
    Ilmoituksen napautus (data {view, cell}) avaa infoikkunan oikealle paikalle ja välilehdelle.
    EI hälytyslogiikkaa: lähetys (kynnykset, ajastus, tiheysraja) on vaihe 2 (7.11. jälkeen). Testilähetys:
    .github/workflows/fcm-testi.yml + alerts/fcm.js. Ks. OHJE-fcm.md. */
-const ALERTS_KEY = 'rv-alerts', ALERTS_TOPICS_KEY = 'rv-alert-topics';
+const ALERTS_KEY = 'rv-alerts', ALERTS_TOPICS_KEY = 'rv-alert-topics', ALERTS_TOKEN_KEY = 'rv-alert-token';
 // Päätös 40 (2026-11-11): viimeksi tunnettu oman sijainnin ruutu (vain ruudun tunniste + keskipiste, ei tarkkaa
 // sijaintia). Oma sijainti pysyy tilattuna tämän ruudun kautta, kunnes onnistunut paikannus korvaa sen.
 const ALERTS_LASTCELL_KEY = 'rv-alert-lastcell';
@@ -9429,7 +9470,7 @@ const PUSH = (() => {
 })();
 // Osio näkyy sovelluksessa; selaimessa vain testinäkymässä (?debug), jossa kytkimet ovat himmeinä.
 const ALERTS_UI = !!PUSH || PRO_TEST_UI;
-const alerts = {on: false, own: true, places: [], topics: [], loaded: false, perm: null, err: '', busy: false, lastCell: null, geoPerm: null,
+const alerts = {on: false, own: true, places: [], topics: [], tokenHash: null, loaded: false, perm: null, err: '', busy: false, lastCell: null, geoPerm: null,
   chain: Promise.resolve(), ownAt: 0, pendingTap: null, sens: {now: 'h', bz: 'h'}};
 // Herkkyys (päätös 56, Pro: Features 'alertThresholds'): luokka h/n/v erikseen Nyt- ja Bz-hälytykselle, vain laitteessa.
 // Puhelin tilaa oman luokkansa ja tiukemmat aiheet (AuroraCore.alertTopicsFor). Puuttuva asetus = Herkkä.
@@ -9441,6 +9482,32 @@ function alertsSave(){
 }
 function alertsSaveTopics(){
   try{ Promise.resolve(PLACES_STORE.set(ALERTS_TOPICS_KEY, JSON.stringify(alerts.topics))).catch(() => {}); }catch(e){}
+}
+/* V7 (Julkaisutarkastus 3): FCM-tilaukset kuuluvat Firebase-asennukseen. Varmuuskopiosta palautettu tai uudelleen
+   asennettu sovellus saa aihelistan (Preferences) takaisin, mutta asennus ja FCM-tunnus ovat uusia -> lista ei pidä
+   paikkaansa eikä erotus tilaisi mitään. Aihelistan viereen tallennetaan tunnuksen tiiviste (rv-alert-token, EI itse
+   tunnusta, ei lähetetä minnekään); jos se eroaa nykyisestä, lista nollataan ja kaikki tilataan uudelleen. */
+async function alertsTokenHash(token){
+  const s = String(token || '');
+  try{
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+    return [...new Uint8Array(d)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
+  }catch(e){
+    let h = 5381; for(let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return 'x' + h.toString(16) + '-' + s.length;
+  }
+}
+async function alertsTokenCheck(){
+  let tok = null;
+  // Enintään 10 s: tunnuksen haku ei saa jättää synkronointijonoa odottamaan. Virhe käsitellään tilausvaiheessa.
+  try{ const r = await Promise.race([PUSH.getToken(), new Promise(res => setTimeout(() => res(null), 10000))]); tok = r && r.token; }catch(e){ return; }
+  if(!tok) return;
+  const h = await alertsTokenHash(tok);
+  if(h === alerts.tokenHash) return;
+  // Ei tallennettua tiivistettä = päivitys vanhasta versiosta samassa asennuksessa -> lista pitää paikkansa, vain tiiviste talteen.
+  if(alerts.tokenHash && alerts.topics.length){ console.info('Hälytykset: FCM-tunnus vaihtunut, aiheet tilataan uudelleen'); alerts.topics = []; }
+  alerts.tokenHash = h;
+  try{ await PLACES_STORE.set(ALERTS_TOKEN_KEY, h); }catch(e){}
 }
 (async function alertsLoad(){
   try{
@@ -9458,12 +9525,15 @@ function alertsSaveTopics(){
     const tr = await PLACES_STORE.get(ALERTS_TOPICS_KEY);
     const tp = tr ? JSON.parse(tr) : [];
     alerts.topics = Array.isArray(tp) ? tp.filter(x => typeof x === 'string') : [];
+    const th = await PLACES_STORE.get(ALERTS_TOKEN_KEY);
+    alerts.tokenHash = typeof th === 'string' && th ? th : null;
   }catch(e){ console.warn('Hälytykset: luku epäonnistui', e); }
   alerts.loaded = true;
   if(PUSH) alertsInitNative();
   alertsRefreshOwn(true);
   alertsSync();
   renderAlerts();
+  alertsCheckPerm();   // V7: lupatila heti (palautettu sovellus: kytkin päällä ilman ilmoituslupaa)
 })();
 // Hälytyspaikat tällä hetkellä: [{id, name, lat, lon}].
 function alertPoints(){
@@ -9519,6 +9589,7 @@ function alertsSync(){
   alertNamesSync();   // päätös 61
   alerts.chain = alerts.chain.then(async () => {
     if(!PUSH) return;
+    if(Object.keys(alertsWanted()).length) await alertsTokenCheck();   // V7: uusi asennus -> kaikki uudelleen
     const diff = AuroraCore.alertTopicDiff(alerts.topics, Object.keys(alertsWanted()));
     if(!diff.subscribe.length && !diff.unsubscribe.length){ if(alerts.err === 'sync') alerts.err = ''; return; }
     alerts.busy = true; renderAlerts();
@@ -9650,9 +9721,17 @@ function alertsSettingsHelp(){
   return NAV && NAV.platform === 'android' ? '<p class="al-note">' + escHtml(t('alerts.openSettingsAndroid')) + '</p>' : '';
 }
 // Tilayhteenveto Asetusten riville: Pois / Ilmoitukset estetty / Sijainti puuttuu / Päällä · N paikkaa.
+// V7: hälytykset päällä, mutta ilmoituslupaa ei ole vielä annettu tässä laitteessa (esim. varmuuskopiosta palautettu).
+function alertsNoPerm(){ return !!PUSH && alerts.on && Features.canUse('alerts') && alerts.perm != null && alerts.perm !== 'granted' && alerts.perm !== 'denied'; }
+async function alertsAllow(){
+  let st; try{ const r = await PUSH.requestPermissions(); st = r && r.receive; }catch(e){ st = 'denied'; }
+  alerts.perm = st; renderAlerts();
+  if(st === 'granted') alertsSync();
+}
 function alertsSummary(){
   if(!Features.canUse('alerts') || !alerts.on) return t('alerts.sum.off');
   if(alerts.perm === 'denied') return t('alerts.sum.denied');
+  if(alertsNoPerm()) return t('alerts.sum.noPerm');
   if(alerts.own && !state.ownLoc && !alerts.lastCell) return t('alerts.sum.noLoc');
   const n = alertPoints().filter(p => AuroraCore.alertInRegion(p.lat, p.lon)).length;   // 4.9: vain alueen paikat
   return t(n === 1 ? 'alerts.sum.on1' : 'alerts.sum.onN', {n});
@@ -9672,6 +9751,7 @@ function renderAlerts(){
   let rows = '';
   // Lupa evätty: näkyy aina (myös kytkin pois), koska kytkintä ei voi kääntää päälle ennen kuin lupa on annettu.
   if(PUSH && alerts.perm === 'denied') rows += '<p class="al-warn">' + escHtml(t('alerts.denied')) + '</p>' + alertsSettingsHelp();
+  else if(alertsNoPerm()) rows += '<p class="al-warn">' + escHtml(t('alerts.noPerm')) + '</p><button class="al-btn" type="button" data-alert="__allow">' + escHtml(t('alerts.permTitle')) + '</button>';
   if(on){   // kytkin pois -> alaosiot piiloon (ei himmennystä)
     rows += '<div class="set-label">' + escHtml(t('alerts.places')) + '</div>';
     // Valinta näkyy aina tallennetun mukaisena (päätös 40); sijainnin puuttuminen vain viestinä.
@@ -9761,6 +9841,7 @@ $('alertsBody').addEventListener('click', e => {
   const b = e.target.closest('[data-alert]');
   if(!b) return;
   if(b.dataset.alert === '__settings'){ alertsOpenSettings(); return; }
+  if(b.dataset.alert === '__allow'){ alertsAllow(); return; }
   if(b.dataset.alert === '__sensReset'){
     alerts.sens = {now: AuroraCore.ALERT_SENS.def, bz: AuroraCore.ALERT_SENS.def};
     alertsSave(); alertsSync(); renderAlerts(); return;

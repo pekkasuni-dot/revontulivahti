@@ -43,6 +43,7 @@ export const SCHEDULE = [
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25 (ainoa haku; xx.50 poistettu 25.11., päätös 86 kohta 3)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
+  {wf: 'r2-valvonta.yml',        every: 60, offset: 50},                                      // R2-varajakelun valvonta xx.50 (Julkaisutarkastus 3, V1; vain lukee)
 ];
 
 // Pagesiin julkaisevat työnkulut (vaihe 3, 2026-11-23, Julkaisutarkistus 2 kohta 3.1): enintään PAGES_MAX_PER_HOUR

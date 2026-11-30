@@ -1,0 +1,22 @@
+# Aurora Atlas Guide – toteutushuomiot
+
+> **Määrittely on ARCHITECTURE.md §9 (päätökset 108–114, 30.11.2026).** Ne korvaavat päätöksen 107 (ensimmäinen luonnos 30.11.)
+> eroavilta osin: ajoaika 30 min – 6 h yhteen suuntaan, aikaikkuna (ilta / yö / koko pimeä aika) lähtöajan sijaan,
+> raportti suunnittain enintään 8 paikkaa, esilaskenta horisonttisektorilla ≥ 60° / ≤ 3°, katuvalo vain huomautuksena.
+> **EI toteuteta ennen kauppajulkaisua** (päätös 105). Guide tehdään Dev-versioon vasta julkaisun jälkeen.
+> Tässä muistiossa vain repon sääntöjen mukaiset toteutushuomiot; ei koodia, ei i18n-avaimia, ei kauppatuotteita vielä.
+
+## Toteutushuomiot (repon nykyiset säännöt)
+- **Taso:** `guide` `features.js`:n rekisteriin (ainoa paikka tasojen määrittelylle), oikeus RevenueCatista kuten `pro`
+  (oma entitlement, `Features.entitlementFromCustomerInfo`). Guide sisältää Pron -> `isPro()` tosi myös Guidella.
+  Tuotetekstit `docs/KAUPAT-pro-tuotteet.md`:hen, Pro-näkymään (päätös 95) Guide-ryhmä. Hinnat aina kaupasta (`priceString`).
+- **Pisteytys** `aurora-core.js`:ään puhtaina funktioina testeineen (sama koodi kuin Tänä yönä: `computeNight`, `kpBlockAt`,
+  `cloudVisibilityFactor`, `darknessFactor`, kuu); ei kaavoja index.html:ään.
+- **Reitityspalvelu:** ei API-avaimia sovellukseen (CLAUDE.md "API-avaimet") -> avaimellinen palvelu Workerin kautta.
+- **Navigointi:** nykyinen `openDirections` + `nearestRoad` (lähimmälle tielle).
+- **"Sopii bussille"** muuttaa Omien paikkojen tietomuotoa (`rv-places` v1 -> uusi kenttä) -> päätetään erikseen (CLAUDE.md §8:
+  tallennusavaimet ja tietomuodot kysytään).
+- **Pistetiedosto R2:een:** samaan säilöön kuin datan varajakelu (päätös 106) vai omaan – päätetään toteutuksessa. Versioitu
+  avain kuten `kunnat-v<N>` (uusi vuosiaineisto = uusi versio).
+- **Lähteet:** `ABOUT_SOURCES` + `about.*` kaikille viidelle kielelle; ODbL-tietokanta pyydettäessä (päätös 114).
+- **Uudet tekstit** kaikille viidelle kielelle heti (check-i18n).

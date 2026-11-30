@@ -11,5 +11,7 @@ workers_dev = true
 binding = "VIRHEET"
 id = "KV_ID_PUUTTUU"
 
+# K7 (Julkaisutarkastus 3, 30.11.2026): Workers Logs POIS. Kutsulokiin tallentuisi pyynnön tiedot (mahdollisesti myös
+# IP-osoite) muutamaksi päiväksi; tietosuojaseloste sanoo, ettei IP-osoitetta tallenneta. Vianhaku: wrangler tail.
 [observability]
-enabled = true
+enabled = false

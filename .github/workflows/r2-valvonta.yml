@@ -1,0 +1,60 @@
+name: R2-varajakelun valvonta
+
+# Julkaisutarkastus 3, V1 (30.11.2026; päätös 106): vertaa GitHub Pagesin ja R2-varaosoitteen (data.suniapps.com)
+# metatiedostojen ajoa (scripts/r2-watch.mjs). Ajo menee PUNAISEKSI, jos jonkin mallin R2-kopio on Pagesia vanhempi
+# vielä 10 min uusintatarkistuksen jälkeen tai R2 ei vastaa. Syy: R2-kopiointi (r2-mirror.sh) ei koskaan kaada
+# julkaisua, joten jälkeen jäänyt varaosoite ei muuten näy missään, ja sovellus voi lukea sitä koko istunnon.
+# Korjaus punaisesta: aja r2-varajakelu.yml (täyttö) ja tarkista R2_*-salaisuudet.
+# Kerran tunnissa (Cloudflare-ajastin xx.50, workers/ajastin/src/schedule.js). Vain lukee, ei julkaise mitään.
+on:
+  schedule:
+    # VARAJASTUS (pääajastin Cloudflare Worker xx.50): vain, jos ajastin ei ole käynnistänyt työnkulkua 100 min sisällä.
+    - cron: '20 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-valvonta
+  cancel-in-progress: false
+
+jobs:
+  vahti:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/ajastin-vahti
+          persist-credentials: false
+      - id: v
+        uses: ./.github/actions/ajastin-vahti
+        with:
+          max-age-min: '100'
+
+  valvonta:
+    needs: vahti
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/r2-watch.mjs
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Vertaa Pages ja R2
+        env:
+          WAIT_S: '600'
+        run: node scripts/r2-watch.mjs

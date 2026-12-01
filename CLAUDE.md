@@ -97,6 +97,10 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
   **Kohdepaikkojen esilaskenta (30.11.2026):** `pipeline/kohdepaikat/` (Python + GDAL, ajetaan Pekan koneella, ohje LUEMINUT.md, ARCHITECTURE.md §9.9);
+  **Esilaskenta v3 (2026-12-01, päätökset 117 ja 118):** säännöt `asetukset.py`:ssä QGIS-laskennan v3 mukaan (horisontti <= 10°, sektori >= 120°,
+  68° N pohjoispuolella koko kehä, pisteytys/harvennus QGIS:n kaavoilla, kentät `sektori_suunta` ja `talvitie`, näköalapaikat, tunturi/hakkuuaukio).
+  Vientikenttien nimet ja tekstit = QGIS-vienti (sovellus lukee ne, `aja.py SOVELLUS_KENTAT`). Testit `python testit.py` (GDAL: Claude-ympäristössä
+  `apt-get install python3-gdal` + `/usr/bin/python3.12`). Rovaniemen vertailu `--vertaa` ajetaan Pekan koneella; koko Lappi vasta Pekan luvalla.
   raja-arvot vain `asetukset.py`:ssä, testit `python testit.py` (vaatii GDALin, ei mukana `npm test`issä). Työkansio `tyo/` ei repoon.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).

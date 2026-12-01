@@ -337,6 +337,16 @@ export function bigHarmonie(){
 
 // Aurora Atlas Guide (30.11.2026): SYNTEETTISET kohdepaikat Rovaniemen ympärille (ei oikeaa aineistoa; kentät kuten
 // GeoPackagen tasossa ehdokaspaikat_v2). Tasainen ruudukko ~3 km välein + muutama nimetty pysähdyspaikka.
+// Koko Lapin kokoinen synteettinen tiedosto (n. 60 000 paikkaa, 1,7 km välein 65,8–70 N / 21–30 E) laskenta-ajan mittaukseen.
+export function guidePlacesBig(){
+  const f = [];
+  let k = 0;
+  for(let lat = 65.8; lat < 70; lat += 0.0157) for(let lon = 21; lon < 30; lon += 0.04, k++)
+    f.push({type: 'Feature', geometry: {type: 'Point', coordinates: [+lon.toFixed(5), +lat.toFixed(5)]}, properties: {pisteet: 20 + (k * 37) % 70, lahde: 'aukean reuna', nimi: '',
+      sektori_deg: 120 + (k * 11) % 60, sektori_suunta: (k * 23) % 61 + (k % 2 ? 0 : 300), aukea: k % 3 ? 'avosuo' : 'vesistö', tie_m: (k * 17) % 300,
+      tieyhteys: k % 4 ? 'Yksityistie tai metsäautotie – aurauksesta ei tietoa' : 'Talvihoidettu tie', talvitie: k % 4 ? 0 : 1, laavu_m: 3000, pysakointi_m: 3000, asunto_m: 2000, katuvaloalue: 0, kajo: 1, kajo_vahennys: 0}});
+  return JSON.stringify({type: 'FeatureCollection', name: 'kohdepaikat_lappi_synteettinen', features: f});
+}
 export function guidePlacesFixture(){
   const f = [], pt = (lat, lon, p) => f.push({type: 'Feature', geometry: {type: 'Point', coordinates: [+lon.toFixed(5), +lat.toFixed(5)]}, properties: p});
   let k = 0;
@@ -345,9 +355,10 @@ export function guidePlacesFixture(){
     pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukean reuna', nimi: '', sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'avosuo' : 'pelto',
       tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: k % 9 ? 3000 : 120 + (k * 7) % 600,
       pysakointi_m: k % 6 ? 3000 : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: k % 17,
+      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 117): joka neljäs paikka ilman talvihoidettua tietä
       ...(k % 3 ? {sektori_suunta: (k * 23) % 121 - 60} : {})});   // sektori_suunta puuttuu osalta (kuten 1. testitiedostosta kokonaan)
   }
-  pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: -20, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
-  pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, sektori_suunta: 30, aukea: 'vesistö', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: 40, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
+  pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: 340, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', talvitie: 1, laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
+  pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, sektori_suunta: 30, aukea: 'vesistö', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', talvitie: 0, laavu_m: 40, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
   return JSON.stringify({type: 'FeatureCollection', name: 'ehdokaspaikat_v2', features: f});
 }

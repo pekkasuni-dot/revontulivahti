@@ -1412,6 +1412,15 @@ const GUIDE = {
   parkSrc: ['parkkipaikka', 'levähdysalue'],   // lähde itse on pysäköintipaikka -> "Pysäköinti" aina
   glowClear: 0, glowStrong: 10,        // kajo_vahennys: 0 ei valosaastetta, 1–9 lievää, >= 10 selvää
   dirs: ['n', 'e', 's', 'w'],
+  /* Versio 3 (1.12.2026, päätökset 115–117). OLETUS-arvot: säde ja painot tarkistetaan jälkitarkistuksella (päätös 120). */
+  block: {dirs: 8, ringMin: 60, top: 6, radial: [0.25, 0.5, 0.75], angular: [-0.25, 0, 0.25]},   // aluetaso: 8 suuntaa × 1 h renkaat, 3 × 3 näytettä lohkon keskialueelta, parhaat 6 lohkoa
+  cloud: {ownW: 1 / 3, sectorW: 2 / 3,       // paikan pilvialue: oma ruutu 1/3 + sektori 2/3
+    halfDeg: 60, secDeg: 30,                 // sektori = sektori_suunta ± 60°, 30°:n lohkot
+    rings: [[0, 5, 0.5], [5, 10, 1], [10, 20, 1], [20, 30, 0.5]],   // [km, km, paino]; säde 30 km
+    snapDeg: 0.02,                           // näytteet 0,02° × 0,04° ruudukkoon (n. 2 km): lähekkäiset paikat jakavat näytteet
+    agreePct: 50,                            // yksimielisyys: malli "näyttää selkeää", kun kokonaispilvisyys on alle tämän
+    cls: [30, 60]},                          // pilvisektorin värit: selkeää < 30 %, puolipilvistä 30–60 %, pilvistä > 60 %
+  ownTiePct: 2,                // päätös 116: oma paikka voittaa, jos esilaskettu alle 5 km:n päässä on enintään näin paljon parempi
 };
 function guideBearing(lat1, lon1, lat2, lon2){
   const r = Math.PI / 180, dl = (lon2 - lon1) * r;
@@ -1457,6 +1466,13 @@ function guideWindow(kind, now, lat, lon){
   if(!hours.length) return null;
   return {kind, from: new Date(from), to: new Date(to), hours, extra: new Date(hours[hours.length - 1].getTime() + H)};
 }
+// Piste suunnassa bearing (astetta pohjoisesta) etäisyydellä km (isoympyrä, sama säde kuin distKm).
+function guideDest(lat, lon, bearing, km){
+  const r = Math.PI / 180, d = km / 6371, b = bearing * r, la = lat * r;
+  const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(b));
+  return {lat: la2 / r, lon: lon + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2)) / r};
+}
+const guideMedian = a => { const v = a.slice().sort((x, y) => x - y), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
 const guideNum = v => { if(v == null || v === '') return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
 const guideTrue = v => v === true || v === 1 || /^(1|true|kyll[äa]|k|yes|y|x)$/i.test(String(v == null ? '' : v).trim());
 // GeoJSON (WGS84, taso ehdokaspaikat_v2) -> paikat. Kenttien arvot luetaan väljästi (1. testitiedosto).
@@ -1472,98 +1488,254 @@ function guideParsePlaces(gj){
     out.push({kind: 'pre', lat, lon, name: p.nimi ? String(p.nimi).trim() : '', pts: guideNum(p.pisteet) || 0, src: p.lahde == null ? '' : String(p.lahde).trim().toLowerCase(),
       sector: guideNum(p.sektori_deg), sectorDir: dir == null ? null : ((dir % 360) + 360) % 360,
       open: p.aukea == null || p.aukea === '-' ? '' : String(p.aukea).trim().toLowerCase(), roadM: guideNum(p.tie_m),
-      winter: /talvi/i.test(road) || guideTrue(p.tieyhteys), road, laavuM: guideNum(p.laavu_m), parkM: guideNum(p.pysakointi_m),
+      // talvitie (päätös 117): kenttä 0/1; vanhassa tiedostossa ilman kenttää päätellään tekstistä eikä suodateta (winterField false)
+      winter: p.talvitie != null ? guideTrue(p.talvitie) : /talvi/i.test(road) || guideTrue(p.tieyhteys), winterField: p.talvitie != null, road, laavuM: guideNum(p.laavu_m), parkM: guideNum(p.pysakointi_m),
       lit: guideTrue(p.katuvaloalue), glow: guideNum(p.kajo_vahennys) || 0});
   }
   return out;
 }
-// Paikan tunnit: [{t, at, chance, cloud}] ikkunan tunneille + extra. chance null = ei dataa, loading = pilviaskel latautuu.
-function guideHours(lat, lon, win, now, src){
-  const mlat = magLat(lat, lon), t0 = now.getTime(), out = [];
-  let loading = false;
-  for(const t of [...win.hours, win.extra]){
-    const at = new Date(Math.max(t.getTime(), t0));
-    const cloud = src.cloudAt(lat, lon, at), blk = src.kpBlockAt(at);
-    if(cloud === undefined) loading = true;
-    const dark = darknessFactor(sunAltitude(at, lat, lon));
-    const base = cloud && blk ? visibilityIndex(kpVisibility(blk.kp, mlat).p, cloud.factor, dark) : null;
-    out.push({t, at, cloud: cloud ? cloud.pct : null, chance: base == null ? null : Math.round(base * guideMoonFactor(at, lat, lon))});
+/* Pilvisyys = mallien mediaani (päätös 115). src.cloudsAt(lat, lon, at) -> {vals: [pilvisyys-% malleittain], loading} (vain
+   mallit, joilla on dataa pisteessä); vanha src.cloudAt (yksi malli) kelpaa myös. Näytteet napsautetaan ruudukkoon ja
+   muistetaan (ruutu × tunti): {med, k, n} = mediaani, selkeää (< agreePct) näyttävien mallien määrä ja mallien määrä; null = ei dataa.
+   partial = true: latautuva malli lasketaan puuttuvaksi (aikakatkaisun jälkeen). */
+function guideSky(src, times, partial){
+  const C = GUIDE.cloud, memo = new Map(), sky = {loading: false, samples: 0, models: 0};
+  sky.ij = (lat, lon) => [Math.round(lat / C.snapDeg), Math.round(lon / (2 * C.snapDeg))];
+  sky.cell = (i, j, hi) => {
+    const key = (i * 16384 + j + 8192) * 64 + hi;
+    let v = memo.get(key);
+    if(v !== undefined) return v;
+    const lat = i * C.snapDeg, lon = j * 2 * C.snapDeg;
+    let vals, loading = false;
+    if(src.cloudsAt){ const m = src.cloudsAt(lat, lon, times[hi]) || {vals: [], loading: true}; vals = m.vals || []; loading = !!m.loading; }
+    else{ const c = src.cloudAt(lat, lon, times[hi]); loading = c === undefined; vals = c ? [c.pct] : []; }
+    sky.samples++;
+    if(loading && !partial){ sky.loading = true; return null; }   // ei muistiin: kysytään uudelleen seuraavalla kierroksella
+    vals = vals.filter(x => x != null && Number.isFinite(x));
+    v = vals.length ? {med: guideMedian(vals), k: vals.filter(x => x < C.agreePct).length, n: vals.length} : null;
+    if(v && v.n > sky.models) sky.models = v.n;
+    memo.set(key, v);
+    return v;
+  };
+  sky.at = (lat, lon, hi) => { const p = sky.ij(lat, lon); return sky.cell(p[0], p[1], hi); };
+  return sky;
+}
+// Paikan pilvialueen näytteet (päätös 115): oma ruutu + 4 rengasta × 4 sektoria suuntaan dir ± 60°. Lasketaan kerran paikkaa kohden.
+function guideSkyPoints(sky, lat, lon, dir){
+  const C = GUIDE.cloud, cells = [];
+  for(const [r0, r1, w] of C.rings) for(let b = -C.halfDeg + C.secDeg / 2; b < C.halfDeg; b += C.secDeg){
+    const p = guideDest(lat, lon, dir + b, (r0 + r1) / 2), ij = sky.ij(p.lat, p.lon);
+    cells.push({i: ij[0], j: ij[1], w, r0, r1, b0: dir + b - C.secDeg / 2, b1: dir + b + C.secDeg / 2});
   }
-  out.loading = loading;
+  return {own: sky.ij(lat, lon), cells};
+}
+// Paikan pilvisyys tunnille hi: {cloud (1/3 oma + 2/3 sektori), own, sector, agree: {k, n}} tai null. Puuttuva osa: käytetään toista.
+function guidePlaceSky(sky, pts, hi){
+  const C = GUIDE.cloud, own = sky.cell(pts.own[0], pts.own[1], hi);
+  let sw = 0, ss = 0;
+  for(const c of pts.cells){ const v = sky.cell(c.i, c.j, hi); if(v){ ss += c.w * v.med; sw += c.w; } }
+  const sector = sw ? ss / sw : null;
+  if(!own && sector == null) return null;
+  const cloud = own && sector != null ? (C.ownW * own.med + C.sectorW * sector) / (C.ownW + C.sectorW) : own ? own.med : sector;
+  return {cloud, own: own ? own.med : null, sector, agree: own ? {k: own.k, n: own.n} : null};
+}
+/* Pilvisektorin lohkot tunnille hi (kokeilukerros, päätös 119): SAMAT arvot, joilla paikka pisteytettiin.
+   {own, sector, agree, cells: [{r0, r1, b0, b1, pct}], edge: {km, bearing} | null} ; edge = lähin lohko, jossa pilvisyys > cls[1]. */
+function guideSkyDetail(sky, pts, hi){
+  const C = GUIDE.cloud, s = guidePlaceSky(sky, pts, hi);
+  if(!s) return null;
+  const cells = pts.cells.map(c => { const v = sky.cell(c.i, c.j, hi); return {r0: c.r0, r1: c.r1, b0: c.b0, b1: c.b1, pct: v ? Math.round(v.med) : null}; });
+  let edge = s.own != null && s.own > C.cls[1] ? {km: 0, bearing: null} : null;
+  if(!edge) for(const c of cells) if(c.pct != null && c.pct > C.cls[1]){
+    const km = (c.r0 + c.r1) / 2;
+    if(!edge || km < edge.km) edge = {km, bearing: (((c.b0 + c.b1) / 2) % 360 + 360) % 360};
+  }
+  return {own: s.own == null ? null : Math.round(s.own), sector: s.sector == null ? null : Math.round(s.sector), agree: s.agree, cells, edge};
+}
+// Aurinko ja kuu muuttuvat hitaasti paikan mukaan: muistetaan 0,1°:n ruutu × tunti.
+function guideEnv(times){
+  const memo = new Map();
+  return (lat, lon, hi) => {
+    const key = (Math.round(lat * 10) * 4096 + Math.round(lon * 10) + 2048) * 64 + hi;
+    let v = memo.get(key);
+    if(!v){ v = {dark: darknessFactor(sunAltitude(times[hi], lat, lon)), moon: guideMoonFactor(times[hi], lat, lon)}; memo.set(key, v); }
+    return v;
+  };
+}
+/* Paikan tunnit ikkunan tunneille + extra: [{t, at, cloud, own, sector, agree, clear, sky, chance}].
+   cloud = pilvialueen pilvisyys (mediaani); clear = pilvettömyys × kuukerroin; sky = clear × pimeys (tunnin valinta ja järjestys);
+   chance = Kp-% × läpäisy(cloud) × pimeys × kuu (prosentti ja luokat kuten muualla sovelluksessa). null = ei dataa.
+   from = ensimmäinen laskettava tunti (tunnit, joihin ei ehdi, jätetään laskematta). */
+function guideHours(lat, lon, win, now, src, o = {}){
+  const times = o.times || guideTimes(win, now), sky = o.sky || guideSky(src, times), env = o.env || guideEnv(times);
+  const pts = o.pts || guideSkyPoints(sky, lat, lon, o.dir == null ? 0 : o.dir), mlat = magLat(lat, lon), out = [];
+  for(let hi = 0; hi < times.length; hi++){
+    const t = hi < win.hours.length ? win.hours[hi] : win.extra, at = times[hi];
+    if(hi < (o.from || 0)){ out.push({t, at, cloud: null, clear: null, sky: null, chance: null, skip: true}); continue; }
+    const s = guidePlaceSky(sky, pts, hi), blk = src.kpBlockAt(at), e = env(lat, lon, hi);
+    const base = s && blk ? visibilityIndex(kpVisibility(blk.kp, mlat).p, cloudTransmit(s.cloud), e.dark) : null;
+    const clear = s ? (100 - s.cloud) * e.moon : null;
+    out.push({t, at, cloud: s ? Math.round(s.cloud) : null, own: s ? s.own : null, sector: s ? s.sector : null, agree: s ? s.agree : null,
+      dark: e.dark, clear, sky: clear == null ? null : clear * e.dark, chance: base == null ? null : Math.round(base * e.moon)});
+  }
+  out.loading = sky.loading;
   return out;
 }
-/* Paras saapumishetki: tunti, jona ehtii perille (lähtö nyt + ajoaika) ja jonka (% saapuessa + % tunnin päästä) / 2 on suurin.
-   Ajoaika EI vaikuta prosenttiin, vain siihen mitkä tunnit ovat mahdollisia. {i, at, pct, pct1, rank} tai null. */
+function guideTimes(win, now){ const t0 = now.getTime(); return [...win.hours, win.extra].map(t => new Date(Math.max(t.getTime(), t0))); }
+// Ensimmäinen tunti, jona ehtii perille (tunti, jonka aikana saavutaan, lasketaan mukaan); hours.length - 1, jos ei ehdi ikkunaan.
+function guideFirstHour(hours, earliest){
+  const H = 3600e3, n = hours.length - 1;
+  for(let i = 0; i < n; i++) if(hours[i].t.getTime() + H > earliest) return i;
+  return n;
+}
+/* Paras saapumishetki (päätös 115): tunti, jona ehtii perille ja jonka taivas (pilvettömyys × kuu × pimeys) saapuessa ja tunnin
+   päästä on keskimäärin selkein. Kp EI vaikuta valintaan eikä järjestykseen (Kp ja pimeys ovat yön otsikossa); prosentti pct
+   lasketaan kuten ennen. {i, at, pct, pct1, clear, clear1, rank, agree} tai null. */
 function guideBestArrival(hours, earliest){
   const H = 3600e3, n = hours.length - 1;   // viimeinen = extra
   let best = null;
   for(let i = 0; i < n; i++){
     const h = hours[i];
-    if(h.chance == null || h.t.getTime() + H <= earliest) continue;
-    const p1 = hours[i + 1].chance, rank = p1 == null ? h.chance : (h.chance + p1) / 2;
-    if(!best || rank > best.rank) best = {i, at: new Date(Math.max(h.t.getTime(), earliest)), pct: h.chance, pct1: p1, rank};
+    if(h.sky == null || h.t.getTime() + H <= earliest) continue;
+    const s1 = hours[i + 1].sky, rank = s1 == null ? h.sky : (h.sky + s1) / 2;
+    if(!best || rank > best.rank) best = {i, at: new Date(Math.max(h.t.getTime(), earliest)), pct: h.chance, pct1: hours[i + 1].chance,
+      clear: Math.round(h.clear), clear1: hours[i + 1].clear == null ? null : Math.round(hours[i + 1].clear), rank, agree: h.agree || null};
   }
   return best;
 }
-/* Koko analyysi. origin {lat, lon}; own = Omat paikat [{id, name, lat, lon}]; pre = guideParsePlaces();
-   o = {driveMin, window: 'evening'|'night'|'dark', places: 'own'|'pre'|'both', order: 'best'|'drive'};
-   src = {cloudAt, kpBlockAt} kuten computeNight. Palauttaa {kind: 'ok'|'nowindow'|'loading', ...}. */
+/* Aluetaso (päätös 115): lähtöpaikan ympäristö 8 suuntaan ja 1 h ajoaikarenkaisiin (ympyröitä; ajoaika-arvio linnuntie × 1,3 / 70 km/h).
+   Jokaiselle lohkolle tunneittain pilvisyys 3 × 3 näytteestä lohkon keskialueelta; score = parhaan saapumisen jälkeisen tunnin
+   taivas (pilvettömyys × kuu × pimeys), pct = saman tunnin prosentti (luokka aluekarttaan). */
+function guideBlocks(origin, limit, win, now, src, sky, env){
+  const B = GUIDE.block, ringKm = B.ringMin / 60 * GUIDE.kmh / GUIDE.detour, maxKm = limit / 60 * GUIDE.kmh / GUIDE.detour;
+  const nR = Math.max(1, Math.ceil(limit / B.ringMin)), step = 360 / B.dirs, H = 3600e3, t0 = now.getTime(), times = guideTimes(win, now), out = [];
+  for(let r = 0; r < nR; r++){
+    const k0 = r * ringKm, k1 = Math.min((r + 1) * ringKm, maxKm);
+    for(let d = 0; d < B.dirs; d++){
+      const b = {ring: r, dir: d, k0, k1, b0: d * step - step / 2, b1: d * step + step / 2, n: 0, own: 0, used: false, score: null, pct: null, clear: null, cloud: null, at: null};
+      const pts = [];
+      for(const fr of B.radial) for(const fb of B.angular) pts.push(guideDest(origin.lat, origin.lon, d * step + fb * step, k0 + fr * (k1 - k0)));
+      const mid = pts[(pts.length - 1) / 2], mlat = magLat(mid.lat, mid.lon), earliest = t0 + guideDriveEstMin((k0 + k1) / 2) * 60e3;
+      for(let hi = 0; hi < win.hours.length; hi++){
+        if(win.hours[hi].getTime() + H <= earliest) continue;
+        let sum = 0, n = 0;
+        for(const p of pts){ const v = sky.at(p.lat, p.lon, hi); if(v){ sum += v.med; n++; } }
+        if(!n) continue;
+        const cloud = sum / n, e = env(mid.lat, mid.lon, hi), clear = (100 - cloud) * e.moon, score = clear * e.dark;
+        if(b.score == null || score > b.score){
+          const blk = src.kpBlockAt(times[hi]), base = blk ? visibilityIndex(kpVisibility(blk.kp, mlat).p, cloudTransmit(cloud), e.dark) : null;
+          Object.assign(b, {score, clear: Math.round(clear), cloud: Math.round(cloud), pct: base == null ? null : Math.round(base * e.moon), at: win.hours[hi]});
+        }
+      }
+      out.push(b);
+    }
+  }
+  out.ringKm = ringKm; out.maxKm = maxKm; out.rings = nR;
+  return out;
+}
+/* Koko analyysi (versio 3, päätökset 115–117). origin {lat, lon}; own = Omat paikat [{id, name, lat, lon}]; pre = guideParsePlaces();
+   o = {driveMin, window: 'evening'|'night'|'dark', places: 'own'|'pre'|'both', order: 'best'|'drive', allRoads: bool, partial: bool};
+   src = {cloudsAt | cloudAt, kpBlockAt}. Palauttaa {kind: 'ok'|'nowindow'|'loading', ...}.
+   1) rajaus ajoajan (arvio) sisään, talvitiesuodatus, alle 300 m omasta piiloon  2) aluetaso: lohkot, parhaat 6 + lohkot joissa oma paikka
+   3) paikat vain valituista lohkoista, pilvisyys = mallien mediaani paikan pilvialueelta  4) järjestys taivaan selkeyden mukaan,
+   enintään 8 paikkaa >= 5 km välein, omat kilpailevat ja voittavat tasatilanteessa  5) suunnat ja omat paikat omina listoinaan. */
 function guideAnalyze(origin, own, pre, o, now, src){
   const win = guideWindow(o.window, now, origin.lat, origin.lon);
   if(!win) return {kind: 'nowindow'};
-  const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), t0 = now.getTime();
+  const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), t0 = now.getTime(), B = GUIDE.block;
   const useOwn = o.places !== 'pre', usePre = o.places !== 'own';
-  const mine = useOwn ? (own || []).map(p => ({kind: 'own', id: p.id, lat: p.lat, lon: p.lon, name: p.name})) : [];
-  const cand = [...mine];
-  let nPre = 0, nCrude = 0;
+  const times = guideTimes(win, now), sky = guideSky(src, times, !!o.partial), env = guideEnv(times);
+  const blocks = guideBlocks(origin, limit, win, now, src, sky, env), step = 360 / B.dirs;
+  if(sky.loading) return {kind: 'loading', win};
+  const blockOf = c => blocks[Math.min(blocks.rings - 1, Math.floor(c.km / blocks.ringKm)) * B.dirs + Math.round(c.bearing / step) % B.dirs];
+  const place = c => {
+    if(c.km == null) c.km = distKm(origin.lat, origin.lon, c.lat, c.lon);
+    c.bearing = guideBearing(origin.lat, origin.lon, c.lat, c.lon); c.dir = guideDir(c.bearing);
+    c.driveMin = guideDriveEstMin(c.km); c.driveEst = true;   // ajoaika: arvio kaikille (ei reitityspalvelua)
+    c.inRange = c.driveMin <= limit;
+    return c;
+  };
+  const mine = useOwn ? (own || []).map(p => place({kind: 'own', id: p.id, lat: p.lat, lon: p.lon, name: p.name})) : [];
+  for(const c of mine) if(c.inRange) blockOf(c).own++;
+  const filterRoad = !o.allRoads && (pre || []).some(p => p.winterField);   // päätös 117; tiedosto ilman talvitie-kenttää -> ei suodatusta
+  const cand = [];
+  let nPre = 0, nRange = 0, nRoad = 0;
   if(usePre) for(const p of pre || []){
     nPre++;
     const km = distKm(origin.lat, origin.lon, p.lat, p.lon);
-    if(km / GUIDE.crudeKmh * 60 > limit) continue;                     // 1) karkea rajaus linnuntietä
-    if(placeNear(mine, p.lat, p.lon, GUIDE.hideNearOwnKm)) continue;   // päätös 111: alle 300 m omasta paikasta piiloon
-    nCrude++;
-    cand.push({...p, km});
+    if(guideDriveEstMin(km) > limit) continue;                         // 1) ajoajan (arvio) sisällä
+    nRange++;
+    if(filterRoad && !p.winter){ nRoad++; continue; }                  // ei talvihoidettua tietä -> piiloon (kytkin allRoads)
+    if(placeNear(mine, p.lat, p.lon, GUIDE.hideNearOwnKm)) continue;   // alle 300 m omasta paikasta piiloon
+    const c = place({...p, km});
+    c.block = blockOf(c); c.block.n++;
+    cand.push(c);
   }
-  let loading = false;
-  const far = [], ok = [];
-  for(const c of cand){                                                // 2) pisteytys tunneittain
-    if(c.km == null) c.km = distKm(origin.lat, origin.lon, c.lat, c.lon);
-    c.bearing = guideBearing(origin.lat, origin.lon, c.lat, c.lon); c.dir = guideDir(c.bearing);
-    c.driveMin = guideDriveEstMin(c.km); c.driveEst = true;   // 3) ajoaika: 1. versiossa arvio kaikille
-    c.hours = guideHours(c.lat, c.lon, win, now, src);
-    if(c.hours.loading) loading = true;
-    c.inRange = c.driveMin <= limit;
-    c.best = guideBestArrival(c.hours, c.inRange ? t0 + c.driveMin * 60e3 : t0);
-    c.peak = null;                                                     // aikaikkunan paras tunti (ajoajasta riippumatta)
-    for(let i = 0; i < win.hours.length; i++){ const h = c.hours[i]; if(h.chance != null && (!c.peak || h.chance > c.peak.pct)) c.peak = {t: h.t, pct: h.chance}; }
-    if(c.kind === 'own' && !c.inRange) far.push(c);                    // omat paikat pisteytetään aina (päätös 111)
-    else if(c.inRange && (c.best || c.kind === 'own')) ok.push(c);
+  // 2) parhaat lohkot niistä, joissa on paikkoja, sekä kaikki lohkot, joissa on oma paikka
+  const ranked = blocks.filter(b => b.n > 0 && b.score != null).sort((a, b) => b.score - a.score || a.ring - b.ring);
+  ranked.slice(0, B.top).forEach(b => { b.used = true; });
+  for(const b of blocks) if(b.own > 0) b.used = true;
+  blocks.forEach(b => { b.rank = ranked.indexOf(b) + 1 || null; });
+  // 3) pisteytys tunneittain
+  const score = c => {
+    const earliest = t0 + c.driveMin * 60e3, pts = guideSkyPoints(sky, c.lat, c.lon, c.sectorDir == null ? 0 : c.sectorDir);   // omat paikat: pohjoinen
+    c.first = guideFirstHour([...win.hours, win.extra].map(t => ({t})), earliest);
+    c.hours = guideHours(c.lat, c.lon, win, now, src, {times, sky, env, pts, from: c.first});
+    c.best = guideBestArrival(c.hours, earliest);
+    c.peak = null;                                                     // paras tunti niistä, joihin paikalle ehtii (päätös 115)
+    for(let i = c.first; i < win.hours.length; i++){ const h = c.hours[i]; if(h.chance != null && (!c.peak || h.chance > c.peak.pct)) c.peak = {t: h.t, pct: h.chance}; }
+    c.sky = c.best ? guideSkyDetail(sky, pts, c.best.i) : null;
+    return c;
+  };
+  const ok = [], far = [], ownIn = [];
+  let nScored = 0;
+  for(const c of mine){ score(c); nScored++; if(c.inRange){ ownIn.push(c); ok.push(c); } else far.push(c); }   // omia ei karsita (päätös 116)
+  for(const c of cand){ if(!c.block.used) continue; score(c); nScored++; if(c.best) ok.push(c); }
+  if(sky.loading) return {kind: 'loading', win};
+  const R = c => c.best ? Math.round(c.best.rank) : -1;
+  const byBest = (a, b) => R(b) - R(a) || (b.kind === 'own') - (a.kind === 'own') || (b.best ? b.best.rank : -1) - (a.best ? a.best.rank : -1) || (b.pts || 0) - (a.pts || 0) || a.km - b.km;
+  ok.sort(byBest); far.sort(byBest); ownIn.sort(byBest);
+  // 4) enintään 8 paikkaa >= 5 km välein; omat kilpailevat samalla pisteytyksellä, tasatilanteessa oma voittaa (päätös 116)
+  const picked = [], sepOk = c => !picked.some(q => distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm), taken = new Set();
+  for(const c of ok){
+    if(picked.length >= GUIDE.maxPlaces) break;
+    if(!c.best || taken.has(c) || !sepOk(c)) continue;
+    let pick = c;
+    if(c.kind === 'pre'){   // esilaskettu alle 5 km:n päässä omasta on enintään 2 %-yks. parempi -> oma voittaa
+      const mineNear = ok.find(q => q.kind === 'own' && q.best && !taken.has(q) && R(c) - R(q) <= GUIDE.ownTiePct && distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm && sepOk(q));
+      if(mineNear) pick = mineNear;
+    }
+    taken.add(pick); picked.push(pick);
   }
-  if(loading) return {kind: 'loading', win};
-  const rank = c => c.best ? c.best.rank : -1;
-  const byBest = (a, b) => rank(b) - rank(a) || (b.kind === 'own') - (a.kind === 'own') || (b.pts || 0) - (a.pts || 0) || a.km - b.km;
-  ok.sort(byBest); far.sort(byBest);
-  const picked = [];
-  for(const c of ok){                                                  // 4) enintään 8, >= 5 km välein; omia ei karsita
-    if(c.kind === 'own'){ picked.push(c); continue; }
-    if(picked.length >= GUIDE.maxPlaces) continue;
-    if(picked.some(q => distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm)) continue;
-    picked.push(c);
-  }
+  picked.sort(byBest);
   const ord = o.order === 'drive' ? (a, b) => a.driveMin - b.driveMin || byBest(a, b) : byBest;
   const dirs = [];
   for(const d of GUIDE.dirs){
     const places = picked.filter(c => c.dir === d).sort(ord);
     if(!places.length) continue;
-    const hrs = win.hours.map((t, i) => { const v = places.map(c => c.hours[i].chance).filter(x => x != null); return {t, chance: v.length ? Math.max(...v) : null}; });
-    const nb = nightBest(hrs), run = nb && nb.runs[0];
-    dirs.push({dir: d, places, best: run ? {from: new Date(Math.max(run.from.getTime(), t0)), to: new Date(Math.min(run.to.getTime(), win.to.getTime())), max: nb.max} : null});
+    // suunnan paras aikaväli vain tunneista, joihin jollekin suunnan paikalle ehtii
+    const hrs = win.hours.map((t, i) => { const v = places.filter(c => i >= c.first).map(c => c.hours[i].chance).filter(x => x != null); return {t, chance: v.length ? Math.max(...v) : null}; });
+    const nb = nightBest(hrs), run = nb && nb.runs[0], soonest = t0 + Math.min(...places.map(c => c.driveMin)) * 60e3;
+    const from = run && Math.max(run.from.getTime(), soonest), to = run && Math.min(run.to.getTime(), win.to.getTime());
+    dirs.push({dir: d, places, best: run && to > from ? {from: new Date(from), to: new Date(to), max: nb.max} : null});
   }
   dirs.sort((a, b) => ord(a.places[0], b.places[0]));
-  const top = c => c.best ? Math.max(c.best.pct, c.best.pct1 == null ? 0 : c.best.pct1) : 0;
-  return {kind: 'ok', win, limit, dirs, places: picked, ownFar: far,
+  const top = c => c.best ? Math.max(c.best.pct == null ? 0 : c.best.pct, c.best.pct1 == null ? 0 : c.best.pct1) : 0;
+  // yön otsikko (päätös 115): Kp-pohjainen % (kuten Tänä yönä), pimeä aika ja kuu lähtöpaikassa
+  const omlat = magLat(origin.lat, origin.lon);
+  let kpPct = null, kp = null, moonUp = false;
+  win.hours.forEach((t, i) => {
+    const blk = src.kpBlockAt(times[i]);
+    if(blk){ const p = kpVisibility(blk.kp, omlat).p; if(kpPct == null || p > kpPct){ kpPct = p; kp = blk.kp; } }
+    if(moonPos(times[i], origin.lat, origin.lon).alt > 0) moonUp = true;
+  });
+  const dp = darkPeriod(origin.lat, origin.lon, now);
+  const head = {kpPct: kpPct == null ? null : Math.round(kpPct), kp, dark: dp.none ? null : {from: dp.now || dp.all ? null : dp.from, to: dp.all ? null : dp.to || null, all: !!dp.all},
+    moon: Math.round(moonPos(times[Math.floor(win.hours.length / 2)], origin.lat, origin.lon).illum * 100), moonUp};
+  ownIn.forEach(c => { c.num = picked.indexOf(c) + 1 || null; });
+  return {kind: 'ok', win, limit, head, blocks, dirs, places: picked, ownIn, ownFar: far, models: sky.models, roadFilter: filterRoad,
     allWeak: picked.length > 0 && picked.every(c => visClass(top(c)) === 'weak'),
-    counts: {pre: nPre, crude: nCrude, scored: cand.length, shown: picked.length}};
+    counts: {pre: nPre, crude: nRange, road: nRoad, scored: nScored, shown: picked.length, blocks: blocks.filter(b => b.used).length, blocksAll: blocks.length, samples: sky.samples}};
 }
 
 root.AuroraCore = {
@@ -1585,6 +1757,7 @@ root.AuroraCore = {
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

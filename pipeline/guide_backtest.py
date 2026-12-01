@@ -140,17 +140,23 @@ def analysoi(kansio, pisteet_polku, raportti):
     RENKAAT = ((0, 5, 0.5), (5, 10, 1.0), (10, 20, 1.0), (20, 30, 0.5))       # km (30 km:n säteelle), paino
     KULMAT = (-45, -15, 15, 45)                                               # 30°:n sektorien keskikohdat, ±60°
 
-    def sektori(hila, sade):
-        """Sektorin painotettu keskiarvo: 4 rengasta x 4 sektoria, säde skaalattu (30 km = toimeksiannon renkaat)."""
-        summa, paino = 0.0, 0.0
+    def naytteet(hila, sade):
+        """Sektorin näytteet: 4 rengasta x 4 sektoria, säde skaalattu (30 km = toimeksiannon renkaat). [(paino, arvot)]."""
+        ulos = []
         for r0, r1, w in RENKAAT:
             d = (r0 + r1) / 2.0 * sade / 30.0
             for k in KULMAT:
                 az = np.radians(psuunta + k)
                 la = plat + d * np.cos(az) / 111.2
                 lo = plon + d * np.sin(az) / (111.2 * np.cos(np.radians(plat)))
-                summa, paino = summa + w * nayte(hila, la, lo), paino + w
-        return summa / paino
+                ulos.append((w, nayte(hila, la, lo)))
+        return ulos
+
+    def painotettu(ns):
+        return sum(w * a for w, a in ns) / sum(w for w, _ in ns)
+
+    def sektori(hila, sade):
+        return painotettu(naytteet(hila, sade))
 
     SATEET = (20, 30, 40)
     # ennusteet: tapa -> malli -> (n, yöt, tunnit)
@@ -163,8 +169,16 @@ def analysoi(kansio, pisteet_polku, raportti):
             E[('b', s, m)] = sek
             E[('c', s, m)] = (2 * sek + oma) / 3.0
     tavat = [('a', 0)] + [(t, s) for t in 'bc' for s in SATEET]
-    for t, s in tavat:
-        E[(t, s, 'mediaani')] = np.nanmedian(np.stack([E[(t, s, m)] for m in mallit]), axis=0)
+    # Mallien mediaani lasketaan näytteittäin (oma ruutu ja jokainen sektorin lohko erikseen) ja yhdistetään vasta sitten,
+    # kuten sovelluksessa (aurora-core.js guideSky / guidePlaceSky).
+    med = lambda taulut: np.nanmedian(np.stack(taulut), axis=0)
+    oma_med = med([E[('a', 0, m)] for m in mallit])
+    E[('a', 0, 'mediaani')] = oma_med
+    for s in SATEET:
+        nm = [naytteet(hilat[m], s) for m in mallit]
+        sek = painotettu([(nm[0][k][0], med([x[k][1] for x in nm])) for k in range(len(nm[0]))])
+        E[('b', s, 'mediaani')] = sek
+        E[('c', s, 'mediaani')] = (2 * sek + oma_med) / 3.0
     T_oma = nayte(hilat['era5'], plat, plon)
     T_nako = (2 * sektori(hilat['era5'], 30) + T_oma) / 3.0
     H = slice(0, 7)                                                           # tunnit 20-02

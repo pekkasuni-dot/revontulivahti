@@ -53,6 +53,8 @@ jobs:
           if ! grep -q '^POISTA=1' .github/esikatselu.env; then
             cp index.html i18n.js alert-texts.js aurora-core.js features.js sw.js manifest.webmanifest "$STAGE"/
             cp -r icons lib vendor "$STAGE"/
+            # Väliaikainen (haara claude/guide-animaatiot): Guide-animaatioiden esikatselusivu kansiosta kokeilu/.
+            if [ -d kokeilu ]; then cp -r kokeilu "$STAGE"/; fi
             SHA="$(git rev-parse --short HEAD)"
             sed -i "0,/<html lang=\"fi\">/s##<html lang=\"fi\" data-data-base=\"../../\" data-preview=\"esikatselu $SHA\">#" "$STAGE/index.html"
             grep -q 'data-data-base="../../"' "$STAGE/index.html" || { echo "::error::html-tagin muokkaus epäonnistui"; exit 1; }

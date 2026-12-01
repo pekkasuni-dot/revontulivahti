@@ -1434,6 +1434,7 @@ const GUIDE = {
     agreePct: 50,                            // yksimielisyys: malli "näyttää selkeää", kun kokonaispilvisyys on alle tämän
     cls: [30, 60]},                          // pilvisektorin värit: selkeää < 30 %, puolipilvistä 30–60 %, pilvistä > 60 %
   scoreMax: 3000,              // pisteytettäviä esilaskettuja paikkoja enintään: jos valituissa lohkoissa on enemmän, harvennetaan ruuduittain (paras seulontapistemäärä ruutua kohden)
+  agreeMinModels: 2,           // päätös 121: täysi yksimielisyys vaatii vähintään näin monta mallia (yhden mallin "1/1" ei ole yksimielisyyttä)
   ownTiePct: 2,                // päätös 116: oma paikka voittaa, jos esilaskettu alle 5 km:n päässä on enintään näin paljon parempi
 };
 function guideBearing(lat1, lon1, lat2, lon2){
@@ -1617,6 +1618,8 @@ function guideBestArrival(hours, earliest){
   }
   return best;
 }
+// Täysi yksimielisyys (päätös 121): kaikki saatavilla olevat mallit (vähintään agreeMinModels) näyttävät selkeää.
+function guideUnanimous(agree){ return !!agree && agree.n >= GUIDE.agreeMinModels && agree.k === agree.n; }
 /* Aluetaso (päätös 115): lähtöpaikan ympäristö 8 suuntaan ja 1 h ajoaikarenkaisiin (ympyröitä; ajoaika-arvio linnuntie × 1,3 / 70 km/h).
    Jokaiselle lohkolle tunneittain pilvisyys 3 × 3 näytteestä lohkon keskialueelta; score = parhaan saapumisen jälkeisen tunnin
    taivas (pilvettömyys × kuu × pimeys), pct = saman tunnin prosentti (luokka aluekarttaan). */
@@ -1720,7 +1723,10 @@ function guideAnalyze(origin, own, pre, o, now, src){
   for(const c of toScore){ score(c); nScored++; if(c.best) ok.push(c); }
   if(sky.loading) return {kind: 'loading', win};
   const R = c => c.best ? Math.round(c.best.rank) : -1;
-  const byBest = (a, b) => R(b) - R(a) || (b.kind === 'own') - (a.kind === 'own') || (b.best ? b.best.rank : -1) - (a.best ? a.best.rank : -1) || (b.pts || 0) - (a.pts || 0) || a.km - b.km;
+  // Päätös 121: täysin yksimieliset paikat (kaikki mallit alle 50 % saapumistunnilla) ensin. Ei suodatin: muut tulevat niiden jälkeen.
+  const U = c => guideUnanimous(c.best && c.best.agree) ? 1 : 0;
+  for(const c of [...ok, ...far]) c.unanimous = !!U(c);
+  const byBest = (a, b) => U(b) - U(a) || R(b) - R(a) || (b.kind === 'own') - (a.kind === 'own') || (b.best ? b.best.rank : -1) - (a.best ? a.best.rank : -1) || (b.pts || 0) - (a.pts || 0) || a.km - b.km;
   ok.sort(byBest); far.sort(byBest); ownIn.sort(byBest);
   // 4) enintään 8 paikkaa >= 5 km välein; omat kilpailevat samalla pisteytyksellä, tasatilanteessa oma voittaa (päätös 116)
   const picked = [], sepOk = c => !picked.some(q => distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm), taken = new Set();
@@ -1729,7 +1735,7 @@ function guideAnalyze(origin, own, pre, o, now, src){
     if(!c.best || taken.has(c) || !sepOk(c)) continue;
     let pick = c;
     if(c.kind === 'pre'){   // esilaskettu alle 5 km:n päässä omasta on enintään 2 %-yks. parempi -> oma voittaa
-      const mineNear = ok.find(q => q.kind === 'own' && q.best && !taken.has(q) && R(c) - R(q) <= GUIDE.ownTiePct && distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm && sepOk(q));
+      const mineNear = ok.find(q => q.kind === 'own' && q.best && !taken.has(q) && U(q) >= U(c) && R(c) - R(q) <= GUIDE.ownTiePct && distKm(q.lat, q.lon, c.lat, c.lon) < GUIDE.minSepKm && sepOk(q));
       if(mineNear) pick = mineNear;
     }
     taken.add(pick); picked.push(pick);
@@ -1784,7 +1790,7 @@ root.AuroraCore = {
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
-  guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour,
+  guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour, guideUnanimous,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

@@ -100,7 +100,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `docs/raportit/GUIDE-JALKITARKISTUS.md` + `pipeline/guide_backtest.py`), järjestys taivaan selkeyden mukaan (Kp ja pimeys otsikossa), omat paikat
   kilpailevat (`ownIn`), talvitiesuodatus (`talvitie`, `guide.o.allRoads`), laskenta-ajan katto `GUIDE.scoreMax`. Kokeilukerrokset `GUIDE_DBG`
   (`rv-guide-debug`, pilvisektori + aluekartta, `guideDebugDraw`) poistettavissa erikseen. Testit `tests/guide.test.mjs`, `--states=guide`,
-  `--states=guide-nopeus --guide=iso`. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
+  `--states=guide-nopeus --guide=iso`. **Päätös 121:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
+  ensin + merkki `.gd-agree.full`; yksimielisyys EI ole suodatin. **TAUOLLA (Pekka 1.12.):** `GUIDE_DATA.url` ei vaihdu v3-tiedostoon eikä koko Lappia ajeta
+  ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
   **Guide, versio 2 (1.12.2026, haara `feature/guide`, peili `claude/funny-dirac-j0in1q` esikatselua varten; EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):**

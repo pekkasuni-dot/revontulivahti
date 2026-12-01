@@ -145,6 +145,22 @@ test('pilvisyys = mallien mediaani ja yksimielisyys x/N (päätös 115)', () => 
   assert.deepEqual(A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts({partial: true}), NOW, part).places[0].best.agree, {k: 2, n: 2});
 });
 
+test('täysi yksimielisyys nostaa paikan etusijalle eikä suodata (päätös 121)', () => {
+  // Pohjoisessa mediaani 20 % mutta yksi malli pilvessä (3/4); etelässä mediaani 30 % ja kaikki mallit selkeitä (4/4).
+  const s = {cloudsAt: (lat) => ({vals: lat > 66.75 ? [10, 15, 25, 90] : [28, 30, 30, 32], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const r = A.guideAnalyze(ROV, [], [pre(66.9, 25.73, {tag: '3/4'}), pre(66.6, 25.73, {tag: '4/4'})], opts(), NOW, s);
+  assert.deepEqual(r.places.map(c => [c.tag, c.unanimous]), [['4/4', true], ['3/4', false]]);   // molemmat mukana, yksimielinen ensin
+  assert.ok(r.places[1].best.rank > r.places[0].best.rank);                                  // vaikka toinen on mediaaniltaan selkeämpi
+  assert.equal(A.guideUnanimous({k: 3, n: 3}), true);
+  assert.equal(A.guideUnanimous({k: 2, n: 3}), false);
+  assert.equal(A.guideUnanimous({k: 1, n: 1}), false);     // yksi malli ei ole yksimielisyyttä
+  assert.equal(A.guideUnanimous(null), false);
+  // Oma paikka ei ohita lähellä olevaa täysin yksimielistä esilaskettua, jos oma ei itse ole yksimielinen.
+  const s2 = {cloudsAt: (lat) => ({vals: lat > 66.71 ? [28, 30, 30, 32] : [10, 28, 30, 90], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const r2 = A.guideAnalyze(ROV, [{id: 'o', name: 'Oma', lat: 66.60, lon: 25.73}], [pre(66.9, 25.73)], opts(), NOW, s2);
+  assert.deepEqual(r2.places.map(c => c.kind), ['pre', 'own']);
+});
+
 test('paikan pilvialue: 1/3 oma ruutu + 2/3 sektori sektori_suunta ± 60°, 30 km (päätös 115)', () => {
   const C = A.GUIDE.cloud;
   assert.ok(Math.abs(C.ownW - 1 / 3) < 1e-9 && Math.abs(C.sectorW - 2 / 3) < 1e-9);

@@ -692,8 +692,10 @@
   .gd-sw{margin-top:6px;border-top:0}
   .gd-agree{margin-left:auto;padding-left:8px;flex:none;font-size:12px;font-weight:400;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
   .gd-line b{white-space:nowrap}
+  .gd-agree.full{display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:2px 8px;border-radius:10px;font-weight:600;color:var(--aurora);border:1px solid var(--accent-dim);overflow:visible}
   .gd-headline{margin:2px 0 10px;font-size:12.5px;line-height:1.45;color:var(--dim);font-variant-numeric:tabular-nums}
   .gd-headline b{color:var(--ink);font-weight:600}
+  .gd-unan{color:var(--aurora);font-weight:600}
   #guideArea[aria-pressed="true"]{color:var(--aurora)}
   .gd-skyleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:2px 0 0;font-size:12px;color:var(--dim)}
   .gd-skyleg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
@@ -2307,7 +2309,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.455';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9667,6 +9669,8 @@ async function guideRun(){
 
 /* ── Tulokset kartalla: numeroidut merkit 1–8 paremmuusjärjestyksessä + lähtöpaikan merkki ── */
 const GUIDE_STAR = '<svg class="gd-own" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z"/></svg>';
+// Päätös 121: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
+const GUIDE_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 function guideCls(c){ return (c.best && AuroraCore.visClass(c.best.pct)) || 'none'; }
 function guideMarkersClear(){
   for(const m of guide.markers) m.remove();
@@ -9782,7 +9786,7 @@ function guideDetailHTML(c){
   if(b) L.push(p(escHtml(b.pct1 != null ? t('guide.detPct', {p: b.pct, q: b.pct1}) : t('guide.detPct0', {p: b.pct}))
     + (c.peak ? dim(t('guide.peak', {a: fmtClock(c.peak.t), b: fmtClock(new Date(c.peak.t.getTime() + 3600e3)), p: c.peak.pct})) : '')));
   else L.push(p(escHtml(NO_DATA())));
-  if(b && b.agree) L.push(p(escHtml(t('guide.agree', {k: b.agree.k, n: b.agree.n}))));
+  if(b && b.agree) L.push(p((c.unanimous ? '<b class="gd-unan">' : '') + escHtml(t('guide.agree', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : '')));
   if(GUIDE_DBG.pilvisektori && c.sky){   // kokeilu (päätös 119): samat arvot, joilla paikka pisteytettiin
     const k = c.sky, e = k.edge, pc = v => v == null ? NO_DATA() : v + ' %';
     L.push(p(escHtml(t('guide.sky.sector', {p: pc(k.sector)})) + '<br>' + escHtml(t('guide.sky.own', {p: pc(k.own)})) + '<br>'
@@ -9817,7 +9821,7 @@ function guideItemHTML(c, i, list){
   return '<div class="gd-item" data-list="' + list + '" data-i="' + i + '"><button type="button" class="gd-rowh" data-act="toggle" aria-expanded="' + open + '">'
     + '<span class="gd-num ' + (far ? 'far' : 'gd-cls-' + guideCls(c)) + '">' + (num || '–') + '</span>'
     + '<span class="gd-rmain"><span class="gd-name">' + (c.kind === 'own' ? GUIDE_STAR : '') + '<span>' + escHtml(guidePlaceName(c)) + '</span>'
-    + (b && b.agree && c.inRange ? '<span class="gd-agree">' + escHtml(t('guide.agreeShort', {k: b.agree.k, n: b.agree.n})) + '</span>' : '') + '</span>'
+    + (b && b.agree && c.inRange ? '<span class="gd-agree' + (c.unanimous ? ' full' : '') + '">' + (c.unanimous ? GUIDE_CHECK : '') + escHtml(t('guide.agreeShort', {k: b.agree.k, n: b.agree.n})) + '</span>' : '') + '</span>'
     + '<span class="gd-line">' + escHtml(sum.join(' · ')) + ' · ' + (b && b.pct != null ? '<b' + (AuroraCore.visClass(b.pct) === 'good' ? ' class="good"' : '') + '>' + b.pct + ' %</b>' : escHtml(NO_DATA())) + '</span></span>'
     + '<svg class="gd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
     + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideDetailHTML(c) : '') + '</div></div>';

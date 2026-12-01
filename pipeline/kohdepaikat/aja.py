@@ -5,7 +5,10 @@
   python aja.py aja --alue rovaniemi --vertaa <aurora_rovaniemi.gpkg>
   python aja.py aja --alue lappi                 koko Lappi; jatkaa siitä mihin jäi
   python aja.py kokoa --alue lappi               kokoaa valmiit ruudut GeoJSONiksi ja yhteenvedoksi
-  python aja.py vertaa <tulos.geojson> <aurora_rovaniemi.gpkg>
+  python aja.py vertaa <tulos_tarkka.geojson> <aurora_rovaniemi.gpkg | kohdepaikat_v3.geojson>
+
+Vertailun valinnat: --taso (oletus ehdokaspaikat_v3), --omat <tiedosto> [--omat-taso <taso>] = Pekan omat
+revontulipaikat (osumat alle 300 m ja selvitys, miksi paikka jäi löytymättä).
 
 Ohje: LUEMINUT.md.
 """
@@ -16,6 +19,7 @@ import json
 import logging
 import os
 import sys
+import datetime
 import time
 import traceback
 
@@ -68,6 +72,11 @@ def alueen_ruudut(args, L):
     return 'lappi', g, aineistot.ruudukko(g)
 
 
+# Sovelluksen tiedostoon menevät kentät (ARCHITECTURE.md §9.5). Muut kentät jäävät vain tarkistustiedostoon.
+SOVELLUS_KENTAT = ('pisteet', 'lahde', 'nimi', 'sektori_deg', 'sektori_suunta', 'aukea', 'tie_m', 'tieyhteys', 'talvitie',
+                   'laavu_m', 'pysakointi_m', 'asunto_m', 'katuvaloalue', 'kajo', 'kajo_vahennys')
+
+
 def tuloskansio(tyo, alue):
     return os.path.join(tyo, 'tulos', alue)
 
@@ -75,6 +84,13 @@ def tuloskansio(tyo, alue):
 def aja(args):
     L = aineistot.Lahteet(args.tyo, args.viirs)
     nimi, geom, ruudut = alueen_ruudut(args, L)
+    seuraa = []
+    if args.vertaa and (args.omat or args.vertaa.lower().endswith('.gpkg')):
+        try:
+            seuraa = vertailu.omat_paikat(args.omat or args.vertaa, args.omat_taso)
+            loki.info('Seurattavat omat paikat: %d', len(seuraa))
+        except Exception as e:
+            loki.warning('Omia paikkoja ei saatu luettua (%s); vertailu tehdään ilman niitä', e)
     if args.ruudut:
         halutut = set(args.ruudut.split(','))
         ruudut = [r for r in ruudut if r.tunnus in halutut]
@@ -108,7 +124,7 @@ def aja(args):
         loki.info('--- Ruutu %s (%d/%d) ---', ruutu.tunnus, i + 1, len(ruudut))
         t = time.time()
         try:
-            piirteet, til = laskenta.laske_ruutu(ruutu, L, geom)
+            piirteet, til = laskenta.laske_ruutu(ruutu, L, geom, seuraa)
             osa = polku + '.osa'
             with open(osa, 'w', encoding='utf-8') as f:
                 json.dump({'versio': v, 'ruutu': ruutu.tunnus, 'tilasto': til, 'piirteet': piirteet}, f, ensure_ascii=False)
@@ -135,12 +151,26 @@ def aja(args):
         loki.error('Epäonnistuneet ruudut: %s. Aja sama komento uudelleen: vain ne lasketaan.', ', '.join(virheet))
     ulos = kokoa_alue(args.tyo, nimi, [r.tunnus for r in ruudut])
     if args.vertaa and ulos:
-        vertailu.vertaa(ulos, args.vertaa, args.taso)
+        vertailu.vertaa(ulos, args.vertaa, args.taso, args.omat, args.omat_taso, rivit=tilastot(args.tyo, nimi))
     return 1 if virheet else 0
 
 
+def tilastot(tyo, nimi):
+    rk = os.path.join(tuloskansio(tyo, nimi), 'ruudut')
+    ulos = []
+    for f in sorted(os.listdir(rk)) if os.path.isdir(rk) else []:
+        if f.endswith('.json'):
+            with open(os.path.join(rk, f), encoding='utf-8') as fh:
+                ulos.append(json.load(fh)['tilasto'])
+    return ulos
+
+
 def kokoa_alue(tyo, nimi, tunnukset=None):
-    """Kokoaa ruutujen tulokset: kohdepaikat_<alue>.geojson (WGS84) ja yhteenveto_<alue>.csv."""
+    """Kokoaa ruutujen tulokset (WGS84) ja yhteenvedon.
+
+    kohdepaikat_<alue>_<pvm>.geojson         sovelluksen tiedosto (vain SOVELLUS_KENTAT)
+    kohdepaikat_<alue>_<pvm>_tarkka.geojson  kaikki kentät tarkistusta ja vertailua varten (palautetaan)
+    """
     kansio = tuloskansio(tyo, nimi)
     rk = os.path.join(kansio, 'ruudut')
     tiedostot = sorted(f for f in os.listdir(rk) if f.endswith('.json')) if os.path.isdir(rk) else []
@@ -156,16 +186,21 @@ def kokoa_alue(tyo, nimi, tunnukset=None):
         piirteet += d['piirteet']
         rivit.append(d['tilasto'])
     ll = aineistot.tm35_wgs([(p['x'], p['y']) for p in piirteet])
-    fc = {'type': 'FeatureCollection', 'name': 'kohdepaikat_' + nimi, 'features': [
-        {'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]},
-         'properties': p['properties']} for p, (lon, lat) in zip(piirteet, ll)]}
-    ulos = os.path.join(kansio, 'kohdepaikat_%s.geojson' % nimi)
-    with open(ulos + '.osa', 'w', encoding='utf-8') as f:
-        json.dump(fc, f, ensure_ascii=False, separators=(',', ':'))
-    os.replace(ulos + '.osa', ulos)
+    pvm = datetime.date.today().isoformat()
+    ulos = None
+    for paate, kentat in (('', SOVELLUS_KENTAT), ('_tarkka', None)):
+        fc = {'type': 'FeatureCollection', 'name': 'kohdepaikat_' + nimi, 'features': [
+            {'type': 'Feature', 'geometry': {'type': 'Point', 'coordinates': [round(lon, 6), round(lat, 6)]},
+             'properties': p['properties'] if kentat is None else {k: p['properties'].get(k) for k in kentat}}
+            for p, (lon, lat) in zip(piirteet, ll)]}
+        ulos = os.path.join(kansio, 'kohdepaikat_%s_%s%s.geojson' % (nimi, pvm, paate))
+        with open(ulos + '.osa', 'w', encoding='utf-8') as f:
+            json.dump(fc, f, ensure_ascii=False, separators=(',', ':'))
+        os.replace(ulos + '.osa', ulos)
+        loki.info('GeoJSON%s: %s (%.1f Mt)', ' (kaikki kentät)' if paate else ' (sovellus)', ulos, os.path.getsize(ulos) / 1e6)
     kentat = ['ruutu', 'ehdokkaat', 'pisteet_70', 'pysahdyspaikat', 'pysahdys_hyvaksytty', 'pysahdys_tuloksessa', 'kesto_s',
               'reunapisteet', 'ei_korkeutta', 'tie_tai_taajama', 'poissulkualue', 'yovalo', 'horisonttiin', 'sektori_hylatty',
-              'horisontti', 'pihapiiri', 'palstalohkot', 'ennen_harvennusta']
+              'horisontti', 'pihapiiri', 'palstalohkot', 'ennen_harvennusta', 'talvitie', 'pohjoisen_saanto']
     csvp = os.path.join(kansio, 'yhteenveto_%s.csv' % nimi)
     with open(csvp, 'w', encoding='utf-8-sig', newline='') as f:
         w = csv.DictWriter(f, kentat, delimiter=';', extrasaction='ignore')
@@ -176,7 +211,6 @@ def kokoa_alue(tyo, nimi, tunnukset=None):
     loki.info('TULOS: %d ehdokasta, joista %d >= 70 pistettä; pysähdyspaikkoja hyväksytty %d / %d; %d ruutua%s',
               len(piirteet), sum(r.get('pisteet_70', 0) for r in rivit), sum(r.get('pysahdys_hyvaksytty', 0) for r in rivit),
               sum(r.get('pysahdyspaikat', 0) for r in rivit), len(rivit), (', %d ruutua epäonnistunut' % virheita) if virheita else '')
-    loki.info('GeoJSON:    %s', ulos)
     loki.info('Yhteenveto: %s', csvp)
     return ulos
 
@@ -191,8 +225,10 @@ def main(argv=None):
     p.add_argument('--enintaan', type=int, help='laske enintään näin monta ruutua')
     p.add_argument('--tyo', default=A.TYO_OLETUS, help='työkansio (välimuisti, tulokset, loki); oletus %(default)s')
     p.add_argument('--viirs', default=A.VIIRS_OLETUS, help='VIIRS .tif.gz')
-    p.add_argument('--vertaa', help='Rovaniemen testin GeoPackage (aurora_rovaniemi.gpkg)')
-    p.add_argument('--taso', default='ehdokaspaikat_v2', help='vertailutaso, oletus %(default)s')
+    p.add_argument('--vertaa', help='Rovaniemen QGIS-laskenta: aurora_rovaniemi.gpkg tai kohdepaikat_v3.geojson')
+    p.add_argument('--taso', default='ehdokaspaikat_v3', help='vertailutaso (GeoPackage), oletus %(default)s')
+    p.add_argument('--omat', help='omat revontulipaikat (GeoPackage / GeoJSON); oletus: --vertaa-tiedoston taso, jonka nimessä on "revontuli" tai "omat"')
+    p.add_argument('--omat-taso', dest='omat_taso', help='omien paikkojen taso, jos tiedostossa on useita')
     p.add_argument('--uudelleen', action='store_true', help='laske myös valmiit ruudut uudelleen (aineistot välimuistista)')
     args = p.parse_args(argv)
     lokitus(args.tyo, 'bbox' if args.bbox else args.alue)
@@ -205,7 +241,7 @@ def main(argv=None):
     if args.komento == 'vertaa':
         if len(args.tiedostot) != 2:
             p.error('vertaa: anna <tulos.geojson> <vertailu.gpkg>')
-        return 0 if vertailu.vertaa(args.tiedostot[0], args.tiedostot[1], args.taso) else 1
+        return 0 if vertailu.vertaa(args.tiedostot[0], args.tiedostot[1], args.taso, args.omat, args.omat_taso)['ok'] else 1
     return aja(args)
 
 

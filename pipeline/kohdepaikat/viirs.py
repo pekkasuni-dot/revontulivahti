@@ -230,7 +230,7 @@ def kajo(valo, hila_m=None):
 
 
 def kajopisteet(k):
-    """Pistevähennys 0–20 logaritmisesti: kajo <= 5 -> 0, >= 1000 -> 20."""
+    """Pistevähennys 0–20 logaritmisesti kokonaislukuna: round(clamp(20 × ln(kajo / 5) / ln(200), 0, 20))."""
     k = np.asarray(k, np.float64)
     p = A.KAJO_PISTEET * np.log(np.maximum(k, 1e-9) / A.KAJO_NOLLA) / math.log(A.KAJO_TAYSI / A.KAJO_NOLLA)
-    return np.clip(p, 0, A.KAJO_PISTEET)
+    return np.floor(np.clip(p, 0, A.KAJO_PISTEET) + 0.5)

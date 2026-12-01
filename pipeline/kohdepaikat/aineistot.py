@@ -351,17 +351,18 @@ class Lahteet:
             alku += len(ps)
 
     def digiroad_viivat(self, ruutu, laji):
-        """laji = 'valaistu' tai 'talvihoito' (vain autoteiden talvihoitoluokat)."""
-        polku = os.path.join(self.vm, 'digiroad', ruutu.tunnus, laji + '.geojsonl')
+        """laji = 'valaistu' tai 'talvihoito' (vain talvihoidetut autotiet, asetukset.talvihoidettu)."""
+        # hoitoluokat tallennetaan kaikki arvoineen ja suodatetaan luettaessa: säännön muutos ei vaadi uutta hakua
+        polku = os.path.join(self.vm, 'digiroad', ruutu.tunnus, ('valaistu' if laji == 'valaistu' else 'hoitoluokat') + '.geojsonl')
         if not os.path.exists(polku):
             if laji == 'valaistu':
                 ps = self._wfs(A.DIGIROAD_WFS, A.DIGIROAD_VALAISTU, ruutu.bbox, (), 'Digiroad')
             else:
-                ps = [p for p in self._wfs(A.DIGIROAD_WFS, A.DIGIROAD_HOITO, ruutu.bbox, ('arvo',), 'Digiroad')
-                      if p['properties'].get('arvo') in A.DIGIROAD_TALVI_ARVOT]
+                ps = self._wfs(A.DIGIROAD_WFS, A.DIGIROAD_HOITO, ruutu.bbox, ('arvo',), 'Digiroad')
             _kirjoita(polku, _rivit(ps))
             loki.info('%s: Digiroad %s haettu, %d viivaa', ruutu.tunnus, laji, len(ps))
-        return _lue_rivit(polku)
+        ps = _lue_rivit(polku)
+        return ps if laji == 'valaistu' else [p for p in ps if A.talvihoidettu((p.get('properties') or {}).get('arvo'))]
 
     # ---- pisteaineistot koko alueelle (haetaan kerran) ----------------------------------------
     def _alue_bbox(self):
@@ -369,7 +370,7 @@ class Lahteet:
         return (int(b[0]) - 5000, int(b[1]) - 5000, int(b[2]) + 5000, int(b[3]) + 5000)
 
     def _osm(self):
-        polku = os.path.join(self.vm, 'pisteet', 'osm.json')
+        polku = os.path.join(self.vm, 'pisteet', 'osm_v3.json')
         if os.path.exists(polku):
             with open(polku, encoding='utf-8') as f:
                 return json.load(f)
@@ -380,12 +381,17 @@ class Lahteet:
         elementit = {}
         palat = [(la, lo) for la in range(int(math.floor(lat0)), int(math.ceil(lat1)))
                  for lo in range(int(math.floor(lon0 / A.OSM_PALA_LON)) * A.OSM_PALA_LON, int(math.ceil(lon1)), A.OSM_PALA_LON)]
-        for n, (lat, lon) in enumerate(palat):          # pala kerrallaan, jokainen omaan välimuistiin
-            osa = os.path.join(self.vm, 'pisteet', 'osm_%02d_%02d.json' % (lat, lon))
+        # Kaksi hakua palaa kohden: vanha (pysäköinti, laavut) ja näköalapaikat (lisätty 1.12.2026 omana hakunaan,
+        # jotta jo haettuja paloja ei tarvitse hakea uudelleen).
+        haut = [('osm', 'nwr["amenity"="parking"]%s;nwr["highway"="rest_area"]%s;nwr["amenity"="shelter"]%s;'
+                        'nwr["tourism"="wilderness_hut"]%s;nwr["leisure"="firepit"]%s;'),
+                ('osmv', 'nwr["tourism"="viewpoint"]%s;')]
+        tyot = [(la, lo, etu, malli) for (la, lo) in palat for etu, malli in haut]
+        for n, (lat, lon, etu, malli) in enumerate(tyot):          # pala kerrallaan, jokainen omaan välimuistiin
+            osa = os.path.join(self.vm, 'pisteet', '%s_%02d_%02d.json' % (etu, lat, lon))
             if not os.path.exists(osa):
                 bb = '(%.4f,%.4f,%.4f,%.4f)' % (max(lat, lat0), max(lon, lon0), min(lat + 1, lat1), min(lon + A.OSM_PALA_LON, lon1))
-                q = ('[out:json][timeout:120];(nwr["amenity"="parking"]%s;nwr["highway"="rest_area"]%s;nwr["amenity"="shelter"]%s;'
-                     'nwr["tourism"="wilderness_hut"]%s;nwr["leisure"="firepit"]%s;);out center tags;' % (bb, bb, bb, bb, bb))
+                q = '[out:json][timeout:120];(' + malli.replace('%s', bb) + ');out center tags;'
                 data, virhe = None, None
                 for i in range(A.OSM_YRITYKSET):
                     palvelin = A.OVERPASS[i % len(A.OVERPASS)]
@@ -403,17 +409,20 @@ class Lahteet:
                 if data is None:
                     raise RuntimeError('Overpass: pala %d° %d° ei onnistunut (%s)' % (lat, lon, virhe))
                 _kirjoita(osa, data)
-                loki.info('OSM: pala %d/%d haettu', n + 1, len(palat))
+                loki.info('OSM: haku %d/%d valmis', n + 1, len(tyot))
             with open(osa, encoding='utf-8') as f:
                 for e in json.load(f)['elements']:
                     elementit['%s/%s' % (e['type'], e['id'])] = e
-        ulos = {'laavut': [], 'parkit': []}
+        ulos = {'laavut': [], 'parkit': [], 'nakoalat': []}
         for e in elementit.values():
             t = e.get('tags') or {}
             c = e.get('center') or e
             if 'lat' not in c:
                 continue
-            if t.get('amenity') == 'parking' or t.get('highway') == 'rest_area':
+            if t.get('tourism') == 'viewpoint':
+                if t.get('access') not in ('private', 'no'):
+                    ulos['nakoalat'].append([c['lon'], c['lat'], t.get('name', '')])
+            elif t.get('amenity') == 'parking' or t.get('highway') == 'rest_area':
                 if t.get('access') in ('private', 'no', 'permit', 'residents') or t.get('parking') in ('underground', 'multi-storey'):
                     continue
                 ulos['parkit'].append([c['lon'], c['lat'], t.get('name', '')])
@@ -422,12 +431,21 @@ class Lahteet:
             elif t.get('access') in ('private', 'no'):
                 continue
             else:
-                ulos['laavut'].append([c['lon'], c['lat'], t.get('name', '')])
+                # alatyyppi vientikenttään lahde (OLETUS: QGIS-viennin luokat laavu / kota / tulipaikka / katos)
+                if t.get('leisure') == 'firepit':
+                    laji = 'tulipaikka'
+                elif t.get('tourism') == 'wilderness_hut':
+                    laji = 'kota'
+                elif t.get('shelter_type') in (None, 'lean_to', 'basic_hut', 'weather_shelter'):
+                    laji = 'laavu'
+                else:
+                    laji = 'katos'
+                ulos['laavut'].append([c['lon'], c['lat'], t.get('name', ''), laji])
         for k in ulos:
             xy = wgs_tm35([(p[0], p[1]) for p in ulos[k]])
-            ulos[k] = [[round(x, 1), round(y, 1), p[2]] for (x, y), p in zip(xy, ulos[k])]
+            ulos[k] = [[round(x, 1), round(y, 1)] + list(p[2:]) for (x, y), p in zip(xy, ulos[k])]
         _kirjoita(polku, json.dumps(ulos, ensure_ascii=False))
-        loki.info('OSM: %d pysäköintipaikkaa, %d laavua/kotaa/tulipaikkaa', len(ulos['parkit']), len(ulos['laavut']))
+        loki.info('OSM: %d pysäköintipaikkaa, %d laavua/kotaa/tulipaikkaa, %d näköalapaikkaa', len(ulos['parkit']), len(ulos['laavut']), len(ulos['nakoalat']))
         return ulos
 
     def _pistetaso(self, tiedosto, pohja, taso, kentat, otsake):
@@ -437,16 +455,16 @@ class Lahteet:
         return [p for p in _lue_rivit(polku) if (p.get('geometry') or {}).get('type') == 'Point']
 
     def pisteet(self):
-        """Pysähdyspaikat ja laavut koko alueelta: dict nimi -> (xy-taulukko n × 2, nimet)."""
+        """Pysähdyspaikat ja laavut koko alueelta: dict nimi -> (xy-taulukko n × 2, nimet[, lajit])."""
         if self._pisteet is not None:
             return self._pisteet
         osm = self._osm()
-        laavut = [(p[0], p[1], p[2], 'osm') for p in osm['laavut']]
+        laavut = [(p[0], p[1], p[2], p[3] if len(p) > 3 else 'laavu') for p in osm['laavut']]
         lipas = []
         for taso in A.LIPAS_TASOT:
             for p in self._pistetaso(taso.split(':')[1] + '.geojsonl', A.LIPAS_WFS, taso, ('nimi_fi', 'tyyppikoodi'), 'Lipas'):
                 c = p['geometry']['coordinates']
-                lipas.append((c[0], c[1], p['properties'].get('nimi_fi') or '', 'lipas'))
+                lipas.append((c[0], c[1], p['properties'].get('nimi_fi') or '', 'tulipaikka' if '206' in taso else 'laavu'))
         # Lipas ensin (nimi on yleensä parempi); OSM-laavu alle 50 m:n päässä Lipaksen laavusta on sama kohde
         if lipas and laavut:
             lx = np.array([(p[0], p[1]) for p in lipas])
@@ -461,10 +479,11 @@ class Lahteet:
         def taulu(lista):
             return (np.array([(p[0], p[1]) for p in lista], np.float64).reshape(-1, 2), [p[2] for p in lista])
 
-        self._pisteet = {'laavu': taulu(laavut), 'levahdys': taulu(lev), 'parkki': taulu([tuple(p) for p in osm['parkit']]),
-                         'parkki_digiroad': taulu(dpark)}
-        loki.info('Pisteaineistot: %d laavua (Lipas %d), %d levähdysaluetta, %d OSM-pysäköintiä, %d Digiroad-pysäköintiä',
-                  len(laavut), len(lipas), len(lev), len(osm['parkit']), len(dpark))
+        self._pisteet = {'laavu': taulu(laavut) + ([p[3] for p in laavut],), 'levahdys': taulu(lev),
+                         'parkki': taulu([tuple(p) for p in osm['parkit']]), 'parkki_digiroad': taulu(dpark),
+                         'nakoala': taulu([tuple(p) for p in osm.get('nakoalat', [])])}
+        loki.info('Pisteaineistot: %d laavua (Lipas %d), %d levähdysaluetta, %d OSM-pysäköintiä, %d Digiroad-pysäköintiä, %d näköalapaikkaa',
+                  len(laavut), len(lipas), len(lev), len(osm['parkit']), len(dpark), len(osm.get('nakoalat', [])))
         return self._pisteet
 
     # ---- VIIRS --------------------------------------------------------------------------------

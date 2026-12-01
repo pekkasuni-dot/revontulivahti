@@ -82,7 +82,7 @@ PYSAKOINTI_M = 150       # OLETUS: pysäköinti tällä säteellä -> "Pysäköi
 LAAVU_LAHELLA_M = 1000   # OLETUS: laavu ilmoitetaan (kävelymatka) tältä säteeltä
 
 # --- Seulontapisteet (QGIS v3): sektori + aukean tyyppi + tie + laavu − kajo, alaraja 0 -----------
-P_SEKTORI = 40           # 40 × (sektori − 60) / 120: 120° = 20, 180° = 40; yli 180° (vain pohjoisessa) = 40 (OLETUS)
+P_SEKTORI = 40           # 40 × (sektori − 60) / 120: 120° = 20, 180° = 40; vähintään 180° = 40 (Pekka hyväksyi 1.12.2026)
 P_SEKTORI_NOLLA = 60
 P_SEKTORI_VALI = 120
 P_AUKEA = 25             # 25 × kerroin
@@ -139,7 +139,8 @@ OVERPASS = ('https://overpass-api.de/api/interpreter', 'https://overpass.private
 OSM_PALA_LON = 3          # haku 1° × 3° paloina (koko Lappi kerralla aikakatkeaa ruuhkassa)
 OSM_YRITYKSET = 15
 OSM_YHDISTA_M = 50       # sama laavu OSM:ssä ja Lipaksessa, jos alle 50 m
-NAKOALA_TIE_MAX_M = 300  # näköalapaikka (OSM tourism=viewpoint) kelpaa, jos tie on enintään näin kaukana
+NAKOALA_TIE_MAX_M = 300  # näköalapaikka (OSM tourism=viewpoint) kelpaa, jos tie on enintään näin kaukana; muilta
+                         # pysähdyspaikoilta tietä ei vaadita (Pekka hyväksyi 1.12.2026)
 
 # Luke MVMI 2023, puuston keskipituus (dm), 16 m, koko maa yhtenä COG-tiedostona (1,9 Gt). Luetaan ikkuna kerrallaan
 # (/vsicurl/); jos tiedosto on ladattu välimuistikansioon nimellä keskipituus_vmi1x_1923.tif, käytetään sitä.

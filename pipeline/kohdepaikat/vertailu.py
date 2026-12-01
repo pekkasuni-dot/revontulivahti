@@ -18,7 +18,8 @@ loki = logging.getLogger('kohdepaikat')
 SALLITTU_ERO = 0.25      # määrien pitää olla samaa luokkaa: enintään 25 % ero
 OSUMA_M = 100            # vertailupiste "löytyy", jos skriptin piste on alle tämän päässä
 OMA_OSUMA_M = 300        # oma revontulipaikka "osuu", jos ehdokas on alle tämän päässä
-OMAT_TASOT = ('revontuli', 'omat')
+OMA_TASO = 'omat_paikat'    # omat revontulipaikat GeoPackagessa (Pekka 1.12.2026)
+OMAT_TASOT = ('revontuli', 'omat')   # varalla: taso, jonka nimessä on jompikumpi
 
 
 def _taso(tiedosto, taso=None, vihjeet=None):
@@ -72,8 +73,11 @@ def ulottuvuus(tiedosto, taso):
 
 
 def omat_paikat(tiedosto, taso=None):
-    """Omat revontulipaikat: [(nimi, x, y), ...] ETRS-TM35FIN-tasossa."""
-    xy, props, _ = _pisteet(tiedosto, taso, None if taso else OMAT_TASOT)
+    """Omat revontulipaikat: [(nimi, x, y), ...] ETRS-TM35FIN-tasossa.
+
+    GeoPackagesta luetaan taso omat_paikat (tai --omat-taso); jos sitä ei ole, taso jonka nimessä on "revontuli" tai "omat".
+    """
+    xy, props, _ = _pisteet(tiedosto, taso or OMA_TASO, None if taso else OMAT_TASOT)
     ulos = []
     for i, (p, pr) in enumerate(zip(xy, props)):
         nimi = next((str(pr[k]) for k in ('nimi', 'name', 'Nimi', 'Name') if pr.get(k)), 'paikka %d' % (i + 1))
@@ -152,7 +156,7 @@ def vertaa(tulos_geojson, vertailu, taso='ehdokaspaikat_v3', omat=None, omat_tas
             loki.info('4) talvitie, %-8s 1: %d, 0: %d', nimi + ':', *T[nimi + '_talvitie'])
         loki.info('   >= 70 pistettä, %s: %d', nimi, sum(1 for p in props if _luku(p.get('pisteet')) and p['pisteet'] >= 70))
     paikat = []
-    try:                                 # omat revontulipaikat: --omat tai GeoPackagen taso, jonka nimessä on "revontuli" tai "omat"
+    try:                                 # omat revontulipaikat: --omat tai vertailun GeoPackage, taso omat_paikat
         if omat or vertailu.lower().endswith('.gpkg'):
             paikat = omat_paikat(omat or vertailu, omat_taso)
     except Exception as e:

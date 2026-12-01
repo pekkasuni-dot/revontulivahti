@@ -8,7 +8,7 @@
   python aja.py vertaa <tulos_tarkka.geojson> <aurora_rovaniemi.gpkg | kohdepaikat_v3.geojson>
 
 Vertailun valinnat: --taso (oletus ehdokaspaikat_v3), --omat <tiedosto> [--omat-taso <taso>] = Pekan omat
-revontulipaikat (osumat alle 300 m ja selvitys, miksi paikka jäi löytymättä).
+revontulipaikat (GeoPackagen taso omat_paikat; osumat alle 300 m ja selvitys, miksi paikka jäi löytymättä).
 
 Ohje: LUEMINUT.md.
 """
@@ -227,8 +227,8 @@ def main(argv=None):
     p.add_argument('--viirs', default=A.VIIRS_OLETUS, help='VIIRS .tif.gz')
     p.add_argument('--vertaa', help='Rovaniemen QGIS-laskenta: aurora_rovaniemi.gpkg tai kohdepaikat_v3.geojson')
     p.add_argument('--taso', default='ehdokaspaikat_v3', help='vertailutaso (GeoPackage), oletus %(default)s')
-    p.add_argument('--omat', help='omat revontulipaikat (GeoPackage / GeoJSON); oletus: --vertaa-tiedoston taso, jonka nimessä on "revontuli" tai "omat"')
-    p.add_argument('--omat-taso', dest='omat_taso', help='omien paikkojen taso, jos tiedostossa on useita')
+    p.add_argument('--omat', help='omat revontulipaikat (GeoPackage: taso omat_paikat; tai GeoJSON); oletus: --vertaa-tiedoston taso omat_paikat')
+    p.add_argument('--omat-taso', dest='omat_taso', help='omien paikkojen taso, jos se ei ole omat_paikat')
     p.add_argument('--uudelleen', action='store_true', help='laske myös valmiit ruudut uudelleen (aineistot välimuistista)')
     args = p.parse_args(argv)
     lokitus(args.tyo, 'bbox' if args.bbox else args.alue)

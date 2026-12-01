@@ -1,5 +1,9 @@
 # Kohdepaikkojen esilaskenta (Aurora Atlas Guide)
 
+> **Tauko 1.12.2026:** koko Lapin ajoa ei tehdä toistaiseksi. Pistokokeessa paikkoja oli liikaa, ja ainakin yksi osui
+> keskelle kasvihuoneita: rakennukset eivät ole mukana näkymälaskennan pintamallissa (korkeusmalli + puuston pituus).
+> Pekka testaa parempaa pintamallia (latvusmalli + rakennukset tai pistepilvi), ja säännöt voivat muuttua.
+
 Laskee revontulien katselupaikat koko Lapin maakunnalle ARCHITECTURE.md §9.5:n säännöillä (päätökset 112, 113, 117 ja 118;
 QGIS-laskenta v3: horisontti ≤ 10°, sektori ≥ 120°).
 Ajetaan Pekan koneella, ei GitHubissa. Tulos viedään R2:een vasta, kun Pekka on tarkistanut sen.
@@ -26,14 +30,15 @@ rem 2. Kokeile jokaista aineistolähdettä pienellä pyynnöllä (noin minuutti)
 python aja.py tarkista-lahteet
 
 rem 3. Rovaniemen testialue ja vertailu QGIS-laskentaan v3 (taso ehdokaspaikat_v3; myös kohdepaikat_v3.geojson käy)
-python aja.py aja --alue rovaniemi --vertaa C:\Users\Pekka\Documents\QGIS\Aurora_kohdepaikat\aurora_rovaniemi.gpkg --omat C:\polku\omat_revontulipaikat.gpkg
+python aja.py aja --alue rovaniemi --vertaa C:\Users\Pekka\Documents\QGIS\Aurora_kohdepaikat\data\aurora_rovaniemi.gpkg
 
-rem 4. Koko Lappi yön yli. VASTA kun Pekka on katsonut vertailun ja antanut luvan.
+rem 4. Koko Lappi yön yli. TAUOLLA (1.12.2026): ei ajeta ennen kuin Pekka antaa luvan.
 python aja.py aja --alue lappi
 ```
 
-`--omat` on tiedosto, jossa ovat Pekan omat revontulipaikat (GeoPackage tai GeoJSON, pisteet; `--omat-taso`, jos tasoja on
-useita). Jos se puuttuu ja vertailutiedosto on GeoPackage, skripti etsii siitä tason, jonka nimessä on "revontuli" tai "omat".
+Omat revontulipaikat luetaan vertailun GeoPackagesta tasosta `omat_paikat`. Jos ne ovat toisessa tiedostossa, anna se
+valinnalla `--omat C:\Users\Pekka\Documents\QGIS\Aurora_kohdepaikat\data\<tiedosto>.gpkg` (taso `omat_paikat`; muu taso
+valinnalla `--omat-taso`). GeoJSON käy myös.
 
 Vaiheen 3 lopussa loki tulostaa vertailun (toimeksianto A7):
 1. määrät lähteittäin (QGIS v3: 4 469 paikkaa, 4 288 aukean reunaa, 181 pysähdyspaikkaa)
@@ -105,10 +110,8 @@ Tarkistuskentät vain `_tarkka`-tiedostossa: `id`, `laavu_nimi`, `horisontti` (s
 ## Tulkinnat, jotka pitää tarkistaa Rovaniemen vertailulla
 Säännöt ja pisteytys ovat nyt QGIS-laskennan v3 mukaiset (toimeksianto 1.12.2026). Nämä ovat yhä tulkintoja tai uusia
 sääntöjä (`asetukset.py`, merkintä OLETUS):
-- pohjoisen sääntö: raja 68,0° N, sektori mihin suuntaan tahansa; yli 180°:n sektori saa täydet 40 pistettä
+- pohjoisen sääntö: raja 68,0° N, sektori mihin suuntaan tahansa
 - tunturi (puuton metsämaa yli 400 m, kerroin 0,8) ja hakkuuaukio (kerroin 0,5); aukean vähimmäiskoko 0,5 ha
-- näköalapaikoilta vaaditaan tie ≤ 300 m; muilta pysähdyspaikoilta (laavut, parkkipaikat, levähdysalueet) tietä ei vaadita
-  kuten ei aiemminkaan. Jos QGIS vaatii tien kaikilta, vertailun kohta 1 näyttää eron pysähdyspaikkojen määrässä.
 - `tieyhteys`-teksti seuraa kenttää `talvitie` (v2:ssa "Talvihoidettu tie" tarkoitti pelkkää ≤ 300 m:n etäisyyttä)
 - laavun alatyyppi kenttään `lahde`: OSM `leisure=firepit` ja Lipas 206 = tulipaikka, `tourism=wilderness_hut` = kota,
   muu kuin laavutyyppinen `amenity=shelter` = katos, muut = laavu
@@ -117,6 +120,9 @@ sääntöjä (`asetukset.py`, merkintä OLETUS):
 - paikallinen yövalo = VIIRS-arvo 500 m hilassa pisteen kohdalla
 - katuvalohuomautus, kun valaistu tie on alle 50 m
 - horisontin etäisyysaskel 10 m (alle 200 m), 20 m (alle 1 km), 50 m (1–3 km); maan kaarevuutta ei huomioida
+
+Pekka hyväksyi 1.12.2026: tie ≤ 300 m vaaditaan pysähdyspaikoista vain näköalapaikoilta, ja vähintään 180°:n sektori saa
+täydet 40 pistettä.
 
 ## Tiedostot
 - `aja.py` komennot, ruutujen läpikäynti, jatkaminen, kokoaminen

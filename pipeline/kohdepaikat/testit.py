@@ -375,6 +375,29 @@ class Vertailu(unittest.TestCase):
         self.assertEqual(T['omat'], (1, 2, 2))
         self.assertFalse(T['ok'])
 
+    def test_omat_paikat_tasosta(self):
+        """Omat revontulipaikat luetaan GeoPackagen tasosta omat_paikat, vaikka tiedostossa olisi muita tasoja."""
+        from osgeo import ogr
+        with tempfile.TemporaryDirectory() as k:
+            polku = os.path.join(k, 'a.gpkg')
+            ds = ogr.GetDriverByName('GPKG').CreateDataSource(polku)
+            for taso, pisteet in (('ehdokaspaikat_v3', [(440000, 7370000, 'ehdokas')]), ('omat_vanha', [(1, 1, 'väärä')]),
+                                  ('omat_paikat', [(440100, 7370100, 'Perunkajärventie'), (441000, 7371000, 'Toinen')])):
+                t = ds.CreateLayer(taso, aineistot.srs(), ogr.wkbPoint)
+                t.CreateField(ogr.FieldDefn('nimi', ogr.OFTString))
+                for x, y, nimi in pisteet:
+                    f = ogr.Feature(t.GetLayerDefn())
+                    g = ogr.Geometry(ogr.wkbPoint)
+                    g.AddPoint_2D(x, y)
+                    f.SetGeometry(g)
+                    f.SetField('nimi', nimi)
+                    t.CreateFeature(f)
+            ds = None
+            omat = vertailu.omat_paikat(polku)
+            self.assertEqual([p[0] for p in omat], ['Perunkajärventie', 'Toinen'])
+            self.assertAlmostEqual(omat[0][1], 440100, 1)
+            self.assertEqual([p[0] for p in vertailu.omat_paikat(polku, 'omat_vanha')], ['väärä'])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

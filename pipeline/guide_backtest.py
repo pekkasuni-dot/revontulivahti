@@ -190,7 +190,7 @@ def analysoi(kansio, pisteet_polku, raportti):
         """Valintatarkistus: jokaiselle yölle ja saapumistunnille (20-01, arvo = saapumistunti + seuraava tunti)
         valitaan ennusteen selkein paikka. Osuus tapauksista, joissa se on toteutuneesti selkeimmän neljänneksen joukossa.
         Mukana vain tapaukset, joissa toteutuneen pilvisyyden vaihtelu alueella on vähintään 20 %-yks. (muuten ei valinnanvaraa)."""
-        osumat, haitta, hyoty, tapauksia = [], [], [], 0
+        osumat, haitta, hyoty, tapauksia, sattuma = [], [], [], 0, []
         for h in range(6):
             e = (ennuste[:, :, h] + ennuste[:, :, h + 1]) / 2
             t = (totuus[:, :, h] + totuus[:, :, h + 1]) / 2
@@ -201,8 +201,10 @@ def analysoi(kansio, pisteet_polku, raportti):
                 tapauksia += 1
                 k = int(np.argmin(ey))
                 osumat.append(ty[k] <= np.percentile(ty, 25))
+                sattuma.append((ty <= np.percentile(ty, 25)).mean())       # satunnaisen valinnan osumatodennäköisyys (tasatilanteet mukana)
                 haitta.append(ty[k] - ty.min())
                 hyoty.append(ty.mean() - ty[k])
+        valinta.sattuma = 100 * float(np.mean(sattuma))
         return tapauksia, 100 * np.mean(osumat), float(np.mean(haitta)), float(np.mean(hyoty))
 
     rivit = ['## Tulokset', '',
@@ -220,7 +222,7 @@ def analysoi(kansio, pisteet_polku, raportti):
                 tap, osuus, haitta, hyoty = valinta(e, T)
                 rivit.append('| %s | %s | %.1f | %+.1f | %.0f %% | %.0f %% (n = %d) | %.1f | %.1f |' % (
                     tapanimi(t, s), nimet[m], np.abs(ero[ok]).mean(), ero[ok].mean(), 100 * luokka, osuus, tap, haitta, hyoty))
-        rivit.append('')
+        rivit += ['', 'Vertailu: satunnainen valinta osuu parhaaseen neljännekseen %.0f %%:ssa näistä tapauksista (tasatilanteet mukana).' % valinta.sattuma, '']
     # yksimielisyys (B2): kuinka usein toteutunut on selkeä (< 50 %), kun k / N mallia ennustaa selkeää paikan ruudussa
     N = len(mallit)
     selkea = np.stack([E[('a', 0, m)][:, :, H] < 50 for m in mallit]).sum(0)

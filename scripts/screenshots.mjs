@@ -2563,15 +2563,16 @@ const STATES = {
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     const cdp = await page.context().newCDPSession(page), out = [];
     await page.evaluate(() => { state.ownLoc = {lat: 66.50, lon: 25.73}; haptic.call = () => {}; });
-    for(const [rate, drive] of [[1, 360], [4, 360], [6, 360], [6, 120]]){
-      await page.evaluate(d => { guide.o = {driveMin: d, window: 'dark', places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}; guide.res = null; if(!guide.open) guideOpen(); guideSetMode('form'); guideRender(); }, drive);
+    // viimeinen = yläraja: talvitiesuodatus pois ja KAIKKI lohkot pisteytetään (ei aluetason karsintaa)
+    for(const [rate, drive, all] of [[1, 360], [4, 360], [6, 360], [6, 120], [6, 360, true]]){   // yläraja: kaikki lohkot, mutta pisteytettäviä enintään GUIDE.scoreMax
+      await page.evaluate(([d, all]) => { AuroraCore.GUIDE.block.top = all ? 999 : 6; guide.o = {driveMin: d, window: 'dark', places: 'both', order: 'best', allRoads: !!all, start: {kind: 'own'}}; guide.res = null; if(!guide.open) guideOpen(); guideSetMode('form'); guideRender(); }, [drive, all]);
       await cdp.send('Emulation.setCPUThrottlingRate', {rate});
       await page.evaluate(() => guideRun());
-      await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 120000});
+      await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 300000});
       await cdp.send('Emulation.setCPUThrottlingRate', {rate: 1});
-      out.push(await page.evaluate(([rate, drive]) => ({hidastus: rate, ajoaikaMin: drive, laskentaMs: Math.round(guide.ms), latausJaLaskentaMs: Math.round(guide.wait), ...guide.res.counts, malleja: guide.res.models}), [rate, drive]));
+      out.push(await page.evaluate(([rate, drive]) => ({hidastus: rate, ajoaikaMin: drive, kaikkiLohkot: AuroraCore.GUIDE.block.top > 6, laskentaMs: Math.round(guide.ms), latausJaLaskentaMs: Math.round(guide.wait), ...guide.res.counts, malleja: guide.res.models}), [rate, drive]));
+      console.log('    guide-nopeus: ' + JSON.stringify(out[out.length - 1]));
     }
-    for(const o of out) console.log('    guide-nopeus: ' + JSON.stringify(o));
     if(out[0].pre < 50000) throw new Error('guide-nopeus: aja valinnalla --guide=iso (paikkoja ' + out[0].pre + ')');
     if(out.some(o => o.laskentaMs > 20000)) throw new Error('guide-nopeus: laskenta yli 20 s');
   },
@@ -3908,7 +3909,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide'];
+    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');

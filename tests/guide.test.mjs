@@ -319,5 +319,13 @@ test('suorituskyky: 60 000 paikkaa (koko Lapin arvio), 6 h ja 4 mallia alle 4 s 
   assert.equal(r.places.length, 8);
   assert.ok(r.counts.scored < list.length / 2, 'pisteytettiin ' + r.counts.scored);
   assert.ok(ms < 4000, 'kesti ' + ms + ' ms');
+  assert.ok(r.counts.scored <= A.GUIDE.scoreMax + 1 && r.counts.thinned > 0);       // laskenta-ajan katto: harvennus ruuduittain
+  // hourCloudPct = editedHourCloud(...).pct (yksi näytteistys)
+  const g = {lat0: 60, lat1: 70, lon0: 20, lon1: 30, nlat: 3, nlon: 3, dlat: 5, dlon: 5, times: [new Date(NOW.getTime() - 3600e3), new Date(NOW.getTime() + 3600e3)]};
+  const st = v => ({data: {vals: Float32Array.from([v, v, v, v, v + 0.2, v, v, v, v])}}), getStep = i => st(i ? 0.6 : 0.2), has = () => true;
+  for(const [la, lo] of [[65, 25], [66.3, 24.1], [61, 29]])
+    assert.equal(A.hourCloudPct(g, getStep, has, la, lo, NOW), A.editedHourCloud(g, getStep, has, la, lo, NOW).pct);
+  assert.equal(A.hourCloudPct(g, getStep, has, 75, 25, NOW), null);
+  assert.equal(A.hourCloudPct(g, getStep, () => false, 65, 25, NOW), undefined);
   console.log('    60 025 paikkaa: ' + ms + ' ms, pisteytetty ' + r.counts.scored + ', näytteitä ' + r.counts.samples);
 });

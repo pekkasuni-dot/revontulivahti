@@ -2307,7 +2307,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.453';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9465,7 +9465,10 @@ function guideGridList(){ return Object.keys(CLOUD_MODELS).map(id => id === stat
 function guideCloudsAt(lat, lon, at){
   const vals = [];
   let loading = false;
-  for(const g of guide.gridsNow){ const c = gridHourCloud(g, lat, lon, at); if(c === undefined) loading = true; else if(c) vals.push(c.pct); }
+  for(const g of guide.gridsNow){
+    const c = AuroraCore.hourCloudPct(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, lat, lon, at);
+    if(c === undefined) loading = true; else if(c != null) vals.push(c);
+  }
   return {vals, loading};
 }
 // Lähtöpaikka: oma sijainti (oletus), kartalta valittu piste tai tallennettu oma paikka. null = ei tiedossa.

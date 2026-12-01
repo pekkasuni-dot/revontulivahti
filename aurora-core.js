@@ -338,6 +338,19 @@ function editedHourCloud(g, getStep, has, lat, lon, date){
   return r && !(Number.isFinite(r.pct) && Number.isFinite(r.factor)) ? null : r;
 }
 
+// Pelkkä pilvisyys-% tunnille (Guide, mallien mediaani): sama tulos kuin editedHourCloud(...).pct, mutta yksi näytteistys
+// kahden sijaan. undefined = latautuu, null = ei dataa.
+function hourCloudPct(g, getStep, has, lat, lon, date){
+  if(!g) return undefined;
+  if(!cloudCovers(g, lat, lon)) return null;
+  if(date < g.times[0] || date > g.times[g.times.length-1]) return null;
+  const tf = timeFloatInArray(g.times, date), i0 = Math.floor(tf), i1 = Math.min(i0+1, g.times.length-1);
+  const h0 = has(i0), h1 = has(i1);
+  if(!h0 || !h1) return undefined;
+  const v = sampleGridField(g, getStep, 'vals', lat, lon, date);
+  return v == null || !Number.isFinite(v) ? null : Math.round(v*100);
+}
+
 /* ── Kuu (matalan tarkkuuden kaavat, Meeus / Astronomical Almanac) ── */
 function moonPos(date, lat, lon){
   const rad = Math.PI/180, d = date/86400000 - 10957.5;
@@ -1420,6 +1433,7 @@ const GUIDE = {
     snapDeg: 0.02,                           // näytteet 0,02° × 0,04° ruudukkoon (n. 2 km): lähekkäiset paikat jakavat näytteet
     agreePct: 50,                            // yksimielisyys: malli "näyttää selkeää", kun kokonaispilvisyys on alle tämän
     cls: [30, 60]},                          // pilvisektorin värit: selkeää < 30 %, puolipilvistä 30–60 %, pilvistä > 60 %
+  scoreMax: 3000,              // pisteytettäviä esilaskettuja paikkoja enintään: jos valituissa lohkoissa on enemmän, harvennetaan ruuduittain (paras seulontapistemäärä ruutua kohden)
   ownTiePct: 2,                // päätös 116: oma paikka voittaa, jos esilaskettu alle 5 km:n päässä on enintään näin paljon parempi
 };
 function guideBearing(lat1, lon1, lat2, lon2){
@@ -1676,6 +1690,19 @@ function guideAnalyze(origin, own, pre, o, now, src){
   ranked.slice(0, B.top).forEach(b => { b.used = true; });
   for(const b of blocks) if(b.own > 0) b.used = true;
   blocks.forEach(b => { b.rank = ranked.indexOf(b) + 1 || null; });
+  // Laskenta-ajan katto (koko Lapin tiedosto): jos valituissa lohkoissa on yli scoreMax paikkaa, pidetään ruutua kohden paras
+  // seulontapistemäärä ja ruutua kasvatetaan (2, 4, 8 km ...), kunnes määrä mahtuu. Pilvimallien tarkkuus on 5–28 km, joten
+  // saman ruudun paikat saisivat lähes saman pilvisyyden; esilaskennan pisteet ratkaisevat niiden välillä muutenkin (päätös 109).
+  let toScore = cand.filter(c => c.block.used), nThin = 0;
+  for(let cell = GUIDE.cloud.snapDeg; toScore.length > GUIDE.scoreMax; cell *= 2){
+    const best = new Map();
+    for(const c of toScore){
+      const k = Math.round(c.lat / cell) * 100000 + Math.round(c.lon / (2 * cell)), q = best.get(k);
+      if(!q || (c.pts || 0) > (q.pts || 0)) best.set(k, c);
+    }
+    nThin += toScore.length - best.size;
+    toScore = [...best.values()];
+  }
   // 3) pisteytys tunneittain
   const score = c => {
     const earliest = t0 + c.driveMin * 60e3, pts = guideSkyPoints(sky, c.lat, c.lon, c.sectorDir == null ? 0 : c.sectorDir);   // omat paikat: pohjoinen
@@ -1690,7 +1717,7 @@ function guideAnalyze(origin, own, pre, o, now, src){
   const ok = [], far = [], ownIn = [];
   let nScored = 0;
   for(const c of mine){ score(c); nScored++; if(c.inRange){ ownIn.push(c); ok.push(c); } else far.push(c); }   // omia ei karsita (päätös 116)
-  for(const c of cand){ if(!c.block.used) continue; score(c); nScored++; if(c.best) ok.push(c); }
+  for(const c of toScore){ score(c); nScored++; if(c.best) ok.push(c); }
   if(sky.loading) return {kind: 'loading', win};
   const R = c => c.best ? Math.round(c.best.rank) : -1;
   const byBest = (a, b) => R(b) - R(a) || (b.kind === 'own') - (a.kind === 'own') || (b.best ? b.best.rank : -1) - (a.best ? a.best.rank : -1) || (b.pts || 0) - (a.pts || 0) || a.km - b.km;
@@ -1735,7 +1762,7 @@ function guideAnalyze(origin, own, pre, o, now, src){
   ownIn.forEach(c => { c.num = picked.indexOf(c) + 1 || null; });
   return {kind: 'ok', win, limit, head, blocks, dirs, places: picked, ownIn, ownFar: far, models: sky.models, roadFilter: filterRoad,
     allWeak: picked.length > 0 && picked.every(c => visClass(top(c)) === 'weak'),
-    counts: {pre: nPre, crude: nRange, road: nRoad, scored: nScored, shown: picked.length, blocks: blocks.filter(b => b.used).length, blocksAll: blocks.length, samples: sky.samples}};
+    counts: {pre: nPre, crude: nRange, road: nRoad, thinned: nThin, scored: nScored, shown: picked.length, blocks: blocks.filter(b => b.used).length, blocksAll: blocks.length, samples: sky.samples}};
 }
 
 root.AuroraCore = {
@@ -1743,7 +1770,7 @@ root.AuroraCore = {
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,
-  sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud,
+  sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud, hourCloudPct,
   moonPos, moonEvents, nightBest, computeNight, weekWindows,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
   kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,

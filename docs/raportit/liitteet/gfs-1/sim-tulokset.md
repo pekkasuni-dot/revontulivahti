@@ -10,6 +10,10 @@ Nyt-hälytyksiä lokissa, joille GFS-arvo saatiin: 3863 (ilman GFS:ää 0). GFS 
 |---|---|---|---|---|
 | Nykyinen kaava: puolet pyöristettynä ylös (5 mallia → 3) | 78,5 % | 1,0 % | 20,0 % | 0,5 % |
 | Vaihtoehto: 5 mallilla riittää 2 | 97,5 % | 0,1 % | 1,4 % | 0,9 % |
+| Mediaani, GFS mukana | 73,3 % | 1,7 % | 25,0 % | 0,1 % |
+| Mediaani ilman GFS:ää (nykyiset mallit) | 68,6 % | 2,0 % | 29,4 % | 0,0 % |
+
+Kaava (puolet ylöspäin) ja mediaani antavat saman luokan: kun malleja on tasan 5, 2973 / 2973; kun malleja on muu määrä, 656 / 890.
 
 Nykyisellä kaavalla, lokin mallimäärän mukaan (GFS nostaa määrää yhdellä):
 
@@ -38,5 +42,7 @@ Bz-hälytyksiä, joissa lokissa on mallikohtainen pilvisyys (21.11. alkaen) ja G
 | 313_205 (66.8° N, 25.5° E) | 420 | 31 | 24 | 33 | 143 (34,0 %) | 136 (32,4 %) | 3 | 10 | 30,5 % | 3 |
 | 318_200 (69.3° N, 20.5° E) | 443 | 46 | 27 | 48 | 124 (28,0 %) | 104 (23,5 %) | 2 | 22 | 15,3 % | 3 |
 | 319_207 (69.8° N, 27.5° E) | 438 | 31 | 27 | 58 | 162 (37,0 %) | 166 (37,9 %) | 12 | 8 | 39,5 % | 3 |
+Nyt-ehto mediaanisäännöllä (kaikki seurantaruudut): 4 mallia 83, 5 mallia 86.
+
 | **Yhteensä** | 1714 | 121 | 86 | 152 | 532 (31,0 %) | 510 (29,8 %) | 21 | 43 | 28,6 % | 12 |
 

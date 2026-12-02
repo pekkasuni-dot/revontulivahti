@@ -8,8 +8,8 @@ Merkinnät: **[M]** = mitattu tai ajettu tässä työssä, **[E]** = ei todennet
 
 - **Vaihe 1 on toteutettu haarassa:** pilvet `scripts/fetch-clouds-gfs.py` + `pilvidata-gfs.yml`, tuuli `scripts/fetch-wind-gfs.py` + `wind-gfs.yml` (lisätty 2.12., kohta 2.8), yhteinen `scripts/gfs_source.py` ja testit. Haku ajettu GitHubissa kahdesti onnistuneesti (pää- ja varalähde). Uudet tiedostonimet `data/clouds-gfs-*`; nykyisiin tiedostoihin, polkuihin tai työnkulkuihin ei koskettu.
 - **Luvut:** pilviaskel 12,7 kt ja kerrosaskel 37,5 kt pakattuna, haku GitHubissa 21 s (koko ajo noin 45 s), data valmis tyypillisesti 3 h 46 min ajon alusta, muistia enintään noin 1,1 Mt pilville.
-- **Ehdotukset:** alue sama kuin ECMWF:llä, 0–48 h tunnin askelin, ikäraja `maxAgeH` 16 h.
-- **Vaihe 2, tärkein havainto:** nykyinen Nyt-sääntö "puolet malleista pyöristettynä ylös" vaatii viidellä mallilla **kolme** mallia, kun neljällä riittää kaksi. Lokin Nyt-hälytyksistä 20 % jäisi pois. Jos viidellä mallilla riittäisi kaksi, muutos olisi −1,4 %. **Tämä on Pekan päätettävä** ennen käyttöönottoa. Bz-hälytyksistä jäisi pois 9 %.
+- **Hyväksytty (Pekka 2.12.):** ikäraja `maxAgeH` 16 h ja hakuaikataulu. Ehdotus: alue sama kuin ECMWF:llä, 0–48 h tunnin askelin.
+- **Vaihe 2, tärkein havainto:** nykyinen Nyt-sääntö "puolet malleista pyöristettynä ylös" vaatii viidellä mallilla **kolme** mallia, kun neljällä riittää kaksi. Lokin Nyt-hälytyksistä 20 % jäisi pois. Jos viidellä mallilla riittäisi kaksi, muutos olisi −1,4 %; mediaanisäännöllä −25 %. **Tämä on Pekan päätettävä** ennen käyttöönottoa. Bz-hälytyksistä jäisi pois 9 %.
 - **Vaihe 3:** sovelluksen muutos on pieni, koska mallit tulevat yhdestä rekisteristä. Arvio 2–3 työpäivää sovellukselle ja hälytyksille yhteensä, ei natiivimuutoksia.
 - Aurora Devissä dataa ei voi kokeilla ennen kuin vaiheen 3 koodi on haarassa; silloinkin tarvitaan pieni lisäys esikatselutyönkulkuun (kohta 2.6). En ole tehnyt sitä.
 
@@ -159,6 +159,12 @@ Aineisto: hälytysajon loki (haara `halytys-fcm-tila`), 602 ajoa, 18.11.–2.12.
 |---|---|---|---|---|
 | Nykyinen kaava (5 mallia → 3) | 78,5 % | 1,0 % | **20,0 %** | 0,5 % |
 | Vaihtoehto: 5 mallilla riittää 2 | 97,5 % | 0,1 % | **1,4 %** | 0,9 % |
+| Mediaani, GFS mukana | 73,3 % | 1,7 % | **25,0 %** | 0,1 % |
+| Mediaani ilman GFS:ää (päätös 120 kohta 9 yksin) | 68,6 % | 2,0 % | **29,4 %** | 0,0 % |
+
+**Kaava ja mediaani eivät ole sama sääntö (täsmennys 2.12., Pekan huomio).** Ne antavat saman tuloksen vain, kun malleja on saatavilla pariton määrä: tasan viidellä mallilla tulos oli sama kaikissa 2 973 tapauksessa. Kun malleja on parillinen määrä, ne eroavat: neljällä mallilla kaava vaatii kaksi (toiseksi paras malli ratkaisee), mutta mediaani on toiseksi ja kolmanneksi parhaan keskiarvo, eli tiukempi. Lokin hälytyksistä 890:ssä malleja oli GFS:n kanssa muu määrä kuin viisi, ja niistä 234:ssä (26 %) säännöt antoivat eri tuloksen. Koska jokin malli puuttuu usein (noin neljännes tapauksista), ero näkyy käytännössä: mediaani pudottaa 25 % ja kaava 20 %.
+
+Mediaanisääntö vaatii vähintään kaksi mallia, joten lokin 169 yhden mallin hälytystä (ajalta ennen päätöstä 118) jäävät siinä aina pois.
 
 Nykyisellä kaavalla mallimäärän mukaan:
 
@@ -181,6 +187,7 @@ GFS itse ylitti Nyt-rajan (12 %) 57 %:ssa näistä hälytyksistä.
 | | 4 mallia | 5 mallia, nykyinen kaava | 5 mallia, 2 riittää |
 |---|---|---|---|
 | Nyt-ehto täyttyy | 121 | 86 (−29 %) | 152 (+26 %) |
+| Nyt-ehto mediaanisäännöllä | 83 | 86 | – |
 | Pilvimediaani alle rajan | 532 (31,0 %) | 510 (29,8 %): 21 uutta, 43 poistuu | – |
 
 Ruuduittain pilvimediaanin muutos vaihtelee: Kilpisjärven suunnan ruudussa (69,3° N, 20,5° E) läpäisyt vähenevät 124 → 104, Utsjoen suunnan ruudussa (69,8° N, 27,5° E) ne kasvavat 162 → 166.
@@ -190,7 +197,8 @@ Ruuduittain pilvimediaanin muutos vaihtelee: Kilpisjärven suunnan ruudussa (69,
 - **Nyt-hälytys, nykyinen kaava:** noin viidennes vähemmän (20 % lokin lähetyksistä, 29 % seurantaruuduissa). Syy on vaatimuksen kiristyminen 2 → 3, ei GFS:n laatu.
 - **Nyt-hälytys, "viidellä mallilla riittää kaksi":** lokin lähetyksistä häviää 1,4 %, mutta seurantaruuduissa ehto täyttyy 26 % useammin, koska mikä tahansa kaksi viidestä riittää.
 - **Bz-hälytys:** noin 9 % lokin lähetyksistä jää pois; seurantaruuduissa pilvimediaanin läpäisyt vähenevät 4 % (31,0 → 29,8 %).
-- **Päätettävä:** vaaditaanko viidellä mallilla kolme vai kaksi. Kolme on nykyisen säännön suora jatke ja varmempi; kaksi pitää määrän lähempänä nykyistä. Välimuoto olisi käyttää Nyt-hälytyksessäkin mediaania, joka on jo päätetty versioon 1.1 (päätös 120 kohta 9) ja ratkaisisi tämän samalla.
+- **Nyt-hälytys, mediaani:** GFS:n kanssa neljännes vähemmän (25 %), ilman GFS:ää 29 %. Seurantaruuduissa mediaaniehto täyttyy 83 kertaa neljällä ja 86 kertaa viidellä mallilla (nykyinen sääntö 121). Mediaaniin siirtyminen (päätös 120 kohta 9) vähentää siis hälytyksiä enemmän kuin GFS:n lisääminen, ja GFS hieman lieventää sitä.
+- **Päätettävä:** kolme vaihtoehtoa, jotka eroavat toisistaan: kaava (viidellä kolme), "viidellä riittää kaksi" tai mediaani. Mediaani on jo päätetty versioon 1.1 (kohta 9), joten käytännössä kysymys on, hyväksytäänkö sen tuoma noin neljänneksen vähennys.
 
 ### 3.4 Miltä osin aineisto ei riitä
 
@@ -260,12 +268,13 @@ Lisäksi Pekan puhelintesti: mallin valinta, kerrokset, Pro-lukitus ilmaistilass
 - Tuuli GFS:lle: kyllä (toteutettu, kohta 2.8).
 - GFS-datan kopiointi esikatseluun Aurora Dev -kokeilua varten: lupa annettu, tehdään vaiheen 3 yhteydessä (kohta 2.6).
 
+- Ikäraja `maxAgeH` 16 h ja hakuaikataulu (pilvet ajo + 3 h 55 min ja + 4 h 25 min, tuuli 5 min myöhemmin): hyväksytty.
+- GFS mainitaan kauppateksteissä samalla tavalla kuin muut mallit (Pro-rivi, viisi kieltä, molemmat kaupat), kun malli tulee sovellukseen versiossa 1.1. Sanamuoto ei saa vihjata NOAA:n tukeen.
+
 **Avoinna:**
 
-1. **Nyt-sääntö viidellä mallilla.** Viidellä mallilla "mediaani" ja "kolme viidestä" ovat sama sääntö: mediaani on kolmanneksi paras malli. Valinta on siis kolme (= mediaani, noin viidennes vähemmän Nyt-hälytyksiä) vai kaksi (määrä suunnilleen ennallaan). Kohta 3.3.
-2. **Ikäraja 16 h** ja **hakuaikataulu** ajo + 3 h 55 min / + 4 h 25 min (tuuli 5 min myöhemmin).
-3. **Mainitaanko GFS kauppateksteissä.** Nykyinen Pro-rivi luettelee muut mallit nimeltä (HARMONIE, ICON-EU, IL:n ennuste, ECMWF) viidellä kielellä.
-4. Näkyvyys sumutasoa varten GFS:stä: ei pyydetty, saatavilla samalla tavalla.
+1. **Nyt-sääntö, kun malleja on viisi:** kaava, kaksi viidestä vai mediaani (kohta 3.3). Ratkaistaan lokivaiheen jälkeen koko alueen luvuista.
+2. Näkyvyys sumutasoa varten GFS:stä: ei pyydetty, saatavilla samalla tavalla.
 
 ## 6. Mitä ei voitu todentaa
 

@@ -37,6 +37,7 @@ const visOf = (p, cl, df) => cl == null || p == null ? null : C.visibilityIndex(
 function nowRule(vals, mode){
   const v = Object.values(vals).filter(x => x != null && Number.isFinite(x)).sort((a, b) => b - a), n = v.length;
   if(n < cfg.minModels) return {lv: null, avail: n};
+  if(mode === 'median'){ const k = n >> 1, value = n % 2 ? v[k] : (v[k - 1] + v[k]) / 2; return {lv: value >= cfg.nowMin ? C.nowLevel(value) : null, avail: n, value}; }
   const need = mode === 'two5' && n === 5 ? 2 : Math.ceil(n / 2), value = v[need - 1];
   return {lv: value >= cfg.nowMin ? C.nowLevel(value) : null, avail: n, need, value};
 }
@@ -56,7 +57,7 @@ out.push(`Lokiajoja ${rows.length} (${rows[0].run.slice(0, 10)} – ${rows.at(-1
 }
 
 // ---- A: lokin Nyt-hälytykset + GFS ----
-{ const res = {ceil: {same: 0, down: 0, drop: 0, up: 0}, two5: {same: 0, down: 0, drop: 0, up: 0}}, byAvail = {};
+{ const Z = () => ({same: 0, down: 0, drop: 0, up: 0}); const res = {ceil: Z(), two5: Z(), median: Z(), median4: Z()}, byAvail = {}, eq = {n5: 0, same5: 0, nOther: 0, sameOther: 0};
   let n = 0, noG = 0, agree = 0;
   for(const r of rows){ const g = gridFor(r.run);
     for(const a of r.alerts){ if(a.trig !== 'now') continue;
@@ -66,16 +67,19 @@ out.push(`Lokiajoja ${rows.length} (${rows[0].run.slice(0, 10)} – ${rows.at(-1
       n++;
       const df = C.darknessFactor(C.sunAltitude(t, cell.center.lat, cell.center.lon)), vg = visOf(a.ov, cl, df);
       if(vg >= cfg.nowMin) agree++;
-      for(const mode of ['ceil', 'two5']){
-        const x = nowRule({...a.models, gfs: vg}, mode), k = x.lv == null ? 'drop' : ix(x.lv) < ix(a.lv) ? 'down' : ix(x.lv) > ix(a.lv) ? 'up' : 'same';
+      { const c5 = nowRule({...a.models, gfs: vg}, 'ceil'), m5 = nowRule({...a.models, gfs: vg}, 'median');
+        if(c5.avail === 5){ eq.n5++; if(c5.lv === m5.lv) eq.same5++; } else { eq.nOther++; if(c5.lv === m5.lv) eq.sameOther++; } }
+      for(const mode of ['ceil', 'two5', 'median', 'median4']){
+        const x = mode === 'median4' ? nowRule(a.models, 'median') : nowRule({...a.models, gfs: vg}, mode), k = x.lv == null ? 'drop' : ix(x.lv) < ix(a.lv) ? 'down' : ix(x.lv) > ix(a.lv) ? 'up' : 'same';
         res[mode][k]++;
         if(mode === 'ceil'){ const b = (byAvail[a.avail] ||= {n: 0, drop: 0, down: 0}); b.n++; if(k === 'drop') b.drop++; if(k === 'down') b.down++; }
       }
     } }
   out.push('### A. Lokin Nyt-hälytykset, kun GFS lisätään', '', `Nyt-hälytyksiä lokissa, joille GFS-arvo saatiin: ${n} (ilman GFS:ää ${noG}). GFS itse ylitti Nyt-rajan (${cfg.nowMin} %) ${pct(agree, n)} näistä.`, '',
     '| Sääntö | Sama luokka | Luokka laskee | Hälytys jää pois | Luokka nousee |', '|---|---|---|---|---|');
-  for(const [mode, nm] of [['ceil', 'Nykyinen kaava: puolet pyöristettynä ylös (5 mallia → 3)'], ['two5', 'Vaihtoehto: 5 mallilla riittää 2']])
+  for(const [mode, nm] of [['ceil', 'Nykyinen kaava: puolet pyöristettynä ylös (5 mallia → 3)'], ['two5', 'Vaihtoehto: 5 mallilla riittää 2'], ['median', 'Mediaani, GFS mukana'], ['median4', 'Mediaani ilman GFS:ää (nykyiset mallit)']])
     out.push(`| ${nm} | ${pct(res[mode].same, n)} | ${pct(res[mode].down, n)} | ${pct(res[mode].drop, n)} | ${pct(res[mode].up, n)} |`);
+  out.push('', `Kaava (puolet ylöspäin) ja mediaani antavat saman luokan: kun malleja on tasan 5, ${eq.same5} / ${eq.n5}; kun malleja on muu määrä, ${eq.sameOther} / ${eq.nOther}.`);
   out.push('', 'Nykyisellä kaavalla, lokin mallimäärän mukaan (GFS nostaa määrää yhdellä):', '', '| Malleja lokissa | Vaadittu ennen → jälkeen | Hälytyksiä | Jää pois | Luokka laskee |', '|---|---|---|---|---|');
   for(const k of Object.keys(byAvail).sort()) out.push(`| ${k} | ${Math.ceil(k / 2)} → ${Math.ceil((+k + 1) / 2)} | ${byAvail[k].n} | ${pct(byAvail[k].drop, byAvail[k].n)} | ${pct(byAvail[k].down, byAvail[k].n)} |`);
   out.push('');
@@ -109,9 +113,10 @@ out.push(`Lokiajoja ${rows.length} (${rows[0].run.slice(0, 10)} – ${rows.at(-1
       const cell = cells.get(key) || C.alertCell((+key.split('_')[0] + .5) * C.ALERT_CELL.dLat - 90, (+key.split('_')[1] + .5) * C.ALERT_CELL.dLon - 180);
       const cl = cloudAt(g, cell, t); if(cl == null) continue;
       runs++;
-      const a = (T[key] ||= {n: 0, now4: 0, now5: 0, now5b: 0, gain: 0, lose: 0, c4: 0, c5: 0, cgain: 0, close: 0, gfsClear: 0, n3: 0});
+      const a = (T[key] ||= {n: 0, nowM4: 0, nowM5: 0, now4: 0, now5: 0, now5b: 0, gain: 0, lose: 0, c4: 0, c5: 0, cgain: 0, close: 0, gfsClear: 0, n3: 0});
       a.n++;
       const v4 = nowRule(w.vis, 'ceil'), v5 = nowRule({...w.vis, gfs: visOf(w.ovation, cl, w.df)}, 'ceil'), v5b = nowRule({...w.vis, gfs: visOf(w.ovation, cl, w.df)}, 'two5');
+      if(nowRule(w.vis, 'median').lv) a.nowM4++; if(nowRule({...w.vis, gfs: visOf(w.ovation, cl, w.df)}, 'median').lv) a.nowM5++;
       if(v4.lv) a.now4++; if(v5.lv) a.now5++; if(v5b.lv) a.now5b++; if(!v4.lv && v5.lv) a.gain++; if(v4.lv && !v5.lv) a.lose++;
       const c4 = F.cloudMedianRule(C, w.cloud, cfg.goodMin), c5 = F.cloudMedianRule(C, {...w.cloud, gfs: cl}, cfg.goodMin);
       if(c4.ok) a.c4++; if(c5.ok) a.c5++; if(!c4.ok && c5.ok) a.cgain++; if(c4.ok && !c5.ok) a.close++; if(cl <= 61.25) a.gfsClear++;
@@ -119,9 +124,10 @@ out.push(`Lokiajoja ${rows.length} (${rows[0].run.slice(0, 10)} – ${rows.at(-1
     } }
   out.push('### C. Seurantaruudut: kaikki pimeät ajot, säännöt 4 mallilla ja 5 mallilla', '',
     '| Ruutu | Pimeitä ajoja | Nyt-ehto täyttyy: 4 mallia | 5 mallia (kaava) | 5 mallia (2 riittää) | Pilvimediaani alle rajan: 4 mallia | 5 mallia | Uusia läpäisyjä | Poistuvia | GFS yksin alle rajan | Ajoja, joissa alle 4 mallia |', '|---|---|---|---|---|---|---|---|---|---|---|');
-  const S = {n: 0, now4: 0, now5: 0, now5b: 0, c4: 0, c5: 0, cgain: 0, close: 0, gfsClear: 0, n3: 0};
+  const S = {n: 0, nowM4: 0, nowM5: 0, now4: 0, now5: 0, now5b: 0, c4: 0, c5: 0, cgain: 0, close: 0, gfsClear: 0, n3: 0};
   for(const [k, a] of Object.entries(T)){ for(const x of Object.keys(S)) S[x] += a[x];
     const c = cells.get(k); out.push(`| ${k}${c ? ` (${c.center.lat.toFixed(1)}° N, ${c.center.lon.toFixed(1)}° E)` : ''} | ${a.n} | ${a.now4} | ${a.now5} | ${a.now5b} | ${a.c4} (${pct(a.c4, a.n)}) | ${a.c5} (${pct(a.c5, a.n)}) | ${a.cgain} | ${a.close} | ${pct(a.gfsClear, a.n)} | ${a.n3} |`); }
+  out.push(`Nyt-ehto mediaanisäännöllä (kaikki seurantaruudut): 4 mallia ${S.nowM4}, 5 mallia ${S.nowM5}.`, '');
   out.push(`| **Yhteensä** | ${S.n} | ${S.now4} | ${S.now5} | ${S.now5b} | ${S.c4} (${pct(S.c4, S.n)}) | ${S.c5} (${pct(S.c5, S.n)}) | ${S.cgain} | ${S.close} | ${pct(S.gfsClear, S.n)} | ${S.n3} |`, '');
 }
 console.log(out.join('\n'));

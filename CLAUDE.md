@@ -266,7 +266,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   **Hälytyspalvelimen korjaukset (2026-12-02, päätökset 116–118, Toimeksianto 1; KORVAA yllä: OVATION-raja 5 %, "Bz estää Nyt 2 h", tiheysraja ruutu × luokka):**
   `FCM_ALERT_CFG`: `coming.ovationMin` {h 8, n 15, v 26} % (palvelimen asetus, EI `ALERT_SENS`; hälytys tiukimpaan luokkaan, jonka Bz- JA
   OVATION-raja täyttyvät, `ovationLevel`), `anyGapMin` 60 (kaikki ruudun ilmoitukset), `minGapH` 2 saman tyypin sisällä (tila `s.lt[now|bz][h|n|v]`,
-  `s.la` viimeisin, vanha `s.lv` -> `migrateCell`), `nightMax` {h, n, v} 4 (yökatto ruudun KAIKISTA lähetyksistä, `s.nc`), `minModels` 2 (Nyt).
+  `s.la` viimeisin, vanha `s.lv` -> `migrateCell`), `nightMax` {h: 4, n: 4} (yökatto ruudun Herkkä- ja Normaali-lähetyksistä yhteensä, `s.nc`; Varma EI kuulu kattoon: ei lasketa eikä estetä, luokka ilman arvoa = ei kattoa), `minModels` 2 (Nyt).
   Lähetysluvan päättää AINA `sendBlock` ('' | cap | gap | same) ja kirjaa `markSent`; estetty Bz ei kuluta siirtymää. Yön vaihtuessa `nightReset`:
   Bz-tila pois ja laskuri nollaan (uuden yön ensimmäinen etelässä oleva ajo = siirtymä). Elinaika `fcm.ALERT_TTL_SEC` 60 min. Pilvimallit
   `CM.fallbackGetJSON` (Pages 1 x 8 s -> `data.suniapps.com`, loput haut R2 edellä; loki `dataSrc`). Loki: `diag.blocked`, `diag.sw` (v, Bs, v × Bs,

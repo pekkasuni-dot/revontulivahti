@@ -70,19 +70,31 @@ tiukka, raja on yksi luku asetuksissa (`FCM_ALERT_CFG.coming.ovationMin.v`).
 
 ## Yökatto 4
 
-Toteutus: katto lasketaan ruudun kaikista lähetyksistä luokasta ja tyypistä riippumatta, koska Herkkä-tilaaja saa
-myös Normaali- ja Varma-aiheet. Vain näin kukaan ei saa yli neljää. Asetus on luokittain (`nightMax: {h: 4, n: 4, v: 4}`),
-joten alemmille luokille voi myöhemmin varata vähemmän ilman koodimuutosta.
+**Päätös 2.12.2026 (Pekka): katto ei koske Varma-tasoa.** Katto lasketaan ruudun Herkkä- ja Normaali-lähetyksistä
+yhteensä (Herkkä-tilaaja saa molemmat aiheet). Varma-lähetystä (Nyt tai Bz) ei lasketa kattoon eikä katto estä sitä;
+60 min väli ja saman tyypin 2 h raja koskevat sitä kuten ennenkin. Asetus `nightMax: {h: 4, n: 4}`.
 
-Kuinka usein katto olisi estänyt Varma-tason lähetyksen:
+Peruste simulaatiosta: jos katto olisi koskenut myös Varma-tasoa, se olisi estänyt 19 Varma-ilmoitusta 77:stä, kaikki
+yönä 18.–19.11. (Bz-hälytyksiä, 16 Lapissa ja 3 välillä 62–66° N; OVATION 26–34 %). Seurantaruuduissa estoja 0.
+Vertailuna Herkkä-tason estoja 282 ja Normaali-tason 266.
 
-- Uusilla OVATION-rajoilla: 19 kertaa 15 yössä koko alueella (menetelmä A), 0 kertaa seurantaruuduissa (menetelmä B).
-  Vertailuna Herkkä-tason estoja 282 ja Normaali-tason 266.
-- Ilman OVATION-rajoja (nykyiset Bz-hälytykset): 349 kertaa.
+Päätöksen vaikutus samassa simulaatiossa (Varma katon ulkopuolella):
 
-Vaihtoehto, jos 19 on liikaa: porrastettu katto h 2 / n 3 / v 4. Silloin Varma-tason estoja on 0, mutta Herkkä-tason
-estoja 2 281 ja Herkkä-tilaajan suurin määrä yössä seurantaruuduissa 3. Suositus: pidetään tasakatto 4 ja katsotaan
-lokista (`diag.blocked.cap`) kahden viikon päästä.
+- Lähetyksiä yhteensä 9 103 (kaikkia koskevalla katolla 9 086). Varma-aiheeseen 87 Bz-ilmoitusta (77): osa
+  19:stä jää yhä 60 min välin taakse.
+- Katon estot: Herkkä 275, Normaali 263, Varma 0.
+- Herkkä-tilaajan suurin ilmoitusmäärä yössä 6 (4 + enintään 2 Varma-tasoa); mediaani ja 90 % ennallaan (0 / 2,
+  Lapissa 0 / 3). Yläpuolen taulukot on laskettu kaikkia koskevalla katolla; ero on vain tämä.
+
+Muut tutkitut vaihtoehdot: porrastettu katto h 2 / n 3 / v 4 (Varma-estoja 0, mutta Herkkä-estoja 2 281) ja katto
+ilman OVATION-rajoja (Varma-estoja 349 kaikkia koskevalla katolla).
+
+## Kahden mallin vaatimus (Nyt-hälytys)
+
+Vaatimus olisi poistanut 169 Nyt-hälytystä 3 863:sta (4 %), kaikki yönä 28.–29.11. kahdessa peräkkäisessä ajossa
+(28.11. klo 23.35 UTC 166 kpl = ajon kaikki hälytykset, 29.11. klo 00.05 UTC 3 kpl). HARMONIE (12 h), ICON-EU (15 h)
+ja IL (11 h) olivat yli ikärajan, joten ainoa saatavilla oleva malli oli 18 h vanha ECMWF-ajo. Alueet: Lappi 142,
+62–66° N 27, alle 62° N 0; luokat Herkkä 98, Normaali 71. Muina öinä vaatimus ei olisi poistanut yhtään hälytystä.
 
 ## Miltä osin loki ei riitä tarkkaan toistoon
 

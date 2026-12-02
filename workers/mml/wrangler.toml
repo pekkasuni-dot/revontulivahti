@@ -1,0 +1,11 @@
+# Aurora-mml (Cloudflare Worker, 2026-12-03, päätös 121): Maanmittauslaitoksen ortokuvatiilet (WMTS) sovelluksen
+# ilmakuvapohjaksi. MML:n rajapinta vaatii API-avaimen; avain on VAIN tämän Workerin salaisuutena MML_API_KEY
+# (päätökset 18 ja 33: ei repoon eikä sovellukseen). Ks. README.md.
+name = "aurora-mml"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+workers_dev = true
+
+# K7 (Julkaisutarkastus 3): Workers Logs POIS (kutsulokiin tallentuisi pyynnön tiedot, mahdollisesti IP-osoite).
+[observability]
+enabled = false

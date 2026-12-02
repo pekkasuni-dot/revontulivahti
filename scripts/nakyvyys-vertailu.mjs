@@ -37,8 +37,8 @@ for(const p of pts){
       writeFileSync(save + '/' + k + '-dem.tif', Buffer.from(d.buf)); writeFileSync(save + '/' + k + '-puusto.tif', Buffer.from(t.buf)); }
     if(d.status !== 200 || !/tiff/.test(d.type || '')){ console.log('korkeusmalli: ei dataa ->', Buffer.from(d.buf).toString('utf8').slice(0, 300)); continue; }
     const t0 = performance.now();
-    const dem = C.parseGeoTiff(d.buf);
-    const trees = t.status === 200 && /tiff/.test(t.type || '') ? C.parseGeoTiff(t.buf) : null;
+    const dem = await C.parseGeoTiffAsync(d.buf);
+    const trees = t.status === 200 && /tiff/.test(t.type || '') ? await C.parseGeoTiffAsync(t.buf) : null;
     const t1 = performance.now();
     const sum = a => { let s = 0; for(let i = 0; i < a.length; i++) s += a[i]; return s; };
     console.log('dem', dem.width + 'x' + dem.height, dem.data.constructor.name, 'e0', dem.e0, 'n1', dem.n1, 'dx', dem.dx, 'nodata', dem.nodata, 'summa', sum(dem.data).toFixed(1));

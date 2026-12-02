@@ -1461,8 +1461,22 @@ function viewBBox(lat, lon){
 }
 /* Pakkaamaton GeoTIFF (GeoServerin WCS-vastaus) -> {width, height, data, e0, n1, dx, dy, nodata}.
    e0 / n1 = vasemman yläruudun KESKIPISTE, dx / dy = ruudun koko (m). Tuki: klassinen TIFF, II/MM, nauhat tai
-   tiilet, yksi kanava, 8/16/32-bittinen kokonaisluku tai float32. Muu (pakkaus, BigTIFF) -> virhe, ei arvausta. */
-function parseGeoTiff(buf){
+   tiilet, yksi kanava, 8/16/32-bittinen kokonaisluku tai float32. Pakkaus: ei mitään (parseGeoTiff) tai DEFLATE
+   ilman ennustetta (parseGeoTiffAsync purkaa palat DecompressionStreamilla; Paitulin WCS "compression=DEFLATE"
+   pienentää korkeusmallin 2,6 Mt -> 0,5 Mt). Muu (LZW, ennuste, BigTIFF) -> virhe, ei arvausta.
+   chunks = valmiiksi puretut palat (parseGeoTiffAsync), muuten palat luetaan suoraan tiedostosta. */
+async function parseGeoTiffAsync(buf){
+  const info = parseGeoTiff(buf, 'info');
+  if(!info.deflate) return parseGeoTiff(buf);
+  if(typeof DecompressionStream !== 'function') throw new Error('GeoTIFF: DEFLATE-purku ei käytettävissä');
+  const u8 = new Uint8Array(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength);
+  const chunks = await Promise.all(info.offsets.map(async (off, i) => {
+    const part = u8.subarray(off, off + info.counts[i]);
+    return new Uint8Array(await new Response(new Blob([part]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
+  }));
+  return parseGeoTiff(buf, chunks);
+}
+function parseGeoTiff(buf, chunks){
   const dv = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength);
   const bo = dv.getUint16(0);
   if(bo !== 0x4949 && bo !== 0x4D4D) throw new Error('GeoTIFF: ei TIFF-tiedosto');
@@ -1486,24 +1500,33 @@ function parseGeoTiff(buf){
   const one = (t, d) => tags[t] ? tags[t][0] : d;
   const width = one(256), height = one(257), bps = one(258, 8), fmt = one(339, 1);
   if(!width || !height) throw new Error('GeoTIFF: koko puuttuu');
-  if(one(259, 1) !== 1) throw new Error('GeoTIFF: pakattu (' + one(259) + '), tuetaan vain pakkaamatonta');
+  const comp = one(259, 1), deflate = comp === 8 || comp === 32946;
+  if(comp !== 1 && !deflate) throw new Error('GeoTIFF: pakkaus ' + comp + ' ei tuettu');
+  if(deflate && one(317, 1) !== 1) throw new Error('GeoTIFF: ennuste ' + one(317) + ' ei tuettu');
+  if(chunks === 'info') return {deflate, offsets: tags[324] || tags[273] || [], counts: tags[325] || tags[279] || []};
+  if(deflate && !Array.isArray(chunks)) throw new Error('GeoTIFF: pakattu, käytä parseGeoTiffAsync');
   if(one(277, 1) !== 1) throw new Error('GeoTIFF: useita kanavia');
   const Arr = fmt === 3 && bps === 32 ? Float32Array : fmt === 2 && bps === 16 ? Int16Array : fmt === 1 && bps === 16 ? Uint16Array
     : fmt === 1 && bps === 8 ? Uint8Array : fmt === 2 && bps === 32 ? Int32Array : fmt === 1 && bps === 32 ? Uint32Array : null;
   if(!Arr) throw new Error('GeoTIFF: tuntematon näytemuoto ' + fmt + '/' + bps);
   const data = new Arr(width * height), bytes = bps / 8;
-  const rd = fmt === 3 ? (q => dv.getFloat32(q, le)) : bps === 8 ? (q => dv.getUint8(q))
-    : bps === 16 ? (fmt === 2 ? (q => dv.getInt16(q, le)) : (q => dv.getUint16(q, le))) : (fmt === 2 ? (q => dv.getInt32(q, le)) : (q => dv.getUint32(q, le)));
+  const reader = v => fmt === 3 ? (q => v.getFloat32(q, le)) : bps === 8 ? (q => v.getUint8(q))
+    : bps === 16 ? (fmt === 2 ? (q => v.getInt16(q, le)) : (q => v.getUint16(q, le))) : (fmt === 2 ? (q => v.getInt32(q, le)) : (q => v.getUint32(q, le)));
+  // Pala i: [lukija, alkukohta]. Purettu pala luetaan omasta puskuristaan kohdasta 0.
+  const piece = (i, off) => { if(!Array.isArray(chunks)) return [reader(dv), off];
+    const c = chunks[i]; return [reader(new DataView(c.buffer, c.byteOffset, c.byteLength)), 0]; };
   if(tags[324]){   // tiilet
     const tw = one(322), th = one(323), across = Math.ceil(width / tw);
-    tags[324].forEach((off, ti) => {
+    tags[324].forEach((o, ti) => {
+      const [rd, off] = piece(ti, o);
       const x0 = (ti % across) * tw, y0 = Math.floor(ti / across) * th;
       for(let y = 0; y < th && y0 + y < height; y++) for(let x = 0; x < tw && x0 + x < width; x++)
         data[(y0 + y) * width + x0 + x] = rd(off + (y * tw + x) * bytes);
     });
   }else if(tags[273]){   // nauhat
     const rps = Math.min(one(278, height), height);
-    tags[273].forEach((off, si) => {
+    tags[273].forEach((o, si) => {
+      const [rd, off] = piece(si, o);
       const y0 = si * rps;
       for(let y = 0; y < rps && y0 + y < height; y++) for(let x = 0; x < width; x++) data[(y0 + y) * width + x] = rd(off + (y * width + x) * bytes);
     });
@@ -1654,7 +1677,7 @@ function viewFilter(p, angle, dist){
 // WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
 function viewWcsUrl(base, coverage, bb){
   return base + '?service=WCS&version=2.0.1&request=GetCoverage&coverageId=' + encodeURIComponent(coverage) +
-    '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff';
+    '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff&compression=DEFLATE';
 }
 
 root.AuroraCore = {
@@ -1675,7 +1698,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewWidest,
+  VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };

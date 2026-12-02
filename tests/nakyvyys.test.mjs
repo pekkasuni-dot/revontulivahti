@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
+import {deflateSync} from 'node:zlib';
 const require = createRequire(import.meta.url);
 const C = require('../aurora-core.js');
 const V = C.VIEW;
@@ -167,7 +168,7 @@ test('haettava alue: pohjoinen puolikiekko + reunus, kattaa kaikki säteet ja si
 });
 
 // Pakkaamaton GeoTIFF (nauhat tai tiilet), kuten GeoServerin WCS palauttaa.
-function tiff({w, h, type, vals, tiles, big, nodata, matrix}){
+function tiff({w, h, type, vals, tiles, big, nodata, matrix, deflate}){
   const bps = type === 'f32' ? 32 : type === 'u8' ? 8 : 16, fmt = type === 'f32' ? 3 : type === 'i16' ? 2 : 1, le = !big;
   const px = new DataView(new ArrayBuffer(w * h * bps / 8));
   const put = (dv, o, v) => type === 'f32' ? dv.setFloat32(o, v, le) : type === 'u8' ? dv.setUint8(o, v) : type === 'i16' ? dv.setInt16(o, v, le) : dv.setUint16(o, v, le);
@@ -189,8 +190,16 @@ function tiff({w, h, type, vals, tiles, big, nodata, matrix}){
     for(let y = 0; y < h; y += rps){ offs.push(y * w * bps / 8); counts.push(Math.min(rps, h - y) * w * bps / 8); }
     extra = [[273, 4, offs], [278, 3, [rps]], [279, 4, counts]];
   }
+  if(deflate){   // jokainen pala erikseen (zlib), kuten GeoServer
+    const raw = new Uint8Array(img.buffer), parts = offs.map((o, i) => deflateSync(raw.subarray(o, o + counts[i])));
+    const tot = parts.reduce((a, p) => a + p.length, 0), packed = new Uint8Array(tot);
+    let o = 0; offs = []; counts = [];
+    for(const p of parts){ packed.set(p, o); offs.push(o); counts.push(p.length); o += p.length; }
+    img = new DataView(packed.buffer);
+    for(const e of extra){ if(e[0] === 273 || e[0] === 324) e[2] = offs; if(e[0] === 279 || e[0] === 325) e[2] = counts; }
+  }
   const nd = String(nodata) + '\0';
-  const entries = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bps]], [259, 3, [1]], [277, 3, [1]], [339, 3, [fmt]], ...extra,
+  const entries = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bps]], [259, 3, [deflate ? 8 : 1]], [277, 3, [1]], [339, 3, [fmt]], ...extra,
     ...(matrix ? [[34264, 12, [16, 0, 0, 439904, 0, -16, 0, 7380096, 0, 0, 0, 0, 0, 0, 0, 1]]] : [[33550, 12, [16, 16, 0]], [33922, 12, [0, 0, 0, 439904, 7380096, 0]]]), [34735, 3, [1, 1, 0, 1, 1025, 0, 1, 1]],
     [42113, 2, [...nd].map(c => c.charCodeAt(0))]].sort((a, b) => a[0] - b[0]);
   const SZ = {2: 1, 3: 2, 4: 4, 12: 8};
@@ -220,6 +229,20 @@ test('GeoTIFF: nauhat ja tiilet, tavujärjestykset, tyypit, sijainti ja nodata',
     assert.equal(r.nodata, type === 'f32' ? -9999 : 32767);
   }
   assert.throws(() => C.parseGeoTiff(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]).buffer), /TIFF/);
+});
+
+test('GeoTIFF: DEFLATE-pakatut palat (Paitulin WCS compression=DEFLATE)', async () => {
+  const w = 37, h = 20, vals = Array.from({length: w * h}, (_, i) => (i * 7) % 250);
+  for(const type of ['u16', 'f32']) for(const tiles of [false, true]){
+    const buf = tiff({w, h, type, vals, tiles, matrix: true, deflate: true, nodata: -9999});
+    assert.throws(() => C.parseGeoTiff(buf), /parseGeoTiffAsync/);
+    const r = await C.parseGeoTiffAsync(buf);
+    assert.deepEqual(Array.from(r.data), vals, type + ' ' + tiles);
+    assert.equal(r.e0, 439912);
+  }
+  // Pakkaamaton kulkee saman funktion läpi.
+  const r = await C.parseGeoTiffAsync(tiff({w, h, type: 'u8', vals, nodata: 255}));
+  assert.deepEqual(Array.from(r.data), vals);
 });
 
 test('piirto: sektorin monikulmio ja puolirengas oikealla etäisyydellä', () => {

@@ -152,3 +152,20 @@ test('päätös 61: hälytysviestissä mutable-content 1 ja cell, ei nimiä', as
   const t = fcm.buildMessage({topic: 'x', title: 'a', body: 'b', data: {cell: '1_1'}}).message;
   assert.equal(t.apns.payload.aps['mutable-content'], undefined);
 });
+
+// Päätös 118 (2.12.2026, Hälytystarkastus 1 K3): hälytyksen elinaika 60 min (ennen 3 h), sama Androidille ja iOS:lle.
+test('päätös 118: elinaika 60 min - Android ttl 3600s ja apns-expiration = nyt + 3600 s', async () => {
+  assert.equal(fcm.ALERT_TTL_SEC, 3600);
+  const before = Math.floor(Date.now() / 1000);
+  const alert = {type: 'now', trig: 'now', lv: 'h', cell: {...core.alertCell(66.5, 25.7)}, night: '2026-12-02', pct: 20, report: {pct: 20}};
+  const msgs = await fcm.alertMessages({core, texts, alerts, alert, sentAt: new Date().toISOString()});
+  const after = Math.floor(Date.now() / 1000);
+  assert.equal(msgs.length, 5);
+  for(const m of msgs){
+    assert.equal(m.message.android.ttl, '3600s');
+    const exp = +m.message.apns.headers['apns-expiration'];
+    assert.ok(exp >= before + 3600 && exp <= after + 3600, 'apns-expiration ' + exp);
+  }
+  const t = fcm.testMessages(core, 65, 25, {langs: ['fi']})[0];
+  assert.equal(t.message.android.ttl, '3600s');
+});

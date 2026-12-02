@@ -103,3 +103,75 @@ test('Pages-julkaisijoita enintään PAGES_MAX_PER_HOUR tunnissa (myös pimeäll
   assert.ok(worst <= PAGES_MAX_PER_HOUR, 'pahin tunti ' + worst);
   for(const w of PAGES_PUBLISHERS) assert.ok(SCHEDULE.some(s => s.wf === w), w);
 });
+
+// ── Hälytysajon pysähtymisen valvonta (päätös 118, 2.12.2026) ──
+import {ALERT_REGION, ALERT_CELL, ALERT_WATCH, alertAreaDark, watchDecide, watchMailText, mimeMessage} from '../workers/ajastin/src/schedule.js';
+const FcmAlerts = require('../alerts/fcm-alerts.js');
+
+test('valvonta: alue ja ruutukoko = aurora-core.js; pimeys = hälytysajon esitarkistus (runNeed)', () => {
+  assert.deepEqual(ALERT_REGION, AuroraCore.ALERT_REGION);
+  assert.deepEqual(ALERT_CELL, {dLat: AuroraCore.ALERT_CELL.dLat, dLon: AuroraCore.ALERT_CELL.dLon});
+  assert.equal(ALERT_WATCH.branch, 'halytys-fcm-tila'); assert.equal(ALERT_WATCH.maxAgeMin, 60);
+  const cells = FcmAlerts.regionCells(AuroraCore);
+  for(const day of ['2026-12-02', '2026-09-22', '2026-06-21', '2026-03-05'])
+    for(let h = 0; h < 24; h += 0.5){
+      const t = Date.parse(day + 'T00:00:00Z') + h * 3600e3;
+      assert.equal(alertAreaDark(t), FcmAlerts.runNeed(AuroraCore, cells, {}, new Date(t)).run, day + ' ' + h);
+    }
+  assert.equal(alertAreaDark(Date.parse('2026-06-21T12:00:00Z')), false, 'kesäpäivällä ei pimeää missään');
+});
+
+test('valvonta: yksi viesti katkon alkaessa, yksi ajojen palatessa; ei viestiä valoisalla eikä illan alussa', () => {
+  const T = Date.parse('2026-12-02T20:00:00Z'), min = 60e3;   // pimeää ollut tunteja
+  // Tuore tila -> ei mitään
+  let d = watchDecide({nowMs: T, commitMs: T - 25 * min, prev: null});
+  assert.deepEqual([d.mail, d.state.down, d.changed], [null, false, false]);
+  // Tasan 60 min ei vielä, 61 min -> katko alkaa
+  assert.equal(watchDecide({nowMs: T, commitMs: T - 60 * min, prev: null}).mail, null);
+  d = watchDecide({nowMs: T, commitMs: T - 61 * min, prev: null});
+  assert.deepEqual([d.mail, d.why, d.state.down, d.state.since, d.changed], ['down', 'age', true, T, true]);
+  // Katko jatkuu -> ei toista viestiä (5 min välein koko yön, myös aamulla valoisalla)
+  let st = d.state;
+  for(let k = 1; k <= 200; k++){ const r = watchDecide({nowMs: T + k * 5 * min, commitMs: T - 61 * min, prev: st}); assert.equal(r.mail, null); assert.equal(r.changed, false); st = r.state; }
+  // Ajot palaavat: uusi commit katkon alkamisen jälkeen -> yksi viesti, sitten hiljaista
+  d = watchDecide({nowMs: T + 300 * min, commitMs: T + 298 * min, prev: st});
+  assert.deepEqual([d.mail, d.state.down, d.state.since], ['up', false, null]);
+  assert.equal(watchDecide({nowMs: T + 305 * min, commitMs: T + 298 * min, prev: d.state}).mail, null);
+  // Valoisa: kesällä tila saa olla kuinka vanha tahansa
+  const day = Date.parse('2026-06-21T12:00:00Z');
+  assert.equal(watchDecide({nowMs: day, commitMs: day - 30 * 24 * 3600e3, prev: null}).mail, null);
+  // Illan alku: pimeää alle 75 min -> edellisen aamun commit ei ole katko
+  const sep = Date.parse('2026-09-22T00:00:00Z'); let dusk = null;
+  for(let t = sep + 12 * 3600e3; t < sep + 24 * 3600e3; t += 5 * min) if(alertAreaDark(t)){ dusk = t; break; }
+  assert.ok(dusk);
+  assert.equal(watchDecide({nowMs: dusk + 70 * min, commitMs: dusk - 10 * 3600e3, prev: null}).mail, null, 'pimeää 70 min: ei vielä');
+  assert.equal(watchDecide({nowMs: dusk + 80 * min, commitMs: dusk - 10 * 3600e3, prev: null}).mail, 'down', 'pimeää 80 min eikä yhtään ajoa');
+  assert.equal(watchDecide({nowMs: dusk + 80 * min, commitMs: dusk + 40 * min, prev: null}).mail, null, 'illan ajo tuli');
+});
+
+test('valvonta: tilaa ei voi lukea -> katko vasta tunnin jälkeen (12 lukua), paluu kun luku onnistuu ja tila on tuore', () => {
+  const T = Date.parse('2026-12-02T20:00:00Z'), min = 60e3; let st = null, mails = [];
+  for(let k = 0; k < 14; k++){ const r = watchDecide({nowMs: T + k * 5 * min, commitMs: null, prev: st}); st = r.state; if(r.mail) mails.push([k, r.mail, r.why]); }
+  assert.deepEqual(mails, [[11, 'down', 'read']]);
+  const r = watchDecide({nowMs: T + 75 * min, commitMs: T + 65 * min, prev: st});
+  assert.deepEqual([r.mail, r.state.fails], ['up', 0]);
+  // Yksittäinen lukuvirhe ei tee mitään; valoisalla laskuri ei kasva
+  assert.equal(watchDecide({nowMs: T, commitMs: null, prev: {down: false, since: null, fails: 3}}).state.fails, 4);
+  assert.equal(watchDecide({nowMs: Date.parse('2026-06-21T12:00:00Z'), commitMs: null, prev: {fails: 5}}).state.fails, 0);
+});
+
+test('valvonta: viestin teksti ja MIME (UTF-8-otsikko, ei osoitteita tekstissä)', () => {
+  const T = Date.parse('2026-12-02T20:05:00Z');
+  const dn = watchMailText('down', {nowMs: T, commitMs: T - 90 * 60e3, why: 'age', repo: 'o/r'});
+  assert.match(dn.subject, /pysähtyneet/); assert.match(dn.text, /2026-12-02 18:35 UTC/); assert.match(dn.text, /github\.com\/o\/r\/actions/);
+  assert.match(watchMailText('down', {nowMs: T, commitMs: null, why: 'read', repo: 'o/r'}).text, /ei ole voitu lukea/);
+  assert.match(watchMailText('up', {nowMs: T, commitMs: T, since: T - 3600e3, repo: 'o/r'}).subject, /palasivat/);
+  const raw = mimeMessage({from: 'valvonta@example.com', to: 'joku@example.org', ...dn, nowMs: T, id: 'down-1'});
+  const [head, body] = raw.split('\r\n\r\n');
+  assert.match(head, /^From: Aurora Atlas -valvonta <valvonta@example\.com>\r\nTo: <joku@example\.org>\r\nSubject: =\?UTF-8\?B\?/);
+  assert.match(head, /Message-ID: <down-1@example\.com>/); assert.match(head, /Date: Wed, 02 Dec 2026 20:05:00 \+0000/);
+  assert.equal(Buffer.from(/Subject: =\?UTF-8\?B\?(.+)\?=/.exec(head)[1], 'base64').toString('utf8'), dn.subject);
+  assert.equal(Buffer.from(body.replace(/\r\n/g, ''), 'base64').toString('utf8'), dn.text);
+  assert.ok(body.split('\r\n').every(l => l.length <= 76));
+  assert.ok(!/[^\x00-\x7f]/.test(raw), 'vain ASCII-merkkejä raakaviestissä');
+});

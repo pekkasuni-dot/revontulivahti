@@ -159,8 +159,10 @@ Aineisto: hälytysajon loki (haara `halytys-fcm-tila`), 602 ajoa, 18.11.–2.12.
 |---|---|---|---|---|
 | Nykyinen kaava (5 mallia → 3) | 78,5 % | 1,0 % | **20,0 %** | 0,5 % |
 | Vaihtoehto: 5 mallilla riittää 2 | 97,5 % | 0,1 % | **1,4 %** | 0,9 % |
-| Mediaani, GFS mukana | 73,3 % | 1,7 % | **25,0 %** | 0,1 % |
-| Mediaani ilman GFS:ää (päätös 120 kohta 9 yksin) | 68,6 % | 2,0 % | **29,4 %** | 0,0 % |
+| Mahdollisuus-lukujen mediaani (tulkinta b), GFS mukana | 73,3 % | 1,7 % | **25,0 %** | 0,1 % |
+| Mahdollisuus-lukujen mediaani (tulkinta b), ilman GFS:ää | 68,6 % | 2,0 % | **29,4 %** | 0,0 % |
+
+Huomio: näillä kahdella rivillä "mediaani" on Mahdollisuus-lukujen mediaani (tulkinta b). Päätös 120 kohta 9 tarkoittaa tulkintaa (a); molemmat ovat kohdassa D alla.
 
 **Kaava ja mediaani eivät ole sama sääntö (täsmennys 2.12., Pekan huomio).** Ne antavat saman tuloksen vain, kun malleja on saatavilla pariton määrä: tasan viidellä mallilla tulos oli sama kaikissa 2 973 tapauksessa. Kun malleja on parillinen määrä, ne eroavat: neljällä mallilla kaava vaatii kaksi (toiseksi paras malli ratkaisee), mutta mediaani on toiseksi ja kolmanneksi parhaan keskiarvo, eli tiukempi. Lokin hälytyksistä 890:ssä malleja oli GFS:n kanssa muu määrä kuin viisi, ja niistä 234:ssä (26 %) säännöt antoivat eri tuloksen. Koska jokin malli puuttuu usein (noin neljännes tapauksista), ero näkyy käytännössä: mediaani pudottaa 25 % ja kaava 20 %.
 
@@ -176,6 +178,34 @@ Nykyisellä kaavalla mallimäärän mukaan:
 | 4 | 2 → 3 | 2 973 | 24,1 % |
 
 GFS itse ylitti Nyt-rajan (12 %) 57 %:ssa näistä hälytyksistä.
+
+**D. Mediaanisäännön kaksi tulkintaa (lisätty 2.12., Pekan kysymys)**
+
+- **(a) = päätös 120 kohta 9:** nykyinen sääntö (puolet malleista ylittää rajan) ja lisäehto: mallien pilvisyyden mediaani enintään 61,25 %.
+- **(b):** mallien Mahdollisuus-lukujen mediaani vähintään luokan raja.
+
+Pohja: lokin 3 694 Nyt-hälytystä, joissa oli vähintään kaksi mallia (169 yhden mallin hälytystä on jätetty pois, koska ne eivät lähde enää, päätös 118). Niistä 222 (6,0 %) lähti, kun pilvisyyden mediaani oli yli 60 %.
+
+| Sääntö | Jää pois | Luokka laskee | Poistuvista lähti yli 60 %:n pilvisyysmediaanilla | Jäljelle jäävistä yli 60 % |
+|---|---|---|---|---|
+| (a) ilman GFS:ää | 204 (5,5 %) | 0 % | 100 % | 0,5 % |
+| (a) GFS mukana, kaava (viidellä kolme) | 824 (22,3 %) | 1,0 % | 19,5 % | 2,1 % |
+| (a) GFS mukana, viidellä riittää kaksi | 419 (11,3 %) | 0,1 % | 37,7 % | 2,0 % |
+| (b) ilman GFS:ää | 968 (26,2 %) | 2,1 % | 21,3 % | 0,6 % |
+| (b) GFS mukana | 943 (25,5 %) | 1,3 % | 16,3 % | 2,5 % |
+
+- **(a) ilman GFS:ää** poistaa täsmälleen ne hälytykset, joita varten sääntö on: kaikki 204 poistuvaa lähtivät yli 61 %:n pilvisyysmediaanilla. Jäljelle jää 18 hälytystä väliltä 60–61,25 %.
+- **(a) GFS mukana:** 824 poistuvasta 409 johtuu pelkästään mallisäännön kiristymisestä (kolme viidestä), 51 pelkästään pilvimediaanista ja 364 molemmista. Vain viidennes poistuvista oli pilvisiä tapauksia; loput neljä viidestä lähtivät enintään 60 %:n pilvisyysmediaanilla.
+- **(b)** poistaa noin neljänneksen, ja poistuvista vain 16–21 % oli pilvisiä tapauksia. Se karsii siis pääosin muita kuin pilvisiä hälytyksiä.
+- GFS:n kanssa jäljelle jäävissä on hieman enemmän yli 60 %:n tapauksia (2,0–2,5 %), koska luku on neljän mallin mediaani ja viiden mallin mediaani voi olla rajan alla.
+
+Seurantaruudut (1 714 pimeää ruutuajoa, mallikohtaiset arvot tarkkoja lokissa). Nyt-ehto täyttyy / niistä pilvisyysmediaani yli 60 %:
+
+| Nykyinen sääntö | (a) ilman GFS:ää | (a) GFS mukana | (b) ilman GFS:ää | (b) GFS mukana |
+|---|---|---|---|---|
+| 121 / 10 | 114 / 3 | 86 / 1 | 83 / 2 | 86 / 1 |
+
+Tarkkuus: rivit "(a) ilman GFS:ää" ja "(b)" on laskettu suoraan lokin arvoista. Riveillä "(a) GFS mukana" mallikohtainen pilvisyys on arvio, koska loki sisältää Nyt-hälytyksille vain pilvisyyden mediaanin ja mallien Mahdollisuus-luvut. Arvio saadaan kääntämällä Mahdollisuus pilvisyydeksi ja kohdistamalla lokin mediaaniin; arvioitu mediaani poikkesi lokin mediaanista ennen kohdistusta keskimäärin 2,0 prosenttiyksikköä (90 % alle 5,0).
 
 **B. Lokin Bz-hälytykset (6 256, 21.11. alkaen), kun GFS lisätään mediaaniin**
 
@@ -197,8 +227,9 @@ Ruuduittain pilvimediaanin muutos vaihtelee: Kilpisjärven suunnan ruudussa (69,
 - **Nyt-hälytys, nykyinen kaava:** noin viidennes vähemmän (20 % lokin lähetyksistä, 29 % seurantaruuduissa). Syy on vaatimuksen kiristyminen 2 → 3, ei GFS:n laatu.
 - **Nyt-hälytys, "viidellä mallilla riittää kaksi":** lokin lähetyksistä häviää 1,4 %, mutta seurantaruuduissa ehto täyttyy 26 % useammin, koska mikä tahansa kaksi viidestä riittää.
 - **Bz-hälytys:** noin 9 % lokin lähetyksistä jää pois; seurantaruuduissa pilvimediaanin läpäisyt vähenevät 4 % (31,0 → 29,8 %).
-- **Nyt-hälytys, mediaani:** GFS:n kanssa neljännes vähemmän (25 %), ilman GFS:ää 29 %. Seurantaruuduissa mediaaniehto täyttyy 83 kertaa neljällä ja 86 kertaa viidellä mallilla (nykyinen sääntö 121). Mediaaniin siirtyminen (päätös 120 kohta 9) vähentää siis hälytyksiä enemmän kuin GFS:n lisääminen, ja GFS hieman lieventää sitä.
-- **Päätettävä:** kolme vaihtoehtoa, jotka eroavat toisistaan: kaava (viidellä kolme), "viidellä riittää kaksi" tai mediaani. Mediaani on jo päätetty versioon 1.1 (kohta 9), joten käytännössä kysymys on, hyväksytäänkö sen tuoma noin neljänneksen vähennys.
+- **Nyt-hälytys, päätöksen 120 kohta 9 eli tulkinta (a):** ilman GFS:ää 5,5 % vähemmän, ja kaikki poistuvat ovat pilvisiä tapauksia. GFS:n kanssa vähennys riippuu mallisäännöstä: kaavalla 22,3 %, "viidellä riittää kaksi" -säännöllä 11,3 %.
+- **Tulkinta (b)** (Mahdollisuus-lukujen mediaani) vähentäisi noin neljänneksen ja karsisi pääosin muita kuin pilvisiä hälytyksiä. Se ei ole päätöksen 120 kohta 9.
+- **Päätettävä GFS:n käyttöönotossa:** vaaditaanko viidellä mallilla kolme vai kaksi. Kohta 9 (pilvimediaani lisäehtona) toimii kummankin kanssa.
 
 ### 3.4 Miltä osin aineisto ei riitä
 

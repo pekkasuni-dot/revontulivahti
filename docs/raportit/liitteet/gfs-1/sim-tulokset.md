@@ -46,3 +46,24 @@ Nyt-ehto mediaanisäännöllä (kaikki seurantaruudut): 4 mallia 83, 5 mallia 86
 
 | **Yhteensä** | 1714 | 121 | 86 | 152 | 532 (31,0 %) | 510 (29,8 %) | 21 | 43 | 28,6 % | 12 |
 
+### D. Mediaanisäännön kaksi tulkintaa (lokin Nyt-hälytykset)
+
+Nyt-hälytyksiä, joissa lokissa vähintään 2 mallia: 3694 (yhden mallin hälytykset 169 jätetty pois: ne eivät lähde enää, päätös 118). Niistä 222 (6,0 %) lähti, kun lokin pilvisyysmediaani oli yli 60 %.
+
+| Sääntö | Sama luokka | Luokka laskee | Jää pois | Poistuvista: pilvisyysmediaani yli 60 % | Jäljelle jäävistä: yli 60 % |
+|---|---|---|---|---|---|
+| (a) nykyinen sääntö + pilvimediaani ≤ 61,25 %, ilman GFS:ää | 94,5 % | 0,0 % | 204 (5,5 %) | 100,0 % | 0,5 % |
+| (a) sama, GFS mukana (kaava viidellä mallilla) | 76,6 % | 1,0 % | 824 (22,3 %) | 19,5 % | 2,1 % |
+| (a) sama, GFS mukana, viidellä mallilla riittää 2 | 88,1 % | 0,1 % | 419 (11,3 %) | 37,7 % | 2,0 % |
+| (b) Mahdollisuus-lukujen mediaani, ilman GFS:ää | 71,7 % | 2,1 % | 968 (26,2 %) | 21,3 % | 0,6 % |
+| (b) sama, GFS mukana | 73,1 % | 1,3 % | 943 (25,5 %) | 16,3 % | 2,5 % |
+
+(a) GFS mukana, poistumisen syy: vain mallisääntö (3 viidestä) 409, vain pilvimediaani 51, molemmat 364.
+Mallikohtaisen pilvisyyden arvio (vain rivi "(a) GFS mukana"): arvioitu mediaani poikkesi lokin mediaanista ennen siirtoa keskimäärin 2.0, mediaani 1.1, 90 % alle 5.0 prosenttiyksikköä.
+
+Seurantaruudut (1714 pimeää ruutuajoa, mallikohtaiset arvot tarkkoja), Nyt-ehto täyttyy / niistä pilvisyysmediaani (4 mallia) yli 60 %:
+
+| Nykyinen sääntö | (a) ilman GFS:ää | (a) GFS mukana | (b) ilman GFS:ää | (b) GFS mukana |
+|---|---|---|---|---|
+| 121 / 10 | 114 / 3 | 86 / 1 | 83 / 2 | 86 / 1 |
+

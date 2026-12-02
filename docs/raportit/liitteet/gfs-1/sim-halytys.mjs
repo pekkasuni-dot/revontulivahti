@@ -130,4 +130,69 @@ out.push(`Lokiajoja ${rows.length} (${rows[0].run.slice(0, 10)} – ${rows.at(-1
   out.push(`Nyt-ehto mediaanisäännöllä (kaikki seurantaruudut): 4 mallia ${S.nowM4}, 5 mallia ${S.nowM5}.`, '');
   out.push(`| **Yhteensä** | ${S.n} | ${S.now4} | ${S.now5} | ${S.now5b} | ${S.c4} (${pct(S.c4, S.n)}) | ${S.c5} (${pct(S.c5, S.n)}) | ${S.cgain} | ${S.close} | ${pct(S.gfsClear, S.n)} | ${S.n3} |`, '');
 }
+
+// ---- D: mediaanisäännön kaksi tulkintaa Nyt-hälytykselle (Pekan kysymys 2.12.2026) ----
+// (a) = päätös 120 kohta 9: nykyinen sääntö (puolet malleista, pyöristys ylös) JA lisäehto pilvisyyden mediaani <= 61,25 %.
+// (b) = mallien Mahdollisuus-lukujen mediaani >= luokan raja.
+// Lokissa on Nyt-hälytyksille mallien Mahdollisuus (kokonaisluku), OVATION (kokonaisluku) ja pilvisyyden mediaani (report.cloud),
+// mutta EI mallikohtaista pilvisyyttä. Ilman GFS:ää (a) saadaan suoraan report.cloudista. GFS:n kanssa mallikohtainen pilvisyys
+// arvioidaan kääntämällä Mahdollisuus = OVATION x läpäisykerroin(pilvisyys) x pimeys ja siirtämällä arviot niin, että niiden
+// mediaani on lokin report.cloud.
+{ const T = [[0, 1], [30, 0.9], [80, 0.1], [90, 0.02], [100, 0]];
+  const invT = t => { if(t >= 1) return 0; if(t <= 0) return 100;
+    for(let i = 1; i < T.length; i++) if(t >= T[i][1]){ const [x0, y0] = T[i - 1], [x1, y1] = T[i]; return x0 + (x1 - x0) * (y0 - t) / (y0 - y1); } return 100; };
+  const med = v => { const a = [...v].sort((x, y) => x - y), k = a.length >> 1; return a.length % 2 ? a[k] : (a[k - 1] + a[k]) / 2; };
+  const V = {a4: [], a5: [], a5two: [], b4: [], b5: []}, why = {maj: 0, cloud: 0, both: 0}, cal = [];
+  let n = 0, over60 = 0, one = 0;
+  for(const r of rows){ const g = gridFor(r.run);
+    for(const a of r.alerts){ if(a.trig !== 'now') continue;
+      const cell = cells.get(a.cell); if(!cell) continue;
+      const t = new Date(a.sentAt), cg = cloudAt(g, cell, t); if(cg == null) continue;
+      const df = C.darknessFactor(C.sunAltitude(t, cell.center.lat, cell.center.lon)), vg = visOf(a.ov, cg, df);
+      const vis = Object.values(a.models).filter(x => x != null), mc = a.report.cloud;
+      if(vis.length < 2){ one++; continue; }   // yhden mallin hälytykset eivät lähde enää (päätös 118) -> pois vertailusta
+      n++; if(mc > 60) over60++;
+      // mallikohtainen pilvisyys: käännös + siirto lokin mediaaniin
+      let est = vis.map(v => invT(a.ov > 0 && df > 0 ? v / (a.ov * df) : 0));
+      const d = mc - med(est); cal.push(Math.abs(d)); est = est.map(x => Math.max(0, Math.min(100, x + d)));
+      const out = (key, lv) => V[key].push({k: lv == null ? 'drop' : ix(lv) < ix(a.lv) ? 'down' : ix(lv) > ix(a.lv) ? 'up' : 'same', mc});
+      // (a) ilman GFS:ää: lokin hälytys + lisäehto lokin mediaanista (tarkka)
+      out('a4', vis.length >= 2 && mc <= 61.25 ? a.lv : null);
+      // (a) GFS mukana: kaava viidellä mallilla JA viiden mallin pilvimediaani
+      const m5 = nowRule({...a.models, gfs: vg}, 'ceil'), c5 = med([...est, cg]) <= 61.25;
+      out('a5', m5.lv && c5 ? m5.lv : null);
+      { const m2 = nowRule({...a.models, gfs: vg}, 'two5'); out('a5two', m2.lv && c5 ? m2.lv : null); }
+      if(!(m5.lv && c5)){ if(!m5.lv && !c5) why.both++; else if(!m5.lv) why.maj++; else why.cloud++; }
+      // (b) Mahdollisuus-lukujen mediaani
+      out('b4', nowRule(a.models, 'median').lv); out('b5', nowRule({...a.models, gfs: vg}, 'median').lv);
+    } }
+  cal.sort((x, y) => x - y);
+  const row = (nm, L) => { const c = k => L.filter(x => x.k === k), dr = c('drop'), kept = L.filter(x => x.k !== 'drop');
+    return `| ${nm} | ${pct(c('same').length, n)} | ${pct(c('down').length, n)} | ${dr.length} (${pct(dr.length, n)}) | ${pct(dr.filter(x => x.mc > 60).length, dr.length)} | ${pct(kept.filter(x => x.mc > 60).length, kept.length)} |`; };
+  out.push('### D. Mediaanisäännön kaksi tulkintaa (lokin Nyt-hälytykset)', '',
+    `Nyt-hälytyksiä, joissa lokissa vähintään 2 mallia: ${n} (yhden mallin hälytykset ${one} jätetty pois: ne eivät lähde enää, päätös 118). Niistä ${over60} (${pct(over60, n)}) lähti, kun lokin pilvisyysmediaani oli yli 60 %.`, '',
+    '| Sääntö | Sama luokka | Luokka laskee | Jää pois | Poistuvista: pilvisyysmediaani yli 60 % | Jäljelle jäävistä: yli 60 % |', '|---|---|---|---|---|---|',
+    row('(a) nykyinen sääntö + pilvimediaani ≤ 61,25 %, ilman GFS:ää', V.a4), row('(a) sama, GFS mukana (kaava viidellä mallilla)', V.a5), row('(a) sama, GFS mukana, viidellä mallilla riittää 2', V.a5two),
+    row('(b) Mahdollisuus-lukujen mediaani, ilman GFS:ää', V.b4), row('(b) sama, GFS mukana', V.b5), '',
+    `(a) GFS mukana, poistumisen syy: vain mallisääntö (3 viidestä) ${why.maj}, vain pilvimediaani ${why.cloud}, molemmat ${why.both}.`,
+    `Mallikohtaisen pilvisyyden arvio (vain rivi "(a) GFS mukana"): arvioitu mediaani poikkesi lokin mediaanista ennen siirtoa keskimäärin ${(cal.reduce((x, y) => x + y, 0) / cal.length).toFixed(1)}, mediaani ${cal[cal.length >> 1].toFixed(1)}, 90 % alle ${cal[Math.floor(cal.length * .9)].toFixed(1)} prosenttiyksikköä.`, '');
+  // Seurantaruudut: tarkat mallikohtaiset arvot lokissa
+  const W = {n: 0, cur: 0, a4: 0, a5: 0, b4: 0, b5: 0, a4o: 0, a5o: 0, b4o: 0, b5o: 0, curo: 0};
+  for(const r of rows){ const g = gridFor(r.run), t = new Date(r.run);
+    for(const [key, w] of Object.entries(r.diag.watch || {})){
+      if(!w.dark || w.ovation == null) continue;
+      const cell = cells.get(key) || C.alertCell((+key.split('_')[0] + .5) * C.ALERT_CELL.dLat - 90, (+key.split('_')[1] + .5) * C.ALERT_CELL.dLon - 180);
+      const cl = cloudAt(g, cell, t); if(cl == null) continue;
+      const vg = visOf(w.ovation, cl, w.df), c4 = F.cloudMedianRule(C, w.cloud, cfg.goodMin), c5 = F.cloudMedianRule(C, {...w.cloud, gfs: cl}, cfg.goodMin);
+      const o = c4.value > 60;
+      W.n++;
+      const hit = (k, yes) => { if(yes){ W[k]++; if(o) W[k + 'o']++; } };
+      hit('cur', !!nowRule(w.vis, 'ceil').lv);
+      hit('a4', !!nowRule(w.vis, 'ceil').lv && c4.ok); hit('a5', !!nowRule({...w.vis, gfs: vg}, 'ceil').lv && c5.ok);
+      hit('b4', !!nowRule(w.vis, 'median').lv); hit('b5', !!nowRule({...w.vis, gfs: vg}, 'median').lv);
+    } }
+  out.push(`Seurantaruudut (${W.n} pimeää ruutuajoa, mallikohtaiset arvot tarkkoja), Nyt-ehto täyttyy / niistä pilvisyysmediaani (4 mallia) yli 60 %:`, '',
+    '| Nykyinen sääntö | (a) ilman GFS:ää | (a) GFS mukana | (b) ilman GFS:ää | (b) GFS mukana |', '|---|---|---|---|---|',
+    `| ${W.cur} / ${W.curo} | ${W.a4} / ${W.a4o} | ${W.a5} / ${W.a5o} | ${W.b4} / ${W.b4o} | ${W.b5} / ${W.b5o} |`, '');
+}
 console.log(out.join('\n'));

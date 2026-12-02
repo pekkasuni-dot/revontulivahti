@@ -1,0 +1,135 @@
+# Näkyvyystyökalu, vaihe 1 (päätös 121)
+
+Päiväys 3.12.2026. Haara `claude/nakyvyystyokalu`. Ei mainissa, ei PR:ää (toimeksiannon kohta 0).
+Kaikki muutokset ovat **verkkopuolta** (index.html, i18n.js, aurora-core.js, features.js, sw.js) ja uusi Cloudflare Worker.
+Natiivipuolelle ei muutoksia, uutta TestFlight- tai Android-käännöstä ei tarvita. Hälytyksiin ja Nyt / Tänä yönä / 7 vrk
+-laskentaan ei koskettu.
+
+## 1. Tulos lyhyesti
+
+- Työkalu toimii Dev-versiossa, kun Asetuksista kytketään **Guide-tila (testi)**. Avaus: lipun uusi viuhkanappi
+  (piste kartalta tai pitkä painallus) tai Omat paikat -rivin viuhkanappi.
+- Maanpinta ja puusto haetaan suoraan Paitulista ilman avainta. Laskenta puhelimessa omassa säikeessään.
+- Ilmakuvapohja (MML ortokuva) on koodissa valmiina, mutta **näkyy vasta, kun Pekka on luonut MML:n API-avaimen ja
+  Worker on julkaistu** (kohta 6). Siihen asti Ilmakuva-valinta näyttää Yleiskartan.
+- Yksikkötestit 329 / 329 läpi, `check-i18n` vihreä, kuvaustila `nakyvyys` läpi viidellä kielellä kokoina 360 × 640 ja 430 × 932.
+
+## 2. Selvitys ja valinnat
+
+| Kysymys | Tulos | Valinta |
+|---|---|---|
+| Luke VMI puuston keskipituus | Paitulin WCS `paituli__luke_vmi_keskipituus_16m_2023`, 16 m, yksikkö dm, 32767 = ei metsämaata, 32766 = metsää ilman kuvapeittoa. Ei avainta, CORS sallittu. Koko maan tiedosto 1,7 Gt, joten haetaan vain tarvittava alue. | Suoraan Paitulista. |
+| Maanpinta: Paituli vai MML WCS | Paitulissa `paituli__mml_korkeusmalli_10m_2019` (10 m) ja 2 m:n malli. MML:n oma WCS vaatii avaimen. 2 m:n malli olisi 29 Mt yhdelle paikalle. | Paituli 10 m. **Korkeusmalli ei tarvitse MML:n avainta eikä Workeria.** |
+| MML WMTS ortokuva | `avoin-karttakuva.maanmittauslaitos.fi`, taso `ortokuva`, `WGS84_Pseudo-Mercator`. Ilman avainta 401. Avain osoitteessa tai HTTP Basic -otsakkeessa. | Oma Worker `aurora-mml`, avain Basic-otsakkeessa. |
+| Workerin valinta | Satelliitti-Worker palvelee kauppaversiota; uusi salaisuus ja reitti sinne olisi riski julkaisulle (päätös 105). | Uusi erillinen Worker `workers/mml`. |
+| Esilaskennan skripti (§9.5) | Ei ole repossa. | Laskenta toimeksiannon kohdan 3 mukaan (Pekan vastaus 2.12.). Vertailu esilaskentaan myöhemmin. |
+
+Mitattu GitHub Actionsista oikealla datalla (viisi pistettä):
+
+| Asia | Arvo |
+|---|---|
+| Haettava alue | noin 6180 × 3240 m (puolikiekko 3000 m + 30 m siirtovara + reunus) |
+| Maanpinta, pakkaamaton | 2,6 Mt |
+| Maanpinta, DEFLATE (käytössä) | noin 0,53 Mt |
+| Puusto, DEFLATE | noin 0,04–0,05 Mt |
+| Haku Paitulista | 0,2–2 s kumpikin (rinnakkain) |
+| GeoTIFFin purku | 2–8 ms |
+| Profiili (37 suuntaa × 299 näytettä) | 1–7 ms |
+| Koko laskenta + 28 siirtoehdokasta | 10–21 ms (synteettinen pahin tapaus 60 ms) |
+
+Tavoite 3 s täyttyy selvästi; aika kuluu verkkohakuun. Puhelimella mittaamatta (kohta 7).
+
+Havaintoja aineistoista:
+- Paitulin WCS palautti puuston osalle alueista 32 m:n tarkkuudella. Parametri `scalefactor=1` pakottaa 16 m:n (kokeiltu, käytössä).
+- Korkeusmalli palauttaa Suomen ulkopuolella tasan 0 ilman puuttuvan tiedon merkkiä. Lähtöpiste arvolla 0 tulkitaan
+  ulkopuoleksi. Säteellä 0 tulkitaan mereksi, jos edellinen maanpinta oli alle 5 m, muuten aineiston reunaksi (suunta ei ole auki).
+- Oma GeoTIFF-lukija antaa täsmälleen saman summan kuin rasterio samasta tiedostosta.
+
+## 3. Toteutus
+
+- **Laskenta** `aurora-core.js` (lohko NÄKYVYYSTYÖKALU, vakiot `VIEW`): toimeksiannon kohdan 3 mukaan. Näyteväli 10 m,
+  taittuminen k = 0,13. Puusto luetaan lähimmästä ruudusta, maanpinta bilineaarisesti. Karttapohjoisen kiertymä on
+  mukana (suunnat tosi pohjoisesta).
+- **Säie**: Web Worker (Blob + `importScripts(aurora-core.js)`), varalla pääsäie. Kuvauksessa Worker oli käytössä.
+- **Säätimet** vain suodattavat valmista profiilia. Testi tarkistaa, ettei veto tee verkkohakua eikä tallenna mitään.
+- **Kartta**: seitsemän MapLibre-tasoa (`view-*`), lähde yksi GeoJSON. Työkalun aikana aikajana, alapalkki ja lippu ovat piilossa.
+- **Tasot ja kytkin**: `features.js` taso `guide` (sisältää Pron), ominaisuudet `visibilityTool` ja `basemapAerial`.
+  Guide ei ole koskaan auki oletuksena, ei myöskään tilassa "Auki". Kytkin `#guideTestSwitch` näkyy vain Dev-käännöksessä.
+- **Ilmakuva**: rasteritaso `mml-orto` Yleiskartan täyttöjen päällä; tiet, rajat, rantaviiva ja nimet jäävät sen päälle.
+  Valinta `rv-basemap` (general | aerial). Vanha arvo `satellite` luetaan Yleiskarttana. Esrin osoitetta ei ole missään (testi).
+- **Lähteet** Tietoja-sivulla vain Guide-tasolla: Luke, Maanmittauslaitos, CSC Paituli.
+
+## 4. Kuvat ja väriehdotus
+
+Kuvat synteettisellä maastolla ja synteettisellä "ilmakuvalla" (Claude-ympäristöstä ei pääse MML:ään):
+`docs/raportit/kuvat-nakyvyys/`.
+
+Lähtöarvot (`VIEW_STYLE`): täyttö #7FE7DC 26 %, ääriviiva #7FE7DC 2 px tummalla reunuksella, renkaat valkoinen katkoviiva 75 %,
+nimiöt valkoinen tummalla halolla. **Ei lukittu.** Oikean ilmakuvan päällä tarkistettava, kun Worker on käytössä:
+vaalean pellon tai lumisen kuvan päällä täyttö voi jäädä heikoksi. Ehdotus siinä tapauksessa: täyttö 34 % ja ääriviiva 2,5 px.
+
+Tasojen luettavuus ilmakuvan päällä (arvio synteettisestä kuvasta, päätettävä oikealla kuvalla, **ei muutettu**):
+- Pilvet: vaaleat pilvet erottuvat hyvin tummasta metsästä, heikommin vaaleasta pellosta. Ei muutosehdotusta.
+- OVATION-ruudut: vihreä ruutu metsän päällä erottuu heikosti. Ehdotus: ilmakuvalla alfa 0,7 -> 0,8.
+- Tuuli: vaaleat hiukkaset näkyvät metsän päällä hyvin.
+- Paikannimet: halo on Yleiskartan taustaväri, toimii myös ilmakuvalla.
+- Tehty ilman erillistä kysymystä: pilvien päällä oleva läpikuultava järvikopio piilotetaan ilmakuvan ajaksi, koska se
+  tummentaisi kuvan järvet. Jos tätä ei haluta, yksi rivi pois (`aerialSync`).
+
+## 5. Vertailu oikeisiin paikkoihin
+
+Pekan revontulipaikkojen koordinaatit eivät ole repossa, joten vertailu tehtiin omilla pisteillä (skripti
+`scripts/nakyvyys-vertailu.mjs`, ajettu GitHub Actionsissa):
+
+| Piste | Kiinteä sääntö | Levein sektori |
+|---|---|---|
+| Rovaniemi, keskusta (Lordin aukio) | täyttyy | 95° |
+| Arktikumin ranta | täyttyy | 110° |
+| Ounasvaaran laki (metsässä) | ei | 0° |
+| Norvajärvi (arvattu piste metsässä) | ei | 0° |
+| Kilpisjärvi | ei | 20° |
+| Kiiruna | ulkopuolella | – |
+
+**Tehtävä jää auki:** vähintään kolme Pekan omaa paikkaa. Anna koordinaatit tai tallenna paikat Dev-versiossa ja kerro tulokset,
+niin ajan vertailun ja kirjaan erot.
+
+## 6. Pekan tehtävät
+
+1. **MML:n API-avain**: luo avain MML:n OmaTilissä (ohje: maanmittauslaitos.fi/rajapinnat/api-avaimen-ohje).
+2. **Salaisuus**, nimi `MML_API_KEY`. Jompikumpi:
+   - GitHub: repon Settings > Secrets and variables > Actions > New repository secret, nimi `MML_API_KEY`. Työnkulku vie sen Workerille.
+   - tai koneelta: `cd workers/mml && npx wrangler secret put MML_API_KEY`
+3. **Julkaisu**: kerro, kun avain on asetettu. Käynnistän työnkulun `deploy-mml.yml` haaralta (muutos tiedostoon
+   `.github/mml-worker.env`) ja luen lokista, toimivatko tiilet. Työnkulkua ei ole vielä ajettu.
+4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `nakyvyystyokalu`, sitten Asetukset > Guide-tila (testi).
+   Tarkistettavat: säätimen veto ja haptiikka, laskennan kesto, paneelin korkeus kotipalkin kanssa, kartan liikuttaminen
+   työkalun aikana, ilmakuvan latautuminen ja värit.
+5. **MML-kysely** (§9.9): rajapinnan käyttö maksullisessa sovelluksessa ja hakumäärät. Avoimen rajapinnan ehdoissa
+   (29.9.2026) palvelua ei ole tarkoitettu suuren kuorman käyttöön.
+
+## 7. Poikkeamat ja avoimet kysymykset
+
+Poikkeamat toimeksiannosta:
+- Renkaiden nimiöt: kaikki 100 m:n nimiöt näkyvät vasta lähizoomilla (14,6+). Kauempaa vain 500 m, 1000 m, 1500 m ja valittu
+  etäisyys, koska 100 m:n väli on puhelimella noin 13 px ja nimiöt menisivät päällekkäin.
+- Siirtoehdotuksen hyväksyntä siirtää valitun pisteen (lipun). Tallennettua omaa paikkaa ei siirretä; käyttäjä tallentaa
+  uuden kohdan tähdestä. Tietomalliin ei koskettu.
+- Tallennus: työkalussa ei ole omaa tallennusnappia. Tallennus tehdään lipun tähdestä työkalun sulkemisen jälkeen (nykyinen
+  tallennus ja nimiehdotus, päätös 59).
+- Lisätty ilmoitus "Osa aineistosta puuttuu, tulos voi olla puutteellinen" (puuttuva data ei ole nolla).
+
+Avoimet:
+1. Paituli on tutkimuskäyttöön tehty palvelu. Tuotantokäyttöön (kauppaversio) tarvitaan lupa CSC:ltä tai oma kopio
+   aineistoista (R2, vaihe 2). Dev-testiin riittää.
+2. VMI:n keskipituus on pohjapinta-alalla painotettu keskipuu, joten latvuston yläpinta on usein korkeampi. Työkalu voi
+   näyttää metsänreunan liian avoimena. Arvio korjauskertoimesta vasta Pekan paikkojen vertailun jälkeen.
+3. Alle 20 m:n päässä olevia puita ei huomioida (laskenta alkaa 20 m:stä). Metsän sisällä oleva piste voi siksi näyttää
+   avoimelta, jos metsä loppuu 20 m:n sisällä.
+4. Siirtoehdokkaan vesitarkistus on päättely (täysin tasainen maanpinta eikä puustoa). Jään päälle ei ehdoteta siirtoa.
+5. Etäisyydet metreinä myös maili-asetuksella.
+6. MML:n tason zoomit (käytössä 5–16, Worker sallii 18) ja osoitemuoto ovat varmistamatta ilman avainta.
+   Taso `ortokuva_kuvausvuosi` ei tiettävästi ole avoimessa palvelussa.
+7. Cloudflaren reunavälimuisti ei toimi workers.dev-osoitteessa. Tiilet jäävät silti selaimen välimuistiin (30 vrk).
+   Oma verkkotunnus (esim. `mml.suniapps.com`) vähentäisi MML:lle meneviä hakuja.
+8. Ennen mainiin yhdistämistä poistettava: `.github/workflows/nakyvyys-selvitys.yml`, `.github/nakyvyys-selvitys.env`,
+   `scripts/nakyvyys-probe.py`, `scripts/nakyvyys-probe.sh`.

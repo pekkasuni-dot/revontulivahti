@@ -6,7 +6,7 @@ Merkinnät: **[M]** = mitattu tai ajettu tässä työssä, **[E]** = ei todennet
 
 ## 1. Tulos lyhyesti
 
-- **Vaihe 1 on toteutettu haarassa:** pilvet `scripts/fetch-clouds-gfs.py` + `pilvidata-gfs.yml`, tuuli `scripts/fetch-wind-gfs.py` + `wind-gfs.yml` (lisätty 3.12., kohta 2.8), yhteinen `scripts/gfs_source.py` ja testit. Haku ajettu GitHubissa kahdesti onnistuneesti (pää- ja varalähde). Uudet tiedostonimet `data/clouds-gfs-*`; nykyisiin tiedostoihin, polkuihin tai työnkulkuihin ei koskettu.
+- **Vaihe 1 on toteutettu haarassa:** pilvet `scripts/fetch-clouds-gfs.py` + `pilvidata-gfs.yml`, tuuli `scripts/fetch-wind-gfs.py` + `wind-gfs.yml` (lisätty 2.12., kohta 2.8), yhteinen `scripts/gfs_source.py` ja testit. Haku ajettu GitHubissa kahdesti onnistuneesti (pää- ja varalähde). Uudet tiedostonimet `data/clouds-gfs-*`; nykyisiin tiedostoihin, polkuihin tai työnkulkuihin ei koskettu.
 - **Luvut:** pilviaskel 12,7 kt ja kerrosaskel 37,5 kt pakattuna, haku GitHubissa 21 s (koko ajo noin 45 s), data valmis tyypillisesti 3 h 46 min ajon alusta, muistia enintään noin 1,1 Mt pilville.
 - **Ehdotukset:** alue sama kuin ECMWF:llä, 0–48 h tunnin askelin, ikäraja `maxAgeH` 16 h.
 - **Vaihe 2, tärkein havainto:** nykyinen Nyt-sääntö "puolet malleista pyöristettynä ylös" vaatii viidellä mallilla **kolme** mallia, kun neljällä riittää kaksi. Lokin Nyt-hälytyksistä 20 % jäisi pois. Jos viidellä mallilla riittäisi kaksi, muutos olisi −1,4 %. **Tämä on Pekan päätettävä** ennen käyttöönottoa. Bz-hälytyksistä jäisi pois 9 %.
@@ -108,7 +108,7 @@ Yksi ajo 82:sta (1.12. klo 12) oli yli 4 h 30 min myöhässä **[M]**.
 4. Ensimmäinen ajo käsin (`workflow_dispatch`) ja tarkistus, että tiedostot ovat gh-pagesilla ja R2:ssa. Julkaisuvaihetta ei voi ajaa haarasta, joten se on testaamatta **[E]**.
 5. Kaupan 1.0 ei lue `clouds-gfs-*`-tiedostoja, joten julkaisu ei vaikuta siihen.
 
-### 2.8 Tuuli GFS:lle (lisätty 3.12.2026, Pekan päätös)
+### 2.8 Tuuli GFS:lle (lisätty 2.12.2026, Pekan päätös)
 
 Toteutettu haarassa: `scripts/fetch-wind-gfs.py`, työnkulku `.github/workflows/wind-gfs.yml`, yhteiset osat `scripts/gfs_source.py` (lähteet, `.idx`, purku, alue ja askeleet yhdessä paikassa, jotta pilvet ja tuuli pysyvät samalla hilalla ja aika-akselilla).
 
@@ -255,7 +255,7 @@ Lisäksi Pekan puhelintesti: mallin valinta, kerrokset, Pro-lukitus ilmaistilass
 
 ## 5. Päätökset
 
-**Päätetty (Pekka 3.12.2026):**
+**Päätetty (Pekka 2.12.2026):**
 
 - Tuuli GFS:lle: kyllä (toteutettu, kohta 2.8).
 - GFS-datan kopiointi esikatseluun Aurora Dev -kokeilua varten: lupa annettu, tehdään vaiheen 3 yhteydessä (kohta 2.6).

@@ -1,6 +1,6 @@
 name: Päivitä tuulidata (GFS)
 
-# Päätös 120 kohta 6 + Pekan päätös 3.12.2026: GFS:lle myös tuuli (10 m, 850 / 500 / 300 hPa), jotta tuuli
+# Päätös 120 kohta 6 + Pekan päätös 2.12.2026: GFS:lle myös tuuli (10 m, 850 / 500 / 300 hPa), jotta tuuli
 # seuraa valittua mallia. UUDET tiedostot data/wind-gfs-*; nykyisiin tiedostoihin ja työnkulkuihin ei kosketa.
 # EI MAINISSA ennen kuin 1.0 on julkaistu ja Pekka antaa luvan (Toimeksianto 5).
 # Sama lähde, alue, askeleet ja julkaisuviive kuin pilvillä (pilvidata-gfs.yml, scripts/gfs_source.py).

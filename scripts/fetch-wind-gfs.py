@@ -4,7 +4,7 @@ Hakee NOAA GFS -tuuliennusteen (U/V) neljälle korkeudelle (10 m, 850 / 500 / 30
 data/wind-gfs-<taso>-meta.json + data/wind-gfs-<taso>-step<NN>.json (laiska lataus, sama muoto kuin
 ICON-EU:n ja HARMONIEn tuulella: U/V tavuina [-80, 80] m/s, base64).
 
-Päätös 120 kohta 6 + Pekan päätös 3.12.2026: GFS:lle myös tuuli, jotta tuuli seuraa valittua mallia.
+Päätös 120 kohta 6 + Pekan päätös 2.12.2026: GFS:lle myös tuuli, jotta tuuli seuraa valittua mallia.
 UUDET tiedostonimet (wind-gfs-*), nykyisiin tiedostoihin ei kosketa.
 
 Sama lähde, alue (55-85 N, 30 W - 60 E, 0,25°), askeleet (0-48 h tunneittain) ja ajon valinta kuin

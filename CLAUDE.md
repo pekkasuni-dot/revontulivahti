@@ -567,6 +567,12 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       Kuvakaappaustilat `sumu-valikko`, `sumu`, `sumu-sat`, `sumu-ecmwf`. Ks. MUISTIO-selvitykset.md "Toteutus: sumutaso".
     - Lisää malli = yksi määrittely `CLOUD_MODELS`-rekisteriin + oma
       fetch-skripti + oma GH Actions -workflow.
+    - **GFS (NOAA), viides pilvimalli (2026-12-02, päätös 120 kohta 6, haara `claude/gfs-pilvimalli`, EI MAINISSA ennen 1.0:n julkaisua ja Pekan lupaa):**
+      `scripts/fetch-clouds-gfs.py` -> `data/clouds-gfs-meta.json` + `-step00..48.json` + `-layers-step00..48.json` (0,25°, alue = ECMWF
+      `model_areas.py ECMWF_*`, 0-48 h tunneittain; AWS `noaa-gfs-bdp-pds`, varalla NOMADS; VAIN hetkellisarvot `TCDC:entire atmosphere` /
+      `LCDC` / `MCDC` / `HCDC`, EI "0-N hour ave" -keskiarvoja; tavualuehaku `.idx`:n mukaan), työnkulku `pilvidata-gfs.yml`, testi
+      `tests/test_fetch_gfs.py`. Sovelluksessa ja hälytyksissä mallia EI vielä ole (vaiheet 2 ja 3 = suunnitelma). NOAA:n ehto: maininta,
+      muokattua dataa ei saa esittää alkuperäisenä, ei saa vihjata NOAA:n tukeen. Raportti docs/raportit/GFS-VIIDES-MALLI-1.md.
     - **IL (editoitu) = FMI:n editoitu ennuste, valittava säämalli (2026-10-27, korvaa 26.10. "aina
       editoitu Tänä yönä"):** `CLOUD_MODELS.edited` (nimi käännetään `labelKey` `model.edited`: "IL (editoitu)" /
       "FMI (edited)" / es "FMI (editado)" / fr "FMI (édité)" / zh "FMI（订正）" - käyttäjän päätös 2026-10-27, ennen

@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.450';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.451';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3814,7 +3814,7 @@ async function fetchJSON(url, o = {}){
 const netShown = new Map();   // avain -> {text, at}: viimeksi näytetty
 async function netSWR(src, url, apply, o = {}){
   const key = o.key || netKey(url), ctx = {later: false};
-  const s = netSrc(src);
+  const s = netSrc(src), parse = x => o.text ? x : JSON.parse(x);   // o.text: tekstitiedosto (27 vrk:n ennuste)
   // o.exclusive: lähteellä yksi tiedosto kerrallaan (pilvet, tuuli). Kun se
   // vaihtuu (malli/korkeus), vanhan tiedoston virhetila ja taustayritys
   // eivät enää koske näkyvää dataa.
@@ -3829,7 +3829,7 @@ async function netSWR(src, url, apply, o = {}){
       const hit = await netCacheGet(key);
       if(hit){
         try{
-          await apply(JSON.parse(hit.text), {cached: true, later: false});
+          await apply(parse(hit.text), {cached: true, later: false});
           netShown.set(key, hit);
           netFail(src, key, hit.at);   // "Revontulet: ei yhteyttä, näytetään klo 20.15 tiedot"
           return;
@@ -3857,7 +3857,7 @@ async function netRevalidate(src, url, key, apply, ctx, o){
     // V2 (Julkaisutarkastus 3): vastaus 200 mutta sisältö ei kelpaa (kirjautumissivun HTML, katkennut JSON, hylätty
     // rakenne) -> sama virhetila ja taustayritys kuin verkkovirheessä (ennen: ei uutta yritystä ennen tunnin päivitystä).
     if(!prev || prev.text !== text || (o.isEmpty && o.isEmpty())){
-      try{ await apply(JSON.parse(text), {cached: false, later: ctx.later}); }
+      try{ await apply((o.text ? text : JSON.parse(text)), {cached: false, later: ctx.later}); }
       catch(e){
         netFail(src, key, prev ? prev.at : null, () => netRevalidate(src, url, key, apply, ctx, o));
         throw e;
@@ -11298,7 +11298,7 @@ const WEEK = {
   kp27Url: 'https://services.swpc.noaa.gov/text/27-day-outlook.txt',
   polarFrom: 16, polarTo: 8,   // kaamos (pimeää koko vrk): yö klo 16-08
 };
-const week = {tiles: new Map(), kp27: null, kp27State: null, nights: null, detail: null, skipPop: false, from: null};
+const week = {tiles: new Map(), tileBusy: new Set(), kp27Busy: false, kp27: null, kp27State: null, nights: null, detail: null, skipPop: false, from: null};
 const ND_IDS = {wrap: 'ndChartWrap', svg: 'ndChart', width: 'ndBody', noMoon: true};   // päätös 102: KUU-rivi pois päivänäkymän kaaviosta
 
 function weekTileIdx(lat, lon){
@@ -11307,21 +11307,38 @@ function weekTileIdx(lat, lon){
   return Math.min(T.rows - 1, Math.floor((lat - T.lat0) / T.size)) + '-' + Math.min(T.cols - 1, Math.floor((lon - T.lon0) / T.size));
 }
 // undefined = latautuu, null = ei dataa (alueen ulkopuolella tai virhe).
+// 1.0.1 (2.12.2026): haku netSWR:llä (lähde 'e7d') -> epäonnistunut haku yritetään uudelleen samalla ketjulla kuin muu
+// data (taustayritys 30 s -> 5 min, heti yhteyden palatessa / näkyviin tullessa, netRecover) ja jo haetut ruudut
+// päivitetään mallidatan tunnin päivityksessä (weekRefresh). Ennen: ruutu haettiin kerran istunnossa ja virhe jäi pysyväksi.
 function weekTile(lat, lon){
   const key = weekTileIdx(lat, lon);
   if(!key) return null;
   const c = week.tiles.get(key);
   if(c !== undefined) return c === 'loading' ? undefined : c;
   week.tiles.set(key, 'loading');
-  fetchJSON('data/e7d-' + key + '.json').then(d => {
+  weekTileLoad(key);
+  return undefined;
+}
+function weekTileLoad(key){
+  if(week.tileBusy.has(key)) return;
+  week.tileBusy.add(key);
+  netSWR('e7d', 'data/e7d-' + key + '.json', d => {
     const S = d.times.length, n = d.n;
     const dec = k => { const b = typeof d[k] === 'string' ? base64ToUint8(d[k]) : null; return b && b.length === S*n*n ? b : null; };
     const T = {lat0: d.lat0, lon0: d.lon0, d: d.d, n, times: d.times, run: d.run, tcc: dec('tcc'), t2m: dec('t2m'), ws: dec('ws'),
                t2mOff: d.t2mOff, t2mScale: d.t2mScale, wsScale: d.wsScale};
-    week.tiles.set(key, T.tcc && T.t2m && T.ws ? T : null);
-  }).catch(e => { console.warn('7 vrk -ruutu ' + key + ':', e); week.tiles.set(key, null); })
-    .then(() => renderWeek());
-  return undefined;
+    if(!(T.tcc && T.t2m && T.ws)) throw new Error('7 vrk -ruutu ' + key + ': tuntematon muoto');
+    week.tiles.set(key, T);
+    renderWeek();   // myös taustayrityksen onnistuessa (netRevalidate kutsuu tätä)
+  }).catch(e => {
+    console.warn('7 vrk -ruutu ' + key + ':', e);
+    if(week.tiles.get(key) === 'loading'){ week.tiles.set(key, null); renderWeek(); }   // aiemmin haettu ruutu jää näkyviin
+  }).then(() => week.tileBusy.delete(key));
+}
+// Mallidatan tunnin päivitys ja paluu näkyviin (refreshModelData): 27 vrk:n ennuste ja jo haetut ruudut uudelleen.
+function weekRefresh(){
+  loadKp27();
+  for(const [key, c] of week.tiles) if(c !== 'loading') weekTileLoad(key);
 }
 // Ruudun arvo: bilineaarinen paikassa, lineaarinen ajassa (askeleet 3 h / 6 h).
 function weekTileAt(T, lat, lon, date, field){
@@ -11355,8 +11372,8 @@ function weekCloud(lat, lon, date, tile, k){
     return c ? {...c, src: state.cloudModel} : c;
   }
   if(!tile) return tile;
-  const v = weekTileAt(tile, lat, lon, date, 'tcc');
-  return v == null ? null : {pct: Math.round(v), factor: 1 - v/100, src: 'ecmwf', e7d: true};
+  const c = AuroraCore.tileCloud(weekTileAt(tile, lat, lon, date, 'tcc'));   // sama läpäisykäyrä kuin mallin askeleilla (1.0.1)
+  return c ? {...c, src: 'ecmwf', e7d: true} : null;
 }
 
 /* ── NOAA 27 vrk:n ennuste (text/27-day-outlook.txt) ──
@@ -11372,18 +11389,24 @@ function parseKp27(txt){
   }
   return out;
 }
-async function loadKp27(){
-  if(week.kp27State) return;
-  week.kp27State = 'loading';
-  try{
-    const r = await fetch(WEEK.kp27Url);
-    if(!r.ok) throw new Error('HTTP ' + r.status);
-    week.kp27 = kp27Rows = parseKp27(await r.text());
-    week.kp27State = week.kp27.length ? 'ok' : 'error';
-    if(!week.kp27.length) console.warn('27 vrk -ennuste: tuntematon muoto');
-  }catch(e){ console.warn('27 vrk -ennuste epäonnistui:', e); week.kp27State = 'error'; }
-  renderWeek();
-  scheduleRenderInfo();   // Tänä yönä (päätös 100)
+// 1.0.1 (2.12.2026): haku netSWR:llä (lähde 'kp27', teksti) -> epäonnistunut haku yritetään uudelleen samalla ketjulla
+// kuin muu data, ja ennuste haetaan uudelleen mallidatan tunnin päivityksessä ja näkyviin palatessa (weekRefresh).
+// Ennen: yksi haku istunnossa, virhe jäi pysyväksi. Aiemmin saatu ennuste jää käyttöön, jos uusi haku epäonnistuu.
+function loadKp27(){
+  if(week.kp27Busy) return;
+  week.kp27Busy = true;
+  if(!week.kp27) week.kp27State = 'loading';
+  const done = () => { renderWeek(); scheduleRenderInfo(); };   // scheduleRenderInfo: Tänä yönä (päätös 100)
+  netSWR('kp27', WEEK.kp27Url, txt => {
+    const rows = parseKp27(txt);
+    if(!rows.length) throw new Error('27 vrk -ennuste: tuntematon muoto');
+    week.kp27 = kp27Rows = rows;
+    week.kp27State = 'ok';
+    done();   // myös taustayrityksen onnistuessa
+  }, {text: true}).catch(e => {
+    console.warn('27 vrk -ennuste epäonnistui:', e);
+    if(!week.kp27){ week.kp27State = 'error'; done(); }
+  }).then(() => { week.kp27Busy = false; });
 }
 function kp27At(date){
   const d = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
@@ -11513,7 +11536,7 @@ function renderWeek(){
     if(week.detail != null) closeNightDetail();
     return;
   }
-  loadKp27();
+  if(!week.kp27State) loadKp27();   // uudelleenhaku: weekRefresh + netSWR:n taustayritys (1.0.1), ei joka piirrolla
   const nights = week.nights = weekCompute(sub.lat, sub.lon);
   const best = weekBestNight(nights);
   const loading = nights.slice(0, WEEK.exactNights).some(n => n.loading);
@@ -12817,6 +12840,7 @@ function fadeInHillshade(){
     loadCloudGrid().then(()=>{ renderClouds(); renderInfo(); }).catch(()=>{});
     if(state.nightGrid) loadNightGrid(state.nightGrid.model, true);
     if(state.windOn) loadWindGrid().then(()=>{ windRedraw(); }).catch(()=>{});
+    weekRefresh();   // 27 vrk:n Kp-ennuste ja 7 vrk -ruudut (1.0.1)
   };
   // Kohta 2.20 (22.11.2026): ei hakuja piilossa; näkyviin palatessa haetaan, jos edellisestä on yli 30 min (alla).
   setInterval(() => { if(!document.hidden) refreshModelData(); }, 60*60*1000);

@@ -107,3 +107,39 @@ test('Tänä yönä (computeNight) = 7 vrk:n yö 1, sama puhelimen aikavyöhykke
     assert.equal(seen.size, 1, `${name} ${s}: Tänä yönä vaihtelee aikavyöhykkeen mukaan`);
   }
 });
+
+// 1.0.1 (2.12.2026): 7 vrk -ruudun (e7d) pilvikerroin samalta läpäisykäyrältä kuin mallin askeleen (päätös 34).
+test('tileCloud: sama pilvisyys antaa saman kertoimen mallin askeleesta ja 7 vrk -ruudusta', async () => {
+  const {readFileSync} = await import('node:fs');
+  const T0 = Date.parse('2026-12-02T18:00:00Z'), n = 6;
+  for(const pct of [0, 15, 30, 40, 55, 80, 85, 90, 100]){
+    const vals = new Float32Array(n * n).fill(pct / 100);
+    const g = {...C.gridGeom({lat0: 65, lat1: 70, lon0: 20, lon1: 25, nlat: n, nlon: n, dlat: 1, dlon: 1}),
+               times: [new Date(T0), new Date(T0 + 3600e3)], steps: new Map([[0, {vals}], [1, {vals}]])};
+    const step = C.hourCloud(g, i => ({data: g.steps.get(i)}), i => g.steps.has(i), 67, 22, new Date(T0 + 1800e3));
+    const tile = C.tileCloud(pct);
+    assert.equal(tile.pct, step.pct, pct + ' %: prosentti');
+    assert.ok(Math.abs(tile.factor - step.factor) < 1e-6, pct + ' %: kerroin ' + tile.factor + ' vs ' + step.factor);
+    assert.ok(Math.abs(tile.factor - C.cloudTransmit(pct)) < 1e-12);
+  }
+  assert.ok(Math.abs(C.tileCloud(40).factor - 0.74) < 1e-9, 'ei enää 1 - pilvisyys (0,60)');
+  assert.equal(C.tileCloud(null), null); assert.equal(C.tileCloud(NaN), null);
+  // Sovellus käyttää samaa funktiota (index.html:ää ei voi yksikkötestata): vanha kaava ei saa palata.
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const fn = html.slice(html.indexOf('function weekCloud('), html.indexOf('/* ── NOAA 27 vrk'));
+  assert.match(fn, /AuroraCore\.tileCloud\(/);
+  assert.doesNotMatch(fn, /1 - v\/100/);
+});
+
+test('27 vrk:n ennuste ja 7 vrk -ruudut: haku netSWR:llä ja mukana mallidatan päivityksessä (1.0.1)', async () => {
+  const {readFileSync} = await import('node:fs');
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const part = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  assert.match(part('function loadKp27(', 'function kp27At('), /netSWR\('kp27', WEEK\.kp27Url/);
+  assert.doesNotMatch(part('function loadKp27(', 'function kp27At('), /await fetch\(/);
+  assert.match(part('function weekTileLoad(', 'function weekRefresh('), /netSWR\('e7d'/);
+  assert.match(part('const refreshModelData', 'setInterval('), /weekRefresh\(\)/);
+  // Ei omaa "ei yhteyttä" -ilmoitusta (ei uusia tekstejä): raja null.
+  assert.equal(C.netNoticeLimitMin('kp27', 'x'), null); assert.equal(C.netNoticeLimitMin('e7d', 'x'), null);
+  assert.deepEqual(C.netNoticeStale([{id: 'e7d', key: 'x', at: 1}, {id: 'kp27', key: 'y', at: 1}], 1e12).ids, []);
+});

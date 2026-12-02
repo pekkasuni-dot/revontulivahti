@@ -147,3 +147,70 @@ export const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'requested', 
 export function hasActiveRun(runsJson){
   return (runsJson.workflow_runs || []).some(r => ACTIVE.has(r.status));
 }
+
+// ── Hälytysajon pysähtymisen valvonta (päätös 118, 2.12.2026, Hälytystarkastus 1 K4) ──
+// Hälytysajo (alert-fcm.yml) tallentaa tilansa haaraan halytys-fcm-tila JOKA ajolla, kun jossakin alueen ruudussa on pimeää
+// (scripts/alert-fcm.mjs --gate). Jos haaran viimeisin commit on pimeällä yli maxAgeMin vanha, ajot ovat pysähtyneet
+// (GitHub Actions alhaalla, avain vanhentunut, tilin liputus, työnkulku rikki) eikä yksikään hälytys lähde. Valvonta on
+// tässä Workerissa, EI GitHub Actionsissa: sen pitää toimia juuri silloin, kun Actions ei toimi.
+// Alue ja ruutukoko = aurora-core.js ALERT_REGION / ALERT_CELL (tests/ajastin.test.mjs vertaa).
+export const ALERT_REGION = {lat0: 58, lat1: 72, lon0: -1, lon1: 35};
+export const ALERT_CELL = {dLat: 0.5, dLon: 1};
+export const ALERT_WATCH = {
+  branch: 'halytys-fcm-tila',
+  maxAgeMin: 60,      // commit tätä vanhempi pimeällä = katko (ajot 30 min välein -> kaksi ajoa jäänyt väliin)
+  darkLeadMin: 75,    // pimeää pitää olla ollut näin kauan (illan ensimmäiset ajot ehtivät tulla) ennen kuin ikää arvioidaan
+  readFailMax: 12,    // näin monta peräkkäistä epäonnistunutta tilan lukua (5 min välein = 1 h) pimeällä = katko
+};
+// Sama ehto kuin hälytysajon esitarkistus (FcmAlerts.runNeed): aurinko alle −6° vähintään yhden ruudun keskipisteessä.
+export function alertAreaDark(timeMs, region = ALERT_REGION, cell = ALERT_CELL, deg = CAMERA_DARK_DEG){
+  for(let lat = region.lat0; lat < region.lat1 - 1e-9; lat += cell.dLat)
+    for(let lon = region.lon0; lon < region.lon1 - 1e-9; lon += cell.dLon)
+      if(sunAltitude(timeMs, lat + cell.dLat / 2, lon + cell.dLon / 2) < deg) return true;
+  return false;
+}
+// Puhdas päätös. nowMs = herätys, commitMs = tilahaaran viimeisimmän commitin aika (null = lukeminen epäonnistui),
+// prev = edellinen tallennettu tila {down, since, fails} (tai null). Palauttaa {state, mail}: mail 'down' = katko alkoi
+// (yksi viesti), 'up' = ajot palasivat (yksi viesti), null = ei viestiä. state tallennetaan vain, jos se muuttui (changed).
+export function watchDecide({nowMs, commitMs, prev, cfg = ALERT_WATCH, dark = alertAreaDark}){
+  const p = {down: false, since: null, fails: 0, ...(prev || {})};
+  const expected = dark(nowMs) && dark(nowMs - cfg.darkLeadMin * 60e3);
+  const next = {...p};
+  let mail = null, why = '';
+  if(commitMs == null){
+    next.fails = expected ? p.fails + 1 : 0;
+    if(expected && !p.down && next.fails >= cfg.readFailMax){ next.down = true; next.since = nowMs; mail = 'down'; why = 'read'; }
+  } else {
+    next.fails = 0;
+    const ageMin = (nowMs - commitMs) / 60e3;
+    if(p.down){
+      // Paluu: uusi commit katkon alkamisen jälkeen (tai tuore commit, jos katko todettiin lukuvirheestä).
+      if(commitMs > p.since || ageMin <= cfg.maxAgeMin){ next.down = false; next.since = null; mail = 'up'; }
+    } else if(expected && ageMin > cfg.maxAgeMin){ next.down = true; next.since = nowMs; mail = 'down'; why = 'age'; }
+  }
+  const changed = next.down !== p.down || next.since !== p.since || next.fails !== p.fails;
+  return {state: next, mail, why, expected, changed, ageMin: commitMs == null ? null : Math.round((nowMs - commitMs) / 60e3)};
+}
+// Viestin otsikko ja teksti (suomeksi, ei salaisuuksia eikä osoitteita).
+export function watchMailText(kind, {nowMs, commitMs, why, since, repo}){
+  const iso = ms => ms == null ? 'ei tiedossa' : new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  const runs = 'https://github.com/' + repo + '/actions/workflows/alert-fcm.yml';
+  if(kind === 'test') return {subject: 'Aurora Atlas: valvonnan testiviesti', text: 'Hälytysajon valvonnan sähköposti toimii.\nLähetetty ' + iso(nowMs) + '.\n'};
+  if(kind === 'up') return {subject: 'Aurora Atlas: hälytysajot palasivat',
+    text: 'Hälytysajo tallensi tilansa jälleen ' + iso(commitMs) + '.\nKatko todettiin ' + iso(since) + '.\n\nAjot: ' + runs + '\n'};
+  return {subject: 'Aurora Atlas: hälytysajot pysähtyneet',
+    text: (why === 'read'
+      ? 'Hälytysajon tilaa (haara ' + ALERT_WATCH.branch + ') ei ole voitu lukea GitHubista tuntiin, vaikka alueella on pimeää.\n'
+      : 'Hälytysajon viimeisin tallennus on ' + iso(commitMs) + ' (yli ' + ALERT_WATCH.maxAgeMin + ' min sitten), vaikka alueella on pimeää.\n') +
+      'Hälytyksiä ei lähde ennen kuin ajot palaavat. Todettu ' + iso(nowMs) + '.\n\n' +
+      'Tarkista: ' + runs + '\n- GitHub Actionsin tila (githubstatus.com)\n- ajastimen avain GH_DISPATCH_TOKEN (OHJE-ajastin.md "Avaimen uusiminen")\n' +
+      '- repon muuttuja ALERT_FCM = on\n\nSeuraava viesti tulee, kun ajot palaavat.\n'};
+}
+// RFC 5322 -viesti (teksti, UTF-8, base64) Cloudflaren send_email-sidonnalle.
+export function mimeMessage({from, to, subject, text, nowMs, id}){
+  const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+  const body = b64(text).replace(/(.{76})/g, '$1\r\n');
+  return ['From: Aurora Atlas -valvonta <' + from + '>', 'To: <' + to + '>', 'Subject: =?UTF-8?B?' + b64(subject) + '?=',
+    'Message-ID: <' + id + '@' + from.split('@')[1] + '>', 'Date: ' + new Date(nowMs).toUTCString().replace('GMT', '+0000'),
+    'MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', body, ''].join('\r\n');
+}

@@ -118,3 +118,44 @@ test('HARMONIE: hälytyksen ikäraja edelleen 1. aika-askeleesta (logiikka ennal
   assert.equal(CM.stepRunOk({run: RUN, times: [T0]}, T0), false, 'IL: 1. aika-askel ei kelpaa (ei legacy-tilaa)');
   assert.equal(CM.stepRunOk({run: H_RUN, times: [H_FIRST]}, H_FIRST, true), true);
 });
+
+// ── Päätös 118 (2.12.2026): hälytysajon varajakelu (GitHub Pages -> data.suniapps.com, päätös 106) ──
+test('varajakelu: Pages ensin; virheen jälkeen sama polku R2:sta ja loput haut R2 edellä', async () => {
+  assert.equal(CM.BASE, 'https://pekkasuni-dot.github.io/revontulivahti/data/');
+  assert.equal(CM.BASE_FALLBACK, 'https://data.suniapps.com/data/');
+  const calls = [];
+  const mk = pagesOk => async (url, opt) => { calls.push([url, opt.tries, opt.timeoutMs]);
+    if(url.startsWith(CM.BASE) && !pagesOk()) throw new Error('aikakatkaisu'); return {url}; };
+  // Pages toimii: R2:ta ei kosketa
+  let get = CM.fallbackGetJSON(mk(() => true));
+  assert.equal((await get(CM.BASE + 'clouds-ecmwf-meta.json?v=1')).url, CM.BASE + 'clouds-ecmwf-meta.json?v=1');
+  assert.deepEqual(get.state.used, {primary: 1, fallback: 0}); assert.equal(get.state.down, false);
+  // Pages alhaalla: yksi lyhyt yritys (1 x 8 s), sitten sama polku ja kysely R2:sta
+  calls.length = 0; const warned = [];
+  get = CM.fallbackGetJSON(mk(() => false), {onFallback: e => warned.push(e.message)});
+  assert.equal((await get(CM.BASE + 'clouds-harmonie-meta.json?v=7')).url, 'https://data.suniapps.com/data/clouds-harmonie-meta.json?v=7');
+  assert.deepEqual(calls, [[CM.BASE + 'clouds-harmonie-meta.json?v=7', 1, 8000], ['https://data.suniapps.com/data/clouds-harmonie-meta.json?v=7', 3, 20000]]);
+  // Seuraava tiedosto: R2 ensin (ei uutta odotusta), varoitus vain kerran
+  calls.length = 0;
+  await get(CM.BASE + 'clouds-harmonie-step03.json');
+  assert.deepEqual(calls.map(c => c[0]), ['https://data.suniapps.com/data/clouds-harmonie-step03.json']);
+  assert.deepEqual(get.state.used, {primary: 0, fallback: 2}); assert.equal(warned.length, 1);
+  // Molemmat alhaalla -> virhe (malli jää pois saatavilla olevista kuten ennen)
+  get = CM.fallbackGetJSON(async () => { throw new Error('HTTP 503'); });
+  await assert.rejects(get(CM.BASE + 'x.json'), /503/);
+  // R2 alhaalla Pagesin petettyä kerran: Pages yritetään vielä varalla
+  let n = 0; get = CM.fallbackGetJSON(async url => { if(url.startsWith(CM.BASE) ? n++ === 0 : true) throw new Error('ei'); return {ok: 1}; });
+  await assert.rejects(get(CM.BASE + 'a.json'));
+  assert.deepEqual(await get(CM.BASE + 'b.json'), {ok: 1});
+  // Muu osoite (ei data-polku) haetaan sellaisenaan
+  calls.length = 0; get = CM.fallbackGetJSON(mk(() => true));
+  await get('https://services.swpc.noaa.gov/x.json'); assert.equal(calls.length, 1);
+});
+test('varajakelu: malli latautuu R2:sta samalla hilalla, kun Pages ei vastaa', async () => {
+  const files = hFiles(), seen = [];
+  const get = CM.fallbackGetJSON(async url => { seen.push(url); if(url.startsWith(CM.BASE)) throw new Error('HTTP 500');
+    const f = files[url.slice(CM.BASE_FALLBACK.length)]; if(!f) throw new Error('404 ' + url); return f; });
+  const g = await CM.loadLazyGrid(C, 'harmonie', [new Date(H_NOW)], get, inflate);
+  assert.ok(g.steps.size >= 1); assert.equal(get.state.used.primary, 0); assert.ok(get.state.used.fallback >= 2);
+  assert.equal(seen.filter(u => u.startsWith(CM.BASE)).length, 1, 'Pagesia yritetään vain kerran');
+});

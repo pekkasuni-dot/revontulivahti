@@ -56,7 +56,7 @@ Ei haettu, mutta saatavilla samasta tiedostosta: näkyvyys (sumutaso; ECMWF:llä
 |---|---|---|
 | Pilviaskel sovelluksen lataamana (gzip) | **12,7 kt** (raaka 16,7 kt) | ECMWF 13 kt, HARMONIE 64 kt, ICON-EU 109 kt |
 | Kerrosaskel (gzip) | **37,5 kt** (raaka 49,6 kt) | ECMWF 43 kt |
-| Meta | 1,4 kt | – |
+| Meta | 1,0 kt | – |
 | Koko ajo julkaistuna | 3,25 Mt (49 + 49 tiedostoa) | ECMWF-pilvet noin 1,3 Mt (17 askelta), HARMONIE noin 44 Mt |
 | Haun kesto GitHubissa | **21 s** (AWS), 18 s (NOMADS) | ECMWF-pilvet 127 s |
 | Koko fetch-job GitHubissa | noin 45 s (asennus 13 s) | – |

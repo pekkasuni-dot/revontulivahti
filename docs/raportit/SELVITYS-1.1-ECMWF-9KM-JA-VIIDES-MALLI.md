@@ -6,19 +6,23 @@ Merkinnät: **[M]** = mitattu tai luettu itse datasta tässä selvityksessä, **
 
 ## 1. Tulos lyhyesti
 
+Päivitetty 2.12.2026 jälkikäteisellä asemavertailulla (kohta 6). Se muuttaa johtopäätöksiä: **mikään kolmesta ei parantanut osumaa asemilla.**
+
 **A. ECMWF 0,1°**
 
 - Data on olemassa ja avointa: sama säilö kuin nykyinen 0,25°, kansio `ifs/0p1/` **[M]**. Lisenssi CC BY 4.0, kaupallinen käyttö sallittu, nimeäminen sama kuin nyt **[H]**.
-- Se tulee **tasan 2 tuntia** 0,25°:n jälkeen joka ajossa (8 vrk, 30 ajoa) **[M]**. Pahin seuraus: 12 UTC:n ajo näkyisi vasta noin klo 23.40 Suomen aikaa, nyt noin klo 21.40.
-- Koko alueella täydellä tarkkuudella pilviaskel on 56 kt (nyt 13 kt) ja muistia kuluu vähemmän kuin HARMONIElla jo nyt. Pilviä ei tarvitse rajata muistin takia. Tuuli kannattaa harventaa.
-- **Hyöty näyttää pieneltä.** Kolmessa ajossa 0,1°:n kenttä erosi 0,25°:n kentästä (interpoloituna samaan hilaan) Lapissa keskimäärin 1–3 prosenttiyksikköä, ja selkeä/pilvinen-luokka vaihtui 0,6–2,8 %:ssa pisteistä **[M]**. Otos on pieni ja pilvinen (marras–joulukuu). Ehdotan, että hyöty tarkistetaan asemavertailulla ennen toteutusta (kohta 3.3); data siihen on jo arkistossa.
+- Se tulee **tasan 2 tuntia** 0,25°:n jälkeen joka ajossa (8 vrk, 30 ajoa) **[M]**.
+- Koko alueella täydellä tarkkuudella pilviaskel on 56 kt (nyt 13 kt) ja muistia kuluu vähemmän kuin HARMONIElla jo nyt.
+- **Osuma asemilla ei parane.** Samasta ajosta 0,1°:n keskivirhe on 25,0 ja 0,25°:n 24,9 prosenttiyksikköä (9 475 paria, 23 yötä). Kahden tunnin viiveen kanssa 0,1° on hieman huonompi: 25,2. **[M]**
+- **Suositus: ei toteuteta.** Mittaus ei näytä hyötyä, ja hinta on 2 tunnin viive ja nelinkertainen data.
 
 **B. Viides malli**
 
-- Riippumattomia ehdokkaita on kolme: **NOAA GFS**, **Met Office Global 10 km** ja **Météo-France ARPEGE 0,1°**.
-- **MET Nordic ei ole riippumaton:** se on jälkikäsitelty MEPS, ja FMI:n avoin HARMONIE on sama MEPS. Se ei tuo viidettä mielipidettä.
-- DMI:n HARMONIE DINI ei kata Kilpisjärveä eikä Utsjokea **[M]**.
-- Asemavertailu onnistuu **jälkikäteen arkistoista ilman uutta työnkulkua mainiin** (GFS, Met Office ja ECMWF 0,1°). Jatkuva keruu vaatisi uuden työnkulun ja rivin Cloudflare-ajastimeen; siihen kysyn luvan erikseen (kohta 3.3).
+- **GFS:** yksin hieman heikompi kuin nykyiset (keskivirhe 26,7; ECMWF 25,2; IL 24,8). Mediaaniin lisättynä keskivirhe muuttuu 23,8 → 23,4, eli −0,4 prosenttiyksikköä; 90 %:n väli −0,9 … +0,1. Selkeinä öinä muutos on sama −0,4 (väli −1,3 … +0,6). **Ero ei erotu sattumasta.**
+- **Met Office:** selvästi liian pilvinen (harha +24, selkeinä öinä +48). Mediaaniin lisättynä selkeiden öiden keskivirhe **huononee** 35,2 → 37,9 (+2,7; väli +1,5 … +4,0). Pilvisinä öinä se parantaa (−1,2). Lisäksi lisenssissä on jaa samoin -ehto. **Ei suositella.**
+- MET Nordic ja DMI hylätty, ARPEGE jätetty pois (Pekan päätös 2.12.).
+- **Suositus: viidettä mallia ei lisätä tämän aineiston perusteella.** GFS on ainoa, joka ei haittaa, mutta hyöty on sattuman rajoissa. Jos asia halutaan ratkaista varmemmin, tarvitaan pidempi jakso ja selkeämpiä öitä.
+- Rajoitus: lokissa on kolme nykyistä mallia (IL, HARMONIE, ECMWF). ICON-EU:ta ei ole lokissa eikä sille ole arkistoa, joten "nykyisten mediaani" on kolmen mallin mediaani, ei neljän.
 
 ## 2. A: ECMWF 0,1°
 
@@ -118,7 +122,7 @@ Tulkinta: 0,1°:n kenttä on näissä ajoissa lähes sama kuin 0,25°:n kenttä 
 2. **Tuuli: harvennus 0,2°:een (G)** samasta 0,1°:n ajosta: 41 kt / askel (nyt 31 kt). Täysi 0,1° olisi 111 kt / askel ja 9 Mt muistia korkeutta kohti, eikä hiukkasanimaatio näytä eroa. Sama ajo kuin pilvillä, jotta pilvet ja tuuli pysyvät samasta ajosta.
 3. **Hälytysajon tiedosto `clouds-ecmwf.json` ja 7 vrk -ruudut pysyvät 0,25°:ssa.** Täydellä tarkkuudella tiedosto olisi 20,8 Mt. Nykyinen 0,25°:n haku voi jatkua sellaisenaan, jolloin hälytykset saavat ajon 2 h aiemmin eikä hälytysketjuun kosketa.
 4. **Uudet tiedostonimet** (esim. `clouds-ecmwf01-*`), ja nykyiset 0,25°:n tiedostot julkaistaan edelleen. Kaupan versio 1.0 lukee nykyisiä polkuja; sitä, toimiiko 1.0 oikein, jos samaan polkuun tulee 0,1°:n hila, ei ole testattu **[E]**.
-5. **Ennen toteutusta asemavertailu** 0,1° vastaan 0,25° (kohta 3.3). Jos osumatarkkuus ei parane, 2 tunnin viive illalla on hinta ilman vastinetta.
+5. **Asemavertailu tehty (kohta 6): osuma ei parane.** Yllä oleva on ehdotus siltä varalta, että 0,1° halutaan silti (esimerkiksi kartan ulkonäön takia). Mittausten perusteella suositus on jättää se tekemättä.
 
 ## 3. B: viides pilvimalli
 
@@ -158,7 +162,7 @@ Muut tarkistetut, hylätyt: ECMWF AIFS (käynnistyy IFS:n analyysista, 6 h askel
 
 Nykyinen vertailu (`ennuste-loki`, `scripts/forecast-log.mjs`) päättyi 18.11.: 23 yötä (26.10.–17.11.), 7 paikkaa, pituudet 1 / 6 / 24 / 48 / 72 h, havainnot FMI:n asemilta ja Sørkjosenin METARista. Lokissa on IL, HARMONIE ja ECMWF.
 
-**Ehdotus 1 (suositus): jälkikäteinen vertailu arkistoista, ei uutta työnkulkua mainiin.**
+**Ehdotus 1 (tehty 2.12., tulokset kohdassa 6): jälkikäteinen vertailu arkistoista, ei uutta työnkulkua mainiin.**
 
 - GFS:n, Met Officen ja ECMWF:n (myös 0,1°, 20.10. alkaen) vanhat ajot ovat säilöissä **[M]**. Samoille 23 yölle ja samoille 7 pisteelle voidaan hakea ennusteet jälkikäteen ja verrata lokissa jo oleviin havaintoihin.
 - Säilön aikaleima kertoo, milloin kukin ajo oli oikeasti saatavilla. Näin "ennuste 6 h etukäteen" voidaan laskea samalla säännöllä kuin lokissa: uusin ajo, joka oli julkaistu sillä hetkellä.
@@ -171,7 +175,7 @@ Nykyinen vertailu (`ennuste-loki`, `scripts/forecast-log.mjs`) päättyi 18.11.:
 
 - Erillinen työnkulku (esim. `ennustevertailu-5.yml`), kerran tunnissa, muutama tavualuehaku ja pistehaku, kesto alle 2 min, kirjoittaa vain omaan orpohaaraansa (esim. `ennuste-loki-5`), ei gh-pagesiin, ei sovellukseen. Myös nykyiset neljä mallia ja havainnot kirjataan samaan lokiin, jotta jakso on yhteinen.
 - GitHubin oma ajastus ei käynnisty tässä repossa (kirjattu 29.11.), joten työnkulku tarvitsisi rivin Cloudflare-ajastimen `SCHEDULE`-taulukkoon ja Workerin julkaisun. Se on muutos nykyiseen ajastimeen.
-- **En ole lisännyt tätä. Kysyn luvan ennen kuin teen.**
+- **Ei aloiteta (Pekan päätös 2.12.).**
 
 ## 4. Mitä ei voitu todentaa
 
@@ -188,7 +192,118 @@ Nykyinen vertailu (`ennuste-loki`, `scripts/forecast-log.mjs`) päättyi 18.11.:
 11. **Viiveiden otos on pieni:** ECMWF 8 vrk, GFS ja Met Office 4 ajoa. Met Officen yksi ajo (1.12. klo 12) valmistui vasta R + 10 h 46 min.
 12. **thredds.met.no:n käyttörajat** ajastetulle haulle.
 
-## 5. Lähteet
+## 6. Jälkikäteinen asemavertailu (2.12.2026)
+
+### 6.1 Menetelmä
+
+- Sama aineisto kuin `ennuste-loki`: 542 lokiriviä, 26.10.–17.11.2026 (23 yötä), 7 paikkaa, pituudet 1 / 6 / 24 / 48 / 72 h, havainnot lokista (FMI:n asemat, Lyngenille Sørkjosenin METAR). Laskenta samoilla funktioilla kuin lokin raportti (`scripts/vertailu/core.mjs`).
+- Jokaiselle lokiriville haettiin arkistosta uusin ajo, joka oli **silloin julkaistu** (säilön aikaleima ≤ rivin hetki). Arvo asemalle bilineaarisesti, kohdetunnille lineaarisesti ajassa.
+- Haku ajettiin väliaikaisella tutkimustyönkululla tässä haarassa (ajo 46897970277; GFS 1,2 Gt, Met Office 3,9 Gt, ECMWF 2,7 Gt; 2–4 min kukin, ei virheitä, ei puuttuvia arvoja). Työnkulku on poistettu. Mainiin ei mennyt mitään.
+- Tarkistus: oma ECMWF 0,25° -haku antaa käytännössä saman tuloksen kuin lokin ECMWF (keskivirhe 24,9 ja 25,2; ero tulee siitä, että loki käytti 7 vrk -ruutuja, jotka päivittyvät harvemmin).
+- **Keskivirhe** = keskimääräinen itseisvirhe prosenttiyksikköinä. **Harha** = ennuste − havainto (+ = liian pilvinen). **Osuma** = sama luokka (selkeä / puolipilvinen / pilvinen). Yön luokka paikan havaintojen keskiarvosta: selkeät ja puolipilviset yöt (≤ 5/8) ja pilviset yöt erikseen.
+- Skriptit, täydet taulukot ja raakatulokset: `docs/raportit/liitteet/selvitys-1-1/` (`retro-haku.py`, `retro-arvio.mjs`, `retro-tulokset.md`, `retro-tulos-*.json.gz`).
+
+### 6.2 Mallit yksin (keskivirhe · harha · osuma; yhteinen otos, kaikki pituudet)
+
+| Yöt | n | IL editoitu | ECMWF | GFS | Met Office |
+|---|---|---|---|---|---|
+| Kaikki | 9 475 | 24,8 · +5 · 64 % | 25,2 · +13 · 66 % | 26,7 · +8 · 65 % | 31,6 · +24 · 62 % |
+| Selkeät ja puolipilviset | 4 188 | 33,6 · +18 · 51 % | 39,0 · +29 · 46 % | 37,1 · +22 · 51 % | 53,9 · +48 · 34 % |
+| Pilviset | 5 287 | 17,8 · −5 · 75 % | 14,2 · 0 · 82 % | 18,4 · −3 · 77 % | 14,0 · +6 · 85 % |
+
+HARMONIE samalla otoksella 1–48 h (n 7 734): 24,6 · +9 · 69 %; selkeinä öinä 35,2 · +20 · 55 %.
+
+Pituuksittain, selkeät ja puolipilviset yöt:
+
+| Pituus | n | IL editoitu | HARMONIE | ECMWF | GFS | Met Office |
+|---|---|---|---|---|---|---|
+| 1 h | 865 | 38,4 · +29 | 33,3 · +20 | 37,0 · +27 | 34,8 · +20 | 51,2 · +43 |
+| 6 h | 860 | 25,5 · +7 | 31,7 · +16 | 36,0 · +26 | 35,0 · +21 | 51,0 · +44 |
+| 24 h | 852 | 28,6 · +11 | 35,4 · +21 | 37,5 · +28 | 36,6 · +22 | 54,7 · +49 |
+| 48 h | 825 | 36,2 · +19 | 40,6 · +23 | 41,9 · +30 | 38,4 · +22 | 55,4 · +51 |
+| 72 h | 786 | 39,7 · +23 | – | 43,2 · +33 | 41,1 · +24 | 57,6 · +53 |
+
+Pituuksittain, kaikki yöt:
+
+| Pituus | n | IL editoitu | HARMONIE | ECMWF | GFS | Met Office |
+|---|---|---|---|---|---|---|
+| 1 h | 2 007 | 24,4 · +12 | 22,8 · +8 | 23,5 · +11 | 24,5 · +7 | 29,7 · +22 |
+| 6 h | 1 972 | 21,7 · −1 | 23,2 · +6 | 23,4 · +11 | 24,9 · +8 | 30,2 · +22 |
+| 24 h | 1 923 | 22,6 · +2 | 25,0 · +9 | 24,1 · +13 | 26,5 · +8 | 31,4 · +25 |
+| 48 h | 1 832 | 26,2 · +7 | 27,5 · +11 | 26,6 · +15 | 28,5 · +8 | 32,8 · +26 |
+| 72 h | 1 741 | 29,6 · +7 | – | 28,9 · +14 | 29,5 · +11 | 34,4 · +28 |
+
+- **GFS** on selkeinä öinä ECMWF:ää parempi (37,1 vastaan 39,0) ja pienempiharhainen, pilvisinä öinä heikoin. Kokonaisuutena hieman nykyisiä heikompi.
+- **Met Office** ennustaa selkeinä öinä lähes aina liikaa pilveä (harha +48). Pilvisinä öinä se on paras. Paikoittain se on heikoin kaikkialla paitsi Kilpisjärvellä ja Lyngenissä.
+
+### 6.3 Mediaani: nykyiset mallit vastaan nykyiset + uusi (päätöksen tärkein luku)
+
+"Nykyiset" = IL editoitu, HARMONIE ja ECMWF lokista (72 h:ssa IL ja ECMWF, koska HARMONIE ei ulotu sinne). Parillisella määrällä mediaani on kahden keskimmäisen keskiarvo. Väli = 90 %:n luottamusväli, laskettu poimimalla öitä uudelleen (23 yötä). "Raja 61,25 %" = kuinka usein mediaani oli oikealla puolella hälytysten pilvirajaa (päätös 74).
+
+| Yöt | n | Nykyisten mediaani | + GFS | Muutos | 90 %:n väli | Raja 61,25 % oikein |
+|---|---|---|---|---|---|---|
+| Kaikki | 9 475 | 23,8 · +10 · 67 % | 23,4 · +10 · 68 % | **−0,4** | −0,9 … +0,1 | 76 % → 77 % |
+| Selkeät ja puolipilviset | 4 188 | 35,2 · +23 · 50 % | 34,8 · +23 · 51 % | **−0,4** | −1,3 … +0,6 | 65 % → 66 % |
+| Pilviset | 5 287 | 14,8 · 0 · 81 % | 14,4 · 0 · 82 % | −0,4 | −0,7 … 0,0 | 85 % → 85 % |
+
+| Yöt | n | Nykyisten mediaani | + Met Office | Muutos | 90 %:n väli | Raja 61,25 % oikein |
+|---|---|---|---|---|---|---|
+| Kaikki | 9 475 | 23,8 · +10 · 67 % | 24,4 · +13 · 67 % | **+0,6** | −0,1 … +1,3 | 76 % → 76 % |
+| Selkeät ja puolipilviset | 4 188 | 35,2 · +23 · 50 % | 37,9 · +28 · 48 % | **+2,7** | +1,5 … +4,0 | 65 % → 63 % |
+| Pilviset | 5 287 | 14,8 · 0 · 81 % | 13,6 · +2 · 83 % | −1,2 | −1,6 … −0,8 | 85 % → 87 % |
+
+Muutos pituuksittain (keskivirhe, prosenttiyksikköä; suluissa 90 %:n väli):
+
+| Pituus | + GFS, kaikki yöt | + GFS, selkeät | + Met Office, kaikki yöt | + Met Office, selkeät |
+|---|---|---|---|---|
+| 1 h | −0,5 (−1,4 … +0,3) | −1,4 (−3,4 … +0,3) | +0,9 (−0,2 … +2,1) | +2,7 (+0,3 … +5,0) |
+| 6 h | −0,5 (−1,2 … +0,1) | −0,1 (−1,3 … +1,1) | +0,2 (−0,7 … +1,1) | +2,2 (+0,7 … +3,7) |
+| 24 h | +0,1 (−0,4 … +0,6) | +0,4 (−0,4 … +1,3) | +0,5 (−0,2 … +1,3) | +3,0 (+1,9 … +4,1) |
+| 48 h | −0,5 (−1,2 … +0,3) | −0,8 (−2,1 … +0,5) | +0,5 (−0,1 … +1,1) | +2,4 (+1,2 … +3,6) |
+| 72 h | −0,5 (−1,4 … +0,4) | +0,2 (−1,5 … +2,0) | +0,7 (−0,3 … +1,7) | +3,4 (+2,0 … +4,7) |
+
+Molemmat lisättynä: kaikki yöt 24,0 (nykyiset 23,8), selkeät 37,3 (35,2), pilviset 13,4 (14,8).
+
+**Tulkinta:**
+
+- GFS:n lisääminen pienentää mediaanin virhettä 0,4 prosenttiyksikköä. Väli ulottuu nollan yli kaikissa ryhmissä paitsi pilvisinä öinä, joilla hälytyksiä ei muutenkaan lähde. Hälytysrajan osumaan vaikutus on yksi prosenttiyksikkö.
+- Met Office huonontaa mediaania juuri niinä öinä, joilla on merkitystä (selkeät ja puolipilviset), ja ero erottuu sattumasta.
+- Suurin virhe on yhteinen kaikille: selkeinä öinä jokainen malli ja mediaani ennustaa liikaa pilveä (harha +18 … +48). Viides malli ei korjaa sitä, koska sillä on sama harha.
+
+### 6.4 ECMWF 0,1° vastaan 0,25°
+
+"Sama ajo" = 0,1° samasta ajosta kuin 0,25° (pelkkä tarkkuus). "0,1° viiveellä" = uusin 0,1°:n ajo, joka oli julkaistu rivin hetkellä (2 h myöhemmin kuin 0,25°).
+
+| Yöt | n | 0,25° | 0,1° sama ajo | 0,1° viiveellä |
+|---|---|---|---|---|
+| Kaikki | 9 475 | 24,9 · +13 · 66 % | 25,0 · +13 · 66 % | 25,2 · +13 · 66 % |
+| Selkeät ja puolipilviset | 4 188 | 38,7 · +28 · 47 % | 38,9 · +28 · 47 % | 39,1 · +28 · 47 % |
+| Pilviset | 5 287 | 13,9 · +1 · 82 % | 14,0 · +1 · 82 % | 14,2 · +1 · 82 % |
+
+Pituuksittain (kaikki yöt, keskivirhe): 1 h 23,2 / 23,4 / 23,1; 6 h 23,3 / 23,5 / 23,6; 24 h 23,7 / 23,7 / 24,1; 48 h 26,3 / 26,5 / 26,8; 72 h 28,4 / 28,7 / 28,9. Paikoittain ero on enintään 0,4, paitsi Utsjoella, jossa 0,1° on 1,1 huonompi (28,1 vastaan 27,0), ja Lyngenissä, jossa se on 0,4 parempi.
+
+**Paraneeko osuma? Ei.** Tarkempi hila ei pienennä virhettä millään pituudella eikä kummassakaan yöluokassa.
+
+**Kuinka usein tuoreempi 0,25° oli parempi kuin 2 h vanhempi 0,1°?** 30 %:ssa tapauksista (2 821 / 9 475) tarkkuuksilla oli käytössä eri ajo. Niissä:
+
+| Yöt | Tapauksia | 0,25° parempi | Yhtä hyvä (ero alle 5 %-yks.) | 0,1° parempi | Keskivirhe 0,25° / 0,1° |
+|---|---|---|---|---|---|
+| Kaikki | 2 821 | 20 % | 62 % | 18 % | 25,2 / 25,9 |
+| Selkeät ja puolipilviset | 1 240 | 26 % | 49 % | 25 % | 40,0 / 40,9 |
+| Pilviset | 1 581 | 16 % | 71 % | 13 % | 13,6 / 14,2 |
+
+Tuoreempi ajo voittaa hieman useammin kuin häviää, ja ero kasvaa pituuden mukana (24 h: 24,1 / 25,5; 72 h: 29,1 / 30,3). Vaikutus on pieni, mutta se on 0,1°:lle epäedullinen.
+
+### 6.5 Vertailun rajoitukset
+
+1. **ICON-EU puuttuu.** Sitä ei kirjattu lokiin, eikä DWD:n avoimessa datassa ole arkistoa. Neljän mallin mediaania ei siksi voitu laskea; luvut ovat kolmen mallin mediaanille. Hälytysten mediaanisäännössä on mukana myös ICON-EU.
+2. **Havainto on automaattiaseman pilvikorkeusmittari**, joka näkee vain suoraan ylös ja voi jättää ohuen yläpilven huomaamatta. Tämä selittää osan kaikkien mallien harhasta selkeinä öinä ja rankaisee eniten mallia, joka ennustaa paljon yläpilveä. Met Officen huonoa tulosta ei siis voi kokonaan pitää mallin virheenä.
+3. **Jakso on lyhyt ja yhdeltä vuodenajalta:** 23 yötä loka–marraskuussa. Luottamusväli on laskettu öittäin, mutta peräkkäiset yöt eivät ole täysin riippumattomia, joten todellinen epävarmuus on hieman suurempi.
+4. **Ennuste on pistearvo hilasta,** ei alueen keskiarvo. Karkea malli (GFS 0,25°) ja tarkka malli (Met Office 10 km) on käsitelty samalla tavalla.
+5. **Lokin kolmen mallin arvot** tulivat sovelluksen omasta ketjusta (hakuviiveineen), uudet mallit suoraan arkistosta parhaalla mahdollisella julkaisuajalla. Uudet mallit saivat siis pienen edun.
+6. Lyngenin vertailuasema (Sørkjosenin METAR) on noin 15 km päässä; kaikkien mallien virhe on siellä suurin.
+
+## 7. Lähteet
 
 - ECMWF:n avoin data, säilöt: `https://ecmwf-forecasts.s3.eu-central-1.amazonaws.com/`, `https://storage.googleapis.com/ecmwf-open-data/` (luettu suoraan)
 - ECMWF, 9 km:n avoin data 20.10.2026 alkaen: https://forum.ecmwf.int/t/ecmwfs-9km-data-is-free-and-open-from-tuesday-20th-october/15459 (ote)

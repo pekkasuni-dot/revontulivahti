@@ -1395,6 +1395,259 @@ function netNoticeStale(entries, now, limits){
   return {ids, oldest: ids.length ? oldest : 0, next: next === Infinity ? 0 : next};
 }
 
+/* ══════════════════════════════════════════════════════════════
+   NÄKYVYYSTYÖKALU (päätös 121, ARCHITECTURE.md §9.9; Guide, vaihe 1 = Dev)
+   ──────────────────────────────────────────────────────────────
+   Näkymä pohjoiseen yhdestä pisteestä: 37 suuntaa −90…+90° (5° välein, tosi pohjoisesta), säde 20–3000 m,
+   silmä = maanpinta + 1,7 m, pintamalli = maanpinta (MML 10 m) + puuston keskipituus (Luke VMI 16 m).
+   Korotuskulma atan((pinta − silmä − kaarevuus) / d), kaarevuus d² / 2R × (1 − k), k = 0,13 (tavallinen refraktio).
+   Profiili = juokseva suurin korotuskulma 100 m:n portain -> säätimet (kulma, etäisyys) vain lukevat sitä.
+   Aineistot ETRS-TM35FIN-hilassa (EPSG:3067); kumpaakaan ei näytteistetä uudelleen yhteiseen hilaan, vaan
+   säteen pisteessä maanpinta luetaan bilineaarisesti ja puusto lähimmästä ruudusta (puuston keskiarvoistus
+   ruutujen yli loisi olematonta "puolikorkeaa" metsää aukean reunaan).
+   Puuttuva data ei ole nolla: maanpinta puuttuu -> suunta ei ole auki ja tulos merkitään (noData / reason).
+   ══════════════════════════════════════════════════════════════ */
+const VIEW = {
+  dirs: 37, stepDeg: 5, startM: 20, maxM: 3000, sampleM: 10, bandM: 100, eyeM: 1.7,
+  earthR: 6371000, refraction: 0.13,
+  minSectorDeg: 10,                                   // kapeampia sektoreita ei piirretä
+  fixed: {angle: 3, dist: 3000, minDeg: 60},          // §9.5:n kiinteä sääntö (paikkahaku pisteyttää aina tällä)
+  angle: {min: 0, max: 6, step: 0.5, def: 3},         // säätimet: vain tutkimiseen, ei tallenneta
+  dist: {min: 500, max: 1500, step: 100, def: 1000},
+  move: {radiusM: 30, gridM: 10, gainDeg: 10},        // parhaan kohdan siirtoehdotus
+  marginM: 60,                                        // haettavan alueen reunus (siirto 30 m + hilaruutu)
+  treeNoForest: 32767, treeNoImage: 32766,            // Luke VMI: ei metsämaata (= 0 m) / metsää ilman kuvapeittoa (= ei tietoa)
+  waterFlatM: 0.02,                                   // siirtoehdokas vedessä: maanpinta tasan vaakasuora eikä puustoa
+};
+// WGS84 -> ETRS-TM35FIN (EPSG:3067), Krügerin sarja (GRS80, keskimeridiaani 27° E, k0 0,9996, itäsiirto 500 km).
+function tm35fin(lat, lon){
+  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = 27 * Math.PI / 180, FE = 500000;
+  const n = f / (2 - f), A = a / (1 + n) * (1 + n * n / 4 + n * n * n * n / 64);
+  const a1 = n / 2 - 2 * n * n / 3 + 5 * n * n * n / 16, a2 = 13 * n * n / 48 - 3 * n * n * n / 5, a3 = 61 * n * n * n / 240;
+  const phi = lat * Math.PI / 180, lam = lon * Math.PI / 180 - lon0;
+  const e = Math.sqrt(f * (2 - f));
+  const t = Math.sinh(Math.atanh(Math.sin(phi)) - e * Math.atanh(e * Math.sin(phi)));
+  const xi = Math.atan2(t, Math.cos(lam)), eta = Math.atanh(Math.sin(lam) / Math.sqrt(1 + t * t));
+  const E = FE + k0 * A * (eta + a1 * Math.cos(2 * xi) * Math.sinh(2 * eta) + a2 * Math.cos(4 * xi) * Math.sinh(4 * eta) + a3 * Math.cos(6 * xi) * Math.sinh(6 * eta));
+  const N = k0 * A * (xi + a1 * Math.sin(2 * xi) * Math.cosh(2 * eta) + a2 * Math.sin(4 * xi) * Math.cosh(4 * eta) + a3 * Math.sin(6 * xi) * Math.cosh(6 * eta));
+  return {e: E, n: N};
+}
+// Piste suuntaan (asteita tosi pohjoisesta myötäpäivään) ja etäisyydelle (m). Pallo riittää 3 km:n matkalle.
+function viewDest(lat, lon, bearingDeg, distM){
+  const R = VIEW.earthR, d = distM / R, b = bearingDeg * Math.PI / 180, p1 = lat * Math.PI / 180, l1 = lon * Math.PI / 180;
+  const p2 = Math.asin(Math.sin(p1) * Math.cos(d) + Math.cos(p1) * Math.sin(d) * Math.cos(b));
+  const l2 = l1 + Math.atan2(Math.sin(b) * Math.sin(d) * Math.cos(p1), Math.cos(d) - Math.sin(p1) * Math.sin(p2));
+  return {lat: p2 * 180 / Math.PI, lon: l2 * 180 / Math.PI};
+}
+// Pisteen paikalliset akselit TM35FIN-hilassa: tosi pohjoinen ja itä yksikkövektoreina (karttapohjoisen kiertymä mukana).
+function viewFrame(lat, lon){
+  const p0 = tm35fin(lat, lon), pn = tm35fin(lat + 0.001, lon);
+  const de = pn.e - p0.e, dn = pn.n - p0.n, len = Math.hypot(de, dn);
+  const ne = de / len, nn = dn / len;
+  return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne]};
+}
+const viewDirDeg = i => -90 + i * VIEW.stepDeg;
+// Haettava alue (EPSG:3067): pohjoinen puolikiekko 3000 m + siirtovara + reunus, säteiden päätepisteistä.
+function viewBBox(lat, lon){
+  const f = viewFrame(lat, lon), pad = VIEW.move.radiusM + VIEW.marginM;
+  let e0 = f.e, e1 = f.e, n0 = f.n, n1 = f.n;
+  for(let i = 0; i < VIEW.dirs; i++){
+    const b = viewDirDeg(i) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
+    const e = f.e + VIEW.maxM * (s * f.east[0] + c * f.north[0]), n = f.n + VIEW.maxM * (s * f.east[1] + c * f.north[1]);
+    e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n);
+  }
+  return {e0: Math.floor(e0 - pad), e1: Math.ceil(e1 + pad), n0: Math.floor(n0 - pad), n1: Math.ceil(n1 + pad)};
+}
+/* Pakkaamaton GeoTIFF (GeoServerin WCS-vastaus) -> {width, height, data, e0, n1, dx, dy, nodata}.
+   e0 / n1 = vasemman yläruudun KESKIPISTE, dx / dy = ruudun koko (m). Tuki: klassinen TIFF, II/MM, nauhat tai
+   tiilet, yksi kanava, 8/16/32-bittinen kokonaisluku tai float32. Muu (pakkaus, BigTIFF) -> virhe, ei arvausta. */
+function parseGeoTiff(buf){
+  const dv = new DataView(buf instanceof ArrayBuffer ? buf : buf.buffer, buf.byteOffset || 0, buf.byteLength);
+  const bo = dv.getUint16(0);
+  if(bo !== 0x4949 && bo !== 0x4D4D) throw new Error('GeoTIFF: ei TIFF-tiedosto');
+  const le = bo === 0x4949;
+  if(dv.getUint16(2, le) !== 42) throw new Error('GeoTIFF: BigTIFF tai tuntematon versio');
+  const SZ = {1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 6: 1, 7: 1, 8: 2, 9: 4, 11: 4, 12: 8, 16: 8};
+  const tags = {};
+  let ifd = dv.getUint32(4, le);
+  const cnt = dv.getUint16(ifd, le);
+  for(let i = 0; i < cnt; i++){
+    const p = ifd + 2 + i * 12, tag = dv.getUint16(p, le), type = dv.getUint16(p + 2, le), n = dv.getUint32(p + 4, le);
+    const size = (SZ[type] || 1) * n, off = size <= 4 ? p + 8 : dv.getUint32(p + 8, le);
+    const vals = [];
+    for(let k = 0; k < n; k++){
+      const q = off + k * (SZ[type] || 1);
+      vals.push(type === 3 ? dv.getUint16(q, le) : type === 4 ? dv.getUint32(q, le) : type === 12 ? dv.getFloat64(q, le)
+        : type === 11 ? dv.getFloat32(q, le) : type === 8 ? dv.getInt16(q, le) : type === 9 ? dv.getInt32(q, le) : dv.getUint8(q));
+    }
+    tags[tag] = type === 2 ? String.fromCharCode(...vals).replace(/\0+$/, '') : vals;
+  }
+  const one = (t, d) => tags[t] ? tags[t][0] : d;
+  const width = one(256), height = one(257), bps = one(258, 8), fmt = one(339, 1);
+  if(!width || !height) throw new Error('GeoTIFF: koko puuttuu');
+  if(one(259, 1) !== 1) throw new Error('GeoTIFF: pakattu (' + one(259) + '), tuetaan vain pakkaamatonta');
+  if(one(277, 1) !== 1) throw new Error('GeoTIFF: useita kanavia');
+  const Arr = fmt === 3 && bps === 32 ? Float32Array : fmt === 2 && bps === 16 ? Int16Array : fmt === 1 && bps === 16 ? Uint16Array
+    : fmt === 1 && bps === 8 ? Uint8Array : fmt === 2 && bps === 32 ? Int32Array : fmt === 1 && bps === 32 ? Uint32Array : null;
+  if(!Arr) throw new Error('GeoTIFF: tuntematon näytemuoto ' + fmt + '/' + bps);
+  const data = new Arr(width * height), bytes = bps / 8;
+  const rd = fmt === 3 ? (q => dv.getFloat32(q, le)) : bps === 8 ? (q => dv.getUint8(q))
+    : bps === 16 ? (fmt === 2 ? (q => dv.getInt16(q, le)) : (q => dv.getUint16(q, le))) : (fmt === 2 ? (q => dv.getInt32(q, le)) : (q => dv.getUint32(q, le)));
+  if(tags[324]){   // tiilet
+    const tw = one(322), th = one(323), across = Math.ceil(width / tw);
+    tags[324].forEach((off, ti) => {
+      const x0 = (ti % across) * tw, y0 = Math.floor(ti / across) * th;
+      for(let y = 0; y < th && y0 + y < height; y++) for(let x = 0; x < tw && x0 + x < width; x++)
+        data[(y0 + y) * width + x0 + x] = rd(off + (y * tw + x) * bytes);
+    });
+  }else if(tags[273]){   // nauhat
+    const rps = Math.min(one(278, height), height);
+    tags[273].forEach((off, si) => {
+      const y0 = si * rps;
+      for(let y = 0; y < rps && y0 + y < height; y++) for(let x = 0; x < width; x++) data[(y0 + y) * width + x] = rd(off + (y * width + x) * bytes);
+    });
+  }else throw new Error('GeoTIFF: kuvadata puuttuu');
+  const sc = tags[33550], tp = tags[33922];
+  if(!sc || !tp) throw new Error('GeoTIFF: sijaintitiedot puuttuvat');
+  // GTRasterTypeGeoKey (1025): 1 = ruudun kulma (PixelIsArea, oletus), 2 = ruudun keskipiste.
+  let point = false;
+  const gk = tags[34735];
+  if(gk) for(let i = 4; i + 3 < gk.length; i += 4) if(gk[i] === 1025 && gk[i + 3] === 2) point = true;
+  const dx = sc[0], dy = sc[1], half = point ? 0 : 0.5;
+  const nd = tags[42113] != null ? parseFloat(tags[42113]) : NaN;
+  return {width, height, data, dx, dy, e0: tp[3] + (half - tp[0]) * dx, n1: tp[4] - (half - tp[1]) * dy, nodata: Number.isFinite(nd) ? nd : null};
+}
+// Maanpinta bilineaarisesti (m). NaN = hilan ulkopuolella tai jokin neljästä ruudusta ilman dataa.
+function viewGround(r, e, n){
+  const fx = (e - r.e0) / r.dx, fy = (r.n1 - n) / r.dy;
+  if(!(fx >= 0 && fy >= 0 && fx <= r.width - 1 && fy <= r.height - 1)) return NaN;
+  const x0 = Math.min(Math.floor(fx), r.width - 2), y0 = Math.min(Math.floor(fy), r.height - 2), tx = fx - x0, ty = fy - y0;
+  const d = r.data, i = y0 * r.width + x0, a = d[i], b = d[i + 1], c = d[i + r.width], g = d[i + r.width + 1], nd = r.nodata;
+  if(nd != null && (a === nd || b === nd || c === nd || g === nd)) return NaN;
+  if(!(a > -1000 && b > -1000 && c > -1000 && g > -1000)) return NaN;
+  return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + g * tx) * ty;
+}
+// Puuston keskipituus (m) lähimmästä ruudusta. Ei metsämaata tai hilan ulkopuolella (meri, raja) = 0; NaN = metsää ilman kuvapeittoa.
+function viewTree(r, e, n){
+  if(!r) return 0;
+  const x = Math.round((e - r.e0) / r.dx), y = Math.round((r.n1 - n) / r.dy);
+  if(x < 0 || y < 0 || x >= r.width || y >= r.height) return 0;
+  const v = r.data[y * r.width + x];
+  if(v === VIEW.treeNoImage) return NaN;
+  if(v === VIEW.treeNoForest || (r.nodata != null && v === r.nodata) || !(v >= 0)) return 0;
+  return v * (r.scale != null ? r.scale : 0.1);   // dm -> m
+}
+/* Horisonttiprofiili pisteelle. dem / trees = parseGeoTiff-rasterit (trees.scale: yksikkö metreinä, oletus dm).
+   Tulos {ok, reason, lat, lon, ground, prof, noData, treeGap}: prof[i * bands + b] = suunnan i suurin korotuskulma (°)
+   etäisyydelle (b + 1) × 100 m asti; noData[i] = 1, jos maanpinta puuttui säteeltä (suunta ei ole koskaan auki);
+   treeGap = puuston tieto puuttui jostain (laskettu 0 m:nä, merkitään tulokseen). */
+function viewProfile(dem, trees, lat, lon, frame){
+  const f = frame || viewFrame(lat, lon), bands = Math.round(VIEW.maxM / VIEW.bandM);
+  const ground = viewGround(dem, f.e, f.n);
+  if(!Number.isFinite(ground)) return {ok: false, reason: 'outside', lat, lon};
+  const eye = ground + VIEW.eyeM, prof = new Float32Array(VIEW.dirs * bands), noData = new Uint8Array(VIEW.dirs);
+  const kc = (1 - VIEW.refraction) / (2 * VIEW.earthR), deg = 180 / Math.PI;
+  let treeGap = false;
+  for(let i = 0; i < VIEW.dirs; i++){
+    const b = viewDirDeg(i) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
+    const ue = s * f.east[0] + c * f.north[0], un = s * f.east[1] + c * f.north[1];
+    let mx = -90, band = 0;
+    for(let d = VIEW.startM; d <= VIEW.maxM + 1e-6; d += VIEW.sampleM){
+      const e = f.e + d * ue, n = f.n + d * un, g = viewGround(dem, e, n);
+      if(Number.isFinite(g)){
+        let tr = viewTree(trees, e, n);
+        if(!Number.isFinite(tr)){ tr = 0; treeGap = true; }
+        const ang = Math.atan((g + tr - eye - d * d * kc) / d) * deg;
+        if(ang > mx) mx = ang;
+      }else noData[i] = 1;
+      while(band < bands && d >= (band + 1) * VIEW.bandM - 1e-6){ prof[i * bands + band] = mx; band++; }
+    }
+    while(band < bands){ prof[i * bands + band] = mx; band++; }
+  }
+  return {ok: true, lat, lon, ground, prof, noData, bands, treeGap};
+}
+// Auki olevat suunnat: juokseva maksimi etäisyyteen dist asti <= angle (pieni toleranssi liukulukujen takia).
+function viewOpen(p, angle, dist){
+  const b = Math.max(1, Math.min(p.bands, Math.round(dist / VIEW.bandM))) - 1, out = [];
+  for(let i = 0; i < VIEW.dirs; i++) out.push(!p.noData[i] && p.prof[i * p.bands + b] <= angle + 1e-6);
+  return out;
+}
+/* Sektorit = yhtenäiset auki olevien suuntien jaksot. Leveys = suuntien määrä × 5°, enintään 180°. Piirtorajat
+   ensimmäinen suunta − 2,5° … viimeinen + 2,5°, rajattuna −90…+90°. draw = false alle 10°:n sektorille. */
+function viewSectors(open){
+  const out = [], h = VIEW.stepDeg / 2;
+  for(let i = 0; i < open.length; i++){
+    if(!open[i]) continue;
+    let j = i; while(j + 1 < open.length && open[j + 1]) j++;
+    const width = Math.min(180, (j - i + 1) * VIEW.stepDeg);
+    out.push({i0: i, i1: j, from: Math.max(-90, viewDirDeg(i) - h), to: Math.min(90, viewDirDeg(j) + h), width, draw: width >= VIEW.minSectorDeg});
+    i = j;
+  }
+  return out;
+}
+const viewWidest = secs => secs.reduce((m, s) => Math.max(m, s.width), 0);
+// Kiinteä sääntö (§9.5): yhtenäinen sektori >= 60°, horisontti <= 3°, 3000 m. mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
+function viewFixed(p){
+  const secs = viewSectors(viewOpen(p, VIEW.fixed.angle, VIEW.fixed.dist)), widest = viewWidest(secs);
+  let sum = 0, n = 0;
+  for(let i = 0; i < VIEW.dirs; i++) if(!p.noData[i]){ sum += p.prof[i * p.bands + p.bands - 1]; n++; }
+  return {ok: widest >= VIEW.fixed.minDeg, widest, mean: n ? sum / n : 90, sectors: secs};
+}
+// Siirtoehdokas vedessä? Maanpinta 20 m:n ympäristössä tasan vaakasuora (MML:n malli tasoittaa vesipinnat) eikä puustoa.
+function viewOnWater(dem, trees, e, n){
+  const g = viewGround(dem, e, n); if(!Number.isFinite(g)) return true;
+  for(const [de, dn] of [[10, 0], [-10, 0], [0, 10], [0, -10], [10, 10], [-10, -10], [10, -10], [-10, 10]]){
+    const v = viewGround(dem, e + de, n + dn);
+    if(!Number.isFinite(v) || Math.abs(v - g) > VIEW.waterFlatM) return false;
+  }
+  return !(viewTree(trees, e, n) > 0);
+}
+/* Koko laskenta: profiili + kiinteä sääntö + parhaan kohdan siirtoehdotus (<= 30 m, 10 m:n hila, tosi pohjoinen / itä).
+   Paras = levein kiinteän säännön sektori, tasatilanteessa pienempi keskimääräinen horisontti. Ehdotus (move) vain,
+   jos sektori levenee >= 10° tai hyväksyntä muuttuu ei -> kyllä. Veteen osuvia ehdokkaita ei ehdoteta. */
+function viewAnalyze(dem, trees, lat, lon){
+  const f = viewFrame(lat, lon), base = viewProfile(dem, trees, lat, lon, f);
+  if(!base.ok) return base;
+  base.fixed = viewFixed(base);
+  let best = null;
+  const M = VIEW.move, k = Math.floor(M.radiusM / M.gridM);
+  for(let iy = -k; iy <= k; iy++) for(let ix = -k; ix <= k; ix++){
+    const de = ix * M.gridM, dn = iy * M.gridM, dist = Math.hypot(de, dn);
+    if(!dist || dist > M.radiusM + 1e-6) continue;
+    const e = f.e + de * f.east[0] + dn * f.north[0], n = f.n + de * f.east[1] + dn * f.north[1];
+    if(viewOnWater(dem, trees, e, n)) continue;
+    const brg = Math.atan2(de, dn) * 180 / Math.PI, q = viewDest(lat, lon, brg, dist);
+    const p = viewProfile(dem, trees, q.lat, q.lon, {e, n, north: f.north, east: f.east});
+    if(!p.ok) continue;
+    const fx = viewFixed(p);
+    if(!best || fx.widest > best.fixed.widest || (fx.widest === best.fixed.widest && fx.mean < best.fixed.mean)) best = {lat: q.lat, lon: q.lon, dist, bearing: brg, fixed: fx, prof: p};
+  }
+  base.move = best && (best.fixed.widest - base.fixed.widest >= M.gainDeg || (best.fixed.ok && !base.fixed.ok))
+    ? {lat: best.lat, lon: best.lon, dist: Math.round(best.dist), bearing: best.bearing, widest: best.fixed.widest, ok: best.fixed.ok} : null;
+  return base;
+}
+// Piirto: sektorin monikulmio (kärki pisteessä, kaari etäisyydellä dist), puolirengas ja nimiön paikka. [lon, lat].
+function viewSectorRing(lat, lon, from, to, dist){
+  const ring = [[lon, lat]], n = Math.max(2, Math.ceil((to - from) / 2.5));
+  for(let i = 0; i <= n; i++){ const q = viewDest(lat, lon, from + (to - from) * i / n, dist); ring.push([q.lon, q.lat]); }
+  ring.push([lon, lat]);
+  return ring;
+}
+function viewArc(lat, lon, dist){
+  const line = [];
+  for(let b = -90; b <= 90; b += 2.5){ const q = viewDest(lat, lon, b, dist); line.push([q.lon, q.lat]); }
+  return line;
+}
+// Säätimien suodatus valmiista profiilista: sektorit + onko jokin suunta ilman dataa.
+function viewFilter(p, angle, dist){
+  return viewSectors(viewOpen(p, angle, dist)).filter(s => s.draw);
+}
+// WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
+function viewWcsUrl(base, coverage, bb){
+  return base + '?service=WCS&version=2.0.1&request=GetCoverage&coverageId=' + encodeURIComponent(coverage) +
+    '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff';
+}
+
 root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
@@ -1413,6 +1666,8 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
+  VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewWidest,
+  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

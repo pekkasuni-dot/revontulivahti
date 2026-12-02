@@ -1,0 +1,227 @@
+// Näkyvyystyökalun laskenta (päätös 121, §9.9): keinotekoiset pinnat.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require = createRequire(import.meta.url);
+const C = require('../aurora-core.js');
+const V = C.VIEW;
+const LAT = 66.5, LON = 25.73;
+
+// Rasteri pisteen ympärille: fn(de, dn) = arvo, de / dn = metrit pisteestä hilan itään / pohjoiseen.
+function raster(res, fn, Arr = Float32Array, nodata = -9999){
+  const f = C.viewFrame(LAT, LON), half = 3400, w = Math.ceil(2 * half / res) + 1, h = w;
+  const e0 = Math.round(f.e) - half, n1 = Math.round(f.n) + half, data = new Arr(w * h);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) data[y * w + x] = fn(e0 + x * res - f.e, n1 - y * res - f.n);
+  return {width: w, height: h, data, dx: res, dy: res, e0, n1, nodata};
+}
+const flat = () => raster(10, () => 100);
+const noTrees = () => raster(16, () => V.treeNoForest, Uint16Array, 32767);
+const at = (p, i, dist) => p.prof[i * p.bands + Math.round(dist / V.bandM) - 1];
+
+test('tm35fin: tunnetut pisteet metrin tarkkuudella', () => {
+  const a = C.tm35fin(60, 27);   // keskimeridiaani
+  assert.ok(Math.abs(a.e - 500000) < 0.01);
+  const h = C.tm35fin(60.1699, 24.9384);
+  assert.ok(Math.abs(h.e - 385611) < 2 && Math.abs(h.n - 6672118) < 2, JSON.stringify(h));
+});
+
+test('tasainen maa: kaikki suunnat auki, yksi 180° sektori', () => {
+  const p = C.viewProfile(flat(), noTrees(), LAT, LON);
+  assert.equal(p.ok, true);
+  const s = C.viewSectors(C.viewOpen(p, 0, 1500));
+  assert.equal(s.length, 1);
+  assert.equal(s[0].width, 180); assert.equal(s[0].from, -90); assert.equal(s[0].to, 90);
+  const fx = C.viewFixed(p);
+  assert.equal(fx.ok, true); assert.equal(fx.widest, 180);
+});
+
+test('kaarevuus ja refraktio: tasaisen maan horisontti laskee etäisyyden mukana', () => {
+  const p = C.viewProfile(flat(), noTrees(), LAT, LON);
+  // 20 m:ssä maa on 1,7 m silmän alla: atan(-1,7 / 20) = -4,86° on juokseva maksimi vasta, kun kauempaa ei tule suurempaa.
+  // 3000 m:ssä: (-1,7 - 3000² × 0,87 / (2 × 6371000)) / 3000 -> -0,0442°
+  const drop = 3000 * 3000 * (1 - V.refraction) / (2 * V.earthR);
+  const want = Math.atan((-V.eyeM - drop) / 3000) * 180 / Math.PI;
+  assert.ok(Math.abs(at(p, 18, 3000) - want) < 1e-4, at(p, 18, 3000) + ' vs ' + want);
+  assert.ok(drop > 0.6 && drop < 0.63);
+  // Ilman kaarevuutta kulma olisi suurempi (lähempänä nollaa).
+  assert.ok(want < Math.atan(-V.eyeM / 3000) * 180 / Math.PI);
+});
+
+test('seinä pohjoisessa 800 m:ssä: suunta kiinni juuri oikeilla kulman ja etäisyyden arvoilla', () => {
+  // 30 m korkea seinä 800–820 m pohjoiseen, leveys ±200 m. Kulma = atan((30 - 1,7 - kaarevuus) / 800) = 2,02°.
+  const dem = raster(10, (de, dn) => (dn >= 795 && dn <= 825 && Math.abs(de) <= 200) ? 130 : 100);
+  const p = C.viewProfile(dem, noTrees(), LAT, LON);
+  const north = 18;
+  const ang = at(p, north, 900);
+  assert.ok(ang > 1.9 && ang < 2.1, 'kulma ' + ang);
+  assert.equal(C.viewOpen(p, 2.5, 1000)[north], true, 'kulma 2,5°: auki');
+  assert.equal(C.viewOpen(p, 1.5, 1000)[north], false, 'kulma 1,5°: kiinni');
+  assert.equal(C.viewOpen(p, 1.5, 700)[north], true, 'etäisyys 700 m: seinä ei vielä mukana');
+  assert.equal(C.viewOpen(p, 1.5, 900)[north], false, 'etäisyys 900 m: seinä mukana');
+  assert.equal(C.viewOpen(p, 1.5, 3000)[north], false, 'juokseva maksimi säilyy seinän takana');
+  // Itä ja länsi eivät näe seinää.
+  assert.equal(C.viewOpen(p, 0, 1500)[0], true); assert.equal(C.viewOpen(p, 0, 1500)[36], true);
+});
+
+test('puusto: metsän reuna nostaa horisonttia, ei metsämaata = 0 m, kuvapeitoton metsä merkitään', () => {
+  // 20 m (200 dm) metsä 200 m pohjoiseen: atan((20 - 1,7) / 200) = 5,2°
+  const trees = raster(16, (de, dn) => dn > 200 ? 200 : V.treeNoForest, Uint16Array, 32767);
+  const p = C.viewProfile(flat(), trees, LAT, LON);
+  assert.ok(at(p, 18, 300) > 4.5 && at(p, 18, 300) < 5.6, String(at(p, 18, 300)));
+  assert.ok(at(p, 18, 100) < 0);
+  assert.equal(C.viewFixed(p).ok, false);
+  assert.equal(p.treeGap, false);
+  const gap = raster(16, (de, dn) => dn > 200 ? V.treeNoImage : V.treeNoForest, Uint16Array, 32767);
+  assert.equal(C.viewProfile(flat(), gap, LAT, LON).treeGap, true);
+});
+
+test('sektorit: leveys, piirtorajat ja alle 10°:n karsinta', () => {
+  const open = new Array(37).fill(false);
+  open[0] = true;                                   // 5° (reunassa) -> ei piirretä
+  for(let i = 5; i <= 6; i++) open[i] = true;       // 10° -> piirretään
+  for(let i = 10; i <= 16; i++) open[i] = true;     // 35°
+  const s = C.viewSectors(open);
+  assert.deepEqual(s.map(x => x.width), [5, 10, 35]);
+  assert.deepEqual(s.map(x => x.draw), [false, true, true]);
+  assert.equal(s[0].from, -90); assert.equal(s[0].to, -87.5);
+  assert.equal(s[2].from, -42.5); assert.equal(s[2].to, -7.5);
+  assert.equal(C.viewWidest(s), 35);
+});
+
+test('kiinteä sääntö: 60° riittää, 55° ei', () => {
+  // Seinä kaikkialla 1 km:n päässä paitsi aukossa pohjoisen ympärillä.
+  const wall = half => raster(10, (de, dn) => {
+    const d = Math.hypot(de, dn), b = Math.atan2(de, dn) * 180 / Math.PI;
+    return d > 1000 && d < 1040 && Math.abs(b) > half ? 200 : 100;
+  });
+  const fr = C.viewFrame(LAT, LON);
+  assert.ok(Math.abs(fr.north[0]) < 0.03, 'testipiste lähellä keskimeridiaania');
+  const a = C.viewFixed(C.viewProfile(wall(31), noTrees(), LAT, LON));
+  const b = C.viewFixed(C.viewProfile(wall(26), noTrees(), LAT, LON));
+  assert.ok(a.widest >= 60 && a.ok, 'leveä aukko ' + a.widest);
+  assert.ok(b.widest < 60 && !b.ok, 'kapea aukko ' + b.widest);
+});
+
+test('siirtoehdotus: kynnys 10° tai hyväksynnän muutos, ei koskaan veteen', () => {
+  // 20 m metsä pisteen kohdalla ja länsipuolella (itään 15 m asti), itäpuoli aukeaa: siirto itään avaa näkymän.
+  const trees = raster(16, de => de < 15 ? 200 : V.treeNoForest, Uint16Array, 32767);
+  const dem = raster(10, (de, dn) => 100 + de * 0.002 + dn * 0.001);   // loiva rinne (ei vesi)
+  const r = C.viewAnalyze(dem, trees, LAT, LON);
+  assert.equal(r.ok, true);
+  assert.equal(r.fixed.ok, false, 'lähtöpiste: ' + r.fixed.widest);
+  assert.ok(r.move, 'ehdotus puuttuu');
+  assert.ok(r.move.dist <= 30 && r.move.ok === true && r.move.widest >= 60);
+  assert.ok(C.distKm(LAT, LON, r.move.lat, r.move.lon) * 1000 <= 31);
+  assert.ok(r.move.lon > LON, 'ehdotus itään');
+  // Jo avoin paikka: ei ehdotusta (parannus alle 10°).
+  assert.equal(C.viewAnalyze(dem, noTrees(), LAT, LON).move, null);
+  // Itäpuoli on vettä (täysin vaakasuora, ei puustoa): veteen osuvia ehdokkaita ei ehdoteta.
+  const lake = raster(10, (de, dn) => de >= 15 ? 100 : 100.5 + dn * 0.001 - de * 0.002);
+  const f = C.viewFrame(LAT, LON);
+  assert.equal(C.viewOnWater(lake, trees, f.e + 30, f.n), true);
+  assert.equal(C.viewOnWater(lake, trees, f.e, f.n), false);
+  const r2 = C.viewAnalyze(lake, trees, LAT, LON);
+  if(r2.move){ const q = C.tm35fin(r2.move.lat, r2.move.lon); assert.equal(C.viewOnWater(lake, trees, q.e, q.n), false); assert.ok(r2.move.dist <= 25, 'rantaviivalle (hilaruudun tarkkuus), ei järvelle: ' + r2.move.dist); }
+});
+
+test('alueen ulkopuolella: ei laskentaa, puuttuva data ei ole nolla', () => {
+  const dem = raster(10, () => -9999);
+  assert.deepEqual(C.viewProfile(dem, noTrees(), LAT, LON).ok, false);
+  assert.equal(C.viewProfile(dem, noTrees(), LAT, LON).reason, 'outside');
+  // Data puuttuu vain koillisesta (raja): ne suunnat eivät ole auki.
+  const part = raster(10, (de, dn) => de > 1500 ? -9999 : 100);
+  const p = C.viewProfile(part, noTrees(), LAT, LON);
+  assert.equal(p.ok, true);
+  assert.equal(p.noData[36], 1); assert.equal(p.noData[0], 0);
+  assert.equal(C.viewOpen(p, 6, 3000)[36], false);
+  assert.equal(C.viewOpen(p, 6, 1000)[36], false, 'datan puute sulkee suunnan kaikilla etäisyyksillä');
+});
+
+test('haettava alue: pohjoinen puolikiekko + reunus, kattaa kaikki säteet ja siirtoehdokkaat', () => {
+  for(const [la, lo] of [[66.5, 25.73], [69.05, 20.8], [60.2, 24.9], [62.6, 31.1]]){
+    const bb = C.viewBBox(la, lo), f = C.viewFrame(la, lo);
+    assert.ok(bb.e1 - bb.e0 < 6400 && bb.n1 - bb.n0 < 3700, la + ' ' + JSON.stringify(bb));
+    for(let i = 0; i < 37; i++) for(const off of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]]){
+      const b = C.viewDirDeg(i) * Math.PI / 180;
+      const e = f.e + off[0] + 3000 * (Math.sin(b) * f.east[0] + Math.cos(b) * f.north[0]);
+      const n = f.n + off[1] + 3000 * (Math.sin(b) * f.east[1] + Math.cos(b) * f.north[1]);
+      assert.ok(e > bb.e0 + 10 && e < bb.e1 - 10 && n > bb.n0 + 10 && n < bb.n1 - 10);
+    }
+  }
+});
+
+// Pakkaamaton GeoTIFF (nauhat tai tiilet), kuten GeoServerin WCS palauttaa.
+function tiff({w, h, type, vals, tiles, big, nodata}){
+  const bps = type === 'f32' ? 32 : type === 'u8' ? 8 : 16, fmt = type === 'f32' ? 3 : type === 'i16' ? 2 : 1, le = !big;
+  const px = new DataView(new ArrayBuffer(w * h * bps / 8));
+  const put = (dv, o, v) => type === 'f32' ? dv.setFloat32(o, v, le) : type === 'u8' ? dv.setUint8(o, v) : type === 'i16' ? dv.setInt16(o, v, le) : dv.setUint16(o, v, le);
+  let img, offs, counts, extra = [];
+  if(tiles){
+    const tw = 16, th = 16, ax = Math.ceil(w / tw), ay = Math.ceil(h / th);
+    img = new DataView(new ArrayBuffer(ax * ay * tw * th * bps / 8)); offs = []; counts = [];
+    for(let ty = 0; ty < ay; ty++) for(let tx = 0; tx < ax; tx++){
+      const base = (ty * ax + tx) * tw * th * bps / 8; offs.push(base); counts.push(tw * th * bps / 8);
+      for(let y = 0; y < th; y++) for(let x = 0; x < tw; x++){
+        const X = tx * tw + x, Y = ty * th + y;
+        put(img, base + (y * tw + x) * bps / 8, X < w && Y < h ? vals[Y * w + X] : 0);
+      }
+    }
+    extra = [[322, 3, [tw]], [323, 3, [th]], [324, 4, offs], [325, 4, counts]];
+  }else{
+    for(let i = 0; i < w * h; i++) put(px, i * bps / 8, vals[i]);
+    img = px; const rps = 7; offs = []; counts = [];
+    for(let y = 0; y < h; y += rps){ offs.push(y * w * bps / 8); counts.push(Math.min(rps, h - y) * w * bps / 8); }
+    extra = [[273, 4, offs], [278, 3, [rps]], [279, 4, counts]];
+  }
+  const nd = String(nodata) + '\0';
+  const entries = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bps]], [259, 3, [1]], [277, 3, [1]], [339, 3, [fmt]], ...extra,
+    [33550, 12, [16, 16, 0]], [33922, 12, [0, 0, 0, 439904, 7380096, 0]], [34735, 3, [1, 1, 0, 1, 1025, 0, 1, 1]],
+    [42113, 2, [...nd].map(c => c.charCodeAt(0))]].sort((a, b) => a[0] - b[0]);
+  const SZ = {2: 1, 3: 2, 4: 4, 12: 8};
+  const head = 8, ifdLen = 2 + entries.length * 12 + 4;
+  let ext = head + ifdLen; const extOff = [];
+  for(const [, t, v] of entries){ const s = SZ[t] * v.length; extOff.push(s > 4 ? ext : 0); if(s > 4) ext += s + (s % 2); }
+  const imgOff = ext, out = new DataView(new ArrayBuffer(imgOff + img.byteLength));
+  out.setUint16(0, le ? 0x4949 : 0x4D4D); out.setUint16(2, 42, le); out.setUint32(4, head, le);
+  out.setUint16(head, entries.length, le);
+  entries.forEach(([tag, t, v], i) => {
+    const p = head + 2 + i * 12, isOff = tag === 273 || tag === 324, vv = isOff ? v.map(o => o + imgOff) : v;
+    out.setUint16(p, tag, le); out.setUint16(p + 2, t, le); out.setUint32(p + 4, v.length, le);
+    const w1 = (o, x) => t === 3 ? out.setUint16(o, x, le) : t === 4 ? out.setUint32(o, x, le) : t === 12 ? out.setFloat64(o, x, le) : out.setUint8(o, x);
+    const base = SZ[t] * v.length > 4 ? (out.setUint32(p + 8, extOff[i], le), extOff[i]) : p + 8;
+    vv.forEach((x, k) => w1(base + k * SZ[t], x));
+  });
+  new Uint8Array(out.buffer).set(new Uint8Array(img.buffer), imgOff);
+  return out.buffer;
+}
+test('GeoTIFF: nauhat ja tiilet, tavujärjestykset, tyypit, sijainti ja nodata', () => {
+  const w = 37, h = 20, vals = Array.from({length: w * h}, (_, i) => (i * 7) % 250);
+  for(const type of ['u8', 'u16', 'i16', 'f32']) for(const tiles of [false, true]) for(const big of [false, true]){
+    const r = C.parseGeoTiff(tiff({w, h, type, vals, tiles, big, nodata: type === 'f32' ? -9999 : 32767}));
+    assert.equal(r.width, w); assert.equal(r.height, h);
+    assert.deepEqual(Array.from(r.data), vals, type + ' ' + tiles + ' ' + big);
+    assert.equal(r.dx, 16); assert.equal(r.e0, 439912); assert.equal(r.n1, 7380088);   // vasemman yläruudun keskipiste
+    assert.equal(r.nodata, type === 'f32' ? -9999 : 32767);
+  }
+  assert.throws(() => C.parseGeoTiff(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]).buffer), /TIFF/);
+});
+
+test('piirto: sektorin monikulmio ja puolirengas oikealla etäisyydellä', () => {
+  const ring = C.viewSectorRing(LAT, LON, -42.5, -7.5, 1000);
+  assert.deepEqual(ring[0], [LON, LAT]); assert.deepEqual(ring[ring.length - 1], [LON, LAT]);
+  for(const [lo, la] of ring.slice(1, -1)) assert.ok(Math.abs(C.distKm(LAT, LON, la, lo) - 1) < 0.005);
+  const arc = C.viewArc(LAT, LON, 500);
+  assert.equal(arc.length, 73);
+  assert.ok(arc[0][0] < LON && arc[72][0] > LON && arc[36][1] > LAT);
+});
+
+test('laskenta-aika: profiili ja siirtoehdokkaat alle sekunnin (tavoite 3 s puhelimessa)', () => {
+  const dem = raster(10, (de, dn) => 100 + 20 * Math.sin(de / 300) * Math.cos(dn / 400));
+  const trees = raster(16, (de, dn) => (Math.sin(de / 90) + Math.cos(dn / 70) > 0.3) ? 150 : V.treeNoForest, Uint16Array, 32767);
+  const t0 = performance.now();
+  const r = C.viewAnalyze(dem, trees, LAT, LON);
+  const ms = performance.now() - t0;
+  assert.equal(r.ok, true);
+  assert.ok(ms < 1000, 'kesti ' + ms.toFixed(0) + ' ms');
+  console.log('viewAnalyze (profiili + 28 siirtoehdokasta): ' + ms.toFixed(1) + ' ms');
+});

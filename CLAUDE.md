@@ -571,7 +571,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       `scripts/fetch-clouds-gfs.py` -> `data/clouds-gfs-meta.json` + `-step00..48.json` + `-layers-step00..48.json` (0,25°, alue = ECMWF
       `model_areas.py ECMWF_*`, 0-48 h tunneittain; AWS `noaa-gfs-bdp-pds`, varalla NOMADS; VAIN hetkellisarvot `TCDC:entire atmosphere` /
       `LCDC` / `MCDC` / `HCDC`, EI "0-N hour ave" -keskiarvoja; tavualuehaku `.idx`:n mukaan), työnkulku `pilvidata-gfs.yml`, testi
-      `tests/test_fetch_gfs.py`. Sovelluksessa ja hälytyksissä mallia EI vielä ole (vaiheet 2 ja 3 = suunnitelma). NOAA:n ehto: maininta,
+      `tests/test_fetch_gfs.py`. **Tuuli (3.12.2026):** `scripts/fetch-wind-gfs.py` -> `data/wind-gfs-<surface|850|500|300>-meta.json` + `-step00..48.json`
+      (`UGRD`/`VGRD`, sama hila ja askeleet, ei harvennusta), työnkulku `wind-gfs.yml`. Yhteiset osat `scripts/gfs_source.py`: GFS:n ALUE ja ASKELEET
+      muutetaan VAIN siellä (pilvet ja tuuli samalla hilalla ja aika-akselilla). Sovelluksessa ja hälytyksissä mallia EI vielä ole (vaiheet 2 ja 3 = suunnitelma). NOAA:n ehto: maininta,
       muokattua dataa ei saa esittää alkuperäisenä, ei saa vihjata NOAA:n tukeen. Raportti docs/raportit/GFS-VIIDES-MALLI-1.md.
     - **IL (editoitu) = FMI:n editoitu ennuste, valittava säämalli (2026-10-27, korvaa 26.10. "aina
       editoitu Tänä yönä"):** `CLOUD_MODELS.edited` (nimi käännetään `labelKey` `model.edited`: "IL (editoitu)" /

@@ -6,7 +6,7 @@ Merkinnät: **[M]** = mitattu tai ajettu tässä työssä, **[E]** = ei todennet
 
 ## 1. Tulos lyhyesti
 
-- **Vaihe 1 on toteutettu haarassa:** `scripts/fetch-clouds-gfs.py`, työnkulku `.github/workflows/pilvidata-gfs.yml` ja testit. Haku ajettu GitHubissa kahdesti onnistuneesti (pää- ja varalähde). Uudet tiedostonimet `data/clouds-gfs-*`; nykyisiin tiedostoihin, polkuihin tai työnkulkuihin ei koskettu.
+- **Vaihe 1 on toteutettu haarassa:** pilvet `scripts/fetch-clouds-gfs.py` + `pilvidata-gfs.yml`, tuuli `scripts/fetch-wind-gfs.py` + `wind-gfs.yml` (lisätty 3.12., kohta 2.8), yhteinen `scripts/gfs_source.py` ja testit. Haku ajettu GitHubissa kahdesti onnistuneesti (pää- ja varalähde). Uudet tiedostonimet `data/clouds-gfs-*`; nykyisiin tiedostoihin, polkuihin tai työnkulkuihin ei koskettu.
 - **Luvut:** pilviaskel 12,7 kt ja kerrosaskel 37,5 kt pakattuna, haku GitHubissa 21 s (koko ajo noin 45 s), data valmis tyypillisesti 3 h 46 min ajon alusta, muistia enintään noin 1,1 Mt pilville.
 - **Ehdotukset:** alue sama kuin ECMWF:llä, 0–48 h tunnin askelin, ikäraja `maxAgeH` 16 h.
 - **Vaihe 2, tärkein havainto:** nykyinen Nyt-sääntö "puolet malleista pyöristettynä ylös" vaatii viidellä mallilla **kolme** mallia, kun neljällä riittää kaksi. Lokin Nyt-hälytyksistä 20 % jäisi pois. Jos viidellä mallilla riittäisi kaksi, muutos olisi −1,4 %. **Tämä on Pekan päätettävä** ennen käyttöönottoa. Bz-hälytyksistä jäisi pois 9 %.
@@ -102,11 +102,31 @@ Yksi ajo 82:sta (1.12. klo 12) oli yli 4 h 30 min myöhässä **[M]**.
 
 ### 2.7 Tehtävät mainiin yhdistämisen yhteydessä (ei tehty nyt)
 
-1. Cloudflare-ajastimen `SCHEDULE`: `pilvidata-gfs.yml` kohtiin xx.55 ja xx.25 (GitHubin oma ajastus ei käynnisty tässä repossa).
-2. `scripts/r2-watch.mjs` `WATCH_FILES`: `data/clouds-gfs-meta.json`.
-3. Haarakokeen laukaisin (`push` + `.github/gfs-koe.env`) pois työnkulusta.
+1. Cloudflare-ajastimen `SCHEDULE`: `pilvidata-gfs.yml` kohtiin xx.55 ja xx.25, `wind-gfs.yml` kohtiin xx.00 ja xx.30 (GitHubin oma ajastus ei käynnisty tässä repossa).
+2. `scripts/r2-watch.mjs` `WATCH_FILES`: `data/clouds-gfs-meta.json` ja `data/wind-gfs-surface-meta.json`.
+3. Haarakokeen laukaisin (`push` + `.github/gfs-koe.env`) pois molemmista työnkuluista.
 4. Ensimmäinen ajo käsin (`workflow_dispatch`) ja tarkistus, että tiedostot ovat gh-pagesilla ja R2:ssa. Julkaisuvaihetta ei voi ajaa haarasta, joten se on testaamatta **[E]**.
 5. Kaupan 1.0 ei lue `clouds-gfs-*`-tiedostoja, joten julkaisu ei vaikuta siihen.
+
+### 2.8 Tuuli GFS:lle (lisätty 3.12.2026, Pekan päätös)
+
+Toteutettu haarassa: `scripts/fetch-wind-gfs.py`, työnkulku `.github/workflows/wind-gfs.yml`, yhteiset osat `scripts/gfs_source.py` (lähteet, `.idx`, purku, alue ja askeleet yhdessä paikassa, jotta pilvet ja tuuli pysyvät samalla hilalla ja aika-akselilla).
+
+| Asia | Arvo |
+|---|---|
+| Korkeudet | 10 m, 850 / 500 / 300 hPa (samat neljä kuin muilla malleilla) |
+| Kentät | `UGRD` ja `VGRD`, hetkellisarvot |
+| Alue, hila, askeleet | Sama kuin pilvillä: 121 × 361, 0,25°, 0–48 h tunneittain. Ei harvennusta. |
+| Tiedostot | `wind-gfs-<taso>-meta.json`, `wind-gfs-<taso>-stepNN.json` (sama muoto kuin ICON-EU:n ja HARMONIEn tuulella) |
+| Askel sovelluksen lataamana (gzip) | 10 m 30 kt, 850 hPa 34 kt, 500 hPa 35 kt, 300 hPa 41 kt (ECMWF 32 kt, ICON-EU 47 kt, HARMONIE 54 kt) |
+| Koko ajo julkaistuna | 22,8 Mt (4 korkeutta × 49 askelta) |
+| Haun kesto GitHubissa | 21 s, ladattu 309 Mt (ajo 46910009034) |
+| Muisti puhelimessa | 87 kt / askel; muistirajalla 26 askelta 2,3 Mt korkeutta kohti |
+| Hakuaika (ehdotus) | 5 min pilvien jälkeen: ajo + 4 h 00 min, uusinta + 4 h 30 min |
+
+Tarkistus: GFS:n tuuli korreloi samaan aikaan julkaistun ECMWF-tuulen kanssa 0,98–0,99 (itäkomponentti) ja 0,96–0,97 (pohjoiskomponentti), sekä pinnassa että 500 hPa:ssa. Suunta ja merkki ovat siis oikein **[M]**. Pilvihaun tulos pysyi samana yhteisen moduulin käyttöönoton jälkeen **[M]**.
+
+Huomio: tuuli kasvattaa julkaistavan datan 3,3 Mt:sta 26 Mt:aan ajoa kohti. Se on samaa luokkaa kuin ICON-EU:n tuuli (noin 27 Mt). Jos halutaan keventää, 3 tunnin askel tuulelle pudottaisi määrän kolmasosaan, mutta silloin tuulen ja pilvien askeleet eroaisivat.
 
 ## 3. Vaihe 2: hälytykset (suunnitelma ja simulaatio, ei käyttöönottoa)
 
@@ -193,7 +213,7 @@ Ruuduittain pilvimediaanin muutos vaihtelee: Kilpisjärven suunnan ruudussa (69,
 |---|---|
 | Mallirekisteri `CLOUD_MODELS` | Uusi `gfs`: nimi "GFS (NOAA)", lyhyt "GFS", tarkkuus 28 km, alue kuten ECMWF, laiska lataus, `metaFile` / `stepFile` / `layerFile`, ei sumutiedostoa |
 | Mallin valinta (Pro) | `features.js`: GFS kuuluu `modelsAll`-ominaisuuteen kuten HARMONIE ja ICON-EU, joten lukitus, PRO-merkki ja ostoikkuna tulevat valmiista koodista. Säämallivalikko `#modelQuick` piirtyy rekisteristä: viides rivi tulee itsestään (mahtuminen 360 × 640 -näytöllä tarkistettava). |
-| Tuuli `WIND_SOURCES` | Ilman tuulidataa GFS:llä kaikki tuulen korkeudet näkyvät "Ei saatavilla" (kuten IL:n ylemmät korkeudet). Ks. kohta 5.3. |
+| Tuuli `WIND_SOURCES` | Uusi `gfs`: kaikki neljä korkeutta, laiska lataus (data valmiina, kohta 2.8) |
 | Sumu | "Ei saatavilla tällä mallilla", kuten ECMWF:llä (valmis käytös) |
 | Tietoa tasoista `MODEL_INFO` | Rivi `{id: 'gfs', len: 48, run: 6}` ja teksti `mi.by.gfs` |
 | 7 vrk -lista | Mallin nimi pilviprosentin alla tulee rekisteristä; 48 h:n jälkeen ECMWF 7 vrk kuten muillakin |
@@ -229,17 +249,23 @@ Ruuduittain pilvimediaanin muutos vaihtelee: Kilpisjärven suunnan ruudussa (69,
 | Hälytykset: säännön kytkentä ja simulaatio lokista (muutaman viikon lokin jälkeen) | 0,5 työpäivää |
 | Yhdistämisen tehtävät (kohta 2.7), ensimmäinen ajo, esikatselu Aurora Deviin | 0,5 työpäivää |
 | Kauppatekstit ja mahdolliset uudet kauppakuvat | 0,5 työpäivää |
-| **Yhteensä** | **noin 3–4 työpäivää**, ilman tuulta 2,5–3 |
+| **Yhteensä** | **noin 3 työpäivää** |
 
 Lisäksi Pekan puhelintesti: mallin valinta, kerrokset, Pro-lukitus ilmaistilassa, viisi riviä säämallivalikossa pienellä näytöllä. Natiivimuutoksia ei ole, joten uutta kauppakäännöstä ei tarvita mallin takia; verkkopuoli tulee kauppaversioon seuraavan käännöksen mukana.
 
-## 5. Avoimet päätökset
+## 5. Päätökset
 
-1. **Nyt-sääntö viidellä mallilla:** kolme (nykyinen kaava), kaksi vai mediaani (kohta 3.3).
-2. **Ikäraja 16 h** ja **hakuaikataulu** ajo + 3 h 55 min / + 4 h 25 min: hyväksytäänkö.
-3. **Tuuli ja sumu GFS:lle.** Ilman tuulta GFS:n valinnut käyttäjä näkee tuulitasolla "Ei saatavilla", mikä poikkeaa periaatteesta "tuuli seuraa pilvimallia". Vaihtoehdot: (a) haetaan myös GFS:n tuuli (suositus, data on samassa tiedostossa), (b) GFS valittuna tuuli ECMWF:stä, (c) ei tuulta. Näkyvyys sumutasoa varten olisi samalla vaivalla saatavilla koko ECMWF:n alueelle.
-4. **Lupa lisätä `esikatselu.yml`:iin GFS-datan kopiointi** Aurora Dev -kokeilua varten (kohta 2.6).
-5. **Mainitaanko GFS kauppateksteissä.**
+**Päätetty (Pekka 3.12.2026):**
+
+- Tuuli GFS:lle: kyllä (toteutettu, kohta 2.8).
+- GFS-datan kopiointi esikatseluun Aurora Dev -kokeilua varten: lupa annettu, tehdään vaiheen 3 yhteydessä (kohta 2.6).
+
+**Avoinna:**
+
+1. **Nyt-sääntö viidellä mallilla.** Viidellä mallilla "mediaani" ja "kolme viidestä" ovat sama sääntö: mediaani on kolmanneksi paras malli. Valinta on siis kolme (= mediaani, noin viidennes vähemmän Nyt-hälytyksiä) vai kaksi (määrä suunnilleen ennallaan). Kohta 3.3.
+2. **Ikäraja 16 h** ja **hakuaikataulu** ajo + 3 h 55 min / + 4 h 25 min (tuuli 5 min myöhemmin).
+3. **Mainitaanko GFS kauppateksteissä.** Nykyinen Pro-rivi luettelee muut mallit nimeltä (HARMONIE, ICON-EU, IL:n ennuste, ECMWF) viidellä kielellä.
+4. Näkyvyys sumutasoa varten GFS:stä: ei pyydetty, saatavilla samalla tavalla.
 
 ## 6. Mitä ei voitu todentaa
 

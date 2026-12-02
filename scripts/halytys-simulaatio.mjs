@@ -39,11 +39,11 @@ function replayA(opt){
       if(a.trig === 'bz' && opt.ov){ const o = ovLevel(a.ov); if(!o){ blocked.ov++; continue; } if(ix(o) < ix(lv)){ lv = o; blocked.ovDown++; } }
       if(a.trig === 'now' && opt.models && a.avail < 2){ blocked.models++; continue; }
       if(opt.gaps){
-        if(nc >= opt.cap[lv]){ blocked.cap[lv]++; continue; }
+        if(opt.cap[lv] != null && nc >= opt.cap[lv]){ blocked.cap[lv]++; continue; }   // luokka ilman arvoa (Varma): ei kattoa
         if(a.t - la < 60 * 60e3 - 90e3){ blocked.gap++; continue; }   // 90 s: ajojen aloitusaika heiluu
         if(LV.some(l => ix(l) >= ix(lv) && lt[a.trig][l] != null && a.t - lt[a.trig][l] < 2 * 3600e3 - 90e3)){ blocked.same++; continue; }
       }
-      la = a.t; lt[a.trig][lv] = a.t; nc++;
+      la = a.t; lt[a.trig][lv] = a.t; if(!opt.cap || opt.cap[lv] != null) nc++;
       out.push({...a, lv});
     }
   }
@@ -72,9 +72,10 @@ function table(title, ev){
   }
 }
 table('ENNEN (loki sellaisenaan)', all);
-const capFlat = {h: 4, n: 4, v: 4}, capTier = {h: 2, n: 3, v: 4};
+const capFlat = {h: 4, n: 4}, capAll = {h: 4, n: 4, v: 4}, capTier = {h: 2, n: 3, v: 4};   // käytössä capFlat: Varma ei kuulu kattoon (2.12.2026)
 const A1 = replayA({ov: true}); table('JÄLKEEN A1: vain OVATION-rajat 8/15/26', A1.out); console.log(' estot', JSON.stringify(A1.blocked));
-const A2 = replayA({ov: true, models: true, gaps: true, cap: capFlat}); table('JÄLKEEN A2: OVATION + 2 mallia + 60 min + 2 h/tyyppi + yökatto 4', A2.out); console.log(' estot', JSON.stringify(A2.blocked));
+const A2 = replayA({ov: true, models: true, gaps: true, cap: capFlat}); table('JÄLKEEN A2: OVATION + 2 mallia + 60 min + 2 h/tyyppi + yökatto 4 (h ja n; Varma ei kuulu kattoon)', A2.out); console.log(' estot', JSON.stringify(A2.blocked));
+const A4 = replayA({ov: true, models: true, gaps: true, cap: capAll}); console.log('\nA4 katto 4 myös Varmalle (hylätty): lähetyksiä', A4.out.length, 'estot', JSON.stringify(A4.blocked));
 const A3 = replayA({ov: true, models: true, gaps: true, cap: capTier}); console.log('\nA3 porrastettu katto h2/n3/v4: lähetyksiä', A3.out.length, 'estot', JSON.stringify(A3.blocked));
 const A0 = replayA({models: true, gaps: true, cap: capFlat}); console.log('A0 (ilman OVATION-rajoja, vain tiheys + katto 4): lähetyksiä', A0.out.length, 'estot', JSON.stringify(A0.blocked));
 // 3 ilmoitusta 90 minuutissa, max per yö (Herkkä)
@@ -99,8 +100,8 @@ function simB(key, mode){   // mode: 'old' | 'new' | 'newTier'
     if(!night || !w) continue;
     const dark = w.dark, p = w.ovation, bzLv = r.diag.bzLv;
     const oldQuiet = lv => LV.some(l => ix(l) >= ix(lv) && s.lv[l] != null && t - s.lv[l] < 2 * 3600e3 - 90e3);
-    const newBlock = (lv, trig) => s.nc >= cap[lv] ? 'cap' : t - s.la < 3600e3 - 90e3 ? 'gap' : LV.some(l => ix(l) >= ix(lv) && s.lt[trig][l] != null && t - s.lt[trig][l] < 2 * 3600e3 - 90e3) ? 'same' : '';
-    const mark = (lv, trig) => { s.lv[lv] = t; s.lt[trig][lv] = t; s.la = t; s.nc++; for(const l of LV) if(ix(l) <= ix(lv) && s.coming[l]) s.coming[l].armed = null; sends.push({t, night, trig, lv, ov: p}); };
+    const newBlock = (lv, trig) => cap[lv] != null && s.nc >= cap[lv] ? 'cap' : t - s.la < 3600e3 - 90e3 ? 'gap' : LV.some(l => ix(l) >= ix(lv) && s.lt[trig][l] != null && t - s.lt[trig][l] < 2 * 3600e3 - 90e3) ? 'same' : '';
+    const mark = (lv, trig) => { s.lv[lv] = t; s.lt[trig][lv] = t; s.la = t; if(mode === 'old' || cap[lv] != null) s.nc++; for(const l of LV) if(ix(l) <= ix(lv) && s.coming[l]) s.coming[l].armed = null; sends.push({t, night, trig, lv, ov: p}); };
     let sent = false;
     if(dark && p != null && w.vis){
       const mj = F.majority(w.vis, 12); let lv = mj.ok ? C.nowLevel(mj.value) : null;

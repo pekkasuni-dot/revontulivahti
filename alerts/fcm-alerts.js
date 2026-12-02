@@ -29,9 +29,11 @@
    PÄÄTÖS 117 (2.12.2026, täydentää päätöstä 56): (a) vähintään anyGapMin (60 min) kaikkien saman ruudun ilmoitusten välillä
    luokasta ja tyypistä riippumatta (voimistuminen h -> n -> v aikaisintaan tunnin päästä); (b) saman tai tiukemman luokan
    2 h raja SAMAN TYYPIN sisällä (tila s.lt = {now: {h, n, v}, bz: {h, n, v}}) -> Nyt saa lähteä 60 min Bz-hälytyksen jälkeen;
-   (c) yökatto: enintään nightMax (4) ilmoitusta ruutua kohti yössä (s.nc, nollautuu yön vaihtuessa). Katto lasketaan ruudun
-   KAIKISTA lähetyksistä, koska Herkkä-tilaaja saa myös n- ja v-aiheet; nightMax on luokittain, jotta alemmille luokille
-   voi varata vähemmän (esim. {h: 2, n: 3, v: 4}) ilman koodimuutosta. Estetty Bz-lähetys ei kuluta siirtymää.
+   (c) yökatto: enintään nightMax (4) Herkkä- ja Normaali-tason ilmoitusta ruutua kohti yössä (s.nc, nollautuu yön vaihtuessa).
+   Katto lasketaan ruudun h- ja n-lähetyksistä yhteensä (Herkkä-tilaaja saa molemmat aiheet). Varma-tason lähetys (Nyt ja Bz)
+   EI kuulu kattoon: sitä ei lasketa eikä katto estä sitä (Pekan päätös 2.12.2026: simulaatiossa katto esti 19 Varma-ilmoitusta
+   77:stä); 60 min väli ja saman tyypin 2 h raja koskevat sitä kuten muitakin. nightMax on luokittain (luokka ilman arvoa =
+   ei kattoa). Estetty Bz-lähetys ei kuluta siirtymää.
    PÄÄTÖS 118 (2.12.2026): Bz-tila (s.coming) nollataan yön vaihtuessa (on = false): aamun Bz etelässä ei jää voimaan
    päivän yli (päivällä ei ajoja -> illan Bz ei ollut siirtymä eikä hälytys lähtenyt). Uuden yön ensimmäisessä ajossa
    etelässä oleva Bz on siirtymä. Nyt-hälytys vaatii vähintään minModels (2) saatavilla olevaa mallia.
@@ -60,7 +62,7 @@ const FCM_ALERT_CFG = {
   models: {now: ['harmonie', 'icon_eu', 'ecmwf', 'edited']},
   minGapH: 2,                         // päätös 42/56/117: ruutu × tyyppi × luokka: ei lähetystä, jos saman tyypin sama tai tiukempi luokka lähti 2 h sisällä
   anyGapMin: 60,                      // päätös 117: vähintään 60 min kaikkien saman ruudun ilmoitusten välillä (luokka ja tyyppi vapaat)
-  nightMax: {h: 4, n: 4, v: 4},       // päätös 117: yökatto ruutua kohti; lähetys luokalla l estyy, kun yön lähetyksiä on jo nightMax[l]
+  nightMax: {h: 4, n: 4},             // päätös 117: yökatto ruutua kohti; lähetys luokalla l estyy, kun yön h- ja n-lähetyksiä on jo nightMax[l]. Varma (v) ei arvoa = ei kattoa eikä lasketa
   minModels: 2,                       // päätös 118: Nyt vaatii vähintään 2 saatavilla olevaa mallia (sama kuin Bz, CLOUD_MIN_MODELS)
   maxAgeH: {harmonie: 9, icon_eu: 12, ecmwf: 20, edited: 6},   // vanhempi ajo = malli ei saatavilla
   // Päätös 52 (15.11.2026): Bz-ehto = 10 min liukuva keskiarvo <= bzMax JA Bz etelässä (< 0) yhtäjaksoisesti >= southMin;
@@ -157,17 +159,17 @@ function levelQuiet(C, s, lv, trig, nowMs, gapMs){
 // 'gap' = alle anyGapMin edellisestä ilmoituksesta (mikä tahansa luokka ja tyyppi), 'same' = saman tyypin sama tai tiukempi
 // luokka alle minGapH sitten.
 function sendBlock(C, s, lv, trig, nowMs, cfg = FCM_ALERT_CFG){
-  if((s.nc || 0) >= cfg.nightMax[lv]) return 'cap';
+  if(cfg.nightMax[lv] != null && (s.nc || 0) >= cfg.nightMax[lv]) return 'cap';   // luokka ilman arvoa (Varma): ei kattoa
   if(s.la && nowMs - Date.parse(s.la) < cfg.anyGapMin * 60e3) return 'gap';
   if(levelQuiet(C, s, lv, trig, nowMs, cfg.minGapH * 3600e3)) return 'same';
   return '';
 }
 // Lähetys luokalla lv: kirjataan tyypin ja luokan aika, viimeisin lähetys ja yön laskuri; saman ruudun Bz-aseistus kuluu
 // luokille <= lv (he saivat ilmoituksen).
-function markSent(C, s, lv, trig, now){
+function markSent(C, s, lv, trig, now, cfg = FCM_ALERT_CFG){
   const iso = now.toISOString();
   s.lt = s.lt || {}; s.lt[trig] = s.lt[trig] || {}; s.lt[trig][lv] = iso;
-  s.la = iso; s.nc = (s.nc || 0) + 1;
+  s.la = iso; if(cfg.nightMax[lv] != null) s.nc = (s.nc || 0) + 1;   // yön laskuriin vain luokat, joilla on katto (ei Varma)
   for(const l of C.ALERT_SENS.levels) if(!C.levelAtLeast(l, lv) || l === lv) if(s.coming && s.coming[l]) s.coming[l].armed = null;
 }
 // Päätös 118: yön vaihtuessa Bz-tila pois päältä (aseistus alkaa uuden yön ensimmäisestä etelässä olevasta ajosta) ja
@@ -331,7 +333,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       if(why) noteBlock(why, lv);
       if(lv && !why){
         s.coming = s.coming || {};
-        markSent(C, s, lv, 'now', now); sent = true; dg.sent.now++; dg.sentLv[lv]++;
+        markSent(C, s, lv, 'now', now, cfg); sent = true; dg.sent.now++; dg.sentLv[lv]++;
         alerts.push({type: 'now', trig: 'now', lv, cell, night, pct: mj.value, ok: mj.count, avail: mj.avail, ov: r0(p), models: vals,
           kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null, report: {...report(cell, mj, now, cfg.models.now, 'now'), lv}});
       }
@@ -374,7 +376,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       if(cj.ok && !bzSendLv) dg.bzOvationMin.blocked++;   // päätös 57/116: ei lähetystä, siirtymä ei kulu
       else if(why) noteBlock(why, bzSendLv);              // päätös 117: ei lähetystä, siirtymä ei kulu
       else if(cj.ok){
-        markSent(C, s, bzSendLv, 'bz', now); sent = true; dg.sent.bz++; dg.sentLv[bzSendLv]++;
+        markSent(C, s, bzSendLv, 'bz', now, cfg); sent = true; dg.sent.bz++; dg.sentLv[bzSendLv]++;
         const lead = Object.keys(per).find(m => per[m] === mj.value) || comingModels[0];
         // Päätös 74: loki = mallikohtaiset pilvisyydet (cl), läpäisykertoimet (cf), valittu hetki (at, min) ja mediaani.
         const r1c = v => v == null ? null : Math.round(v * 10) / 10;

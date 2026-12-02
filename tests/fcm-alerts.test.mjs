@@ -384,7 +384,7 @@ test('päätös 56/117: luokittainen tiheysraja saman tyypin sisällä: h -> v s
   // Kaksi luokkaa samassa ruudussa: tila pitää kummankin ajan
   const {st} = lvSeq([15, 45], 60);
   const lt = st[cell.key].lt.now;
-  assert.ok(lt.h && lt.v && !lt.n); assert.equal(st[cell.key].lt.bz, undefined); assert.equal(st[cell.key].nc, 2);
+  assert.ok(lt.h && lt.v && !lt.n); assert.equal(st[cell.key].lt.bz, undefined); assert.equal(st[cell.key].nc, 1, 'Varma ei kasvata yön laskuria');
   assert.equal(F.levelQuiet(C, st[cell.key], 'h', 'now', NIGHT + 120 * 60e3, 2 * 3600e3), true, 'v estää h:n');
   assert.equal(F.levelQuiet(C, st[cell.key], 'h', 'bz', NIGHT + 120 * 60e3, 2 * 3600e3), false, 'toinen tyyppi ei estä');
   assert.equal(F.levelQuiet(C, {lt: {now: {h: new Date(NIGHT).toISOString()}}}, 'n', 'now', NIGHT + 60e3, 2 * 3600e3), false, 'h ei estä n:ää');
@@ -418,19 +418,35 @@ test('päätös 117: Nyt saa lähteä 60 min Bz-hälytyksen jälkeen (ei 2 h), e
   const r120 = at(120, r60.state);
   assert.equal(r120.alerts.length, 0); assert.equal(r120.diag.blocked.same, 1);
 });
-test('päätös 117: yökatto 4 ilmoitusta ruutua kohti yössä, luokasta ja tyypistä riippumatta; nollautuu yön vaihtuessa', () => {
-  assert.deepEqual(F.FCM_ALERT_CFG.nightMax, {h: 4, n: 4, v: 4});
+test('päätös 117: yökatto 4 Herkkä- ja Normaali-lähetystä ruutua kohti yössä; Varma ei kuulu kattoon; nollautuu yön vaihtuessa', () => {
+  assert.deepEqual(F.FCM_ALERT_CFG.nightMax, {h: 4, n: 4});
   const EVE = Date.parse('2026-11-10T16:00:00Z');   // Rovaniemi klo 18, pimeää; yö jatkuu klo 07 asti
   let st = {}; const out = [];
   for(let k = 0; k < 13; k++){ const t = EVE + k * 3600e3;
     const r = F.evaluateCells(C, data(t, {p: k === 9 ? 60 : 15, kp: 1}), [cell], st, new Date(t)); st = r.state;
     out.push(r.alerts.length ? r.alerts[0].lv : r.diag.blocked.cap.h ? 'cap-h' : r.diag.blocked.cap.v ? 'cap-v' : null); }
-  // h klo 18, 20, 22, 24 = 4 kpl; sen jälkeen katto estää, myös Varma-tason (k = 9)
-  assert.deepEqual(out, ['h', null, 'h', null, 'h', null, 'h', 'cap-h', 'cap-h', 'cap-v', 'cap-h', 'cap-h', 'cap-h']);
-  assert.equal(st[cell.key].nc, 4);
+  // h klo 18, 20, 22, 24 = 4 kpl; sen jälkeen katto estää Herkän, mutta Varma (k = 9) lähtee eikä kasvata laskuria
+  assert.deepEqual(out, ['h', null, 'h', null, 'h', null, 'h', 'cap-h', 'cap-h', 'v', 'cap-h', 'cap-h', 'cap-h']);
+  assert.equal(st[cell.key].nc, 4, 'Varma-lähetystä ei lasketa kattoon');
   // Seuraava yö: laskuri nollautuu
   const t = EVE + 24 * 3600e3, r = F.evaluateCells(C, data(t, {p: 15, kp: 1}), [cell], st, new Date(t));
   assert.equal(r.alerts.length, 1); assert.equal(r.state[cell.key].nc, 1);
+  // Neljä Normaali-lähetystä, sen jälkeen Varma lähtee (Nyt) ja Normaali estyy
+  const full = {[cell.key]: {night: C.alertNightKey(new Date(NIGHT), cell.tz), nc: 4, coming: {h: {on: false}, n: {on: false}, v: {on: false}}}};
+  let rc = F.evaluateCells(C, data(NIGHT, {p: 30, kp: 1}), [cell], full, new Date(NIGHT));
+  assert.equal(rc.alerts.length, 0); assert.equal(rc.diag.blocked.cap.n, 1);
+  rc = F.evaluateCells(C, data(NIGHT, {p: 45, kp: 1}), [cell], full, new Date(NIGHT));
+  assert.deepEqual(rc.alerts.map(a => [a.trig, a.lv]), [['now', 'v']]); assert.equal(rc.state[cell.key].nc, 4);
+  // Sama Bz-hälytykselle: katto täynnä, Bz Varma (−4 nT, OVATION 30 %) lähtee; Bz Normaali (−2,5 nT) estyy
+  const bzAt = bz => F.evaluateCells(C, bzData(NIGHT, mag(NIGHT, bz, 2), {p: 30, grids: laterG(NIGHT)}), [cell], full, new Date(NIGHT));
+  assert.deepEqual(bzAt(-4).alerts.map(a => [a.trig, a.lv]), [['bz', 'v']]); assert.equal(bzAt(-4).state[cell.key].nc, 4);
+  rc = bzAt(-2.5); assert.equal(rc.alerts.length, 0); assert.equal(rc.diag.blocked.cap.n, 1);
+  assert.ok(rc.state[cell.key].coming.n.armed, 'katon estämä Bz ei kuluta siirtymää');
+  // Varman 2 h raja saman tyypin sisällä ja 60 min väli koskevat Varmaa kuten ennenkin
+  const iso = new Date(NIGHT).toISOString();
+  assert.equal(F.sendBlock(C, {nc: 9, la: iso, lt: {now: {v: iso}}}, 'v', 'now', NIGHT + 90 * 60e3), 'same');
+  assert.equal(F.sendBlock(C, {nc: 9, la: iso}, 'v', 'bz', NIGHT + 30 * 60e3), 'gap');
+  assert.equal(F.sendBlock(C, {nc: 9, la: iso, lt: {now: {v: iso}}}, 'v', 'now', NIGHT + 120 * 60e3), '');
   // Luokittainen katto asetuksesta (varaus tiukemmille): h 2 -> kolmas h estyy, v lähtee
   const cfg = {...F.FCM_ALERT_CFG, nightMax: {h: 2, n: 3, v: 4}};
   const s2 = {[cell.key]: {night: C.alertNightKey(new Date(NIGHT), cell.tz), nc: 2}};

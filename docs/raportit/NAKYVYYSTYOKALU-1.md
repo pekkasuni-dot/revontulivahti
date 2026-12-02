@@ -135,4 +135,4 @@ Avoimet:
 7. Cloudflaren reunavälimuisti ei toimi workers.dev-osoitteessa. Tiilet jäävät silti selaimen välimuistiin (30 vrk).
    Oma verkkotunnus (esim. `mml.suniapps.com`) vähentäisi MML:lle meneviä hakuja.
 8. Ennen mainiin yhdistämistä poistettava: `.github/workflows/nakyvyys-selvitys.yml`, `.github/nakyvyys-selvitys.env`,
-   `scripts/nakyvyys-probe.py`, `scripts/nakyvyys-probe.sh`.
+   `scripts/nakyvyys-probe.py`, `scripts/nakyvyys-probe.sh`. Raportin kuvat (`docs/raportit/kuvat-nakyvyys/`, 7,7 Mt) kannattaa poistaa tai pienentää ennen yhdistämistä.

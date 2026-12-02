@@ -263,6 +263,17 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   ylittyneeseen (`alerts/fcm-alerts.js` `levelQuiet`/`markSent`, tila `s.lv` + `s.coming[l]`). Tiheysraja ruutu × luokka (sama tai tiukempi
   2 h). Lähetys 25/s + `sendWithRetry` (429/5xx). Sovellus: Herkkyys-osio (`alertsSensHTML`, `sensSlide`, `rv-alerts.sens`), raportin
   välilehdet (`fbReportTabs`, `localNowIdx`, `fbRenderTab`). Testit `tests/alert-cells`, `fcm-alerts`, `fcm`, `--states=herkkyys`.
+  **Hälytyspalvelimen korjaukset (2026-12-02, päätökset 116–118, Toimeksianto 1; KORVAA yllä: OVATION-raja 5 %, "Bz estää Nyt 2 h", tiheysraja ruutu × luokka):**
+  `FCM_ALERT_CFG`: `coming.ovationMin` {h 8, n 15, v 26} % (palvelimen asetus, EI `ALERT_SENS`; hälytys tiukimpaan luokkaan, jonka Bz- JA
+  OVATION-raja täyttyvät, `ovationLevel`), `anyGapMin` 60 (kaikki ruudun ilmoitukset), `minGapH` 2 saman tyypin sisällä (tila `s.lt[now|bz][h|n|v]`,
+  `s.la` viimeisin, vanha `s.lv` -> `migrateCell`), `nightMax` {h, n, v} 4 (yökatto ruudun KAIKISTA lähetyksistä, `s.nc`), `minModels` 2 (Nyt).
+  Lähetysluvan päättää AINA `sendBlock` ('' | cap | gap | same) ja kirjaa `markSent`; estetty Bz ei kuluta siirtymää. Yön vaihtuessa `nightReset`:
+  Bz-tila pois ja laskuri nollaan (uuden yön ensimmäinen etelässä oleva ajo = siirtymä). Elinaika `fcm.ALERT_TTL_SEC` 60 min. Pilvimallit
+  `CM.fallbackGetJSON` (Pages 1 x 8 s -> `data.suniapps.com`, loput haut R2 edellä; loki `dataSrc`). Loki: `diag.blocked`, `diag.sw` (v, Bs, v × Bs,
+  OVATIONin aika; vain diagnostiikka). Valvonta: ajastin-Worker `watchAlerts` (schedule.js `ALERT_WATCH`, `watchDecide`, `alertAreaDark` = sama ehto kuin
+  `runNeed`; alue kopioitu, testi vertaa), sähköposti Cloudflare `send_email` + tila KV `VALVONTA`, sidonnat julkaisussa vain kun repon muuttuja
+  `AJASTIN_VALVONTA` = on; osoitteet Workerin salaisuuksina (`ALERT_MAIL_TO/FROM`), testi `ALERT_MAIL_TEST`. Simulaatio `scripts/halytys-simulaatio.mjs`,
+  raportti docs/raportit/HALYTYSSIMULAATIO-1.md. Viestin muoto ja aiheet EIVÄT saa muuttua (kaupan 1.0 lukee ne).
   **Hälytysalue (2026-11-22, 4.9):** `AuroraCore.ALERT_REGION` = ainoa aluevakio (sovellus + `FCM_ALERT_CFG.region`); `alertTopicsFor`
   ohittaa alueen ulkopuoliset paikat, Hälytykset-näkymä näyttää `alerts.outside`/`alerts.region`. Laajennus = vakion muutos (MUISTIO-julkaisukorjaukset-5.md).
   **Hälytysajon vahti (2026-11-22, 4.14):** `FcmAlerts.dataWatch` -> `alert-fcm.yml` viimeinen vaihe punaiseksi, jos pimeällä kaikki mallit tai OVATION vanhoja.

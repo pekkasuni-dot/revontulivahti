@@ -78,7 +78,11 @@ test('vanha tila (päätös 36: sent, tonight) siirtyy: viimeisin lähetys = tih
   assert.equal(r.state[cell.key].sent, undefined); assert.equal(r.state[cell.key].tonight, undefined);
   // Päätös 56: vanha lähetys (al1 tavoitti kaikki) -> Varma-luokan aika, estää kaikki luokat 2 h
   assert.equal(r.state[cell.key].last, undefined);
-  assert.equal(r.state[cell.key].lv.v, new Date(NIGHT - 30 * 60e3).toISOString());
+  // Päätös 117: s.lv -> s.lt (molemmat tyypit) + s.la
+  assert.equal(r.state[cell.key].lv, undefined);
+  assert.equal(r.state[cell.key].lt.now.v, new Date(NIGHT - 30 * 60e3).toISOString());
+  assert.equal(r.state[cell.key].lt.bz.v, new Date(NIGHT - 30 * 60e3).toISOString());
+  assert.equal(r.state[cell.key].la, new Date(NIGHT - 30 * 60e3).toISOString());
 });
 
 test('Nyt: ei päivällä eikä hämärässä (aurinko yli −6°), ei kun 2/3 mallia pilvessä', () => {
@@ -103,8 +107,11 @@ test('Tulossa: Bz-siirtymä laukaisee, lähtee kun näkyvyys 30–60 min pääst
   assert.ok(Date.parse(r.alerts[0].report.at) > now, 'arvioitu aika tulevaisuudessa');
   r = F.evaluateCells(C, d, [cell], r.state, new Date(now + 900e3));
   assert.equal(r.alerts.length, 0, 'siirtymä käytetty');
-  // Ilman siirtymää (edellinen tila tuntematon) ei lähde
-  assert.equal(F.evaluateCells(C, d, [cell], {}, new Date(now)).alerts.filter(a => a.type === 'coming').length, 0);
+  // Ilman siirtymää (saman yön edellinen tila tuntematon) ei lähde
+  const nk = C.alertNightKey(new Date(now), cell.tz);
+  assert.equal(F.evaluateCells(C, d, [cell], {[cell.key]: {night: nk}}, new Date(now)).alerts.filter(a => a.type === 'coming').length, 0);
+  // Päätös 118: uuden yön ensimmäinen ajo, Bz jo etelässä -> siirtymä (tila nollattu pois päältä)
+  assert.equal(F.evaluateCells(C, d, [cell], {}, new Date(now)).alerts.filter(a => a.type === 'coming').length, 1);
   // Hälytys samaan ruutuun alle 2 h sitten -> Tulossa ei lähde
   const prev2 = {[cell.key]: {coming: {on: false}, last: new Date(now - 600e3).toISOString()}};
   assert.equal(F.evaluateCells(C, d, [cell], prev2, new Date(now)).alerts.length, 0);
@@ -231,7 +238,7 @@ test('päätös 49 täsmennys: Bz arvioi 4 mallia (IL mukana), 2/4 riittää', (
 test('päätös 49 täsmennys: pilvikynnys = läpäisykerroin >= 0,40 <=> pilvisyys <= 61,25 % (lineaarinen interpolointi)', () => {
   assert.ok(Math.abs(C.cloudTransmit(61.25) - 0.4) < 1e-12);
   const t0 = Math.floor(NIGHT / 3600e3) * 3600e3 - 3600e3;
-  const bzAt = pct => { const g = grid(t0, 24, () => pct), d = data(NIGHT, {p: 5, bz: -8, kp: 0}); d.grids = {harmonie: g, icon_eu: g, ecmwf: g, edited: g};
+  const bzAt = pct => { const g = grid(t0, 24, () => pct), d = data(NIGHT, {p: 8, bz: -8, kp: 0}); d.grids = {harmonie: g, icon_eu: g, ecmwf: g, edited: g};
     return F.evaluateCells(C, d, [cell], {[cell.key]: {coming: {on: false}}}, new Date(NIGHT)).alerts.filter(a => a.trig === 'bz').length; };
   assert.equal(bzAt(61), 1); assert.equal(bzAt(61.5), 0, 'ei pyöristystä kertoimessa');
 });
@@ -245,7 +252,7 @@ test('päätös 49 täsmennys: seurattavat ruudut lokiin (vain tunnisteet), IL:n
   const d = data(NIGHT, {kp: 1, grids: {harmonie: g, icon_eu: g, ecmwf: g, edited: null}});
   const w = F.evaluateCells(C, d, [oc], {}, new Date(NIGHT)).diag.watch['310_205'];
   assert.equal(w.dark, true); assert.equal(w.ovation, 60); assert.equal(w.sent, 'now:v');
-  assert.deepEqual(Object.keys(w).sort(), ['bzArmed', 'cf', 'cloud', 'cloudRule', 'dark', 'df', 'now', 'ovation', 'quiet', 'sent', 'vis']);
+  assert.deepEqual(Object.keys(w).sort(), ['bzArmed', 'cf', 'cloud', 'cloudRule', 'dark', 'df', 'nc', 'now', 'ovation', 'quiet', 'sent', 'vis']);
   const old = grid(t0, 24, () => 0); old.run = new Date(NIGHT - 6.5 * 3600e3);
   assert.equal(CM.gridFresh(old, new Date(NIGHT), F.FCM_ALERT_CFG.maxAgeH.edited).ok, false, 'IL yli 6 h -> ei saatavilla');
 });
@@ -308,7 +315,7 @@ test('päätös 51: Nyt-raja 12 % (nowMin), oma vakio; pilvisääntö yhä 40 (g
 
 // ── Päätös 52: Kp-hälytys pois, Bz-ehto −1,2 nT / 15 min ilman Bt:tä ──
 const magRows = (now, south, bzS, bzN = 3, bt = 2) => Array.from({length: 90}, (_, k) => ({t: new Date(now - (89 - k) * 60e3), bz: k >= 90 - south ? bzS : bzN, bt}));
-const bzData = (now, rows, opt = {}) => { const d = data(now, {p: 5, kp: 0, ...opt}); d.mag = rows; return d; };
+const bzData = (now, rows, opt = {}) => { const d = data(now, {p: 8, kp: 0, ...opt}); d.mag = rows; return d; };   // p 8: Herkän OVATION-raja (päätös 116), alle Nyt-rajan 12
 
 test('päätös 52/56: herkin Bz-raja tarkalleen −1,0 nT laukaisee, −0,9 ei; Bt-arvo ei estä', () => {
   assert.deepEqual([F.FCM_ALERT_CFG.coming.bzMax, F.FCM_ALERT_CFG.coming.southMin], [-1.0, 15]);
@@ -337,7 +344,7 @@ test('päätös 52: Bz-hälytys siirtymästä (−1,5 nT, Bt 2), luku näkyvyys-
   assert.equal(r.diag.bzOld, false);
   r = F.evaluateCells(C, d, [cell], r.state, new Date(now + 900e3));
   assert.equal(r.alerts.length, 0, 'ei toistu ilman uutta siirtymää');
-  // Kp 5, selkeää, OVATION 5 % -> ei Nyt (5 < 12), ei Kp-hälytystä
+  // Kp 5, selkeää, OVATION 5 %, Bz pohjoisessa -> ei Nyt (5 < 12), ei Kp-hälytystä
   const k = data(NIGHT, {p: 5, kp: 5});
   const rk = F.evaluateCells(C, k, [cell], {}, new Date(NIGHT));
   assert.equal(rk.alerts.length, 0); assert.equal(rk.diag.kp, 5); assert.equal('kpOn' in rk.diag, false);
@@ -349,7 +356,8 @@ test('päätös 52: vanha tila (kpc, sent, tonight) ei hajoa, kpc poistuu', () =
   const r = F.evaluateCells(C, data(NIGHT, {kp: 1}), [cell], old, new Date(NIGHT));
   assert.equal(r.state[cell.key].kpc, undefined); assert.equal(r.state[cell.key].sent, undefined);
   assert.deepEqual(r.alerts.map(a => a.trig), ['now']);
-  assert.deepEqual(F.migrateCell({kpc: {on: false}, last: 'x'}), {lv: {v: 'x'}});
+  const iso = new Date(NIGHT).toISOString();
+  assert.deepEqual(F.migrateCell({kpc: {on: false}, last: iso}), {lt: {now: {v: iso}, bz: {v: iso}}, la: iso});
   assert.deepEqual(F.migrateCell({coming: {on: true, armed: 'y'}}), {coming: {h: {on: true, armed: 'y'}}});
 });
 
@@ -365,18 +373,126 @@ test('päätös 56: Nyt lähtee tiukimman ylittyneen luokan aiheeseen; raja täs
   const lvAt = p => (F.evaluateCells(C, data(NIGHT, {p, kp: 1}), [cell], {}, new Date(NIGHT)).alerts[0] || {}).lv || null;
   assert.deepEqual([11, 12, 24, 25, 39, 40].map(lvAt), [null, 'h', 'h', 'n', 'n', 'v']);
 });
-test('päätös 56: luokittainen tiheysraja: h -> v sallittu, v -> h estetty, n -> v sallittu, v -> n estetty', () => {
-  assert.deepEqual(lvSeq([15, 45]).out, ['h', 'v'], 'h sitten v');
-  assert.deepEqual(lvSeq([45, 15]).out, ['v', null], 'v sitten h');
-  assert.deepEqual(lvSeq([30, 45]).out, ['n', 'v'], 'n sitten v');
-  assert.deepEqual(lvSeq([45, 30]).out, ['v', null], 'v sitten n');
+test('päätös 56/117: luokittainen tiheysraja saman tyypin sisällä: h -> v sallittu, v -> h estetty, n -> v sallittu, v -> n estetty', () => {
+  // 60 min askel: päätöksen 117 yleinen 60 min väli ei estä, vain luokkasääntö
+  assert.deepEqual(lvSeq([15, 45], 60).out, ['h', 'v'], 'h sitten v');
+  assert.deepEqual(lvSeq([45, 15], 60).out, ['v', null], 'v sitten h');
+  assert.deepEqual(lvSeq([30, 45], 60).out, ['n', 'v'], 'n sitten v');
+  assert.deepEqual(lvSeq([45, 30], 60).out, ['v', null], 'v sitten n');
   assert.deepEqual(lvSeq([15, 15, 15, 15, 15]).out, ['h', null, null, null, 'h'], 'sama luokka: 2 h raja');
-  assert.deepEqual(lvSeq([15, 30, 45, 45]).out, ['h', 'n', 'v', null], 'voimistuminen h -> n -> v');
+  assert.deepEqual(lvSeq([15, 30, 45, 45], 60).out, ['h', 'n', 'v', null], 'voimistuminen h -> n -> v');
   // Kaksi luokkaa samassa ruudussa: tila pitää kummankin ajan
-  const {st} = lvSeq([15, 45]);
-  assert.ok(st[cell.key].lv.h && st[cell.key].lv.v && !st[cell.key].lv.n);
-  assert.equal(F.levelQuiet(C, st[cell.key], 'h', NIGHT + 60 * 60e3, 2 * 3600e3), true, 'v estää h:n');
-  assert.equal(F.levelQuiet(C, {lv: {h: new Date(NIGHT).toISOString()}}, 'n', NIGHT + 60e3, 2 * 3600e3), false, 'h ei estä n:ää');
+  const {st} = lvSeq([15, 45], 60);
+  const lt = st[cell.key].lt.now;
+  assert.ok(lt.h && lt.v && !lt.n); assert.equal(st[cell.key].lt.bz, undefined); assert.equal(st[cell.key].nc, 2);
+  assert.equal(F.levelQuiet(C, st[cell.key], 'h', 'now', NIGHT + 120 * 60e3, 2 * 3600e3), true, 'v estää h:n');
+  assert.equal(F.levelQuiet(C, st[cell.key], 'h', 'bz', NIGHT + 120 * 60e3, 2 * 3600e3), false, 'toinen tyyppi ei estä');
+  assert.equal(F.levelQuiet(C, {lt: {now: {h: new Date(NIGHT).toISOString()}}}, 'n', 'now', NIGHT + 60e3, 2 * 3600e3), false, 'h ei estä n:ää');
+});
+// ── Päätös 117 (2.12.2026): 60 min väli kaikkien ilmoitusten kesken, 2 h tyypin sisällä, yökatto 4 ──
+test('päätös 117: voimistumisilmoitus aikaisintaan 60 min edellisestä (30 min: ei, 60 min: lähtee)', () => {
+  assert.deepEqual(lvSeq([15, 45, 45]).out, ['h', null, 'v'], '30 min askel: v odottaa 60 min');
+  assert.deepEqual(lvSeq([15, 30, 30, 45, 45]).out, ['h', null, 'n', null, 'v'], 'h -> n -> v tunnin välein');
+  assert.deepEqual([F.FCM_ALERT_CFG.anyGapMin, F.FCM_ALERT_CFG.minGapH], [60, 2]);
+  const r = F.evaluateCells(C, data(NIGHT + 1800e3, {p: 45, kp: 1}), [cell], lvSeq([15]).st, new Date(NIGHT + 1800e3));
+  assert.equal(r.diag.blocked.gap, 1, 'esto lokiin');
+  const iso = new Date(NIGHT).toISOString();
+  assert.equal(F.sendBlock(C, {la: iso}, 'v', 'now', NIGHT + 59 * 60e3), 'gap');
+  assert.equal(F.sendBlock(C, {la: iso}, 'v', 'now', NIGHT + 60 * 60e3), '');
+  assert.equal(F.sendBlock(C, {la: iso, lt: {now: {v: iso}}}, 'h', 'now', NIGHT + 119 * 60e3), 'same');
+  assert.equal(F.sendBlock(C, {la: iso, lt: {now: {v: iso}}}, 'h', 'now', NIGHT + 120 * 60e3), '');
+});
+test('päätös 117: Nyt saa lähteä 60 min Bz-hälytyksen jälkeen (ei 2 h), ei aiemmin; Bz kuluu Nyt-lähetyksestä', () => {
+  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3;
+  const later = grid(t0 - 3600e3, 24, i => i <= 1 ? 100 : 0);   // nyt pilvessä, tunnin päästä selkeää
+  const G = {harmonie: later, icon_eu: later, ecmwf: later, edited: later};
+  let r = F.evaluateCells(C, bzData(now, mag(now, -1.5, 2), {p: 30, grids: G}), [cell], {}, new Date(now));
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'h']]);
+  const clear = () => data(0, {}).clear, at = (min, st) => { const t = now + min * 60e3, c = grid(Math.floor(t / 3600e3) * 3600e3 - 3600e3, 24, () => 0);
+    return F.evaluateCells(C, bzData(t, mag(t, -1.5, 2), {p: 30, grids: {harmonie: c, icon_eu: c, ecmwf: c, edited: c}}), [cell], st, new Date(t)); };
+  const r30 = at(30, r.state);
+  assert.equal(r30.alerts.length, 0, 'Nyt 30 min Bz:n jälkeen: ei'); assert.equal(r30.diag.blocked.gap, 1);
+  const r60 = at(60, r30.state);
+  assert.deepEqual(r60.alerts.map(a => [a.trig, a.lv]), [['now', 'n']], 'Nyt 60 min Bz:n jälkeen lähtee (ennen 2 h)');
+  // Saman tyypin 2 h raja säilyy: Nyt n uudelleen 60 min päästä -> ei
+  const r120 = at(120, r60.state);
+  assert.equal(r120.alerts.length, 0); assert.equal(r120.diag.blocked.same, 1);
+});
+test('päätös 117: yökatto 4 ilmoitusta ruutua kohti yössä, luokasta ja tyypistä riippumatta; nollautuu yön vaihtuessa', () => {
+  assert.deepEqual(F.FCM_ALERT_CFG.nightMax, {h: 4, n: 4, v: 4});
+  const EVE = Date.parse('2026-11-10T16:00:00Z');   // Rovaniemi klo 18, pimeää; yö jatkuu klo 07 asti
+  let st = {}; const out = [];
+  for(let k = 0; k < 13; k++){ const t = EVE + k * 3600e3;
+    const r = F.evaluateCells(C, data(t, {p: k === 9 ? 60 : 15, kp: 1}), [cell], st, new Date(t)); st = r.state;
+    out.push(r.alerts.length ? r.alerts[0].lv : r.diag.blocked.cap.h ? 'cap-h' : r.diag.blocked.cap.v ? 'cap-v' : null); }
+  // h klo 18, 20, 22, 24 = 4 kpl; sen jälkeen katto estää, myös Varma-tason (k = 9)
+  assert.deepEqual(out, ['h', null, 'h', null, 'h', null, 'h', 'cap-h', 'cap-h', 'cap-v', 'cap-h', 'cap-h', 'cap-h']);
+  assert.equal(st[cell.key].nc, 4);
+  // Seuraava yö: laskuri nollautuu
+  const t = EVE + 24 * 3600e3, r = F.evaluateCells(C, data(t, {p: 15, kp: 1}), [cell], st, new Date(t));
+  assert.equal(r.alerts.length, 1); assert.equal(r.state[cell.key].nc, 1);
+  // Luokittainen katto asetuksesta (varaus tiukemmille): h 2 -> kolmas h estyy, v lähtee
+  const cfg = {...F.FCM_ALERT_CFG, nightMax: {h: 2, n: 3, v: 4}};
+  const s2 = {[cell.key]: {night: C.alertNightKey(new Date(NIGHT), cell.tz), nc: 2}};
+  assert.equal(F.evaluateCells(C, data(NIGHT, {p: 15, kp: 1}), [cell], s2, new Date(NIGHT), cfg).alerts.length, 0);
+  assert.equal(F.evaluateCells(C, data(NIGHT, {p: 45, kp: 1}), [cell], s2, new Date(NIGHT), cfg).alerts[0].lv, 'v');
+});
+test('päätös 117: yökatto ja 60 min väli eivät kuluta Bz-siirtymää (lähtee, kun väli täyttyy)', () => {
+  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3;
+  const later = t => grid(Math.floor(t / 3600e3) * 3600e3 - 3600e3, 24, i => i <= 1 ? 100 : 0);
+  const step = (t, bz, st) => { const g = later(t); return F.evaluateCells(C, bzData(t, mag(t, bz, 2), {p: 30, grids: {harmonie: g, icon_eu: g, ecmwf: g, edited: g}}), [cell], st, new Date(t)); };
+  let r = step(now, -1.5, {});                      // h lähtee
+  assert.deepEqual(r.alerts.map(a => a.lv), ['h']);
+  r = step(now + 1800e3, -3.0, r.state);            // n aseistuu, mutta 30 min edellisestä
+  assert.equal(r.alerts.length, 0); assert.ok(r.state[cell.key].coming.n.armed, 'aseistus säilyy');
+  r = step(now + 3600e3, -3.0, r.state);            // 60 min -> n lähtee
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'n']]);
+});
+// ── Päätös 118 (2.12.2026): Bz-tila nollataan yön vaihtuessa; Nyt vaatii kaksi mallia ──
+test('päätös 118 (K1): aamulla −4 nT, päivällä +3 nT, illalla −4…−6 nT -> illalla lähtee Bz-hälytys', () => {
+  const later = t => grid(Math.floor(t / 3600e3) * 3600e3 - 3600e3, 30, i => i <= 1 ? 100 : 0);
+  const step = (iso, bz, st, p = 30) => { const t = Date.parse(iso), g = later(t);
+    return F.evaluateCells(C, bzData(t, mag(t, bz, 6), {p, grids: {harmonie: g, icon_eu: g, ecmwf: g, edited: g}}), [cell], st, new Date(t)); };
+  // Edellinen yö: Bz kääntyy etelään aamuyöllä -> hälytys, tila jää päälle (on = true)
+  let r = step('2026-11-10T02:00:00Z', 2, {});
+  r = step('2026-11-10T03:00:00Z', -4, r.state);
+  assert.deepEqual(r.alerts.map(a => a.trig), ['bz']);
+  r = step('2026-11-10T04:30:00Z', -4, r.state);    // klo 06.30: yhä etelässä, yö päättyy klo 07
+  assert.equal(r.state[cell.key].coming.h.on, true);
+  // Päivä (klo 07–15 paikallista): Rovaniemellä valoisaa, ajo arvioi vain muita ruutuja -> tämän ruudun tila ei päivity
+  r = step('2026-11-10T10:00:00Z', 3, r.state);
+  assert.equal(r.alerts.length, 0); assert.equal(r.state[cell.key].coming.h.on, true, 'päivällä tila ei päivity (vanha vika: jäi päälle)');
+  // Ilta: Bz −4 … −6 nT. Ennen korjausta ei siirtymää (on oli jo true) -> ei hälytystä koko yönä.
+  r = step('2026-11-10T16:00:00Z', -4, r.state);
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'v']], 'illan ensimmäinen pimeä ajo: Bz-hälytys');
+  assert.equal(r.state[cell.key].night, '2026-11-10');
+  r = step('2026-11-10T16:30:00Z', -6, r.state);
+  assert.equal(r.alerts.length, 0, 'ei toistu samasta siirtymästä');
+  // Sama ilman päiväajoa (syksyllä päivällä ei ajoja lainkaan): aamun tila suoraan iltaan
+  let q = step('2026-11-10T03:00:00Z', -4, step('2026-11-10T02:00:00Z', 2, {}).state);
+  q = step('2026-11-10T16:00:00Z', -5, q.state);
+  assert.deepEqual(q.alerts.map(a => a.trig), ['bz']);
+  // Saman yön sisällä tila säilyy: ei uutta hälytystä ilman siirtymää
+  assert.equal(step('2026-11-10T19:00:00Z', -5, q.state).alerts.length, 0);
+});
+test('päätös 118 (K6): Nyt-hälytys vaatii vähintään kaksi saatavilla olevaa mallia', () => {
+  assert.equal(F.FCM_ALERT_CFG.minModels, F.CLOUD_MIN_MODELS);
+  const d = data(NIGHT, {kp: 1}); d.grids = {harmonie: d.clear, icon_eu: null, ecmwf: null, edited: null};
+  let r = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT));
+  assert.equal(r.alerts.length, 0, 'yksi malli: ei lähde'); assert.equal(r.diag.blocked.models, 1);
+  d.grids.ecmwf = d.clear;
+  r = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT));
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.avail]), [['now', 2]], 'kaksi mallia: lähtee');
+});
+test('päätös 118: lokiin aurinkotuulen nopeus, v × Bs ja OVATIONin havaintoaika (vain diagnostiikka)', () => {
+  const now = NIGHT, wind = [{t: new Date(now - 120e3), speed: 520.4, density: 4}];
+  const d = data(now, {bz: -4, p: 5}); d.wind = wind; d.ovation.time = new Date(now - 600e3);
+  const r = F.evaluateCells(C, d, [cell], {[cell.key]: {night: C.alertNightKey(new Date(now), cell.tz)}}, new Date(now));
+  assert.deepEqual(r.diag.sw, {v: 520, bs: 4, vbs: 2.08, ovTime: new Date(now - 600e3).toISOString()});
+  // Bz pohjoisessa -> Bs 0; nopeus vanha tai puuttuu -> null; ei vaikuta hälytyksiin
+  assert.deepEqual(F.swDiag(C, {mag: mag(now, 3, 4), wind: [{t: new Date(now - 3600e3), speed: 500}], ovation: null}, new Date(now)), {v: null, bs: 0, vbs: null, ovTime: null});
+  const a = F.evaluateCells(C, data(now), [cell], {}, new Date(now)), b = F.evaluateCells(C, {...data(now), wind}, [cell], {}, new Date(now));
+  assert.deepEqual(a.alerts, b.alerts);
 });
 test('päätös 56: Bz-luokat −1,0 / −2,2 / −3,5 nT; siirtymä luokittain, voimistuminen sallitaan', () => {
   const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3, g = grid(t0 - 3600e3, 24, i => i <= 1 ? 100 : 0);
@@ -388,60 +504,74 @@ test('päätös 56: Bz-luokat −1,0 / −2,2 / −3,5 nT; siirtymä luokittain,
   // Bz pohjoisessa (tila tunnettu) -> Herkkä-siirtymä -> h; voimistuu -3,6 -> n- ja v-siirtymä -> v (sallittu, tiukempi)
   let st = {}, r;
   r = F.evaluateCells(C, bzData(now - 1800e3, mag(now - 1800e3, 2, 2), {grids: G}), [cell], st, new Date(now - 1800e3)); st = r.state;
-  r = F.evaluateCells(C, bzData(now, mag(now, -1.5, 2), {grids: G}), [cell], st, new Date(now)); st = r.state;
+  const G2 = t => { const gg = grid(Math.floor(t / 3600e3) * 3600e3 - 3600e3, 24, i => i <= 1 ? 100 : 0); return {harmonie: gg, icon_eu: gg, ecmwf: gg, edited: gg}; };
+  const stepB = (min, bz) => { const t = now + min * 60e3; r = F.evaluateCells(C, bzData(t, mag(t, bz, 2), {p: 30, grids: G2(t)}), [cell], st, new Date(t)); st = r.state; return r; };
+  stepB(0, -1.5);
   assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'h']]);
   assert.equal(r.alerts[0].report.south >= 15, true); assert.equal(r.alerts[0].report.lv, 'h');
-  r = F.evaluateCells(C, bzData(now + 900e3, mag(now + 900e3, -3.6, 2), {grids: G}), [cell], st, new Date(now + 900e3)); st = r.state;
-  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'v']], 'voimistuminen Varmaan lähtee 2 h sisällä');
+  stepB(60, -3.6);   // päätös 117: voimistuminen aikaisintaan 60 min päästä
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'v']], 'voimistuminen Varmaan lähtee 2 h sisällä (60 min jälkeen)');
   // Laantuu -1,5:een ja voimistuu uudelleen -3,6:een: v-siirtymä, mutta v lähti alle 2 h sitten -> estetty
-  r = F.evaluateCells(C, bzData(now + 1800e3, mag(now + 1800e3, -1.5, 2), {grids: G}), [cell], st, new Date(now + 1800e3)); st = r.state;
-  r = F.evaluateCells(C, bzData(now + 2700e3, mag(now + 2700e3, -3.6, 2), {grids: G}), [cell], st, new Date(now + 2700e3)); st = r.state;
-  assert.equal(r.alerts.length, 0, 'sama luokka 2 h sisällä');
+  stepB(90, -1.5); stepB(120, -3.6);
+  assert.equal(r.alerts.length, 0, 'sama luokka 2 h sisällä'); assert.equal(r.diag.blocked.same, 1);
   assert.deepEqual(r.diag.sentLv, {h: 0, n: 0, v: 0});
 });
 test('päätös 56: Bz suoraan Varmaan: kaikki luokat aseistuvat, yksi viesti v-aiheeseen, aseistus kuluu kaikilta', () => {
   const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3, g = grid(t0 - 3600e3, 24, i => i <= 1 ? 100 : 0);
   const G = {harmonie: g, icon_eu: g, ecmwf: g, edited: g};
   const prev = {[cell.key]: {coming: {h: {on: false}, n: {on: false}, v: {on: false}}}};
-  const r = F.evaluateCells(C, bzData(now, mag(now, -5, 2), {grids: G}), [cell], prev, new Date(now));
+  const r = F.evaluateCells(C, bzData(now, mag(now, -5, 2), {p: 26, grids: G}), [cell], prev, new Date(now));
   assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'v']]);
   const c = r.state[cell.key].coming;
   assert.deepEqual([c.h.armed, c.n.armed, c.v.armed], [null, null, null]);
   assert.deepEqual(r.diag.sentLv, {h: 0, n: 0, v: 1});
 });
 
-// Päätös 57 (16.11.2026): Bz-hälytys vain, kun OVATION ruudussa >= coming.ovationMin (5 %), sama kaikille luokille.
-test('päätös 57: Bz-hälytyksen OVATION-raja 5 %, tarkalleen raja lähtee, 4,9 ei; estetty lokiin', () => {
-  assert.equal(F.FCM_ALERT_CFG.coming.ovationMin, 5);
-  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3, g = grid(t0 - 3600e3, 24, () => 0);
-  const G = {harmonie: g, icon_eu: g, ecmwf: g, edited: g};
-  const run = (p, bz = -1.5) => { const d = bzData(now, mag(now, bz, 2), {grids: G}); d.ovation = ovation(p);
-    return F.evaluateCells(C, d, [cell], {[cell.key]: {coming: {h: {on: false}, n: {on: false}, v: {on: false}}}}, new Date(now)); };
-  let r = run(5);
-  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv, a.ov]), [['bz', 'h', 5]]);
-  assert.deepEqual(r.diag.bzOvationMin, {min: 5, blocked: 0});
-  r = run(4.9);
-  assert.equal(r.alerts.length, 0);
-  assert.deepEqual(r.diag.bzOvationMin, {min: 5, blocked: 1});
-  for(const bz of [-2.5, -4]) assert.equal(run(4.9, bz).alerts.length, 0, 'sama raja Normaalille ja Varmalle');
-  assert.equal(run(5, -4).alerts[0].lv, 'v');
+// Päätös 57 (16.11.2026): Bz-hälytys vain, kun OVATION ruudussa >= coming.ovationMin. Päätös 116 (2.12.2026): raja luokittain
+// Herkkä 8 %, Normaali 15 %, Varma 26 % (ennen 5 % kaikille); hälytys tiukimpaan täyttyneeseen luokkaan.
+const laterG = t => { const g = grid(Math.floor(t / 3600e3) * 3600e3 - 3600e3, 24, i => i <= 1 ? 100 : 0); return {harmonie: g, icon_eu: g, ecmwf: g, edited: g}; };
+test('päätös 116: OVATION-raja luokittain 8 / 15 / 26 %, tarkalleen raja lähtee, alle ei; estetty lokiin', () => {
+  assert.deepEqual(F.FCM_ALERT_CFG.coming.ovationMin, {h: 8, n: 15, v: 26});
+  assert.deepEqual([C.ALERT_SENS.now, C.ALERT_SENS.bz], [{h: 12, n: 25, v: 40}, {h: -1.0, n: -2.2, v: -3.5}], 'ALERT_SENS ennallaan (näkyy sovelluksen liu\'ussa)');
+  assert.deepEqual([7.9, 8, 14.9, 15, 25.9, 26].map(p => F.ovationLevel(C, p)), ['', 'h', 'h', 'n', 'n', 'v']);
+  const now = NIGHT;
+  const run = (p, bz) => { const d = bzData(now, mag(now, bz, 2), {grids: laterG(now)}); d.ovation = ovation(p);
+    return F.evaluateCells(C, d, [cell], {}, new Date(now)); };
+  const lv = (p, bz) => { const r = run(p, bz); return r.alerts.length ? r.alerts[0].trig + ':' + r.alerts[0].lv : r.diag.bzOvationMin.blocked ? 'estetty' : null; };
+  // Bz Herkkä (−1,5 nT)
+  assert.deepEqual([7.9, 8, 30].map(p => lv(p, -1.5)), ['estetty', 'bz:h', 'bz:h']);
+  // Bz Normaali (−2,5 nT): OVATION 8–14,9 -> Herkkä-aiheeseen, 15 -> Normaali
+  assert.deepEqual([7.9, 8, 14.9, 15, 30].map(p => lv(p, -2.5)), ['estetty', 'bz:h', 'bz:h', 'bz:n', 'bz:n']);
+  // Bz Varma (−4 nT): tiukin luokka, jonka OVATION-raja täyttyy
+  assert.deepEqual([7.9, 8, 15, 25.9, 26].map(p => lv(p, -4)), ['estetty', 'bz:h', 'bz:n', 'bz:n', 'bz:v']);
+  const r = run(8, -1.5);
+  assert.equal(r.alerts[0].ov, 8); assert.deepEqual(r.diag.bzOvationMin, {min: {h: 8, n: 15, v: 26}, blocked: 0});
+  assert.equal(run(7.9, -4).diag.bzOvationMin.blocked, 1);
 });
-test('päätös 57: raja estää -> siirtymä ei kulu; hälytys lähtee, kun OVATION nousee Bz-ehdon ollessa voimassa', () => {
-  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3, g = grid(t0 - 3600e3, 24, () => 0);
-  const G = {harmonie: g, icon_eu: g, ecmwf: g, edited: g};
-  const step = (t, p, bz, st) => { const d = bzData(t, mag(t, bz, 2), {grids: G}); d.ovation = ovation(p);
+test('päätös 57/116: raja estää -> siirtymä ei kulu luokittain; hälytys lähtee, kun OVATION nousee Bz-ehdon ollessa voimassa', () => {
+  const now = NIGHT;
+  const step = (t, p, bz, st) => { const d = bzData(t, mag(t, bz, 2), {grids: laterG(t)}); d.ovation = ovation(p);
     return F.evaluateCells(C, d, [cell], st, new Date(t)); };
   let r = step(now - 1800e3, 3, 2, {});
   r = step(now, 3, -1.5, r.state);
   assert.equal(r.alerts.length, 0); assert.ok(r.state[cell.key].coming.h.armed, 'aseistus säilyy');
-  r = step(now + 1800e3, 6, -1.5, r.state);
-  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv, a.ov]), [['bz', 'h', 6]]);
+  r = step(now + 1800e3, 9, -1.5, r.state);
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv, a.ov]), [['bz', 'h', 9]]);
   assert.equal(r.state[cell.key].coming.h.armed, null, 'lähetys kuluttaa');
   // Bz-ehto päättyy ennen kuin OVATION nousee -> ei hälytystä
   let s = step(now - 1800e3, 3, 2, {}).state;
   s = step(now, 3, -1.5, s).state;
   s = step(now + 1800e3, 3, 2, s).state;
-  assert.equal(step(now + 3600e3, 8, 2, s).alerts.length, 0);
+  assert.equal(step(now + 3600e3, 30, 2, s).alerts.length, 0);
+  // Bz Varma, OVATION 10 %: lähtee Herkkä-aiheeseen, n ja v jäävät aseistetuiksi; OVATION nousee 30 %:iin -> v (60 min jälkeen)
+  r = step(now, 10, -4, step(now - 1800e3, 3, 2, {}).state);
+  assert.deepEqual(r.alerts.map(a => a.lv), ['h']);
+  const c = r.state[cell.key].coming;
+  assert.deepEqual([c.h.armed, !!c.n.armed, !!c.v.armed], [null, true, true]);
+  r = step(now + 1800e3, 30, -4, r.state);
+  assert.equal(r.alerts.length, 0, '30 min: päätöksen 117 väli');
+  r = step(now + 3600e3, 30, -4, r.state);
+  assert.deepEqual(r.alerts.map(a => [a.lv, a.ov]), [['v', 30]]);
 });
 test('päätös 57: raja ei koske Nyt-ehtoa; OVATION jokaisella hälytysrivillä', () => {
   const r = F.evaluateCells(C, data(NIGHT, {p: 14}), [cell], {}, new Date(NIGHT));
@@ -482,7 +612,7 @@ test('päätös 74: Bz-hälytys mediaanilla; raportin pilvisyys = ehdon mediaani
   const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3 - 3600e3;
   const g = pct => grid(t0, 24, () => pct);
   const prev = () => ({[cell.key]: {night: C.alertNightKey(new Date(now), cell.tz), coming: {on: false, armed: null}}});
-  const run = grids => F.evaluateCells(C, data(now, {p: 5, bz: -8, bt: 10, kp: 0, grids}), [cell], prev(), new Date(now)).alerts.filter(a => a.trig === 'bz');   // p 5: Nyt ei lähde
+  const run = grids => F.evaluateCells(C, data(now, {p: 8, bz: -8, bt: 10, kp: 0, grids}), [cell], prev(), new Date(now)).alerts.filter(a => a.trig === 'bz');   // p 8: Nyt ei lähde (alle 12), Herkän OVATION-raja täyttyy
   // Kilpisjärven kaltainen: 35, 58, 82, 84 -> 70 % -> ei Bz-hälytystä
   assert.equal(run({harmonie: g(58), icon_eu: g(35), ecmwf: g(82), edited: g(84)}).length, 0);
   // 35, 58, 60, 84 -> 59 % -> hälytys, raportin pilvisyys 59 = sama kuin ehdossa

@@ -1,6 +1,7 @@
 /* Pilvimallit hälytysajoon (2026-10-24, kenttätesti).
    Lataa ECMWF:n (yksi tiedosto) sekä ICON-EU:n ja HARMONIEn (meta + askel-
-   tiedostot) GitHub Pagesilta ja rakentaa niistä saman hilamuodon kuin
+   tiedostot) GitHub Pagesilta (varalla R2-varajakelu BASE_FALLBACK, päätökset 106 ja 118,
+   fallbackGetJSON) ja rakentaa niistä saman hilamuodon kuin
    sovellus (aurora-core.js: buildCloudGridFull / gridGeom). Askeleista
    ladataan vain tarvittavat (nykyhetki, Tänä yönä -tarkistuksessa yön tunnit).
    ICON-EU:n kentät ovat harmaasävy-PNG:itä (base64); purku tässä ilman
@@ -10,6 +11,33 @@
 'use strict';
 
 const BASE = 'https://pekkasuni-dot.github.io/revontulivahti/data/';
+// Varajakelu (päätös 106): samat tiedostot samalla polulla Cloudflare R2:ssa (publish-pages kopioi julkaisun jälkeen).
+const BASE_FALLBACK = 'https://data.suniapps.com/data/';
+/* Hälytysajon varajakelu (päätös 118, 2.12.2026): getJSON, joka hakee ensin pääosoitteesta ja virheen tai aikakatkaisun
+   jälkeen SAMALLA polulla varaosoitteesta. Kun pääosoite on kerran pettänyt, loput ajon hauista menevät varaosoite edellä
+   (ei odoteta aikakatkaisua joka tiedostolle; meta ja askeleet tulevat samasta lähteestä). Jos meta ja askel tulisivat
+   silti eri ajoista, stepRunOk hylkää mallin kuten ennen. fetchJSON(url, {tries, timeoutMs}) -> Promise<olio> annetaan
+   parametrina (ei verkkoriippuvuutta tässä). state.used = {primary, fallback} haut lähteittäin, state.down = pääosoite petti. */
+function fallbackGetJSON(fetchJSON, {primary = BASE, fallback = BASE_FALLBACK, first = {tries: 1, timeoutMs: 8000}, second = {tries: 3, timeoutMs: 20000}, onFallback} = {}){
+  const state = {down: false, used: {primary: 0, fallback: 0}, errors: []};
+  const get = async url => {
+    if(!url.startsWith(primary)) return fetchJSON(url, second);
+    const alt = fallback + url.slice(primary.length);
+    const order = state.down ? [['fallback', alt], ['primary', url]] : [['primary', url], ['fallback', alt]];
+    let err;
+    for(let k = 0; k < order.length; k++){
+      const [src, u] = order[k];
+      try{ const j = await fetchJSON(u, k === 0 ? first : second); state.used[src]++; return j; }
+      catch(e){
+        err = e;
+        if(src === 'primary' && !state.down){ state.down = true; state.errors.push(String(e && e.message || e)); if(onFallback) onFallback(e, url); }
+      }
+    }
+    throw err;
+  };
+  get.state = state;
+  return get;
+}
 const MODELS = {
   // ECMWF (vaihe 3, 2026-11-23, kohta 3.12): meta + tarvittavat askeltiedostot (~18 kt/askel) koko tiedoston
   // clouds-ecmwf.json (3,3 Mt) sijaan. Arvot samat: tarkistettu 23.11. julkaistusta datasta, ero 0 askeleissa 0/5/16.
@@ -147,7 +175,7 @@ function gridFresh(g, now, maxAgeH){
   return {ok: true, reason: 'ajo ' + Math.round(age) + ' h vanha'};
 }
 
-const CloudModels = {BASE, MODELS, decodePngGray, decodeField, stepsFor, stepRunOk, loadLazyGrid, gridFresh};
+const CloudModels = {BASE, BASE_FALLBACK, fallbackGetJSON, MODELS, decodePngGray, decodeField, stepsFor, stepRunOk, loadLazyGrid, gridFresh};
 root.CloudModels = CloudModels;
 if(typeof module !== 'undefined' && module.exports) module.exports = CloudModels;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

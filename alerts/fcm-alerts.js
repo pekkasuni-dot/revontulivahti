@@ -8,13 +8,16 @@
    - coming:  Bz laukaisee tarkistuksen (siirtymä: Bz-ehto ei voimassa edellisellä ajolla -> voimassa; ehto:
               Bz:n 10 min keskiarvo <= −1,2 nT ja etelässä >= 15 min (päätös 52; ennen −5 nT, 20 min, Bt >= 6 nT). Niin kauan kuin ehto pysyy
               voimassa, hälytys lähtee, kun pilvisääntö täyttyy 30–60 min eteenpäin (paras hetkistä +30/+45/+60 min;
-              päätös 49, ennen näkyvyys-% >= 40 %). Bz ei ole prosentti eikä kerroin. Ei lähde, jos now on jo lähtenyt samana yönä.
+              päätös 49, ennen näkyvyys-% >= 40 %). Bz ei ole prosentti eikä kerroin. Ei lähde samassa ajossa kuin Nyt eikä
+              60 min sisällä mistään saman ruudun ilmoituksesta (päätös 117); Nyt-lähetys kuluttaa Bz-aseistuksen luokilta <= lähetetty.
    - Tänä yönä -hälytys POISTETTU (päätös 42, 11.11.2026); Tänä yönä -välilehti sovelluksessa säilyy.
-   PÄÄTÖS 49 (12.11.2026): kolme ehtoa, mikä tahansa riittää (yksi ilmoitus, tiheysraja 2 h):
+   PÄÄTÖS 49 (12.11.2026): kolme ehtoa, mikä tahansa riittää (yksi ilmoitus; tiheysrajat ks. päätös 117 alla):
    1. Nyt (trig 'now', tyyppi now): näkyvyys-% >= nowMin (12 %, päätös 51; ennen 40) mallisäännöllä.
    2. Bz (trig 'bz', tyyppi coming): Bz-laukaisin (päätös 52: −1,2 nT, 15 min, ei Bt), siirtymästä; ehtona pimeys +
       pilvisääntö (mallin läpäisykerroin × 100 >= 40, mallisääntö) +30..+60 min, EI enää näkyvyys-% >= 40.
-      Päätös 57: lisäksi OVATION ruudussa >= coming.ovationMin (5 %); alle rajan siirtymä jää odottamaan.
+      Päätös 57: lisäksi OVATION ruudussa >= coming.ovationMin; alle rajan siirtymä jää odottamaan.
+      Päätös 116 (2.12.2026): raja luokittain (Herkkä 8 %, Normaali 15 %, Varma 26 %; ennen yksi arvo 5 %). Luokka täyttyy,
+      kun Bz-luokka on vähintään se JA OVATION >= luokan raja; hälytys lähtee tiukimpaan täyttyneeseen aseistettuun luokkaan.
    3. Kp-hälytys POISTETTU päätöksellä 52 (15.11.2026); Kp nyt vain diagnostiikkaan. Vanhat trig 'kp' -rivit lokissa säilyvät.
    Bz-ilmoituksen luku = näkyvyys-% (OVATION × läpäisy × pimeys, mallisäännön arvo) kuten Nyt -> voi olla alle 40 %.
    Päätös 42: Nyt ja Tulossa lähettävät SAMAN ilmoituksen (alertTexts); tyyppi kulkee datassa vain palautetta varten.
@@ -23,7 +26,16 @@
    ruutu × luokka (tila s.lv = {h, n, v: viimeisin lähetys}): lähetys estetään, jos sama tai tiukempi luokka lähti
    minGapH (2 h) sisällä; voimistuminen h -> n -> v sallitaan. Bz-siirtymä luokittain (s.coming[l] = {on, armed}).
    Tulossa vain Bz-siirtymästä (armed nollautuu lähetyksessä luokille <= lähetetty luokka).
-   Mallit: vähintään puolet saatavilla olevista (pyöristys ylös) ylittää rajan mallikohtaisella näkyvyys-%:lla.
+   PÄÄTÖS 117 (2.12.2026, täydentää päätöstä 56): (a) vähintään anyGapMin (60 min) kaikkien saman ruudun ilmoitusten välillä
+   luokasta ja tyypistä riippumatta (voimistuminen h -> n -> v aikaisintaan tunnin päästä); (b) saman tai tiukemman luokan
+   2 h raja SAMAN TYYPIN sisällä (tila s.lt = {now: {h, n, v}, bz: {h, n, v}}) -> Nyt saa lähteä 60 min Bz-hälytyksen jälkeen;
+   (c) yökatto: enintään nightMax (4) ilmoitusta ruutua kohti yössä (s.nc, nollautuu yön vaihtuessa). Katto lasketaan ruudun
+   KAIKISTA lähetyksistä, koska Herkkä-tilaaja saa myös n- ja v-aiheet; nightMax on luokittain, jotta alemmille luokille
+   voi varata vähemmän (esim. {h: 2, n: 3, v: 4}) ilman koodimuutosta. Estetty Bz-lähetys ei kuluta siirtymää.
+   PÄÄTÖS 118 (2.12.2026): Bz-tila (s.coming) nollataan yön vaihtuessa (on = false): aamun Bz etelässä ei jää voimaan
+   päivän yli (päivällä ei ajoja -> illan Bz ei ollut siirtymä eikä hälytys lähtenyt). Uuden yön ensimmäisessä ajossa
+   etelässä oleva Bz on siirtymä. Nyt-hälytys vaatii vähintään minModels (2) saatavilla olevaa mallia.
+   Mallit: vähintään puolet saatavilla olevista (pyöristys ylös) ylittää rajan mallikohtaisella näkyvyys-%:lla; saatavilla vähintään 2.
    Puuttuva malli ei ole nolla (ei lasketa saatavilla oleviin). Nyt: 4 mallia (HARMONIE, ICON-EU, ECMWF, IL editoitu,
    päätös 48, 12.11.2026) -> 2/4 riittää; IL:n alueen ulkopuolella (länsi, < 4 °E) tai IL vanha (> 6 h) 3 mallia ja 2/3.
    Bz ja Kp: samat 4 mallia (päätös 49 täsmennys). IL-erot lokiin (ilDiff) ennustevertailua varten.
@@ -46,15 +58,19 @@ const FCM_ALERT_CFG = {
   region: C0.ALERT_REGION,   // arvioitavat ruudut (HARMONIEn alue); sama vakio sovelluksessa (aurora-core.js)
   // Päätös 48: IL editoitu mukaan Nyt-hälytykseen; päätös 49 täsmennys 12.11.: samat 4 mallia Bz- ja Kp-ehdolle.
   models: {now: ['harmonie', 'icon_eu', 'ecmwf', 'edited']},
-  minGapH: 2,                         // päätös 42/56: ruutu × luokka: ei lähetystä, jos sama tai tiukempi luokka lähti 2 h sisällä
+  minGapH: 2,                         // päätös 42/56/117: ruutu × tyyppi × luokka: ei lähetystä, jos saman tyypin sama tai tiukempi luokka lähti 2 h sisällä
+  anyGapMin: 60,                      // päätös 117: vähintään 60 min kaikkien saman ruudun ilmoitusten välillä (luokka ja tyyppi vapaat)
+  nightMax: {h: 4, n: 4, v: 4},       // päätös 117: yökatto ruutua kohti; lähetys luokalla l estyy, kun yön lähetyksiä on jo nightMax[l]
+  minModels: 2,                       // päätös 118: Nyt vaatii vähintään 2 saatavilla olevaa mallia (sama kuin Bz, CLOUD_MIN_MODELS)
   maxAgeH: {harmonie: 9, icon_eu: 12, ecmwf: 20, edited: 6},   // vanhempi ajo = malli ei saatavilla
   // Päätös 52 (15.11.2026): Bz-ehto = 10 min liukuva keskiarvo <= bzMax JA Bz etelässä (< 0) yhtäjaksoisesti >= southMin;
   // Bt-ehto poistettu (Bt vain lokiin). Vanha ehto (päätös 49) lokiin vertailuun: coming.old.
   // Päätös 56: herkin Bz-raja = ALERT_SENS.bz.h (−1,0 nT, ennen −1,2), luokat ALERT_SENS.bz; etelä 15 min kaikille.
-  // Päätös 57 (16.11.2026): ovationMin = OVATION-vähimmäisarvo (%) ruudussa Bz-hälytykselle, sama kaikille luokille. Mittari
+  // Päätös 57 (16.11.2026): ovationMin = OVATION-vähimmäisarvo (%) ruudussa Bz-hälytykselle. Päätös 116 (2.12.2026): luokittain
+  // h 8 / n 15 / v 26 % (ennen 5 % kaikille). Arvot ovat palvelimen asetuksia, EIVÄT ALERT_SENSissä (ei näy sovelluksessa). Mittari
   // = ovationProbAt ruudun keskipisteessä ennen pilvi- ja pimeyskerrointa (sama luku kuin Nyt-ehdossa). Estetty ruutu odottaa
   // (siirtymä ei kulu) ja saa hälytyksen, kun OVATION nousee rajan yli Bz-ehdon ollessa voimassa. Ei koske Nyt-ehtoa.
-  coming: {bzMax: C0.ALERT_SENS.bz.h, southMin: C0.ALERT_SENS.southMin, ovationMin: 5, leadMin: [30, 45, 60], repeatMin: 30,
+  coming: {bzMax: C0.ALERT_SENS.bz.h, southMin: C0.ALERT_SENS.southMin, ovationMin: {h: 8, n: 15, v: 26}, leadMin: [30, 45, 60], repeatMin: 30,
     old: {bzMax: -5, southMin: 20, btMin: 6}},
   // Päätös 52: Kp-hälytys (päätös 49) POISTETTU; Kp nyt kirjataan vain diagnostiikkaan.
 };
@@ -115,22 +131,65 @@ function migrateCell(s){
   if(s.last){ s.lv = s.lv || {};
     if(!s.lv.v || Date.parse(s.last) > Date.parse(s.lv.v)) s.lv.v = s.last; }
   delete s.last;
+  // Päätös 117: s.lv (luokka, tyyppi tuntematon) -> s.lt molemmille tyypeille (vanha raja koski molempia) ja s.la = viimeisin.
+  if(s.lv){
+    s.lt = s.lt || {};
+    for(const tp of ['now', 'bz']){ s.lt[tp] = s.lt[tp] || {};
+      for(const [l, t] of Object.entries(s.lv)) if(t && !(Date.parse(s.lt[tp][l]) >= Date.parse(t))) s.lt[tp][l] = t; }
+    const mx = Math.max(...Object.values(s.lv).map(Date.parse).filter(Number.isFinite), s.la ? Date.parse(s.la) : -Infinity);
+    if(Number.isFinite(mx)) s.la = new Date(mx).toISOString();
+    delete s.lv;
+  }
   if(s.coming && ('on' in s.coming || 'armed' in s.coming)) s.coming = {h: {on: s.coming.on, armed: s.coming.armed || null}};
   return s;
 }
-// Luokittainen tiheysraja (päätös 56): lähetys luokalla lv estetään, jos samaan ruutuun on lähtenyt saman tai
-// tiukemman luokan hälytys gapMs sisällä. Voimistuminen (h -> n -> v) sallitaan.
-function levelQuiet(C, s, lv, nowMs, gapMs){
-  for(const l of C.ALERT_SENS.levels){
-    if(!C.levelAtLeast(l, lv) || !(s.lv && s.lv[l])) continue;
-    if(nowMs - Date.parse(s.lv[l]) < gapMs) return true;
+// Luokittainen tiheysraja (päätökset 56 ja 117): lähetys luokalla lv estetään, jos samaan ruutuun on lähtenyt SAMAN TYYPIN
+// (trig 'now' | 'bz') saman tai tiukemman luokan hälytys gapMs sisällä.
+function levelQuiet(C, s, lv, trig, nowMs, gapMs){
+  const m = s.lt && s.lt[trig];
+  if(m) for(const l of C.ALERT_SENS.levels){
+    if(!C.levelAtLeast(l, lv) || !m[l]) continue;
+    if(nowMs - Date.parse(m[l]) < gapMs) return true;
   }
   return false;
 }
-// Lähetys luokalla lv: kirjataan luokan aika; saman ruudun Bz-aseistus kuluu luokille <= lv (he saivat ilmoituksen).
-function markSent(C, s, lv, now){
-  s.lv = s.lv || {}; s.lv[lv] = now.toISOString();
+// Päätös 117: miksi lähetys luokalla lv ja tyypillä trig ei saa lähteä nyt. '' = saa lähteä; 'cap' = yökatto täynnä,
+// 'gap' = alle anyGapMin edellisestä ilmoituksesta (mikä tahansa luokka ja tyyppi), 'same' = saman tyypin sama tai tiukempi
+// luokka alle minGapH sitten.
+function sendBlock(C, s, lv, trig, nowMs, cfg = FCM_ALERT_CFG){
+  if((s.nc || 0) >= cfg.nightMax[lv]) return 'cap';
+  if(s.la && nowMs - Date.parse(s.la) < cfg.anyGapMin * 60e3) return 'gap';
+  if(levelQuiet(C, s, lv, trig, nowMs, cfg.minGapH * 3600e3)) return 'same';
+  return '';
+}
+// Lähetys luokalla lv: kirjataan tyypin ja luokan aika, viimeisin lähetys ja yön laskuri; saman ruudun Bz-aseistus kuluu
+// luokille <= lv (he saivat ilmoituksen).
+function markSent(C, s, lv, trig, now){
+  const iso = now.toISOString();
+  s.lt = s.lt || {}; s.lt[trig] = s.lt[trig] || {}; s.lt[trig][lv] = iso;
+  s.la = iso; s.nc = (s.nc || 0) + 1;
   for(const l of C.ALERT_SENS.levels) if(!C.levelAtLeast(l, lv) || l === lv) if(s.coming && s.coming[l]) s.coming[l].armed = null;
+}
+// Päätös 118: yön vaihtuessa Bz-tila pois päältä (aseistus alkaa uuden yön ensimmäisestä etelässä olevasta ajosta) ja
+// yökaton laskuri nollaan.
+function nightReset(C, s){
+  s.coming = {}; for(const l of C.ALERT_SENS.levels) s.coming[l] = {on: false, armed: null};
+  s.nc = 0;
+}
+// Päätös 116: tiukin luokka, jonka OVATION-raja täyttyy ('' = ei mitään).
+function ovationLevel(C, p, cfg = FCM_ALERT_CFG){
+  let out = ''; if(p != null) for(const l of C.ALERT_SENS.levels) if(p >= cfg.coming.ovationMin[l]) out = l; return out;
+}
+// Loki (päätös 118, vain diagnostiikka): aurinkotuulen nopeus v (km/s, uusin tuore), Bs = max(0, −Bz 10 min keskiarvo) nT,
+// vbs = v × Bs / 1000 (mV/m, duskward-sähkökentän arvio) ja OVATIONin havaintoaika. Ei vaikuta hälytyksiin.
+function swDiag(C, data, now){
+  const stale = C.BZ.staleMin * 60e3, t = now.getTime(), r1 = x => Math.round(x * 10) / 10;
+  let w = null; if(data.wind) for(let i = data.wind.length - 1; i >= 0; i--) if(data.wind[i].speed != null){ w = data.wind[i]; break; }
+  const v = w && t - w.t <= stale ? Math.round(w.speed) : null;
+  const hint = data.mag ? C.bzHint(data.mag, t) : null;
+  const bs = hint && hint.fresh && hint.trend ? Math.max(0, -hint.trend.mean) : null;
+  return {v, bs: bs == null ? null : r1(bs), vbs: v == null || bs == null ? null : Math.round(v * bs) / 1000,
+    ovTime: data.ovation && data.ovation.time ? new Date(data.ovation.time).toISOString() : null};
 }
 
 const BZ_EPS = 1e-9;
@@ -211,7 +270,6 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
   const report = (cell, mj, at, models, trig) => ({pct: mj.value, at: at.toISOString(), trig,
     cloud: (v => v == null ? null : Math.round(v))(median(Object.values(cellClouds(C, data.grids, ptsOf, cell, at, models)))),
     ok: mj.count, avail: mj.avail, ...sw});
-  const gapMs = cfg.minGapH * 3600e3;
   // Päätös 49: Bz- ja Kp-ehto eivät riipu ruudusta -> lasketaan kerran ajossa.
   const bzTrig = data.mag ? comingTrigger(C, data, null, now, cfg) : null;
   const bzLv = data.mag ? comingLevel(C, data, now, cfg) : null;   // päätös 56: luokka (null tuntematon, '' ei mitään)
@@ -222,8 +280,14 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       bt: hint.btRow ? r1(hint.btRow.bt) : null, fresh: !!hint.fresh,
       limits: {bzMax: cfg.coming.bzMax, southMin: cfg.coming.southMin}, old: cfg.coming.old} : null,
     nowMax: null, nowNear: 0,
-    // Päätös 57: OVATION-raja; blocked = ruudut, joissa Bz-hälytys olisi lähtenyt (pimeä + pilvisääntö), mutta OVATION < min.
-    bzOvationMin: {min: cfg.coming.ovationMin, blocked: 0}};
+    // Päätös 57/116: OVATION-raja luokittain; blocked = ruudut, joissa Bz-hälytys olisi lähtenyt (pimeä + pilvisääntö + aseistettu
+    // luokka), mutta OVATION ei täytä minkään aseistetun luokan rajaa.
+    bzOvationMin: {min: cfg.coming.ovationMin, blocked: 0},
+    // Päätös 117/118: estetyt lähetykset syyn mukaan (ruutuja tässä ajossa). gap = alle 60 min edellisestä, same = saman tyypin
+    // 2 h raja, cap = yökatto (luokittain), models = Nyt-ehto täyttyi vain yhdellä saatavilla olevalla mallilla.
+    blocked: {gap: 0, same: 0, cap: {h: 0, n: 0, v: 0}, models: 0},
+    sw: swDiag(C, data, now)};
+  const noteBlock = (why, lv) => { if(why === 'cap') dg.blocked.cap[lv]++; else dg.blocked[why]++; };
   const r0 = x => x == null || !Number.isFinite(x) ? null : Math.round(x);
   const rObj = o => o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r0(v)])) : null;
   const comingModels = cfg.models.now;   // päätös 49 täsmennys: Bz arvioi samat 4 mallia kuin Nyt ja Kp
@@ -232,11 +296,12 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
   for(const cell of cells){
     const night = C.alertNightKey(now, cell.tz);
     const s = migrateCell(st[cell.key] || {});
+    if(night && s.night !== night) nightReset(C, s);   // päätös 118: uusi yö -> Bz-tila pois, yökaton laskuri nollaan
     if(night) s.night = night;
     if(!night){ if(Object.keys(s).length) st[cell.key] = s; continue; }
     const sun = C.sunAltitude(now, cell.center.lat, cell.center.lon), dark = sun < C.SUN_DARK_DEG;
     const p = data.ovation ? C.ovationProbAt(data.ovation.grid, cell.center.lat, cell.center.lon) : null;
-    const quiet = levelQuiet(C, s, 'h', now.getTime(), gapMs);   // herkimmälläkin luokalla tiheysraja (loki/ilDiff)
+    const quiet = !!sendBlock(C, s, 'h', 'now', now.getTime(), cfg);   // herkimmälläkin luokalla Nyt-lähetys estetty (loki/ilDiff)
     let sent = false;
     // Nyt
     const vals = dark && p != null ? cellVis(C, data.grids, ptsOf, cell, p, now, cfg.models.now) : null;
@@ -260,10 +325,13 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     }
     if(dark && p != null){
       const mj = majority(vals, cfg.nowMin);   // päätös 51: herkin Nyt-raja 12 %
-      const lv = mj.ok ? C.nowLevel(mj.value) : null;   // päätös 56: tiukin ylittynyt luokka
-      if(lv && !levelQuiet(C, s, lv, now.getTime(), gapMs)){
+      let lv = mj.ok ? C.nowLevel(mj.value) : null;   // päätös 56: tiukin ylittynyt luokka
+      if(lv && mj.avail < cfg.minModels){ dg.blocked.models++; lv = null; }   // päätös 118: vähintään 2 saatavilla olevaa mallia
+      const why = lv ? sendBlock(C, s, lv, 'now', now.getTime(), cfg) : '';
+      if(why) noteBlock(why, lv);
+      if(lv && !why){
         s.coming = s.coming || {};
-        markSent(C, s, lv, now); sent = true; dg.sent.now++; dg.sentLv[lv]++;
+        markSent(C, s, lv, 'now', now); sent = true; dg.sent.now++; dg.sentLv[lv]++;
         alerts.push({type: 'now', trig: 'now', lv, cell, night, pct: mj.value, ok: mj.count, avail: mj.avail, ov: r0(p), models: vals,
           kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null, report: {...report(cell, mj, now, cfg.models.now, 'now'), lv}});
       }
@@ -282,11 +350,12 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       if(on && was === false) c.armed = now.toISOString();   // Bz käänsi tällä luokalla: tarkistus alkaa
       if(!on) c.armed = null;
     }
-    // Tiukin aseistettu ja yhä voimassa oleva luokka, jota tiheysraja ei estä.
+    // Aseistetut ja yhä voimassa olevat luokat. Päätös 116: lähetysluokka = niistä tiukin, jonka OVATION-raja täyttyy.
+    const armedLv = C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed && s.coming[l].on);
+    const ovLv = ovationLevel(C, p, cfg);
     let bzSendLv = null;
-    for(const l of C.ALERT_SENS.levels) if(s.coming[l] && s.coming[l].armed && s.coming[l].on) bzSendLv = l;
-    if(bzSendLv && levelQuiet(C, s, bzSendLv, now.getTime(), gapMs)) bzSendLv = null;
-    if(dark && !sent && bzSendLv && p != null){
+    for(const l of armedLv) if(ovLv && C.levelAtLeast(ovLv, l)) bzSendLv = l;
+    if(dark && !sent && armedLv.length && p != null){
       // Päätös 49: ehtona pimeys + pilvisääntö (läpäisykerroin), ei näkyvyys-% >= 40. Malli kohden paras hetki
       // +30/+45/+60 min = suurin läpäisykerroin; ilmoitettu luku = näkyvyys-% (OVATION × läpäisy × pimeys) samalta hetkeltä,
       // mallisäännön arvo (majority.value) kuten Nyt. Päätös 74: pilvisääntö = parhaiden hetkien pilvisyyksien mediaani.
@@ -301,9 +370,11 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
         cf[m] = best; per[m] = bv; cl[m] = bc; if(bl != null) at[m] = bl;
       }
       const cj = cloudMedianRule(C, cl, cfg.goodMin), mj = majority(per, cfg.goodMin);
-      if(cj.ok && !(p >= cfg.coming.ovationMin)) dg.bzOvationMin.blocked++;   // päätös 57: ei lähetystä, siirtymä ei kulu
+      const why = cj.ok && bzSendLv ? sendBlock(C, s, bzSendLv, 'bz', now.getTime(), cfg) : '';
+      if(cj.ok && !bzSendLv) dg.bzOvationMin.blocked++;   // päätös 57/116: ei lähetystä, siirtymä ei kulu
+      else if(why) noteBlock(why, bzSendLv);              // päätös 117: ei lähetystä, siirtymä ei kulu
       else if(cj.ok){
-        markSent(C, s, bzSendLv, now); sent = true; dg.sent.bz++; dg.sentLv[bzSendLv]++;
+        markSent(C, s, bzSendLv, 'bz', now); sent = true; dg.sent.bz++; dg.sentLv[bzSendLv]++;
         const lead = Object.keys(per).find(m => per[m] === mj.value) || comingModels[0];
         // Päätös 74: loki = mallikohtaiset pilvisyydet (cl), läpäisykertoimet (cf), valittu hetki (at, min) ja mediaani.
         const r1c = v => v == null ? null : Math.round(v * 10) / 10;
@@ -322,14 +393,14 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
         now: mjN ? {ok: mjN.ok, count: mjN.count, avail: mjN.avail, value: mjN.value} : null,
         cloudRule: cloudNow ? {ok: cloudNow.ok, count: cloudNow.count, avail: cloudNow.avail,
           med: cloudNow.value == null ? null : Math.round(cloudNow.value * 10) / 10} : null,
-        bzArmed: C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed).join('') || null,
+        bzArmed: C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed).join('') || null, nc: s.nc || 0,
         sent: sent ? alerts[alerts.length - 1].trig + ':' + alerts[alerts.length - 1].lv : null};
     }
     st[cell.key] = s;
   }
   // Vanhat ruudut pois (ei yötä eikä mitään voimassa)
   const anyArmed = s => !!(s.coming && C.ALERT_SENS.levels.some(l => s.coming[l] && s.coming[l].armed));
-  const anyLv = s => !!(s.lv && Object.values(s.lv).some(Boolean));
+  const anyLv = s => !!s.la;
   for(const k of Object.keys(st)) if(!st[k].night && !anyArmed(st[k]) && !anyLv(st[k])) delete st[k];
   return {alerts, state: st, ilDiff, diag: dg};
 }
@@ -361,7 +432,7 @@ function dataWatch({dark, grids, ovation}){
   if(!ovation) why.push('OVATION puuttuu tai on vanha');
   return why.join('; ');
 }
-const FcmAlerts = {dataWatch, FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
+const FcmAlerts = {dataWatch, FCM_ALERT_CFG, WATCH_CELLS, TYPES, needModels, majority, regionCells, cellVis, cellClouds, migrateCell, levelQuiet, sendBlock, nightReset, ovationLevel, swDiag, comingTrigger, comingLevel, comingTriggerOld, cellCloudFactor, cloudMedianRule, CLOUD_MIN_MODELS, evaluateCells, alertTexts, alertId, runNeed};
 root.FcmAlerts = FcmAlerts;
 if(typeof module !== 'undefined' && module.exports) module.exports = FcmAlerts;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

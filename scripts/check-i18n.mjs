@@ -35,6 +35,7 @@ const err = msg => { bad++; console.log(msg); };
 
 // Saa olla sama kuin englanniksi (nimi, yksikkö, pelkkä paikkamerkki tai kielessä sama sana).
 const SAME_OK = new Set([
+  'pro.mode.guide', 'view.dist.aria',
   'app.name', 'pro.mode.pro', 'pro.buy.title', 'places.count', 'intro.count', 'alerts.sens.aria', 'net.at', 'net.atDay',
   'time.min', 'offset.h', 'offset.m', 'offset.hm', 'wind.850.name', 'wind.500.name', 'wind.300.name',
   'alert.kp', 'alert.report.southVal', 'alert.report.bz10', 'gl.bz10.t',
@@ -44,7 +45,7 @@ const SAME_OK = new Set([
   'geo.europe', 'wind.surface.name', 'lm.sat', 'cloud.layer.sat.long', 'sat.chip', 'sat.flag', 'dev.source', 'settings.distance', // fr
 ]);
 // Kiinankielisessä tekstissä sallitut latinalaiset sanat (nimet, lyhenteet, yksiköt).
-const LATIN_OK = /\b(Aurora|Atlas|Pro|PRO|ECMWF|ICON-EU|ICON|EU|HARMONIE|FMI|NOAA|SWPC|OVATION|DWD|EUMETSAT|EUMETView|Meteosat|MTG|FCI|IR|Esri|OpenStreetMap|OpenFreeMap|OpenMapTiles|OSM|MapLibre|Natural|Earth|AWS|Terrain|Tiles|Terrarium|YouTube|Google|Play|Apple|App|Store|iCloud|iPhone|Android|Waze|Maps|Kp|Bz|Bt|GW|nT|hPa|km|mi|m\/s|ft|min|km\/s|cm|UTC|GPS|ID|IL|ISC|MIT|CC|BY|SA|ODbL|Lucide|Feather|Sora|RevenueCat|Firebase|FCM|ACE|DSCOVR|SCN|GRIB|JSON|PNG|Tilastokeskus|SCB|Kartverket|Lantmäteriet|Statistics|Finland|Sweden|Norway|Twitch|IRF|Kiruna|Sodankylä|Lyngen|Utsjoki|Kilpisjärvi|Levi|Oulu|Rovaniemi|Abisko|SGO|HH|mm|AM|PM|am|pm|Dev|main|debug|Debug|WebGL|API|ERR_API|URL|SVG|HTTP|https|Safari|Brave|CDN|IFS|v\d+)\b/g;
+const LATIN_OK = /\b(Aurora|Atlas|Pro|PRO|ECMWF|ICON-EU|ICON|EU|HARMONIE|FMI|NOAA|SWPC|OVATION|DWD|EUMETSAT|EUMETView|Meteosat|MTG|FCI|IR|Esri|OpenStreetMap|OpenFreeMap|OpenMapTiles|OSM|MapLibre|Natural|Earth|AWS|Terrain|Tiles|Terrarium|YouTube|Google|Play|Apple|App|Store|iCloud|iPhone|Android|Waze|Maps|Kp|Bz|Bt|GW|nT|hPa|km|mi|m\/s|ft|min|km\/s|cm|UTC|GPS|ID|IL|ISC|MIT|CC|BY|SA|ODbL|Lucide|Feather|Sora|RevenueCat|Firebase|FCM|ACE|DSCOVR|SCN|GRIB|JSON|PNG|Tilastokeskus|SCB|Kartverket|Lantmäteriet|Statistics|Finland|Sweden|Norway|Twitch|IRF|Kiruna|Sodankylä|Lyngen|Utsjoki|Kilpisjärvi|Levi|Oulu|Rovaniemi|Abisko|SGO|HH|mm|AM|PM|am|pm|Guide|Dev|main|debug|Debug|WebGL|API|ERR_API|URL|SVG|HTTP|https|Safari|Brave|CDN|IFS|v\d+)\b/g;
 const LATIN_KEY_OK = new Set([]);
 const OLD_NAMES = /Aurora ?Weather|Revontulivahti|Revontuliennuste|AuroraAwesome|Revontulisää/i;
 const MARKER = /TARKISTA|KÄÄNTÄMÄTTÄ/;

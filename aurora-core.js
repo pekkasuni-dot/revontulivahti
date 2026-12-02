@@ -1677,7 +1677,7 @@ function viewFilter(p, angle, dist){
 // WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
 function viewWcsUrl(base, coverage, bb){
   return base + '?service=WCS&version=2.0.1&request=GetCoverage&coverageId=' + encodeURIComponent(coverage) +
-    '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff&compression=DEFLATE';
+    '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff&compression=DEFLATE&scalefactor=1';
 }
 
 root.AuroraCore = {

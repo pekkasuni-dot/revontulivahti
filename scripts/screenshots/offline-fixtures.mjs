@@ -334,3 +334,71 @@ export function bigHarmonie(){
     return {t0: run, u: u.toString('base64'), v: v.toString('base64')}; };   // tuulella ei runKeytä -> t0 = 1. aika-askel
   return {meta, step, layers, fog, windMeta, windStep};
 }
+
+// ── Näkyvyystyökalu (päätös 121): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
+// Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 60° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
+function geoTiff(w, h, type, vals, e0, n1, px){
+  const f32 = type === 'f32', bytes = f32 ? 4 : 2, img = Buffer.alloc(w * h * bytes);
+  for(let i = 0; i < w * h; i++) f32 ? img.writeFloatLE(vals[i], i * 4) : img.writeUInt16LE(vals[i], i * 2);
+  const nd = (f32 ? '-9999' : '32767') + '\0';
+  const E = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bytes * 8]], [259, 3, [1]], [273, 4, [0]], [277, 3, [1]], [278, 3, [h]], [279, 4, [img.length]],
+    [339, 3, [f32 ? 3 : 1]], [33550, 12, [px, px, 0]], [33922, 12, [0, 0, 0, e0, n1, 0]], [42113, 2, [...nd].map(c => c.charCodeAt(0))]];
+  const SZ = {2: 1, 3: 2, 4: 4, 12: 8}, head = 8, ifd = 2 + E.length * 12 + 4;
+  let ext = head + ifd; const off = E.map(([, t, v]) => { const s = SZ[t] * v.length; if(s <= 4) return 0; const o = ext; ext += s + (s % 2); return o; });
+  const out = Buffer.alloc(ext + img.length); out.write('II'); out.writeUInt16LE(42, 2); out.writeUInt32LE(head, 4); out.writeUInt16LE(E.length, head);
+  E.forEach(([tag, t, v], i) => {
+    const p = head + 2 + i * 12, vv = tag === 273 ? [ext] : v, wr = (o, x) => t === 3 ? out.writeUInt16LE(x, o) : t === 4 ? out.writeUInt32LE(x, o) : t === 12 ? out.writeDoubleLE(x, o) : out.writeUInt8(x, o);
+    out.writeUInt16LE(tag, p); out.writeUInt16LE(t, p + 2); out.writeUInt32LE(v.length, p + 4);
+    if(off[i]) out.writeUInt32LE(off[i], p + 8);
+    vv.forEach((x, k) => wr((off[i] || p + 8) + k * SZ[t], x));
+  });
+  img.copy(out, ext);
+  return out;
+}
+export function viewWcsFixture(url, scene, origin){
+  const m = /subset=E\(([\d.]+),([\d.]+)\).*subset=N\(([\d.]+),([\d.]+)\)/.exec(decodeURIComponent(url)); if(!m) return null;
+  const [e0, e1, n0, n1] = m.slice(1).map(Number), trees = /keskipituus/.test(url), px = trees ? 16 : 10;
+  const w = Math.floor((e1 - e0) / px) + 1, h = Math.floor((n1 - n0) / px) + 1, vals = new Array(w * h);
+  const O = origin || {e: (e0 + e1) / 2, n: n0 + 90};
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const de = e0 + (x + 0.5) * px - O.e, dn = n1 - (y + 0.5) * px - O.n, d = Math.hypot(de, dn), brg = Math.atan2(de, dn) * 180 / Math.PI;
+    let v;
+    if(scene === 'ulkona') v = trees ? 32767 : 0;   // aineiston ulkopuolella WCS palauttaa nollaa
+    else if(!trees){   // maanpinta: loiva aaltoilu + vaara koillisessa
+      v = 100 + 3 * Math.sin(de / 400) + 2 * Math.cos(dn / 300);
+      if(brg > 22 && brg < 78 && d > 450) v += 70 * Math.min(1, (d - 450) / 300) * Math.sin((brg - 22) / 56 * Math.PI);
+    }else{         // puusto (dm): metsä luoteessa, kohtauksen mukaan lisää
+      v = 32767;
+      if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;
+      if(scene !== 'avoin' && brg > -24 && brg < 12 && d > 110 && d < 900) v = 190;
+      if(scene === 'siirto' && de > -70 && de < 26 && dn > 18 && dn < 70) v = 210;   // puurivi heti pohjoispuolella, itäpää 26 m
+      if(scene === 'siirto' && brg > -24 && brg < 12 && d > 110) v = 32767;          // takana aukeaa
+    }
+    vals[y * w + x] = v;
+  }
+  return geoTiff(w, h, trees ? 'u16' : 'f32', vals, e0, n1, px);
+}
+// Ilmakuvatiili (synteettinen): metsää, peltoa ja vettä, jotta tasojen luettavuutta voi arvioida. PNG (selain tunnistaa sisällöstä).
+export function aerialTile(z, x, y){
+  const S = 256, raw = Buffer.alloc(S * (S * 3 + 1)), n = 2 ** z;
+  const hash = (a, b) => { let v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (u, v) => { const iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, s = t => t * t * (3 - 2 * t);
+    const a = hash(iu, iv), b = hash(iu + 1, iv), c = hash(iu, iv + 1), d = hash(iu + 1, iv + 1);
+    return a + (b - a) * s(fu) + (c - a) * s(fv) + (a - b - c + d) * s(fu) * s(fv); };
+  for(let py = 0; py < S; py++){
+    raw[py * (S * 3 + 1)] = 0;
+    for(let px = 0; px < S; px++){
+      const gx = (x + px / S) / n * 4096 * 16, gy = (y + py / S) / n * 4096 * 16;   // maailmankoordinaatti: kuvio jatkuu tiilestä toiseen
+      const big = noise(gx / 9, gy / 9), mid = noise(gx / 2.2, gy / 2.2), fine = hash(Math.floor(gx * 40), Math.floor(gy * 40));
+      let r, g, b;
+      if(big < 0.3){ r = 28; g = 44; b = 52; }                                          // vesi
+      else if(mid > 0.66 && big > 0.45){ r = 150 + fine * 30; g = 152 + fine * 26; b = 98 + fine * 20; }   // pelto
+      else { const k = 0.75 + mid * 0.5 + fine * 0.25; r = 44 * k; g = 66 * k; b = 40 * k; }               // metsä
+      const o = py * (S * 3 + 1) + 1 + px * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
+    }
+  }
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(zlib.crc32(td) >>> 0); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(S, 0); ihdr.writeUInt32BE(S, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}

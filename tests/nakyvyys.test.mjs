@@ -137,6 +137,22 @@ test('alueen ulkopuolella: ei laskentaa, puuttuva data ei ole nolla', () => {
   assert.equal(C.viewOpen(p, 6, 1000)[36], false, 'datan puute sulkee suunnan kaikilla etäisyyksillä');
 });
 
+test('tasan 0 m: meri on dataa, valtakunnanrajan reuna ei', () => {
+  // Meri: ranta laskee loivasti nollaan 300 m pohjoiseen -> kaikki auki.
+  const sea = raster(10, (de, dn) => dn > 300 ? 0 : Math.max(0.5, 3 - dn * 0.01));
+  const a = C.viewProfile(sea, noTrees(), LAT, LON);
+  assert.equal(a.ok, true); assert.equal(a.noData[18], 0);
+  assert.equal(C.viewOpen(a, 0, 1500)[18], true);
+  // Raja: 470 m:n korkeudelta arvo putoaa nollaan (naapurimaan puolella ei aineistoa) -> suunta ilman dataa.
+  const border = raster(10, (de, dn) => dn > 300 ? 0 : 470);
+  const b = C.viewProfile(border, noTrees(), LAT, LON);
+  assert.equal(b.ok, true); assert.equal(b.noData[18], 1);
+  assert.equal(C.viewOpen(b, 6, 500)[18], false);
+  assert.equal(C.viewFixed(b).ok, false);
+  // Piste itse aineiston ulkopuolella.
+  assert.equal(C.viewProfile(raster(10, () => 0), noTrees(), LAT, LON).reason, 'outside');
+});
+
 test('haettava alue: pohjoinen puolikiekko + reunus, kattaa kaikki säteet ja siirtoehdokkaat', () => {
   for(const [la, lo] of [[66.5, 25.73], [69.05, 20.8], [60.2, 24.9], [62.6, 31.1]]){
     const bb = C.viewBBox(la, lo), f = C.viewFrame(la, lo);
@@ -151,7 +167,7 @@ test('haettava alue: pohjoinen puolikiekko + reunus, kattaa kaikki säteet ja si
 });
 
 // Pakkaamaton GeoTIFF (nauhat tai tiilet), kuten GeoServerin WCS palauttaa.
-function tiff({w, h, type, vals, tiles, big, nodata}){
+function tiff({w, h, type, vals, tiles, big, nodata, matrix}){
   const bps = type === 'f32' ? 32 : type === 'u8' ? 8 : 16, fmt = type === 'f32' ? 3 : type === 'i16' ? 2 : 1, le = !big;
   const px = new DataView(new ArrayBuffer(w * h * bps / 8));
   const put = (dv, o, v) => type === 'f32' ? dv.setFloat32(o, v, le) : type === 'u8' ? dv.setUint8(o, v) : type === 'i16' ? dv.setInt16(o, v, le) : dv.setUint16(o, v, le);
@@ -175,7 +191,7 @@ function tiff({w, h, type, vals, tiles, big, nodata}){
   }
   const nd = String(nodata) + '\0';
   const entries = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bps]], [259, 3, [1]], [277, 3, [1]], [339, 3, [fmt]], ...extra,
-    [33550, 12, [16, 16, 0]], [33922, 12, [0, 0, 0, 439904, 7380096, 0]], [34735, 3, [1, 1, 0, 1, 1025, 0, 1, 1]],
+    ...(matrix ? [[34264, 12, [16, 0, 0, 439904, 0, -16, 0, 7380096, 0, 0, 0, 0, 0, 0, 0, 1]]] : [[33550, 12, [16, 16, 0]], [33922, 12, [0, 0, 0, 439904, 7380096, 0]]]), [34735, 3, [1, 1, 0, 1, 1025, 0, 1, 1]],
     [42113, 2, [...nd].map(c => c.charCodeAt(0))]].sort((a, b) => a[0] - b[0]);
   const SZ = {2: 1, 3: 2, 4: 4, 12: 8};
   const head = 8, ifdLen = 2 + entries.length * 12 + 4;
@@ -196,8 +212,8 @@ function tiff({w, h, type, vals, tiles, big, nodata}){
 }
 test('GeoTIFF: nauhat ja tiilet, tavujärjestykset, tyypit, sijainti ja nodata', () => {
   const w = 37, h = 20, vals = Array.from({length: w * h}, (_, i) => (i * 7) % 250);
-  for(const type of ['u8', 'u16', 'i16', 'f32']) for(const tiles of [false, true]) for(const big of [false, true]){
-    const r = C.parseGeoTiff(tiff({w, h, type, vals, tiles, big, nodata: type === 'f32' ? -9999 : 32767}));
+  for(const type of ['u8', 'u16', 'i16', 'f32']) for(const tiles of [false, true]) for(const big of [false, true]) for(const matrix of [false, true]){
+    const r = C.parseGeoTiff(tiff({w, h, type, vals, tiles, big, matrix, nodata: type === 'f32' ? -9999 : 32767}));
     assert.equal(r.width, w); assert.equal(r.height, h);
     assert.deepEqual(Array.from(r.data), vals, type + ' ' + tiles + ' ' + big);
     assert.equal(r.dx, 16); assert.equal(r.e0, 439912); assert.equal(r.n1, 7380088);   // vasemman yläruudun keskipiste

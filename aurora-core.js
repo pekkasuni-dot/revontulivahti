@@ -1417,6 +1417,7 @@ const VIEW = {
   move: {radiusM: 30, gridM: 10, gainDeg: 10},        // parhaan kohdan siirtoehdotus
   marginM: 60,                                        // haettavan alueen reunus (siirto 30 m + hilaruutu)
   treeNoForest: 32767, treeNoImage: 32766,            // Luke VMI: ei metsämaata (= 0 m) / metsää ilman kuvapeittoa (= ei tietoa)
+  seaMaxM: 5,                                         // maanpinta tasan 0: meri, jos edellinen näyte <= 5 m; muuten aineiston reuna (raja)
   waterFlatM: 0.02,                                   // siirtoehdokas vedessä: maanpinta tasan vaakasuora eikä puustoa
 };
 // WGS84 -> ETRS-TM35FIN (EPSG:3067), Krügerin sarja (GRS80, keskimeridiaani 27° E, k0 0,9996, itäsiirto 500 km).
@@ -1507,7 +1508,9 @@ function parseGeoTiff(buf){
       for(let y = 0; y < rps && y0 + y < height; y++) for(let x = 0; x < width; x++) data[(y0 + y) * width + x] = rd(off + (y * width + x) * bytes);
     });
   }else throw new Error('GeoTIFF: kuvadata puuttuu');
-  const sc = tags[33550], tp = tags[33922];
+  let sc = tags[33550], tp = tags[33922];
+  const mt = tags[34264];   // ModelTransformation (GeoServer): 4 x 4 -matriisi, ei kiertoa
+  if((!sc || !tp) && mt && mt.length >= 8 && !mt[1] && !mt[4]){ sc = [mt[0], -mt[5], 0]; tp = [0, 0, 0, mt[3], mt[7], 0]; }
   if(!sc || !tp) throw new Error('GeoTIFF: sijaintitiedot puuttuvat');
   // GTRasterTypeGeoKey (1025): 1 = ruudun kulma (PixelIsArea, oletus), 2 = ruudun keskipiste.
   let point = false;
@@ -1544,16 +1547,22 @@ function viewTree(r, e, n){
 function viewProfile(dem, trees, lat, lon, frame){
   const f = frame || viewFrame(lat, lon), bands = Math.round(VIEW.maxM / VIEW.bandM);
   const ground = viewGround(dem, f.e, f.n);
-  if(!Number.isFinite(ground)) return {ok: false, reason: 'outside', lat, lon};
+  // Aineiston ulkopuolella korkeusmalli on tasan 0 (Paitulin WCS täyttää nollalla) tai nodata.
+  if(!Number.isFinite(ground) || ground === 0) return {ok: false, reason: 'outside', lat, lon};
   const eye = ground + VIEW.eyeM, prof = new Float32Array(VIEW.dirs * bands), noData = new Uint8Array(VIEW.dirs);
   const kc = (1 - VIEW.refraction) / (2 * VIEW.earthR), deg = 180 / Math.PI;
   let treeGap = false;
   for(let i = 0; i < VIEW.dirs; i++){
     const b = viewDirDeg(i) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
     const ue = s * f.east[0] + c * f.north[0], un = s * f.east[1] + c * f.north[1];
-    let mx = -90, band = 0;
+    let mx = -90, band = 0, prev = ground, edge = false;
     for(let d = VIEW.startM; d <= VIEW.maxM + 1e-6; d += VIEW.sampleM){
-      const e = f.e + d * ue, n = f.n + d * un, g = viewGround(dem, e, n);
+      const e = f.e + d * ue, n = f.n + d * un;
+      let g = viewGround(dem, e, n);
+      /* Tasan 0 m = meri TAI aineiston reuna (valtakunnanraja: naapurimaan puolella ei dataa, arvo 0). Rannalla
+         maa laskee nollaan (edellinen näyte <= 5 m), rajalla arvo putoaa kerralla -> reuna, suunta ilman dataa. */
+      if(g === 0){ if(!edge && prev > VIEW.seaMaxM) edge = true; if(edge) g = NaN; }
+      else if(Number.isFinite(g)){ edge = false; prev = g; }
       if(Number.isFinite(g)){
         let tr = viewTree(trees, e, n);
         if(!Number.isFinite(tr)){ tr = 0; treeGap = true; }

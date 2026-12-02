@@ -72,6 +72,10 @@ const FEATURES = {
   alertQuiet:      {tier: 'pro',  status: 'planned', group: 'alerts'},   // hiljaiset tunnit (päätös 45: Pro, ilmaista hälytystä ei ole)
   // Muut tulevat
   widgets:         {tier: 'pro',  status: 'planned', group: 'other'},   // kotinäytön widget
+  // Aurora Atlas Guide (päätökset 108 ja 121, ARCHITECTURE.md §9): taso 'guide' sisältää Pron. Vaihe 1 vain Dev-versiossa
+  // (Guide-tila (testi)); kaupoissa ei vielä Guide-tuotetta, joten kauppaversiossa nämä ovat aina kiinni (isGuide()).
+  visibilityTool:  {tier: 'guide', status: 'fieldtest', group: 'guide'},   // näkyvyystyökalu: näkymä pohjoiseen (§9.9)
+  basemapAerial:   {tier: 'guide', status: 'fieldtest', group: 'guide'},   // MML:n ilmakuva pohjakartaksi (§9.9)
 };
 
 // Määrärajat. pro = tekninen yläraja (ei myyntirajaa).
@@ -97,21 +101,30 @@ const PRODUCTS = [
 // Passin tunnukset, joilla ostoaika luetaan nonSubscriptionTransactionsista (iOS; testikaupassa sisäinen tunnus).
 const PASS_IDS = PRODUCTS.filter(p => !p.renews).flatMap(p => [p.ios, p.id]);
 
-let entitlement = {pro: false, source: null, expires: null};
+let entitlement = {pro: false, source: null, expires: null, guide: false};
 let paywall = false;   // enablePaywall() kytkee päälle (vain kun PAYWALL_ENABLED)
 
 /* Testitila (2026-10-28, VAIN testaukseen: ?debug tai TestFlight-käännös, ks. index.html PRO_TEST_UI):
    'open' = normaali (maksut pois -> kaikki auki), 'free' = ilmaisversio lukituksineen,
-   'pro' = Pro. Ei vaikuta tavallisiin käyttäjiin: index.html asettaa tilan vain testinäkymässä. */
-const TEST_MODES = ['open', 'free', 'pro'];
+   'pro' = Pro. Ei vaikuta tavallisiin käyttäjiin: index.html asettaa tilan vain testinäkymässä.
+   'guide' (2026-12-03, päätös 121) = Guide-taso (sisältää Pron); asetetaan vain Dev-version kytkimellä "Guide-tila (testi)". */
+const TEST_MODES = ['open', 'free', 'pro', 'guide'];
 let testMode = 'open';
 function setTestMode(m){ testMode = TEST_MODES.includes(m) ? m : 'open'; return testMode; }
 function getTestMode(){ return testMode; }
 
 function isPro(){
   if(testMode === 'free') return false;
-  if(testMode === 'pro') return true;
+  if(testMode === 'pro' || testMode === 'guide') return true;
   return !paywall || entActive();
+}
+/* Guide-taso (päätös 121). EI koskaan auki oletuksena: 'open' (maksut pois) ei avaa Guidea, koska kaupoissa ei ole
+   vielä Guide-tuotetta eikä oikeutta. Auki vain testitilassa 'guide' (Dev) tai myöhemmin oikeudella entitlement.guide
+   (RevenueCat, kun tuote on olemassa; setEntitlement lukee kentän jo nyt). Guide sisältää Pron (isPro() tosi). */
+function isGuide(){
+  if(testMode === 'guide') return true;
+  if(testMode === 'free' || testMode === 'pro') return false;
+  return paywall && entitlement.guide === true && entActive();
 }
 // Nykyhetki = laitteen kello, mutta ei koskaan aiempi kuin palvelimen aika viimeisimmässä CustomerInfossa
 // (entitlement.serverTime): kellon siirto taaksepäin ei pidennä passia tai tilausta.
@@ -126,7 +139,7 @@ function paywallOn(){ return paywall; }
 function _setPaywallForTest(on){ paywall = !!on; }
 // Onko käyttäjällä Pro-TILAUS (ei pelkkä "kaikki auki" maksujen ollessa pois): yläreunan Pro-kyltti.
 function hasProSubscription(){
-  if(testMode === 'pro') return true;
+  if(testMode === 'pro' || testMode === 'guide') return true;
   if(testMode === 'free') return false;
   return paywall && entActive();
 }
@@ -141,6 +154,7 @@ function canUse(id){
     if(typeof console !== 'undefined') console.warn('Features: tuntematon ominaisuus', id);
     return true;
   }
+  if(f.tier === 'guide') return isGuide();
   return f.tier === 'free' || isPro();
 }
 function modelFeature(modelId){
@@ -180,7 +194,7 @@ function setEntitlement(e){
   const x = e && Number(e.expires);
   const st = e && Number(e.serverTime);
   entitlement = {pro: !!(e && e.pro), source: (e && e.source) || null, expires: x > 0 ? x : null,
-    product: (e && e.product) || null, serverTime: st > 0 ? st : null};
+    product: (e && e.product) || null, serverTime: st > 0 ? st : null, guide: !!(e && e.pro && e.guide)};
   return isPro();
 }
 function getEntitlement(){ return {...entitlement, active: entActive()}; }
@@ -325,7 +339,7 @@ function list(filter = {}){
 root.Features = {
   PAYWALL_ENABLED, ENTITLEMENT_ID, PASS_DAYS, PASS_IDS, ciServerTime, enablePaywall, paywallOn, getEntitlement,
   entitlementFromCustomerInfo, proStatusFromCustomerInfo, productOf, matchPackages, purchaseErrorKind, FREE_MODELS, NIGHT_FREE_MODEL, FEATURES, LIMITS, PRODUCTS, TEST_MODES, setTestMode, getTestMode,
-  isPro, hasProSubscription, tierOf, canUse, modelFeature, canUseModel, nightModel, limit, placesCounted, canAddPlace,
+  isPro, isGuide, hasProSubscription, tierOf, canUse, modelFeature, canUseModel, nightModel, limit, placesCounted, canAddPlace,
   proBenefits, setEntitlement, list, _setPaywallForTest,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.Features;

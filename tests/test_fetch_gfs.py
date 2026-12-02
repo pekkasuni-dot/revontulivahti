@@ -59,5 +59,49 @@ class GfsIdx(unittest.TestCase):
         self.assertEqual(gfs.MODEL, 'gfs')
 
 
+spec2 = importlib.util.spec_from_file_location('fetch_wind_gfs', os.path.join(SCRIPTS, 'fetch-wind-gfs.py'))
+wind = importlib.util.module_from_spec(spec2)
+spec2.loader.exec_module(wind)
+import gfs_source  # noqa: E402
+
+IDXW = """290:219000000:d=2026120206:HGT:300 mb:3 hour fcst:
+292:219002360:d=2026120206:UGRD:300 mb:3 hour fcst:
+293:219900000:d=2026120206:VGRD:300 mb:3 hour fcst:
+294:220800000:d=2026120206:ABSV:300 mb:3 hour fcst:
+356:261183999:d=2026120206:UGRD:500 mb:3 hour fcst:
+357:262000000:d=2026120206:VGRD:500 mb:3 hour fcst:
+358:262900000:d=2026120206:ABSV:500 mb:3 hour fcst:
+468:337670237:d=2026120206:UGRD:850 mb:3 hour fcst:
+469:338500000:d=2026120206:VGRD:850 mb:3 hour fcst:
+470:339400000:d=2026120206:ABSV:850 mb:3 hour fcst:
+588:417565761:d=2026120206:UGRD:10 m above ground:3 hour fcst:
+589:418400000:d=2026120206:VGRD:10 m above ground:3 hour fcst:
+590:419300000:d=2026120206:TMP:2 m above ground:3 hour fcst:
+600:425000000:d=2026120206:UGRD:100 m above ground:3 hour fcst:
+601:425900000:d=2026120206:UGRD:planetary boundary layer:3 hour fcst:
+"""
+
+
+class GfsWind(unittest.TestCase):
+    def test_kahdeksan_kenttaa_oikeilta_tasoilta(self):
+        r = gfs_source.idx_ranges(IDXW, 3, wind.FIELDS)
+        self.assertEqual(len(r), 8)
+        self.assertEqual(r['u:surface'], (417565761, 418399999))     # 10 m, ei 100 m eikä rajakerros
+        self.assertEqual(r['v:surface'], (418400000, 419299999))
+        self.assertEqual(r['u:300'], (219002360, 219899999))
+        self.assertEqual(r['v:850'], (338500000, 339399999))
+
+    def test_tasot_ja_kvantisointi(self):
+        self.assertEqual(list(wind.LEVELS), ['surface', '850', '500', '300'])     # = sovelluksen WIND_LEVELS
+        import numpy as np
+        q = wind.quantize(np.array([-80.0, 0.0, 80.0, 200.0, -200.0]))
+        self.assertEqual(q.tolist(), [0, 128, 255, 255, 0])
+
+    def test_pilvet_ja_tuuli_samalla_aika_akselilla_ja_alueella(self):
+        self.assertIs(wind.STEPS, gfs_source.STEPS)
+        self.assertIs(gfs.STEPS, gfs_source.STEPS)
+        self.assertEqual(gfs_source.AREA, (-30.0, 55.0, 60.0, 85.0))
+
+
 if __name__ == '__main__':
     unittest.main()

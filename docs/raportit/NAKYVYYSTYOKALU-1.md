@@ -68,13 +68,16 @@ Lähtöarvot (`VIEW_STYLE`): täyttö #7FE7DC 26 %, ääriviiva #7FE7DC 2 px tum
 nimiöt valkoinen tummalla halolla. **Ei lukittu.** Oikean ilmakuvan päällä tarkistettava, kun Worker on käytössä:
 vaalean pellon tai lumisen kuvan päällä täyttö voi jäädä heikoksi. Ehdotus siinä tapauksessa: täyttö 34 % ja ääriviiva 2,5 px.
 
-Tasojen luettavuus ilmakuvan päällä (arvio synteettisestä kuvasta, päätettävä oikealla kuvalla, **ei muutettu**):
-- Pilvet: vaaleat pilvet erottuvat hyvin tummasta metsästä, heikommin vaaleasta pellosta. Ei muutosehdotusta.
-- OVATION-ruudut: vihreä ruutu metsän päällä erottuu heikosti. Ehdotus: ilmakuvalla alfa 0,7 -> 0,8.
-- Tuuli: vaaleat hiukkaset näkyvät metsän päällä hyvin.
-- Paikannimet: halo on Yleiskartan taustaväri, toimii myös ilmakuvalla.
-- Tehty ilman erillistä kysymystä: pilvien päällä oleva läpikuultava järvikopio piilotetaan ilmakuvan ajaksi, koska se
-  tummentaisi kuvan järvet. Jos tätä ei haluta, yksi rivi pois (`aerialSync`).
+Tasojen luettavuus ilmakuvan päällä: **ei voitu arvioida.** Synteettinen kuva ei vastaa oikeaa ilmakuvaa, eikä
+kuvauksen synteettisessä säässä ollut pilviä kuvatulla alueella. Arvio pilvistä, OVATION-ruuduista, tuulesta ja
+paikannimistä tehdään oikealla ilmakuvalla, kun Worker on käytössä (Pekan puhelintesti tai kuvat esikatselusta).
+Tasoihin ei tehty muutoksia.
+
+Tehty ilman erillistä kysymystä: pilvien päällä oleva läpikuultava järvikopio piilotetaan ilmakuvan ajaksi, koska se
+tummentaisi kuvan järvet. Jos tätä ei haluta, yksi rivi pois (`aerialSync`).
+
+Kuvat: `360-fi-*.png` ja `430-fi-*.png` (kytkin, tasot, lippu, avoin, saadetty, huomautus, siirto, ilmakuva, virhe),
+muut kielet `360-<kieli>-siirto.png` (pisin teksti) ja `360-fr-virhe.png`.
 
 ## 5. Vertailu oikeisiin paikkoihin
 

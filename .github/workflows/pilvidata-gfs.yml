@@ -1,0 +1,145 @@
+name: Päivitä pilvidata (GFS)
+
+# Päätös 120 kohta 6 (2.12.2026): NOAA GFS viidenneksi pilvimalliksi. UUDET tiedostot
+# data/clouds-gfs-*; nykyisiin tiedostoihin, polkuihin ja työnkulkuihin ei kosketa.
+# EI MAINISSA ennen kuin 1.0 on julkaistu ja Pekka antaa luvan (Toimeksianto 5).
+#
+# Ajot 00/06/12/18 UTC. Askel 48 on säilössä tyypillisesti ajo + 3 h 46 min (mitattu 82 ajosta
+# 11.11.-2.12.2026: mediaani 224-228 min, 90 % alle 241 min, suurin 313 min).
+# -> haku ajo + 3 h 55 min, varalla ajo + 4 h 25 min (skripti ohittaa jo julkaistun ajon).
+#
+# ENNEN MAINIIN YHDISTÄMISTÄ (tarkistuslista, docs/raportit/GFS-VIIDES-MALLI-1.md):
+#  - Cloudflare-ajastimen SCHEDULE (workers/ajastin/src/schedule.js): 03.55/09.55/15.55/21.55 + .25-uusinnat
+#  - scripts/r2-watch.mjs WATCH_FILES: clouds-gfs-meta.json
+#  - poista alla oleva haarakoe-laukaisin (push + .github/gfs-koe.env)
+on:
+  schedule:
+    # VARAJASTUS: pääajastin on Cloudflare Worker. Ajaa vain, jos ajastin ei ole käynnistänyt
+    # työnkulkua 390 min sisällä (job vahti).
+    - cron: '25 4,10,16,22 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Hae ja julkaise, vaikka ajo olisi jo julkaistu'
+        type: boolean
+        default: false
+  # VÄLIAIKAINEN haarakoe (poistetaan ennen mainia): haku + artefakti, ei julkaisua.
+  push:
+    branches: ['claude/**']
+    paths: ['.github/gfs-koe.env']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilvidata-gfs
+  cancel-in-progress: false
+
+jobs:
+  vahti:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/ajastin-vahti
+          persist-credentials: false
+      - id: v
+        uses: ./.github/actions/ajastin-vahti
+        with:
+          max-age-min: '390'
+
+  fetch:
+    needs: vahti
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      data: ${{ steps.out.outputs.data }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            requirements.txt
+            .github/gfs-koe.env
+          sparse-checkout-cone-mode: false
+          filter: blob:none
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Asenna Python-riippuvuudet
+        run: pip install --require-hashes -r requirements.txt
+
+      # Skripti tarkistaa itse, onko ajo jo julkaistu (gh-pagesin clouds-gfs-meta.json) -> ei tiedostoja, ei julkaisua.
+      - name: Hae data
+        env:
+          FORCE: ${{ (inputs.force || github.event_name == 'push') && '1' || '0' }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ] && [ -f .github/gfs-koe.env ]; then set -a; . .github/gfs-koe.env; set +a; fi
+          python3 scripts/fetch-clouds-gfs.py
+
+      - name: Mittaus (koot)
+        if: ${{ !cancelled() }}
+        run: |
+          ls data/clouds-gfs-*.json >/dev/null 2>&1 || exit 0
+          for p in 'clouds-gfs-step' 'clouds-gfs-layers-step'; do
+            n=$(ls data/${p}*.json | wc -l); raw=$(cat data/${p}*.json | wc -c); gz=0
+            for f in data/${p}*.json; do gz=$((gz + $(gzip -6 -c "$f" | wc -c))); done
+            echo "$p: $n tiedostoa, raaka $((raw / n)) tavua/askel, gzip $((gz / n)) tavua/askel"
+          done
+          cat data/clouds-gfs-meta.json | head -c 400; echo
+
+      - name: Tallenna data artifactiksi (julkaistaan alla)
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: clouds-gfs
+          path: |
+            data/clouds-gfs-meta.json
+            data/clouds-gfs-step*.json
+            data/clouds-gfs-layers-step*.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+      - name: Tuottiko haku dataa?
+        id: out
+        if: ${{ !cancelled() }}
+        run: |
+          if ls data/*.json >/dev/null 2>&1; then echo "data=true" >> "$GITHUB_OUTPUT"; else echo "data=false" >> "$GITHUB_OUTPUT"; echo "Ei uutta dataa - ei julkaisua."; fi
+
+  publish:
+    needs: fetch
+    # Julkaisu VAIN mainista ja vain, jos haku tuotti dataa.
+    if: ${{ !cancelled() && needs.fetch.outputs.data == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          filter: blob:none
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: clouds-gfs
+          path: fetched
+      - uses: ./.github/actions/publish-pages
+        with:
+          r2-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2-endpoint: ${{ secrets.R2_ENDPOINT }}
+          label: 'Pilvidata GFS'
+          data-source-dir: fetched

@@ -2153,7 +2153,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11652,7 +11652,7 @@ $('weekList').addEventListener('click', e => { const r = e.target.closest('.wk-r
    ══════════════════════════════════════════════════════════════ */
 const GLOSSARY = [
   {id: 'idx',     title: 'info.index',      body: 'gl.idx'},   // päätös 122: idxScale pois (Tänä yönä / 7 vrk eivät näytä %)
-  {id: 'best',    title: 'week.col.vis',    body: 'gl.best'},   // päätös 122: Paras aika ja luokat
+  {id: 'best',    title: 'week.col.vis',    body: 'gl.best', extra: 'gl.bestCls'},   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
   {id: 'aurora',  title: 'chip.aurora',     body: 'gl.aurora'},
   {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp', extra: 'gl.kpSrc'},
   {id: 'bz',      title: 'swc.name.bz',     body: 'swc.desc.bz'},

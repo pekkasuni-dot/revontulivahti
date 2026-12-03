@@ -141,6 +141,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   -> Selitykset `data-gl="view"`, `viewHelpHTML`/`viewHelpSvg`, back palaa työkaluun `view.help`). Jalat `VIEW_FT` (`viewUnitSync` setLanguagessa).
   Kartan napautus: kamera avaa kortin, oma paikka siirtää työkalun, tyhjä ei mitään. Tutkapyyhkäisy `viewSweepStart` (`VIEW_ANIM`, ei säätimistä,
   reduced motion -> suoraan). Huomautus + alue aina (`view.none`, jos kaikki < 100 m). Testi `--states=nakyvyys` (myös skene `saari`).
+  **Uusiutuminen jakson vaihteessa (3.12.2026, V5, versio 1.1):** uusiutuva tilaus pysyy Prona tallennetun jakson lopun jälkeen 72 h (tieto haettu ennen loppua) / 1 h (tuore tieto), kunnes tuore tila haettu (`features.js` `RENEW_GRACE_*`, `entTimes`); peruttu, maksuongelma ja passi päättyvät tasan. Pron päättyminen EI tallenna mallia eikä tuulikorkeutta (`switchCloudModel(id, {persist:false})`, `setWindLevel(l, {persist:false})`), ja Pron palatessa ne palautuvat. Testi `--states=kauppa-uusiutuminen`.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

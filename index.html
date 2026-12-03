@@ -2153,7 +2153,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11073,7 +11073,8 @@ function renderNight(){
   sum.innerHTML = n.best
     ? nightBestHeadHTML(n)
     : nightOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)   // "Ei dataa" + pilleri + vihjerivi
-    : head('<p class="nt-best">' + escHtml(t(n.loading ? 'night.loading' : 'night.none')) + '</p>');
+    // PR #341 jatko: yön arvo 0 -> sama "Ei hyviä hetkiä" kuin 1–14 (night.none poistettu); ei arvoja lainkaan -> "Ei dataa".
+    : head('<p class="nt-best">' + escHtml(n.loading ? t('night.loading') : n.hours.some(h => h.chance != null) ? t('night.noGood') : NO_DATA()) + '</p>');
   body.innerHTML = nightChartHTML(n);
   bindNightChart(n);
   facts.innerHTML = nightFactsHTML(n);
@@ -11422,7 +11423,7 @@ function weekNight(lat, lon, w, k, tile){
   }
   const vals = hours.map(h => h.chance).filter(v => v != null);
   // Pilvisyys = parhaan ajan (huippu +-1 h) keskiarvo, ilman parasta aikaa pimeän ajan keskiarvo.
-  const bestH = nightBest(hours, AuroraCore.OVAL_CLASSES.good), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
+  const bestH = nightBest(hours, AuroraCore.OVAL_CLASSES.mid), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
   const cl = inBest.filter(h => h.cloud).map(h => h.cloud.pct);
   const kps = hours.filter(h => h.aur).map(h => h.aur.kp);
   const temps = hours.filter(h => h.temp != null), winds = hours.filter(h => h.wind != null).map(h => h.wind);

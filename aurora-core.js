@@ -514,7 +514,7 @@ function moonDay(lat, lon, start, end){
 // tuntien sisään. Näkyvyys 0 % koko yön (tai ei dataa) -> null.
 // good = huippu >= NIGHT.goodMin (vihreä korostus; muuten neutraali).
 // Palauttaa {idx: korostetut tunnit, peaks, max, good, runs: [{from, to}]}.
-// goodMin (päätös 124): Tänä yönä / 7 vrk antavat OVAL_CLASSES.good (Hyvä-luokka); oletus NIGHT_CFG.goodMin (vanha asteikko).
+// goodMin (päätös 124, PR #341 jatko): Tänä yönä / 7 vrk antavat OVAL_CLASSES.mid (vihreä Kohtalaisesta); oletus NIGHT_CFG.goodMin (vanha asteikko).
 function nightBest(hours, goodMin = NIGHT_CFG.goodMin){
   const vals = hours.map(h => h.chance).filter(v => v != null);
   if(!vals.length) return null;
@@ -552,7 +552,7 @@ function computeNight(lat, lon, now, src){
     hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
-  const best = nightBest(hours, OVAL_CLASSES.good);
+  const best = nightBest(hours, OVAL_CLASSES.mid);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
   return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};

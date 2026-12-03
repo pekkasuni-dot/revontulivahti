@@ -110,13 +110,13 @@ test('ovaalimalli: taulukon ulkopuolella dipoli, Reykjavik AACGM (64,2° eikä d
   assert.ok(C.ovalVisibility(3, f, new Date(Date.UTC(2026, 11, 15, 9))).p >= 0);
 });
 
-test('computeNight käyttää ovaalimallia (päätös 124), Paras aika -korostus vasta Hyvästä (80)', () => {
+test('computeNight käyttää ovaalimallia (päätös 124), Paras aika -korostus Kohtalaisesta (45)', () => {
   const p = P.rovaniemi, now = new Date(Date.UTC(2026, 11, 15, 15)), geo = C.ovalGeo(p.lat, p.lon);
   for(const kp of [1, 3, 6]){
     const n = C.computeNight(p.lat, p.lon, now, {cloudAt: () => ({factor: 1, pct: 0}), kpBlockAt: d => ({t: new Date(C.kpBlockStart(d.getTime())), kp})});
     assert.equal(n.kind, 'ok');
     for(const h of n.hours) assert.equal(h.aur.p, C.ovalVisibility(kp, geo, h.at).p);
-    assert.equal(n.best.good, n.best.max >= 80);
+    assert.equal(n.best.good, n.best.max >= 45);
     const peak = n.hours[n.best.peaks[0]].t;   // paras hetki illalla klo 22–00 Suomen aikaa (20–22 UTC)
     assert.ok(kp >= 6 || (peak.getUTCHours() >= 20 && peak.getUTCHours() <= 22), 'huippu ' + peak.toISOString());
   }

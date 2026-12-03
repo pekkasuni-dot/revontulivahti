@@ -2863,7 +2863,7 @@ const STATES = {
         if(!n || n.kind !== 'ok' || !n.hours || !n.hours.length) return n;
         const H = n.hours, i = Math.min(2, H.length - 1), j = Math.min(i + 2, H.length - 1), P = window._P;
         n.max = P[k];
-        n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= AuroraCore.OVAL_CLASSES.good, peaks: [i + 1]};
+        n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= AuroraCore.OVAL_CLASSES.mid, peaks: [i + 1]};
         return n;
       });
     });
@@ -2916,10 +2916,12 @@ const STATES = {
         const h = n.hours && n.hours.find(h => h.aur);
         return {ok: n.kind === 'ok', match: !h || Math.abs(h.aur.p - AuroraCore.ovalVisibility(h.aur.kp, g, h.at).p) < 1e-9,
           best: n.best ? {max: n.best.max, cls: AuroraCore.ovalClass(n.best.max), good: n.best.good, times: nightBestTimes(n.best, true)} : null,
-          head: (document.querySelector('#tabNight .nt-best') || {}).textContent, hi: !!document.querySelector('#tabNight .nt-best.hi')}; });
+          head: (document.querySelector('#tabNight .nt-best') || {}).textContent, noGood: t('night.noGood'), hi: !!document.querySelector('#tabNight .nt-best.hi')}; });
       console.log('Tänä yönä', name, JSON.stringify(yo));
       if(!yo.match) fail(name + ': Tänä yönä ei käytä ovaalimallia');
-      if(yo.best && yo.hi !== (yo.best.max >= 80)) fail(name + ': Paras aika -korostus väärin');
+      // PR #341 jatko: vihreä Kohtalaisesta (45); tyhjä yö (0) ja 1–14 -> sama "Ei hyviä hetkiä".
+      if(yo.best && yo.hi !== (yo.best.max >= 45)) fail(name + ': Paras aika -korostus väärin');
+      if((!yo.best || yo.best.max < 15) && yo.head !== yo.noGood) fail(name + ': tyhjän yön teksti ' + yo.head);
       await page.screenshot({path: page.__shot('yo-' + name)});
       await page.click('#tabBtn7d'); await page.waitForTimeout(1200);
       await page.evaluate(() => renderWeek()); await page.waitForTimeout(300);

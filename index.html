@@ -2153,7 +2153,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.458';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10910,9 +10910,9 @@ function chartSvgPick(svg, band, svgPick){
    - pilvet: valitun mallin hila TÄSMÄLLEEN ladatuista askelista
      (nightCloud(); ei lähimmän askeleen varapolkua - arvo puuttuu,
      kunnes askel on ladattu),
-   - revontulet: NOAA:n Kp-ennusteen 3 h jakso (kpBlockAt()) muunnettuna
-     sijainnin GEOMAGNEETTISELLA leveysasteella (kpVisibility(), NIGHT.kp,
-     ks. MUISTIO-infoikkuna.md "Tänä yönä"),
+   - revontulet: NOAA:n Kp-ennusteen 3 h jakso (kpBlockAt()) ovaalimallilla
+     (päätös 124: AuroraCore.ovalVisibility, AACGM-leveys + magneettinen
+     paikallisaika; ennen kpVisibility()),
    - mahdollisuus = revontuliarvio × pilvettömyys × pimeys, samoilla
      kertoimilla kuin näkyvyysindeksi (cloudVisibilityFactorAt,
      darknessFactor). Suuntaa-antava.
@@ -11084,7 +11084,8 @@ function renderNight(){
 // kellonaika omalla rivillään -> ei katkea kesken millään kielellä eikä mallilla. Päätös 103 (29.11.2026): tekstin ja
 // pillerin pystykeskikohdat tasattuina (ei enää yläreunat), otsikkoalue kiinteän korkuinen (.nt-sum, tyhjä 2. rivi säilyy).
 // Päätös 102: yön paras mahdollisuus alle NIGHT_WEAK_MAX % -> "Ei hyviä hetkiä" (päätös 103; ennen "Ei hyviä mahdollisuuksia") ajan sijaan.
-const NIGHT_WEAK_MAX = 5;
+// Päätös 124 (ovaalimalli): raja = Erittäin heikon yläraja ovaalimallin asteikolla (AuroraCore.OVAL_CLASSES.weak, 15; ennen 5).
+const NIGHT_WEAK_MAX = AuroraCore.OVAL_CLASSES.weak;
 function nightBestHeadHTML(n){
   if(n.best.max < NIGHT_WEAK_MAX) return '<div class="nt-head"><p class="nt-best">' + escHtml(t('night.noGood')) + '</p>'
     + nightModelPillHTML(nightSrcOf(n.hours)) + '</div>';
@@ -11400,7 +11401,7 @@ const weekWindows = (lat, lon, now) => AuroraCore.weekWindows(lat, lon, now, {ni
   .map(w => { const [y, m, d] = w.day.split('-').map(Number); return {...w, date: new Date(y, m - 1, d, 12)}; });
 function weekNight(lat, lon, w, k, tile){
   if(w.none) return {k, kind: 'nodark', date: w.date};
-  const H = 3600e3, mlat = magLat(lat, lon), approx = k >= WEEK.exactNights, hours = [];
+  const H = 3600e3, geo = AuroraCore.ovalGeo(lat, lon), approx = k >= WEEK.exactNights, hours = [];   // päätös 124: ovaalimalli
   const mid = new Date((w.start.getTime() + w.end.getTime()) / 2), day = kp27At(mid);
   for(let t = Math.floor(w.start.getTime()/H)*H; t < w.end.getTime(); t += H){
     const at = new Date(Math.max(t, w.start.getTime()));
@@ -11410,8 +11411,9 @@ function weekNight(lat, lon, w, k, tile){
     if(!approx){
       // Päätös 100: 3 vrk:n ennusteen jälkeen 27 vrk:n Kp 3 h jaksoina samalla viivatyylillä, ei approx-merkintää.
       const blk = kpNightBlockAt(at);
-      if(blk) aur = {...kpVisibility(blk.kp, mlat), kp: blk.kp, block: blk.t.getTime()};
-    }else if(day) aur = {...kpVisibility(day.kp, mlat), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
+      if(blk) aur = {...AuroraCore.ovalVisibility(blk.kp, geo, at), kp: blk.kp, block: blk.t.getTime()};
+    // Yöt 4-7 (päätös 124): 27 vrk:n vuorokauden suurin Kp jokaiselle tunnille, malli laskee kellonajan mukaan -> yläraja ("enintään").
+    }else if(day) aur = {...AuroraCore.ovalVisibility(day.kp, geo, at), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? AuroraCore.visibilityIndex(aur.p, cloud.factor, dark) : null;
     const T = tile || null;
@@ -11420,7 +11422,7 @@ function weekNight(lat, lon, w, k, tile){
   }
   const vals = hours.map(h => h.chance).filter(v => v != null);
   // Pilvisyys = parhaan ajan (huippu +-1 h) keskiarvo, ilman parasta aikaa pimeän ajan keskiarvo.
-  const bestH = nightBest(hours), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
+  const bestH = nightBest(hours, AuroraCore.OVAL_CLASSES.good), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
   const cl = inBest.filter(h => h.cloud).map(h => h.cloud.pct);
   const kps = hours.filter(h => h.aur).map(h => h.aur.kp);
   const temps = hours.filter(h => h.temp != null), winds = hours.filter(h => h.wind != null).map(h => h.wind);
@@ -11476,12 +11478,14 @@ function moonIconSVG(m, size = 18){
   return '<svg class="moon-ico" viewBox="-8 -8 16 16" width="' + size + '" height="' + size + '" aria-hidden="true"><circle class="m-dark" r="' + r + '"/>' + lit + '</svg>';
 }
 // Päätös 122 (3.12.2026): 7 vrk -listassa ei prosenttia. Sarake "Paras aika": lyhyt aikaikkuna + luokka alla.
-// Luokat yön suurimmasta mahdollisuudesta (lasketaan yhä sisäisesti): Erittäin heikko < NIGHT_WEAK_MAX (5), sitten
-// AuroraCore.visClass (päätös 34: Heikko < 15, Kohtalainen < 40, Hyvä). Erittäin heikko -> aikaikkunan tilalla "–".
+// Luokat yön suurimmasta arvosta (lasketaan sisäisesti, ei näytetä): rajat päätöksen 124 ovaalimallista (alla).
+// Erittäin heikko -> aikaikkunan tilalla "–".
 // Vihreä korostus (Pekka 3.12.2026): VAIN listan paras luokka (kaikki 7 yötä) ja vain, jos se on vähintään Kohtalainen;
 // kaikki saman luokan yöt vihreinä. Paras Heikko tai Erittäin heikko -> ei korostusta.
 const WEEK_CLASSES = ['vweak', 'weak', 'mid', 'good'];
-const weekClass = max => max == null ? null : max < NIGHT_WEAK_MAX ? 'vweak' : AuroraCore.visClass(max);
+// Päätös 124: luokat ovaalimallin asteikolla (AuroraCore.ovalClass: Erittäin heikko < 15, Heikko < 45, Kohtalainen < 80, Hyvä),
+// yön suurimmasta arvosta (= arvio × pilvien läpäisy × pimeys). Korvaa päätöksen 122 väliaikaiset rajat 5 / 15 / 40.
+const weekClass = max => AuroraCore.ovalClass(max);
 function weekTopClass(nights){
   let top = -1;
   // Päätös 123 (Pekka 3.12.): yöt 4-7 ("enintään") eivät koskaan korostu eivätkä vaikuta parhaaseen luokkaan; yläraja ei ole lupaus.

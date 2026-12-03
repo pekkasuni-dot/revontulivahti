@@ -274,3 +274,81 @@ Kp nyt -jakauma (ajot): < 1 56 %, 1–2 27 %, 2–3 12 %, 3–4 4 %, ≥ 4 1 %
 | Ehdotus | 0 | 0 | 3 | 14 | 17 | 26 | 32 | 34 | 34 | 30 | 23 | 13 | 0 | 0 |
 | OVATION (toteutui) | – | – | – | – | – | – | – | – | – | 22 | 19 | 18 | 13 | 9 |
 
+### Luokka klo 23 paikallista aikaa Kp:n funktiona (15.12.2026, Ehdotus, ehdotetut rajat, pilvetön)
+
+| Paikka | MLT | Pimeys | Kp 1 | Kp 2 | Kp 3 | Kp 4 | Kp 5 | Kp 6 | Kp 7 | Kp 8 | Kp 9 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Helsinki | 22,8 | 1,00 | Erittäin heikko (0) | Erittäin heikko (0) | Erittäin heikko (0) | Erittäin heikko (3) | Erittäin heikko (14) | Heikko (34) | Kohtalainen (54) | Kohtalainen (74) | Hyvä (95) |
+| Oulu | 22,9 | 1,00 | Erittäin heikko (5) | Heikko (30) | Heikko (42) | Kohtalainen (54) | Kohtalainen (65) | Hyvä (85) | Hyvä (100) | Hyvä (100) | Hyvä (100) |
+| Rovaniemi | 23,0 | 1,00 | Heikko (21) | Kohtalainen (46) | Kohtalainen (58) | Kohtalainen (70) | Hyvä (81) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) |
+| Kilpisjärvi | 22,8 | 1,00 | Kohtalainen (47) | Kohtalainen (72) | Hyvä (84) | Hyvä (96) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) |
+| Tromssa | 23,7 | 1,00 | Kohtalainen (55) | Kohtalainen (79) | Hyvä (92) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) | Hyvä (100) |
+| Longyearbyen | 0,1 | 1,00 | Erittäin heikko (0) | Erittäin heikko (0) | Erittäin heikko (5) | Erittäin heikko (14) | Heikko (21) | Heikko (21) | Heikko (21) | Heikko (21) | Heikko (21) |
+
+### Kp-harhan herkkyys: luokkajakauma 6 h ennusteella sellaisenaan ja ennuste − 1 (osuus %: Erittäin heikko / Heikko / Kohtalainen / Hyvä)
+
+**Ehdotus, ehdotetut rajat (15 / 45 / 80)**
+
+| Paikka | Tunnit: ennuste | Tunnit: ennuste − 1 | Yöt: ennuste | Yöt: ennuste − 1 | Yöt: toteutunut Kp |
+|---|---|---|---|---|---|
+| Helsinki | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 |
+| Tampere | 96 / 4 / 0 / 0 | 100 / 0 / 0 / 0 | 76 / 24 / 0 / 0 | 95 / 5 / 0 / 0 | 100 / 0 / 0 / 0 |
+| Jyväskylä | 91 / 9 / 0 / 0 | 96 / 4 / 0 / 0 | 67 / 33 / 0 / 0 | 81 / 19 / 0 / 0 | 96 / 4 / 0 / 0 |
+| Oulu | 52 / 39 / 9 / 0 | 75 / 21 / 3 / 0 | 0 / 67 / 33 / 0 | 33 / 48 / 19 / 0 | 30 / 70 / 0 / 0 |
+| Rovaniemi | 33 / 42 / 26 / 0 | 59 / 29 / 12 / 0 | 0 / 29 / 71 / 0 | 19 / 38 / 43 / 0 | 9 / 65 / 26 / 0 |
+| Levi | 23 / 32 / 41 / 4 | 44 / 33 / 23 / 0 | 0 / 0 / 76 / 24 | 5 / 29 / 62 / 5 | 0 / 30 / 70 / 0 |
+| Sodankylä | 26 / 36 / 36 / 2 | 56 / 25 / 19 / 0 | 0 / 5 / 76 / 19 | 19 / 24 / 57 / 0 | 9 / 39 / 52 / 0 |
+| Kilpisjärvi | 14 / 23 / 50 / 13 | 26 / 39 / 30 / 6 | 0 / 0 / 48 / 52 | 0 / 19 / 52 / 29 | 0 / 9 / 83 / 9 |
+| Utsjoki | 9 / 23 / 46 / 22 | 16 / 44 / 30 / 10 | 0 / 0 / 38 / 62 | 0 / 19 / 48 / 33 | 0 / 9 / 78 / 13 |
+| Lyngen | 8 / 26 / 43 / 23 | 17 / 45 / 28 / 10 | 0 / 0 / 29 / 71 | 0 / 19 / 38 / 43 | 0 / 9 / 65 / 26 |
+| Tromssa | 9 / 25 / 45 / 22 | 18 / 44 / 29 / 10 | 0 / 0 / 38 / 62 | 0 / 19 / 48 / 33 | 0 / 9 / 70 / 22 |
+
+**Vanha malli, väliaikaiset rajat (5 / 15 / 40)**
+
+| Paikka | Tunnit: ennuste | Tunnit: ennuste − 1 | Yöt: ennuste | Yöt: ennuste − 1 | Yöt: toteutunut Kp |
+|---|---|---|---|---|---|
+| Helsinki | 55 / 21 / 14 / 10 | 83 / 7 / 10 / 0 | 38 / 14 / 29 / 19 | 67 / 14 / 19 / 0 | 61 / 13 / 22 / 4 |
+| Tampere | 34 / 21 / 28 / 17 | 70 / 13 / 9 / 7 | 19 / 19 / 29 / 33 | 38 / 29 / 14 / 19 | 39 / 22 / 22 / 17 |
+| Jyväskylä | 35 / 13 / 29 / 24 | 71 / 6 / 14 / 10 | 19 / 10 / 24 / 48 | 38 / 14 / 29 / 19 | 39 / 9 / 26 / 26 |
+| Oulu | 0 / 2 / 32 / 65 | 13 / 21 / 36 / 29 | 0 / 0 / 19 / 81 | 0 / 19 / 19 / 62 | 0 / 4 / 35 / 61 |
+| Rovaniemi | 0 / 0 / 2 / 98 | 0 / 2 / 45 / 52 | 0 / 0 / 0 / 100 | 0 / 0 / 29 / 71 | 0 / 0 / 9 / 91 |
+| Levi | 0 / 0 / 0 / 100 | 0 / 0 / 13 / 87 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+| Sodankylä | 0 / 0 / 2 / 98 | 0 / 0 / 35 / 65 | 0 / 0 / 0 / 100 | 0 / 0 / 19 / 81 | 0 / 0 / 4 / 96 |
+| Kilpisjärvi | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+| Utsjoki | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+| Lyngen | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+| Tromssa | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 | 0 / 0 / 0 / 100 |
+
+Ennusteen keskimääräinen harha näissä pareissa (ennuste − toteutunut): 1,49 Kp-yksikköä
+
+### Longyearbyen 15.12.2026 tunneittain (paikallista aikaa UTC+1, Ehdotus × pimeys, pilvetön)
+
+| Klo | MLT | Aurinko | Pimeys | Kp 1 | Kp 3 | Kp 5 | Kp 7 | δ Kp 3 |
+|---|---|---|---|---|---|---|---|---|
+| 00 | 1,1 | -35,0° | 1,00 | 10 Eh | 13 Eh | 25 H | 25 H | -4,7 |
+| 01 | 2,1 | -34,5° | 1,00 | 23 H | 21 H | 25 H | 25 H | -3,9 |
+| 02 | 3,1 | -33,1° | 1,00 | 30 H | 26 H | 20 H | 20 H | -3,4 |
+| 03 | 4,1 | -31,0° | 1,00 | 32 H | 29 H | 10 Eh | 10 Eh | -3,1 |
+| 04 | 5,2 | -28,3° | 1,00 | 31 H | 30 H | 1 Eh | 1 Eh | -3,0 |
+| 05 | 6,3 | -25,4° | 1,00 | 34 H | 32 H | 0 Eh | 0 Eh | -2,8 |
+| 06 | 7,4 | -22,4° | 1,00 | 43 H | 38 H | 7 Eh | 7 Eh | -2,2 |
+| 07 | 8,5 | -19,4° | 1,00 | 56 K | 46 K | 23 H | 23 H | -1,4 |
+| 08 | 9,5 | -16,7° | 1,00 | 67 K | 53 K | 39 H | 39 H | -0,7 |
+| 09 | 10,6 | -14,5° | 1,00 | 64 K | 55 K | 46 K | 46 K | -0,5 |
+| 10 | 11,6 | -12,8° | 1,00 | 63 K | 51 K | 42 H | 42 H | -0,9 |
+| 11 | 12,6 | -11,8° | 0,96 | 62 K | 42 H | 28 H | 28 H | -1,6 |
+| 12 | 13,6 | -11,5° | 0,92 | 61 K | 32 H | 12 Eh | 12 Eh | -2,5 |
+| 13 | 14,6 | -12,0° | 0,99 | 62 K | 28 H | 1 Eh | 1 Eh | -3,1 |
+| 14 | 15,5 | -13,2° | 1,00 | 54 K | 25 H | 0 Eh | 0 Eh | -3,5 |
+| 15 | 16,5 | -15,0° | 1,00 | 44 H | 24 H | 0 Eh | 0 Eh | -3,6 |
+| 16 | 17,4 | -17,4° | 1,00 | 32 H | 22 H | 8 Eh | 8 Eh | -3,8 |
+| 17 | 18,4 | -20,1° | 1,00 | 17 H | 20 H | 16 H | 16 H | -4,0 |
+| 18 | 19,3 | -23,1° | 1,00 | 1 Eh | 14 Eh | 20 H | 20 H | -4,6 |
+| 19 | 20,3 | -26,2° | 1,00 | 0 Eh | 7 Eh | 20 H | 20 H | -5,3 |
+| 20 | 21,2 | -29,1° | 1,00 | 0 Eh | 1 Eh | 17 H | 17 H | -5,9 |
+| 21 | 22,2 | -31,6° | 1,00 | 0 Eh | 0 Eh | 16 H | 16 H | -6,2 |
+| 22 | 23,1 | -33,5° | 1,00 | 0 Eh | 0 Eh | 17 H | 17 H | -6,1 |
+| 23 | 0,1 | -34,7° | 1,00 | 0 Eh | 5 Eh | 21 H | 21 H | -5,5 |
+
+darkPeriod keskipäivällä: {"all":true}; 7 vrk -ikkunat: 12-15T17:00–12-16T06:57 UTC, 12-16T14:57–12-17T06:57 UTC, 12-17T14:57–12-18T06:57 UTC
+

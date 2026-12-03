@@ -192,6 +192,53 @@ for(const [id, day] of [['rovaniemi', '2026-11-20'], ['kilpisjarvi', '2026-11-20
   log('| OVATION (toteutui) | ' + e.hrs.map(h => h.ov == null ? '–' : h.ov).join(' | ') + ' |\n');
 }
 
+// ── 5) lisäykset Pekan pyynnöstä 3.12.2026 ──
+// (a) Luokka Kp 1–9 klo 23 paikallista aikaa (15.12.2026, Ehdotus, pimeys huomioitu = sovelluksen tunnin arvo ilman pilviä).
+const P23 = [{id: 'helsinki', tz: 2}, {id: 'oulu', tz: 2}, {id: 'rovaniemi', tz: 2}, {id: 'kilpisjarvi', tz: 2}, {id: 'tromssa', tz: 1}]
+  .map(q => ({...PL[q.id], name: NAME[q.id], tz: q.tz})).concat([{id: 'longyearbyen', name: 'Longyearbyen', lat: 78.22, lon: 15.65, tz: 1}]);
+const K19 = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+const at23 = {};
+log(`### Luokka klo 23 paikallista aikaa Kp:n funktiona (15.12.2026, ${MODELS.starkovS.name}, ehdotetut rajat, pilvetön)\n`);
+log('| Paikka | MLT | Pimeys | ' + K19.map(k => 'Kp ' + k).join(' | ') + ' |\n|---|---|---|' + K19.map(() => '---').join('|') + '|');
+for(const p of P23){
+  const t = new Date(Date.UTC(2026, 11, 15, 23 - p.tz)), g = geo(p.lat, p.lon), dark = C.darknessFactor(C.sunAltitude(t, p.lat, p.lon));
+  const cells = K19.map(kp => { const v = MODELS.starkovS.f(kp, p, t) * dark; return {c: classOf(v, LIM_NEW), v}; });
+  at23[p.id] = {mlt: mlt(g.mlon, t), dark, cells};
+  log(`| ${p.name} | ${f1(mlt(g.mlon, t))} | ${f2(dark)} | ` + cells.map(x => `${CLASS_NAMES[x.c]} (${f0(x.v)})`).join(' | ') + ' |');
+}
+log('');
+
+// (b) Kp-harhan herkkyys: 6 h ennuste sellaisenaan vs. ennuste − 1 (rajattu ≥ 0). Ei korjausta, vain luvut.
+const bias = {};
+log('### Kp-harhan herkkyys: luokkajakauma 6 h ennusteella sellaisenaan ja ennuste − 1 (osuus %: Erittäin heikko / Heikko / Kohtalainen / Hyvä)\n');
+for(const [vk, k, lim, title] of [['starkovS-new', 'starkovS', LIM_NEW, `Ehdotus, ehdotetut rajat (${LIM_NEW.join(' / ')})`],
+                                   ['old-temp', 'old', LIM_TEMP, 'Vanha malli, väliaikaiset rajat (5 / 15 / 40)']]){
+  const d0 = distTable(sets.a6[0], sets.a6[1], k, lim), d1 = distTable(sets.a6[0], x => Math.max(0, x.kpFc - 1), k, lim);
+  const dn = distTable(sets.now[0], sets.now[1], k, lim);
+  bias[vk] = {fc: d0, fcMinus1: d1, now: dn};
+  log(`**${title}**\n\n| Paikka | Tunnit: ennuste | Tunnit: ennuste − 1 | Yöt: ennuste | Yöt: ennuste − 1 | Yöt: toteutunut Kp |\n|---|---|---|---|---|---|`);
+  for(const id of Object.keys(d0)) log(`| ${NAME[id]} | ${pct(d0[id].h, d0[id].hn)} | ${pct(d1[id].h, d1[id].hn)} | ${pct(d0[id].nt, d0[id].nn)} | ${pct(d1[id].nt, d1[id].nn)} | ${pct(dn[id].nt, dn[id].nn)} |`);
+  log('');
+}
+const biasMean = mean(sets.a6[0].map(x => x.kpFc - (x.kpNow ?? NaN)).filter(Number.isFinite));
+if(Number.isFinite(biasMean)) log(`Ennusteen keskimääräinen harha näissä pareissa (ennuste − toteutunut): ${f2(biasMean)} Kp-yksikköä\n`);
+
+// (c) Longyearbyen kaamoksessa: arvo tunneittain 15.12.2026 (paikallista aikaa UTC+1), Kp 1 / 3 / 5 / 7, pimeys mukana.
+const LYB = {id: 'longyearbyen', lat: 78.22, lon: 15.65}, lyb = [];
+log('### Longyearbyen 15.12.2026 tunneittain (paikallista aikaa UTC+1, Ehdotus × pimeys, pilvetön)\n');
+log('| Klo | MLT | Aurinko | Pimeys | Kp 1 | Kp 3 | Kp 5 | Kp 7 | δ Kp 3 |\n|---|---|---|---|---|---|---|---|---|');
+for(let lh = 0; lh < 24; lh++){
+  const t = new Date(Date.UTC(2026, 11, 15, lh - 1)), g = geo(LYB.lat, LYB.lon), alt = C.sunAltitude(t, LYB.lat, LYB.lon), dark = C.darknessFactor(alt);
+  const m = mlt(g.mlon, t), v = [1, 3, 5, 7].map(kp => MODELS.starkovS.f(kp, LYB, t) * dark);
+  const d3 = ovalScore('starkov', 3, g.mlat, m, SHIFTED).delta;
+  lyb.push({local: lh, mlt: m, alt, dark, v, d3});
+  log(`| ${String(lh).padStart(2, '0')} | ${f1(m)} | ${f1(alt)}° | ${f2(dark)} | ` + v.map(x => `${f0(x)} ${CLASS_NAMES[classOf(x, LIM_NEW)].split(' ').map(w => w[0]).join('')}`).join(' | ') + ` | ${f1(d3)} |`);
+}
+// Sovelluksen yöikkunat: Tänä yönä (darkPeriod -> all:true -> nykyhetki + 16 h) ja 7 vrk (kaamos klo 16–08 aurinkoaikaa).
+const lybDp = C.darkPeriod(LYB.lat, LYB.lon, new Date(Date.UTC(2026, 11, 15, 11)));
+const lybWk = C.weekWindows(LYB.lat, LYB.lon, new Date(Date.UTC(2026, 11, 15, 17)), {nights: 3, maxHours: 16, polarFrom: 16, polarTo: 8});
+log(`\ndarkPeriod keskipäivällä: ${JSON.stringify(lybDp)}; 7 vrk -ikkunat: ` + lybWk.map(w => `${w.start.toISOString().slice(5, 16)}–${w.end.toISOString().slice(5, 16)} UTC`).join(', ') + '\n');
+
 fs.writeFileSync(outFile, JSON.stringify({span, rows: rows.length, scoreCfg: SCORE_CFG, limTemp: LIM_TEMP, limNew: LIM_NEW,
-  curves, corr, dist, kpTable, examples}, null, 1));
+  curves, corr, dist, kpTable, examples, at23, bias, lyb}, null, 1));
 if(mdFile) fs.writeFileSync(mdFile, out.join('\n') + '\n');

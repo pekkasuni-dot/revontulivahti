@@ -5,7 +5,7 @@ Tehty 3.12.2026. Pohja: päätökset 34, 47, 70, 100, 120 (kohta 1), 122 ja 123 
 luonnoksen OVAALIMALLI-SELVITYS.md (Toimeksianto 6 B).
 
 Aineisto: `kpcal-loki` 11.11.–3.12.2026 (529 tuntiajoa, 11 paikkaa, 21–23 yötä paikkaa kohti). Mukana vain pimeät tunnit
-(pimeyskerroin ≥ 0,99), pilvisyyttä ei huomioida. Skriptit ja uudelleenajo: luku 11.
+(pimeyskerroin ≥ 0,99), pilvisyyttä ei huomioida. Skriptit ja uudelleenajo: luku 14. Uudelleentarkistus noin 15.1.2027: luku 13.
 
 ## 1. Yhteenveto
 
@@ -45,7 +45,14 @@ Aineisto: `kpcal-loki` 11.11.–3.12.2026 (529 tuntiajoa, 11 paikkaa, 21–23 y�
 - **Tärkein varaus:** Kp:n muunnos AL-indeksiksi (Starkovin syöte) on toisen käden lähteestä, koska Sigernesin (2011)
   taulukko ei auennut. Riippumaton tarkistus tukee sitä: Starkovin diffuusin revontulen raja ja Gussenhovenin raja ovat
   magneettisella keskiyöllä 0,1–0,3°:n päässä toisistaan Kp 1–5:llä (Kp 0: 1,0°).
-- **Työmääräarvio toteutukselle:** 3–4 päivää ja testit (luku 10).
+- **Kp-harha:** jos ennusteesta vähennetään 1 (lokin harha oli +1,5), Kilpisjärven Hyvä-öiden osuus laskee 52 %:sta
+  29 %:iin ja Oulun Heikko-öiden osuus 67 %:sta 48 %:iin. Korjausta ei ehdoteta vielä (luku 7).
+- **Longyearbyen:** kaamoksessa luokka on aamupäivällä ja keskipäivällä Kohtalainen (päiväpuolen ovaali), yöllä Heikko tai
+  Erittäin heikko. Tänä yönä -ikkuna näyttää aamupäivän, jos sovellus avataan illalla, ja keskipäivän, jos se avataan
+  aamulla; 7 vrk ei näytä keskipäivää (luku 10).
+- **Uudelleentarkistus:** aikasiirto, luokkarajat ja Kp-harha tarkistetaan uudelleen noin 15.1.2027, kun kalibrointiloki on
+  kasvanut (luku 13).
+- **Työmääräarvio toteutukselle:** 3–4 päivää ja testit (luku 11).
 
 ## 2. Mallin valinta
 
@@ -82,7 +89,7 @@ Aineisto: `kpcal-loki` 11.11.–3.12.2026 (529 tuntiajoa, 11 paikkaa, 21–23 y�
 - Kuutiokaava tasaantuu suurilla Kp-arvoilla: |AL| on 491 / 579 / 636 / 653 nT, kun Kp on 6 / 7 / 8 / 9. Siksi
   Starkovin eteläreuna pysähtyy noin 61°:een (MLT 0,5: Kp 5 61,9°, Kp 9 60,6°), vaikka Gussenhoven ja NOAA:n Kp-taulukko
   jatkavat noin 2° Kp-yksikköä kohti. Ehdotuksessa reunaa jatketaan Kp:n ollessa yli 5 Gussenhovenin kulmakertoimella.
-  Napapuolen raja pysyy Kp 5:n arvossa (Longyearbyen, luku 6).
+  Napapuolen raja pysyy Kp 5:n arvossa (Longyearbyen, luku 10).
 - Alkuperäisiä artikkeleita (Starkov 1994, Gussenhoven 1983) en nähnyt. Kertoimet ovat ocbpy:n koodista.
 
 **Lisenssit:** ocbpy BSD 3-Clause (© 2017 Burrell ja Chisham, tarkistettu paketin LICENSE-tiedostosta). Sovellukseen
@@ -154,7 +161,7 @@ ja pimeyttä. Vaakaviivat ovat ehdotetut luokkarajat 15 / 45 / 80. Oranssi = van
 - **Ehdotus huipentuu noin klo 23 (MLT noin 23).** Illalla ja aamulla arvo on matalampi.
   - Kp 1: Oulu enintään 5, Rovaniemi 21, Kilpisjärvi 48, Tromssa 55.
   - Kp 3: Oulu 42, Rovaniemi 58, Kilpisjärvi 85, Tromssa 92.
-- **Longyearbyen on yöllä napalakissa:** arvio jää alle 45:n. Malli näkee siellä yöllä vain etelätaivaan ovaalin. Napalakin omat kaaret eivät kuulu malliin, joten Huippuvuorten luvut ovat epävarmimpia.
+- **Longyearbyen on yöllä napalakissa:** arvio jää alle 45:n. Malli näkee siellä yöllä vain etelätaivaan ovaalin. Napalakin omat kaaret eivät kuulu malliin, joten Huippuvuorten luvut ovat epävarmimpia. Kaamoksen päiväpuoli: luku 10.
 - **Gussenhoven** (harmaa) on systemaattisesti korkein, koska se mittaa diffuusin revontulen reunaa.
 
 ## 6. Vertailu kalibrointilokiin
@@ -274,6 +281,22 @@ ulkopuolella:
 
 EH = Erittäin heikko, H = Heikko, K = Kohtalainen, Hy = Hyvä. Arvot: `ovaali1-tulos.md`.
 
+**Luokka klo 23 paikallista aikaa** (ehdotus, pilvetön, 15.12.2026; Suomi UTC+2, Norja ja Huippuvuoret UTC+1). Pimeys on
+kaikilla paikoilla 1,00. Suluissa arvo 0–100.
+
+| Paikka | MLT | Kp 1 | Kp 2 | Kp 3 | Kp 4 | Kp 5 | Kp 6 | Kp 7 | Kp 8 | Kp 9 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Helsinki | 22,8 | EH (0) | EH (0) | EH (0) | EH (3) | EH (14) | H (34) | K (54) | K (74) | **Hy (95)** |
+| Oulu | 22,9 | EH (5) | H (30) | H (42) | K (54) | K (65) | **Hy (85)** | Hy (100) | Hy (100) | Hy (100) |
+| Rovaniemi | 23,0 | H (21) | K (46) | K (58) | K (70) | **Hy (81)** | Hy (100) | Hy (100) | Hy (100) | Hy (100) |
+| Kilpisjärvi | 22,8 | K (47) | K (72) | **Hy (84)** | Hy (96) | Hy (100) | Hy (100) | Hy (100) | Hy (100) | Hy (100) |
+| Tromssa | 23,7 | K (55) | K (79) | **Hy (92)** | Hy (100) | Hy (100) | Hy (100) | Hy (100) | Hy (100) | Hy (100) |
+| Longyearbyen | 0,1 | EH (0) | EH (0) | EH (5) | EH (14) | H (21) | H (21) | H (21) | H (21) | H (21) |
+
+Suomessa ja Tromssassa klo 23 on yön paras tunti, joten luokat ovat samat kuin yllä. Longyearbyen on klo 23 ovaalin
+napapuolella: suurempi Kp siirtää ovaalia etelään, poispäin paikasta, ja Kp 5:n jälkeen arvo ei muutu, koska napapuolen raja on
+kiinnitetty Kp 5:n arvoon (luku 10).
+
 **Vaatimukset:**
 
 - Kilpisjärvellä ja Tromssassa luokat jakautuvat: Kohtalainen–Hyvä ennusteella, Heikko–Hyvä toteutuneella Kp:llä.
@@ -285,6 +308,29 @@ EH = Erittäin heikko, H = Heikko, K = Kohtalainen, Hy = Hyvä. Arvot: `ovaali1-
 (Kilpisjärvi 52 % vs. 9 %, Tromssa 62 % vs. 22 %), koska NOAA:n Kp-ennuste oli lokijaksolla noin 1,3–1,6 yksikköä toteumaa suurempi. Harhan
 korjaus hylättiin 2.12. (päätös 120), mikä on edelleen perusteltua lyhyen ja hiljaisen jakson takia. Luokkarajoja ei
 kannata säätää harhan perusteella.
+
+**Kp-harhan herkkyys** (ei korjausta, vain luvut). 6 h etukäteen annettu ennuste sellaisenaan ja siitä vähennettynä 1
+(rajattu nollaan). Ennusteen keskimääräinen harha näissä pareissa oli +1,49 Kp-yksikköä, joten ennuste − 1 on yhä hieman
+toteumaa suurempi. Yöt: paras tunti, 21 yötä paikkaa kohti (toteutunut Kp 23 yötä). Osuudet Erittäin heikko / Heikko /
+Kohtalainen / Hyvä, ehdotus ja ehdotetut rajat:
+
+| Paikka | Tunnit: ennuste | Tunnit: ennuste − 1 | Yöt: ennuste | Yöt: ennuste − 1 | Yöt: toteutunut Kp |
+|---|---|---|---|---|---|
+| Helsinki | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 | 100 / 0 / 0 / 0 |
+| Jyväskylä | 91 / 9 / 0 / 0 | 96 / 4 / 0 / 0 | 67 / 33 / 0 / 0 | 81 / 19 / 0 / 0 | 96 / 4 / 0 / 0 |
+| Oulu | 52 / 39 / 9 / 0 | 75 / 21 / 3 / 0 | 0 / 67 / 33 / 0 | 33 / 48 / 19 / 0 | 30 / 70 / 0 / 0 |
+| Rovaniemi | 33 / 42 / 26 / 0 | 59 / 29 / 12 / 0 | 0 / 29 / 71 / 0 | 19 / 38 / 43 / 0 | 9 / 65 / 26 / 0 |
+| Sodankylä | 26 / 36 / 36 / 2 | 56 / 25 / 19 / 0 | 0 / 5 / 76 / 19 | 19 / 24 / 57 / 0 | 9 / 39 / 52 / 0 |
+| Kilpisjärvi | 14 / 23 / 50 / 13 | 26 / 39 / 30 / 6 | 0 / 0 / 48 / 52 | 0 / 19 / 52 / 29 | 0 / 9 / 83 / 9 |
+| Utsjoki | 9 / 23 / 46 / 22 | 16 / 44 / 30 / 10 | 0 / 0 / 38 / 62 | 0 / 19 / 48 / 33 | 0 / 9 / 78 / 13 |
+| Tromssa | 9 / 25 / 45 / 22 | 18 / 44 / 29 / 10 | 0 / 0 / 38 / 62 | 0 / 19 / 48 / 33 | 0 / 9 / 70 / 22 |
+
+Vanhalla mallilla ja väliaikaisilla rajoilla vähennys ei juuri muuta pohjoista: Levillä ja Kilpisjärveltä pohjoiseen Hyvä-öitä
+on edelleen 100 %, Sodankylässä 81 % ja Rovaniemellä 71 %. Kaikki paikat ja vanhan mallin taulukko: `ovaali1-tulos.md`.
+
+Tulkinta: yhden yksikön harha siirtää pohjoisessa noin puolet Hyvä-öistä (neljänneksen kaikista öistä) Kohtalaiseksi ja tuo Erittäin heikon
+Ouluun ja Rovaniemelle. Ehdotuksessa jakauma on silti kaikilla Kp-tasoilla porrastettu, joten rajat toimivat kummallakin.
+Harhan korjauksesta päätetään lokin kasvettua (luku 13).
 
 ## 8. Paras aika
 
@@ -327,7 +373,52 @@ NOAA:n 27 vrk:n ennusteessa on vuorokauden suurin Kp. Ehdotus:
 Vaikutus: koska Kp on vuorokauden suurin, yöt 4–7 näkyvät usein luokkaa ylempänä kuin yöt 1–3. Päätös 123 kieltää
 niiltä vihreän korostuksen, mikä on edelleen oikein.
 
-## 10. Toteutus ja työmäärä
+## 10. Longyearbyen kaamoksessa
+
+Longyearbyen on 15.12. kaamoksessa: aurinko on keskipäivälläkin −11,5° (pimeys 0,92). Malli antaa siellä suurimmat arvot
+aamupäivällä ja keskipäivällä, kun MLT on noin 8–14. Silloin päiväpuolen ovaali (cusp) on lähimpänä. Yöllä paikka on syvällä
+napalakissa, ja ovaali on etelätaivaalla. Arvo = ehdotus × pimeys, pilvetön, paikallista aikaa (UTC+1):
+
+| Klo | MLT | Pimeys | Kp 1 | Kp 3 | Kp 5 | Kp 7 |
+|---|---|---|---|---|---|---|
+| 00 | 1,1 | 1,00 | 10 EH | 13 EH | 25 H | 25 H |
+| 03 | 4,1 | 1,00 | 32 H | 29 H | 10 EH | 10 EH |
+| 06 | 7,4 | 1,00 | 43 H | 38 H | 7 EH | 7 EH |
+| 07 | 8,5 | 1,00 | 56 K | 46 K | 23 H | 23 H |
+| 08 | 9,5 | 1,00 | **67 K** | 53 K | 39 H | 39 H |
+| 09 | 10,6 | 1,00 | 64 K | **55 K** | **46 K** | **46 K** |
+| 10 | 11,6 | 1,00 | 63 K | 51 K | 42 H | 42 H |
+| 12 | 13,6 | 0,92 | 61 K | 32 H | 12 EH | 12 EH |
+| 14 | 15,5 | 1,00 | 54 K | 25 H | 0 EH | 0 EH |
+| 16 | 17,4 | 1,00 | 32 H | 22 H | 8 EH | 8 EH |
+| 18 | 19,3 | 1,00 | 1 EH | 14 EH | 20 H | 20 H |
+| 21 | 22,2 | 1,00 | 0 EH | 0 EH | 16 H | 16 H |
+| 23 | 0,1 | 1,00 | 0 EH | 5 EH | 21 H | 21 H |
+
+Kaikki 24 tuntia: `ovaali1-tulos.md`. Kp 3:lla δ on joka tunti negatiivinen (−0,5° klo 09 … −6,2° klo 21), joten paikka on
+koko vuorokauden ovaalin napapuolella. Hiljaisella Kp:llä ovaali on pienempi ja päiväpuolella lähempänä, joten Kp 1 antaa
+aamupäivällä suuremman arvon kuin Kp 5.
+
+**Näyttääkö sovellus sen?** Tarkistettu aurora-core.js:n samoilla funktioilla:
+
+- **Tänä yönä:** `darkPeriod` palauttaa kaamoksessa `{all: true}`, jolloin `computeNight` näyttää nykyhetkestä 16 tuntia
+  eteenpäin (`NIGHT_CFG.maxHours`).
+  - Illalla klo 18 avattuna ikkuna on 18–10 ja sisältää aamupäivän 07–10 (Kp 1: Kohtalainen).
+  - Aamulla klo 08 avattuna ikkuna on 08–24 ja sisältää keskipäivän. Paras aika voi silloin olla esim. klo 08–10.
+- **7 vrk:** kaamoksessa yö on klo 16–08 paikan aurinkoaikaa (`weekWindows`, `polarFrom`/`polarTo`). Longyearbyenissä tämä on
+  noin 15.57–07.57 paikallista aikaa, joten keskipäivä ei näy. Aamun 07–08 on mukana reunatuntina.
+
+Päiväpuolen ovaali on fysikaalisesti oikea (Huippuvuorilla näkyy päiväsaikaan revontulia kaamoksessa), mutta se on heikompi
+ja harvinaisempi kuin yöpuolen ovaali, eikä Starkovin malli erottele sitä. Ehdotus Pekan päätettäväksi (luku 12 kohta 4):
+
+- **a)** Jätetään ennalleen. Luokka näkyy, kun ikkuna sattuu kattamaan aamupäivän.
+- **b)** Rajataan päiväpuoli pois: MLT 6–18 -tunneille kerroin, esim. 0,5, vain napapuolella (δ:n napapuolen haara).
+- **c)** Rajataan Tänä yönä -arvio 75° CGM:n eteläpuolelle (V2:n vaihtoehto).
+
+Suosittelen b:tä, jos Huippuvuoret halutaan pitää mukana. Se ei vaikuta Suomeen eikä Pohjois-Norjaan, koska ne ovat yöllä
+ovaalin ekvaattorin puolella.
+
+## 11. Toteutus ja työmäärä
 
 Rajaus ennallaan: hälytykset, Nyt-välilehti, OVATION-näytteistys, pilvikerroin ja pimeyskerroin.
 
@@ -344,7 +435,7 @@ natiivikäännöstä. `alerts/aurora-alerts.js` (vanha ntfy-ketju) käyttää `c
 tarkistaa, vaikka hälytyksiin ei kosketa: `computeNight` voidaan pitää rajapintana ennallaan ja antaa uusi arvio
 erillisenä lähteenä.
 
-## 11. Avoimet kysymykset (Pekan päätettäväksi)
+## 12. Avoimet kysymykset (Pekan päätettäväksi)
 
 1. **Kp→AL-kaava:** tarkistetaan Sigernes ym. (2011) taulukko 1 selaimella (swsc-journal.org on lisätty ympäristön
    verkkoasetuksiin, mutta tämän istunnon haku estettiin). Ristiintarkistus Gussenhoveniin tukee kaavaa.
@@ -352,12 +443,26 @@ erillisenä lähteenä.
    00–02)?
 3. **Luokkarajat 15 / 45 / 80 (δ +2 / −1,5 / −4,5°):** hyväksytäänkö lähtöarvoiksi? Erityisesti Hyvän raja: +1,5° tekisi
    Hyvästä yleisemmän, +2,5° harvinaisemman.
-4. **Napalakki (Longyearbyen):** malli antaa siellä Kohtalainen kaikilla Kp-tasoilla (päiväpuolen ovaali). Riittääkö se,
-   vai rajataanko Tänä yönä -arvio esim. 75° CGM:n eteläpuolelle (V2:n vaihtoehto)?
+4. **Napalakki (Longyearbyen):** kaamoksessa paras luokka on aamupäivällä Kohtalainen (päiväpuolen ovaali), yöllä Heikko tai
+   Erittäin heikko. Vaihtoehdot a / b / c luvussa 10; suositus b.
 5. **AACGM-taulukon käyttöehdot:** kysytäänkö SuperDARN-ryhmältä, vai lasketaanko taulukko itse IGRF:stä?
-6. **Uusinta lokin karttuessa:** suosittelen uutta ajoa, kun lokissa on vähintään 3–5 yötä, joina Kp on ≥ 4.
+6. **Kp-harhan korjaus:** päätetään uudelleentarkistuksessa (luku 13), ei nyt.
 
-## 12. Uudelleenajo
+## 13. Uudelleentarkistus noin 15.1.2027
+
+Lokijakso 11.11.–3.12.2026 oli lyhyt ja hiljainen (Kp ≥ 4 vain 1 %:ssa ajoista). Kun kalibrointiloki on kasvanut, noin
+**15.1.2027** (noin 9 viikkoa, kaamos mukana), skriptit ajetaan uudelleen (luku 14) ja tarkistetaan:
+
+1. **Aikasiirto** (`MLT_SHIFT` 1,5 h): herkkyysajo 0 / 1 / 1,5 / 2 / 3 h. Pysyykö paras siirto, kun aktiivisia öitä on enemmän?
+2. **Luokkarajat** (15 / 45 / 80): luokkajakaumat paikoittain ja Kp:n mukaan. Jakautuvatko Kilpisjärvi ja Tromssa yhä, ja
+   onko Hyvä etelässä harvinainen mutta mahdollinen?
+3. **Kp-harha:** keskimääräinen harha ja ennuste − 1 -herkkyys. Pysyykö harha noin +1,5:ssä myös aktiivisina öinä (H1)?
+   Vasta tämän jälkeen päätetään, korjataanko ennustetta.
+4. Kp-riippuvuuden tarkistus: korrelaatio Kp-luokittain, jos lokissa on vähintään 3–5 yötä, joina Kp on ≥ 4.
+
+Tulokset kirjataan uutena raporttina (OVAALIMALLI-2.md) samoilla taulukoilla, jotta muutokset näkyvät suoraan.
+
+## 14. Uudelleenajo
 
 ```bash
 git fetch origin kpcal-loki && mkdir -p /tmp/kpcal && for f in $(git ls-tree -r --name-only origin/kpcal-loki kpcal/); do git show origin/kpcal-loki:$f > /tmp/kpcal/$(basename $f); done
@@ -384,7 +489,7 @@ AACGM-taulukon uudelleenlaskenta (koot ja MLT-kaavan virhe): `python3 scripts/ov
 Tiedostot: `scripts/ovaali/ovaali.mjs` (mallit), `ovaali1.mjs` (vertailu), `kayrat1.py` (kuva), `starkov-kertoimet.json`,
 `aacgm_taulukko.py`, `aacgm-vertailu.py`; tulokset `docs/raportit/ovaalimalli/`.
 
-## 13. Lähteet
+## 15. Lähteet
 
 - Starkov, G. V. (1994), Mathematical model of the auroral boundaries, *Geomagnetism and Aeronomy* 34(3), 331–336.
   Kertoimet: ocbpy 0.7.0 (Burrell ja Chisham, BSD 3-Clause, doi:10.5281/zenodo.1179230), tarkistettu paketista. Alkuperäistä
@@ -397,4 +502,7 @@ Tiedostot: `scripts/ovaali/ovaali.mjs` (mallit), `ovaali1.mjs` (vertailu), `kayr
   aacgmv2 2.7.1 (MIT).
 - Feldstein ja Starkov (1967), Zhang ja Paxton (2008), Carbary (2005): **ei avattu** (DNS- ja käyttöoikeusesto). Mainitaan
   vain taustana.
+- Verkkoasetukset: lähteiden hakua varten Claude-ympäristön "revontulivahti" sallittuihin osoitteisiin lisättiin 3.12.2026
+  `www.swsc-journal.org`, `agupubs.onlinelibrary.wiley.com` ja `aurora.unis.no`. Ne koskevat vain kehitysympäristöä, eivät
+  sovellusta eivätkä GitHub Actionsia, ja ne voi poistaa.
 - Projektin aineisto: haara `kpcal-loki` (11.11.–3.12.2026), docs/raportit/DATA-ARVIOINTI-1.md.

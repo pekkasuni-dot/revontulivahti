@@ -42,12 +42,14 @@ const curves = CURVE_PLACES.map(p => {
 const rows = fs.readdirSync(dir).filter(f => f.endsWith('.jsonl')).sort()
   .flatMap(f => fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l)));
 const PL = Object.fromEntries(CAL_PLACES.map(p => [p.id, p]));
-const score = (x, kp) => { const p = PL[x.id], t = new Date(x.t); return {o: OLD(kp, p.lat, p.lon), n: NEW(kp, p.lat, p.lon, t)}; };
+// Vertailutaso: uusi malli kiinteällä Kp 2 (vain MLT eli yön aika vaihtelee) -> kuinka paljon r:stä tulee Kp:stä.
+const score = (x, kp) => { const p = PL[x.id], t = new Date(x.t);
+  return {o: OLD(kp, p.lat, p.lon), n: NEW(kp, p.lat, p.lon, t), m: NEW(2, p.lat, p.lon, t)}; };
 const stats = (list, kpOf) => {
-  const ov = [], o = [], n = [];
-  for(const x of list){ const s = score(x, kpOf(x)); ov.push(x.ov); o.push(s.o); n.push(s.n); }
+  const ov = [], o = [], n = [], mm = [];
+  for(const x of list){ const s = score(x, kpOf(x)); ov.push(x.ov); o.push(s.o); n.push(s.n); mm.push(s.m); }
   const m = a => a.reduce((s, v) => s + v, 0) / (a.length || 1);
-  return {n: list.length, rOld: pearson(o, ov), rNew: pearson(n, ov), ov: m(ov), old: m(o), nw: m(n)};
+  return {n: list.length, rOld: pearson(o, ov), rNew: pearson(n, ov), rMlt: pearson(mm, ov), ov: m(ov), old: m(o), nw: m(n)};
 };
 const now = pairsFrom(rows), ahead = aheadPairs(rows);
 const corr = {};
@@ -60,9 +62,9 @@ const span = [rows[0] && rows[0].t, rows.at(-1) && rows.at(-1).t];
 fs.writeFileSync(outFile, JSON.stringify({span, rows: rows.length, curves, corr}, null, 1));
 const f2 = v => Number.isFinite(v) ? v.toFixed(2) : '–', f0 = v => Number.isFinite(v) ? v.toFixed(0) : '–';
 console.log(`Loki ${span[0]} – ${span[1]}, ${rows.length} ajoa\n`);
-console.log('| Paikka | Pareja (Kp nyt) | r vanha | r uusi | r vanha 6 h | r uusi 6 h | r vanha 24 h | r uusi 24 h | OVATION ka | vanha ka | uusi ka |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+console.log('| Paikka | Pareja (Kp nyt) | r vanha | r uusi | r vanha 6 h | r uusi 6 h | r vanha 24 h | r uusi 24 h | r pelkkä MLT (Kp 2) | OVATION ka | vanha ka | uusi ka |');
+console.log('|---|---|---|---|---|---|---|---|---|---|---|---|');
 for(const [id, c] of Object.entries(corr))
-  console.log(`| ${id} | ${c.now.n} | ${f2(c.now.rOld)} | ${f2(c.now.rNew)} | ${f2(c.ahead6.rOld)} | ${f2(c.ahead6.rNew)} | ${f2(c.ahead24.rOld)} | ${f2(c.ahead24.rNew)} | ${f0(c.now.ov)} | ${f0(c.now.old)} | ${f0(c.now.nw)} |`);
+  console.log(`| ${id} | ${c.now.n} | ${f2(c.now.rOld)} | ${f2(c.now.rNew)} | ${f2(c.ahead6.rOld)} | ${f2(c.ahead6.rNew)} | ${f2(c.ahead24.rOld)} | ${f2(c.ahead24.rNew)} | ${f2(c.now.rMlt)} | ${f0(c.now.ov)} | ${f0(c.now.old)} | ${f0(c.now.nw)} |`);
 console.log('\nPaikat (dipoli / AACGM 110 km):');
 for(const c of curves) console.log(`  ${c.name}: ${c.mlatDipole.toFixed(2)} / ${c.mlatAacgm.toFixed(2)}`);

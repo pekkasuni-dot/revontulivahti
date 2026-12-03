@@ -1059,7 +1059,7 @@
   .wk-day b{display:block;font-size:14px;font-weight:700;line-height:1.15}
   .wk-day small{display:block;font-size:11px;color:var(--dim);line-height:1.3}
   .wk-vis small{display:block;margin-top:4px;font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  /* ESIKATSELU 3.12.2026: Paras aika -sarake (aikaikkuna + luokka), vihreä korostus luokasta WEEK_HI_FROM alkaen. */
+  /* päätös 121: Paras aika -sarake (aikaikkuna + luokka), vihreä korostus vain listan parhaalle luokalle. */
   .wk-time b{display:block;font-size:13px;font-weight:600;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .wk-time small{margin-top:2px}
   .wk-time.hi b,.wk-time.hi small{color:var(--aurora)}
@@ -2152,7 +2152,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.455';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11119,7 +11119,7 @@ const NIGHT_CHART = {cloudSmooth: true, top: 53, w: 340, axisW: 26, pad: 6, labH
 // KESKELLE piirrettiin piste ja kellonaika, mutta portaat ja korostus solun
 // REUNAAN -> portaat näkyivät 30 min ennen merkittyä kellonaikaa.
 // ids: elementtien id:t (Tänä yönä oletus, 7 vrk:n tuntinäkymä omansa).
-// ESIKATSELU (3.12.2026, ei päätös): KUU-rivi palautettu (kumoaa 29.11. noMoon-muutoksen), mahdollisuuskaista poistettu.
+// Päätös 121 (3.12.2026): KUU-rivi palautettu (kumoaa 29.11. noMoon-muutoksen), mahdollisuuskaista poistettu.
 const NIGHT_IDS = {wrap: 'nightChartWrap', svg: 'nightChart', width: 'nightBody'};
 function nightChartGeom(n, ids = NIGHT_IDS){
   const C = NIGHT_CHART, w = Math.max(240, Math.round(($(ids.width).clientWidth || C.w)));
@@ -11127,7 +11127,7 @@ function nightChartGeom(n, ids = NIGHT_IDS){
   const t0 = n.hours[0].t.getTime(), tEnd = Math.max(n.end.getTime(), n.hours[N-1].t.getTime() + (N === 1 ? H : 0));
   const x = tt => x0 + (Math.min(Math.max(tt, t0), tEnd) - t0) / (tEnd - t0) * (x1 - x0);
   // yl0..yl3 = seliterivien yläreunat, y0..y3 = kaistojen yläreunat.
-  // ESIKATSELU 3.12.2026: mahdollisuuskaista poistettu -> revontulikaista alkaa piirtoalueen yläreunasta (chanceH ei käytössä).
+  // päätös 121: mahdollisuuskaista poistettu -> revontulikaista alkaa piirtoalueen yläreunasta (chanceH ei käytössä).
   const yl0 = C.top, y0 = yl0 + C.labH, yl1 = y0, y1 = yl1 + C.labH;
   const yl2 = y1 + C.aurH + C.gap, y2 = yl2 + C.labH, yl3 = y2 + C.cloudH + C.gap, y3 = yl3 + C.labH, y4 = y3 + (ids.noMoon ? 0 : C.moonH);
   const bands = [[y1, y1 + C.aurH], [y2, y2 + C.cloudH], [y3, y4]];
@@ -11155,7 +11155,7 @@ function nightChartHTML(n, ids = NIGHT_IDS){
   const lab = (y, key, unit) => '<text class="ch-lab" x="' + (G.x0 + 5) + '" y="' + y + '">' + escHtml(t(key)) + (unit ? ' ' + unit : '') + '</text>';
   const labels = lab(G.y1 + C.aurH + 11, 'night.chart.aurora')
     + lab(G.y2 + C.cloudH + 11, 'night.chart.clouds', '%') + (ids.noMoon ? '' : lab(G.y4 - 4, 'night.chart.moon'));
-  // Mahdollisuus-käyrä poistettu (ESIKATSELU 3.12.2026): mahdollisuus lasketaan yhä (paras aika, luokka), ei näytetä.
+  // Mahdollisuus-käyrä poistettu (päätös 121): mahdollisuus lasketaan yhä (paras aika, luokka), ei näytetä.
   // Revontulet: porrasviiva (tasainen 3 h, hyppy jakson vaihtuessa), Kp portaan kohdalla
   // Korkeus = Kp, asteikko yön omista arvoista (kokonaisluvuiksi pyöristetty,
   // vähintään kpMinSpan) kuten OP:n kaaviossa -> 3,7 ja 4,3 erottuvat.
@@ -11230,7 +11230,7 @@ function nightNoDataHTML(n, G, miss, yMid){
 }
 // V2: arvoikkuna (aika / mahdollisuus / pilvisyys ja Kp). V2:ssa on kolme
 // suuretta, joten arvoriville mahdollisuus nimineen ja kolmanteen riviin muut.
-// ESIKATSELU 3.12.2026: ei prosenttia; rivit aika / pilvisyys · Kp / "Kuu näkyvissä" tai "Kuu ei näkyvissä" (kuu horisontin yläpuolella).
+// päätös 121: ei prosenttia; rivit aika / pilvisyys · Kp / "Kuu näkyvissä" tai "Kuu ei näkyvissä" (kuu horisontin yläpuolella).
 function nightMoonUpAt(n, tt){
   if(!n.moon) return null;
   return moonUpSpans(n, n.hours[0].t.getTime(), Math.max(n.end.getTime(), n.hours[n.hours.length - 1].t.getTime() + 1)).some(([a, b]) => tt >= a && tt <= b);
@@ -11251,7 +11251,7 @@ function bindNightChart(n, ids = NIGHT_IDS){
     let i = -1;
     n.hours.forEach((h, k) => { if((h.cloud || h.aur) && (i < 0 || Math.abs(G.hx(k) - x) < Math.abs(G.hx(i) - x))) i = k; });
     if(i < 0) return null;
-    // Piste pilvisyyskäyrällä (mahdollisuus-käyrä poistettu, ESIKATSELU 3.12.2026).
+    // Piste pilvisyyskäyrällä (mahdollisuus-käyrä poistettu, päätös 121).
     const cl = n.hours[i].cloud, C = NIGHT_CHART;
     return {key: i, x: G.hx(i), y: cl ? G.y2 + C.cloudH - cl.pct/100*C.cloudH : null, html: nightReadoutHTML(n, i)};
   })});
@@ -11299,7 +11299,7 @@ const WEEK = {
   polarFrom: 16, polarTo: 8,   // kaamos (pimeää koko vrk): yö klo 16-08
 };
 const week = {tiles: new Map(), kp27: null, kp27State: null, nights: null, detail: null, skipPop: false, from: null};
-const ND_IDS = {wrap: 'ndChartWrap', svg: 'ndChart', width: 'ndBody'};   // ESIKATSELU 3.12.2026: KUU-rivi palautettu (kumoaa päätöksen 102 noMoon-muutoksen)
+const ND_IDS = {wrap: 'ndChartWrap', svg: 'ndChart', width: 'ndBody'};   // päätös 121: KUU-rivi palautettu (kumoaa päätöksen 102 noMoon-muutoksen)
 
 function weekTileIdx(lat, lon){
   const T = WEEK.tile;
@@ -11473,15 +11473,18 @@ function moonIconSVG(m, size = 18){
   const lit = d === 'full' ? '<circle class="m-lit" r="' + r + '"/>' : d ? '<path class="m-lit" d="' + d + '"/>' : '';
   return '<svg class="moon-ico" viewBox="-8 -8 16 16" width="' + size + '" height="' + size + '" aria-hidden="true"><circle class="m-dark" r="' + r + '"/>' + lit + '</svg>';
 }
-// ESIKATSELU 3.12.2026 (ei päätös): 7 vrk -listassa ei prosenttia. Sarake "Paras aika": lyhyt aikaikkuna + luokka alla.
+// Päätös 121 (3.12.2026): 7 vrk -listassa ei prosenttia. Sarake "Paras aika": lyhyt aikaikkuna + luokka alla.
 // Luokat yön suurimmasta mahdollisuudesta (lasketaan yhä sisäisesti): Erittäin heikko < NIGHT_WEAK_MAX (5), sitten
 // AuroraCore.visClass (päätös 34: Heikko < 15, Kohtalainen < 40, Hyvä). Erittäin heikko -> aikaikkunan tilalla "–".
-// Vihreä korostus alkaa WEEK_HI_FROM-luokasta: muunnelma A 'mid' (Kohtalainen), B 'good' (Hyvä, päätös 34).
-// Esikatselussa valinta osoitteella ?wkhi=A tai ?wkhi=B (oletus B).
+// Vihreä korostus (Pekka 3.12.2026): VAIN listan paras luokka (kaikki 7 yötä), esim. jos Kohtalainen on viikon paras, vain
+// Kohtalaiset yöt vihreinä. Erittäin heikkoa ei korosteta koskaan.
 const WEEK_CLASSES = ['vweak', 'weak', 'mid', 'good'];
-let WEEK_HI_FROM = /[?&]wkhi=a\b/i.test(location.search) ? 'mid' : 'good';
 const weekClass = max => max == null ? null : max < NIGHT_WEAK_MAX ? 'vweak' : AuroraCore.visClass(max);
-const weekClassHi = cls => cls != null && WEEK_CLASSES.indexOf(cls) >= WEEK_CLASSES.indexOf(WEEK_HI_FROM);
+function weekTopClass(nights){
+  let top = -1;
+  for(const n of nights || []) if(n && n.kind === 'ok') top = Math.max(top, WEEK_CLASSES.indexOf(weekClass(n.max)));
+  return top > 0 ? WEEK_CLASSES[top] : null;
+}
 function weekTimeText(n){
   if(n.max == null) return n.loading ? '…' : NO_DATA();
   if(n.approx || !n.best || weekClass(n.max) === 'vweak') return '–';   // yöt 4-7: koko yön Kp, ei tuntiaikaa
@@ -11501,10 +11504,10 @@ function weekSrcMark(n){
   const txt = k === 'e7d' ? e : k === 'mix' && m !== e ? m + ' / ' + e : m;
   return '<small class="wk-src">' + escHtml(txt) + '</small>';
 }
-function weekRowHTML(n, bestK){
+function weekRowHTML(n, bestK, topCls){
   const dd = '<span class="wk-day"><b>' + escHtml(weekDay(n.date)) + '</b><small>' + escHtml(weekDate(n.date)) + '</small></span>';
   if(n.kind !== 'ok') return '<div class="wk-row off">' + dd + '<span class="wk-nodark">' + escHtml(t('week.noDark')) + '</span></div>';
-  const cls = weekClass(n.max), hi = weekClassHi(cls);
+  const cls = weekClass(n.max), hi = cls != null && cls === topCls;
   const cl = n.cloudMean == null ? (n.loading ? '…' : noDataHTML()) : n.cloudMean + ' %';
   const kp = n.kpMax == null ? null : n.approx ? '~' + fmtNum(n.kpMax, 0) : fmtNum(n.kpMax, 1);
   const aria = weekDayDate(n.date) + ': ' + t('week.col.vis') + ' ' + weekVisText(n);
@@ -11528,7 +11531,7 @@ function renderWeek(){
   }
   loadKp27();
   const nights = week.nights = weekCompute(sub.lat, sub.lon);
-  const best = weekBestNight(nights);
+  const best = weekBestNight(nights), topCls = weekTopClass(nights);
   const loading = nights.slice(0, WEEK.exactNights).some(n => n.loading);
   // Säämallipilleri otsikon oikealla (2026-10-28, sama kuin Tänä yönä). Ilmaisversiossa 1. yön lähde
   // (meteorologien ennuste tai varamalli, 2026-11-11); Pro: kartan malli (nightModel = kartan malli).
@@ -11536,14 +11539,14 @@ function renderWeek(){
     + nightModelPillHTML(nightSrcOf(n1 && n1.hours)) + '</div>';
   sum.innerHTML = best
     ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
-      + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // ESIKATSELU 3.12.2026: ei %:ia, ulkoasu ennallaan
+      + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // päätös 121: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
     : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>');
   let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis'))
     + '</span><span>' + escHtml(t('week.col.clouds')) + '</span><span>' + escHtml(t('week.col.kp')) + '</span><span>' + escHtml(t('week.col.moon')) + '</span></div>';
   nights.forEach((n, k) => {
     if(k === WEEK.exactNights) html += '<div class="wk-sep">' + escHtml(t('week.approxSep')) + '</div>';
-    html += weekRowHTML(n, best ? best.k : -1);
+    html += weekRowHTML(n, best ? best.k : -1, topCls);
   });
   list.innerHTML = html;
   // Alaosassa vain napautusvihje (2026-11-11, käyttäjän päätös: mallimerkit, niiden selite ja lähdeteksti pois).
@@ -11635,8 +11638,8 @@ $('weekList').addEventListener('click', e => { const r = e.target.closest('.wk-r
    ruksi, Esc ja taustan napautus sulkevat.
    ══════════════════════════════════════════════════════════════ */
 const GLOSSARY = [
-  {id: 'idx',     title: 'info.index',      body: 'gl.idx'},   // ESIKATSELU 3.12.2026: idxScale pois (Tänä yönä / 7 vrk eivät näytä %)
-  {id: 'best',    title: 'week.col.vis',    body: 'gl.best'},   // ESIKATSELU 3.12.2026: Paras aika ja luokat
+  {id: 'idx',     title: 'info.index',      body: 'gl.idx'},   // päätös 121: idxScale pois (Tänä yönä / 7 vrk eivät näytä %)
+  {id: 'best',    title: 'week.col.vis',    body: 'gl.best'},   // päätös 121: Paras aika ja luokat
   {id: 'aurora',  title: 'chip.aurora',     body: 'gl.aurora'},
   {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp', extra: 'gl.kpSrc'},
   {id: 'bz',      title: 'swc.name.bz',     body: 'swc.desc.bz'},

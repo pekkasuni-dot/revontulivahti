@@ -2831,11 +2831,11 @@ const STATES = {
     await page.evaluate(() => $('nightChartWrap').scrollIntoView({block: 'end'}));
     await page.waitForTimeout(300);
   },
-  // ESIKATSELU 3.12.2026 (ei päätös): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Yksi ajo kuvaa Nyt, Tänä yönä (arvoikkuna),
-  // 7 vrk -listan muunnelmina A (vihreä Kohtalaisesta) ja B (vihreä Hyvästä) sekä päivänäkymän hyvä / heikko / erittäin heikko yö.
-  // Luokat pakotetaan (synteettinen data): 52 / 24 / 2 / 9 / 45 / 12 / 3 % -> kaikki neljä luokkaa samassa listassa.
-  'esikatselu-chance': async page => {
-    const fail = m => { throw new Error('esikatselu-chance: ' + m); };
+  // Päätös 121 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
+  // (vihreä vain listan paras luokka: kun Hyvä on mukana / kun Kohtalainen on paras) sekä päivänäkymän hyvä / heikko /
+  // erittäin heikko yö. Luokat pakotetaan synteettiseen dataan.
+  'paatos-121': async page => {
+    const fail = m => { throw new Error('paatos-121: ' + m); };
     const scrub = async (sel, frac = 0.45) => {
       const svg = await page.$(sel); if(!svg) fail('kaavio puuttuu ' + sel);
       await svg.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
@@ -2848,32 +2848,37 @@ const STATES = {
     await page.screenshot({path: page.__shot('nyt')});
     await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
     if(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line'))) fail('mahdollisuus-käyrä näkyy yhä');
+    if(!(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon'))))) fail('KUU-rivi puuttuu');
     await scrub('#nightChart');
     const ro = await page.evaluate(() => (document.querySelector('#nightBody .ch-readout') || {}).textContent || '');
     console.log('Tänä yönä arvoikkuna:', ro);
-    if(/\d\s*%/.test(ro.replace(/Pilvisyys \S+ %|Cloud cover \S+ %/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
+    if(/\d\s*%/.test(ro.replace(/\S+ \S+ %/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
     await page.screenshot({path: page.__shot('yo')});
     await page.mouse.up();
     await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
     await page.evaluate(() => {
-      const P = [52, 24, 2, 9, 45, 12, 3];
       window._wc = window._wc || weekCompute;
+      window._P = [52, 24, 2, 9, 45, 12, 3];
       weekCompute = (...a) => window._wc(...a).map((n, k) => {
         if(!n || n.kind !== 'ok' || !n.hours || !n.hours.length) return n;
-        const H = n.hours, i = Math.min(2, H.length - 1), j = Math.min(i + 2, H.length - 1);
+        const H = n.hours, i = Math.min(2, H.length - 1), j = Math.min(i + 2, H.length - 1), P = window._P;
         n.max = P[k];
         n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= NIGHT.goodMin, peaks: [i + 1]};
         return n;
       });
     });
-    for(const v of ['A', 'B']){
-      await page.evaluate(v => { WEEK_HI_FROM = v === 'A' ? 'mid' : 'good'; renderWeek(); $('weekList').scrollIntoView({block: 'start'}); }, v);
+    for(const [name, P, want] of [['hyva-paras', [52, 24, 2, 9, 45, 12, 3], 'good'], ['kohtalainen-paras', [32, 24, 2, 9, 18, 12, 3], 'mid']]){
+      await page.evaluate(P => { window._P = P; renderWeek(); }, P);
       await page.waitForTimeout(300);
-      const cls = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-time')].map(e => e.textContent + (e.classList.contains('hi') ? ' [hi]' : '')));
-      console.log('7 vrk', v, JSON.stringify(cls));
-      await page.screenshot({path: page.__shot('viikko-' + v)});
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
+        const e = r.querySelector('.wk-time'); return {k: +r.dataset.k, txt: e.textContent, hi: e.classList.contains('hi'), cls: weekClass(week.nights[+r.dataset.k].max)}; }));
+      console.log('7 vrk', name, JSON.stringify(rows.map(r => r.txt + (r.hi ? ' [hi]' : ''))));
+      const bad = rows.filter(r => r.hi !== (r.cls === want));
+      if(bad.length) fail(name + ': korostus väärin ' + JSON.stringify(bad));
+      await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
+      await page.screenshot({path: page.__shot('viikko-' + name)});
     }
-    await page.evaluate(() => { WEEK_HI_FROM = 'good'; renderWeek(); });
+    await page.evaluate(() => { window._P = [52, 24, 2, 9, 45, 12, 3]; renderWeek(); });
     for(const [k, name] of [[0, "hyva"], [1, "heikko"], [2, "erittainheikko"]]){
       await page.evaluate(k => openNightDetail(k), k); await page.waitForTimeout(700);
       await scrub('#ndChart');

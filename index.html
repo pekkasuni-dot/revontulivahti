@@ -2152,7 +2152,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.453';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11535,8 +11535,8 @@ function renderWeek(){
   const n1 = nights[0], head = p => '<div class="nt-head">' + p
     + nightModelPillHTML(nightSrcOf(n1 && n1.hours)) + '</div>';
   sum.innerHTML = best
-    ? head('<p class="nt-best' + (weekClassHi(weekClass(best.max)) ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
-      + escHtml(t('night.best', {times: nightBestTimes(best.best, true)}) + ' · ' + t('week.cls.' + weekClass(best.max))) + '</p>'
+    ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
+      + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // ESIKATSELU 3.12.2026: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
     : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>');
   let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis'))

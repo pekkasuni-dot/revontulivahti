@@ -1505,6 +1505,66 @@ const STATES = {
     if(g) fail('hälytykset eivät odottaneet');
     console.log('maksut-kauppa: OK');
   },
+  // V5 (Julkaisutarkastus 3, 3.12.2026): uusiutuva tilaus jakson vaihteessa, palautus ja oikea päättyminen.
+  // Simuloitu iOS-kauppaversio: CustomerInfo vaihdetaan kesken (vanha tieto, ei verkkoa, tuore tieto, peruttu tilaus).
+  'kauppa-uusiutuminen': async page => {
+    const fail = m => { throw new Error('kauppa-uusiutuminen: ' + m); };
+    const ev = (f, a) => page.evaluate(f, a);
+    await page.waitForTimeout(500);
+    // sub(jakson loppu suhteessa nyt, haun hetki suhteessa nyt, lisäkentät)
+    await ev(() => { window.__sub = (exp, req, o = {}) => ({requestDateMillis: Date.now() + req, nonSubscriptionTransactions: [],
+      entitlements: {active: exp > 0 ? {pro: {identifier: 'pro', isActive: true, store: 'APP_STORE', productIdentifier: 'fi.suni.auroraweather.pro.6m',
+        willRenew: true, expirationDateMillis: Date.now() + exp, latestPurchaseDateMillis: Date.now() - 30 * 864e5, ...o}} : {},
+        all: {pro: {identifier: 'pro', isActive: exp > 0, store: 'APP_STORE', productIdentifier: 'fi.suni.auroraweather.pro.6m',
+        willRenew: true, expirationDateMillis: Date.now() + exp, latestPurchaseDateMillis: Date.now() - 30 * 864e5, ...o}}}}); });
+    const snap = () => ev(() => ({pro: Features.isPro(), chip: !$('proChip').hidden, model: state.cloudModel, wind: state.windLevel,
+      savedModel: localStorage.getItem('rv-cloud-model'), savedWind: localStorage.getItem('rv-wind-level'), cache: JSON.parse(localStorage.getItem('rv-pro-ent') || 'null')}));
+    // 1) tilaus voimassa -> Pro-valinnat
+    await ev(() => { window.__rc.ci = window.__sub(30 * 864e5, 0); window.__rc.emit(); });
+    await ev(() => { switchCloudModel('harmonie'); setWindLevel('500'); });
+    await page.waitForTimeout(300);
+    let s = await snap();
+    if(!s.pro || s.model !== 'harmonie' || s.wind !== '500' || !(s.cache && s.cache.renews)) fail('lähtötila ' + JSON.stringify(s));
+    // 2) jakson vaihde, sovellus palaa etualalle ilman verkkoa: tallennettu jakso päättyi minuutti sitten, haku epäonnistuu
+    await ev(() => { window.__rc.ciFail = true; const c = JSON.parse(localStorage.getItem('rv-pro-ent'));
+      Features.setEntitlement({...c, expires: Date.now() - 60e3, checked: Date.now() - 3600e3});
+      document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(300);
+    s = await snap();
+    if(!s.pro || !s.chip || s.model !== 'harmonie' || s.wind !== '500') fail('jakson vaihde ilman verkkoa ' + JSON.stringify(s));
+    // 3) SDK:n vanha välimuisti (haettu ennen jakson loppua, oikeus jo "ei aktiivinen") -> yhä Pro
+    await ev(() => { window.__rc.ci = window.__sub(-60e3, -3600e3); window.__rc.emit(); });
+    s = await snap();
+    if(!s.pro || s.model !== 'harmonie') fail('vanha välimuisti ' + JSON.stringify(s));
+    // 4) yhteys palaa, kauppa on uusinut tilauksen -> uusi jakso, valinnat ennallaan
+    await ev(() => { window.__rc.ciFail = false; window.__rc.ci = window.__sub(182 * 864e5, 0); document.dispatchEvent(new Event('visibilitychange')); });
+    await page.waitForTimeout(300);
+    s = await snap();
+    if(!s.pro || s.model !== 'harmonie' || s.wind !== '500' || !(s.cache.expires > Date.now() + 100 * 864e5)) fail('uusiutui ' + JSON.stringify(s));
+    // 5) tuore tieto jakson lopun jälkeen, uusiutuu yhä (Play uusii päättymishetkellä): 1 h odotus
+    await ev(() => { window.__rc.ci = window.__sub(-10 * 60e3, 0); window.__rc.emit(); });
+    if(!(await snap()).pro) fail('tuore tieto, odotus 1 h');
+    // 6) maksuongelma -> ei odotusta
+    await ev(() => { window.__rc.ci = window.__sub(-60e3, 0, {billingIssueDetectedAtMillis: Date.now() - 864e5}); window.__rc.emit(); });
+    s = await snap();
+    if(s.pro || s.model !== 'ecmwf' || s.savedModel !== 'harmonie') fail('maksuongelma ' + JSON.stringify(s));
+    // 7) palautus (Palauta ostot): vuositilaus -> Pro-valinnat palaavat
+    await ev(() => openProBuy()); await page.waitForTimeout(300);
+    await page.click('#psRestore'); await page.waitForTimeout(1800);
+    s = await snap();
+    if(!s.pro || s.model !== 'harmonie' || s.wind !== '500') fail('palautus ' + JSON.stringify(s));
+    // 8) tilaus oikeasti päättyy: peruttu (willRenew false), tuore tieto jakson lopun jälkeen -> ilmainen, tallennus säilyy
+    await ev(() => { window.__rc.ci = window.__sub(-60e3, 0, {willRenew: false, unsubscribeDetectedAtMillis: Date.now() - 10 * 864e5}); window.__rc.emit(); });
+    s = await snap();
+    if(s.pro || s.chip || s.model !== 'ecmwf' || s.wind !== 'surface' || s.savedModel !== 'harmonie' || s.savedWind !== '500') fail('päättyi ' + JSON.stringify(s));
+    // 9) peruttu tilaus jakson lopussa ilman tuoretta tietoa: ei odotusta
+    await ev(() => { window.__rc.ci = window.__sub(60e3, 0, {willRenew: false}); window.__rc.emit(); });
+    if(!(await snap()).pro) fail('peruttu, jakso vielä voimassa');
+    await ev(() => { const c = JSON.parse(localStorage.getItem('rv-pro-ent')); Features.setEntitlement({...c, expires: Date.now() - 1000}); proCheck(); });
+    if((await snap()).pro) fail('peruttu tilaus jäi voimaan jakson jälkeen');
+    await page.screenshot({path: page.__shot('paattyi')});
+    console.log('kauppa-uusiutuminen: OK');
+  },
   // Aurora Atlas Pro -näkymä (päätös 95) ja testiostojen virheet 3-5 (26.11.2026), simuloitu iOS-kauppaversio.
   'kauppa-pro-nakyma': async page => {
     const fail = m => { throw new Error('kauppa-pro-nakyma: ' + m); };
@@ -3643,7 +3703,7 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
-    if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma') await ctx.addInitScript(withKey => {
+    if(state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' || state === 'kauppa-uusiutuminen') await ctx.addInitScript(withKey => {
       window.__RV_RC_TEST_KEYS = withKey ? {ios: 'appl_testi'} : {ios: '', android: ''};   // ilman avainta: oikeat avaimet tyhjiksi
       const pkg = (id, type, pid, price) => ({identifier: id, packageType: type, product: {identifier: pid, priceString: price}});
       const PASS = 'fi.suni.auroraweather.pro.pass7';
@@ -3655,7 +3715,7 @@ for(const size of sizes){
         configure: rec('configure'),
         invalidateCustomerInfoCache: rec('invalidateCustomerInfoCache'),
         addCustomerInfoUpdateListener: async cb => { R.lis = cb; return 'cb1'; },
-        getCustomerInfo: rec('getCustomerInfo', () => ({customerInfo: R.ci})),
+        getCustomerInfo: rec('getCustomerInfo', () => { if(R.ciFail) throw {code: '10', message: 'offline'}; return {customerInfo: R.ci}; }),
         getOfferings: rec('getOfferings', () => { if(R.offFail) throw {code: '10', message: 'offline'};
           return {current: {identifier: 'default', availablePackages: [pkg('$rc_weekly', 'WEEKLY', PASS, '4,49 €'),
             pkg('$rc_six_month', 'SIX_MONTH', 'fi.suni.auroraweather.pro.6m', '10,99 €'), pkg('$rc_annual', 'ANNUAL', 'fi.suni.auroraweather.pro.1y', '19,99 €')]}}; }),
@@ -3672,7 +3732,7 @@ for(const size of sizes){
         registerPlugin: name => name === 'Purchases' ? purchases : name === 'ManageSubscriptions' ? manage : name !== 'Preferences' ? {} : {
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
-    }, state === 'maksut-kauppa' || state === 'kauppa-pro-nakyma');
+    }, state === 'maksut-kauppa' || state === 'kauppa-pro-nakyma' || state === 'kauppa-uusiutuminen');
     if(state === 'reitti-ios' || state === 'reitti-android') await ctx.addInitScript(plat => {
       window.__open = [];
       const launcher = {canOpenUrl: async ({url}) => ({value: url.startsWith('comgooglemaps')}),
@@ -3705,7 +3765,7 @@ for(const size of sizes){
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
       : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"'
-      : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' ? ' data-native="1"' : '';
+      : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' || state === 'kauppa-uusiutuminen' ? ' data-native="1"' : '';
     if(htmlAttr) await ctx.route(/\/index\.html(\?|$)/, async r => {
       const resp = await r.fetch();
       r.fulfill({response: resp, body: (await resp.text()).replace('<html lang="fi">', '<html lang="fi"' + htmlAttr + '>')});

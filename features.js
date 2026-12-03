@@ -86,6 +86,15 @@ const LIMITS = {
    ios = App Store Connectin tuotetunnus, android = Google Playn tilaus:perussuunnitelma (RevenueCatin muoto),
    pkg = RevenueCatin tarjouksen 'default' paketti. Tunnukset: toimeksianto "RevenueCat-maksut" (Pekka 23.11.). */
 const PASS_DAYS = 7;
+/* V5 (Julkaisutarkastus 3, Toimeksianto 6, 3.12.2026): uusiutuvan tilauksen jakson vaihde. Tallennettu päättymisaika on
+   KULUVAN jakson loppu; uusi jakso tulee kaupasta vasta, kun RevenueCatilta haetaan tuore tila. Siihen asti uusiutuva
+   tilaus (willRenew, ei peruttu, ei maksuongelmaa) pysyy Prona:
+   - RENEW_GRACE_STALE_MS 72 h, kun viimeisin tieto on haettu ENNEN jakson loppua (ei voi tietää uusiutumisesta:
+     sovellus palaa etualalle, ilman verkkoa, SDK:n vanha välimuisti);
+   - RENEW_GRACE_FRESH_MS 1 h, kun tieto on haettu jakson lopun jälkeen ja kauppa ei vielä näytä uutta jaksoa
+     (Google Play uusii vasta päättymishetkellä, RevenueCat saa tiedon viiveellä).
+   Peruttu tilaus (willRenew false / unsubscribeDetectedAt) ja passit päättyvät tasan päättymisaikana. */
+const RENEW_GRACE_STALE_MS = 72 * 3600e3, RENEW_GRACE_FRESH_MS = 3600e3;
 const PRODUCTS = [
   {id: 'pro_pass_7d', period: 'pass7d', renews: false, days: PASS_DAYS,
     ios: 'fi.suni.auroraweather.pro.pass7', android: 'pro:pass-7d', pkg: '$rc_weekly'},
@@ -97,7 +106,7 @@ const PRODUCTS = [
 // Passin tunnukset, joilla ostoaika luetaan nonSubscriptionTransactionsista (iOS; testikaupassa sisäinen tunnus).
 const PASS_IDS = PRODUCTS.filter(p => !p.renews).flatMap(p => [p.ios, p.id]);
 
-let entitlement = {pro: false, source: null, expires: null};
+let entitlement = {pro: false, source: null, expires: null, renews: false, checked: null};
 let paywall = false;   // enablePaywall() kytkee päälle (vain kun PAYWALL_ENABLED)
 
 /* Testitila (2026-10-28, VAIN testaukseen: ?debug tai TestFlight-käännös, ks. index.html PRO_TEST_UI):
@@ -117,7 +126,19 @@ function isPro(){
 // (entitlement.serverTime): kellon siirto taaksepäin ei pidennä passia tai tilausta.
 function entActive(now = Date.now()){
   const t = Math.max(now, entitlement.serverTime || 0);
-  return entitlement.pro === true && (entitlement.expires == null || entitlement.expires > t);
+  return entitlement.pro === true && (entitlement.expires == null || entitlement.expires > t || t < renewGraceEnd(entitlement));
+}
+// Uusiutuvan tilauksen odotuksen loppu (V5): 0 = ei odotusta (passi, peruttu tilaus, ei päättymisaikaa).
+// e.checked = milloin tieto haettiin (palvelimen aika tai haun hetki); puuttuu -> tieto vanha (odotus 72 h).
+function renewGraceEnd(e){
+  if(!e || !e.renews || !(e.expires > 0)) return 0;
+  const fresh = e.checked != null && e.checked >= e.expires;
+  return e.expires + (fresh ? RENEW_GRACE_FRESH_MS : RENEW_GRACE_STALE_MS);
+}
+// Oikeuden viimeinen voimassaolohetki (odotus mukaan lukien) ja kuluvan jakson loppu: ajastimet (index.html proTimerSet).
+function entTimes(){
+  return {expires: entitlement.expires, end: entitlement.expires == null ? null : Math.max(entitlement.expires, renewGraceEnd(entitlement)),
+    renews: entitlement.renews};
 }
 // Kauppaversio: maksumuuri päälle (index.html, kun RevenueCat on käytössä). Palauttaa tilan.
 function enablePaywall(){ paywall = PAYWALL_ENABLED; return paywall; }
@@ -179,8 +200,10 @@ function limit(id){
 function setEntitlement(e){
   const x = e && Number(e.expires);
   const st = e && Number(e.serverTime);
+  const ck = e && Number(e.checked);
   entitlement = {pro: !!(e && e.pro), source: (e && e.source) || null, expires: x > 0 ? x : null,
-    product: (e && e.product) || null, serverTime: st > 0 ? st : null};
+    product: (e && e.product) || null, serverTime: st > 0 ? st : null,
+    renews: !!(e && e.renews) && (e.source !== 'pass'), checked: ck > 0 ? ck : null};
   return isPro();
 }
 function getEntitlement(){ return {...entitlement, active: entActive()}; }
@@ -201,6 +224,14 @@ function ciServerTime(ci){
   const m = ci.requestDateMillis != null ? Number(ci.requestDateMillis) : (ci.requestDate ? Date.parse(ci.requestDate) : NaN);
   return m > 0 ? m : null;
 }
+// Uusiutuuko tilaus: willRenew, ei peruttu, ei maksuongelmaa, tuote ei ole passi (Googlen prepaid / iOS-passi).
+function entRenews(e){
+  if(!e || e.willRenew !== true) return false;
+  if(e.unsubscribeDetectedAtMillis != null || e.unsubscribeDetectedAt) return false;
+  if(e.billingIssueDetectedAtMillis != null || e.billingIssueDetectedAt) return false;
+  const p = productOf(e.productIdentifier, e.productPlanIdentifier);
+  return !(p && !p.renews) && !PASS_IDS.includes(e.productIdentifier);
+}
 function entitlementFromCustomerInfo(ci, deviceNow = Date.now()){
   const none = {pro: false, source: null, expires: null, product: null};
   if(!ci || typeof ci !== 'object') return none;
@@ -210,11 +241,17 @@ function entitlementFromCustomerInfo(ci, deviceNow = Date.now()){
   const ents = ci.entitlements || {};
   let e = (ents.active || {})[ENTITLEMENT_ID] || null;
   if(!e && ents.all && ents.all[ENTITLEMENT_ID] && ents.all[ENTITLEMENT_ID].isActive) e = ents.all[ENTITLEMENT_ID];
+  // V5: jakson vaihteessa SDK voi antaa uusiutuvan tilauksen jo "ei aktiivisena" (vanha tieto) -> luetaan myös all-listasta.
+  const eAll = (ents.all || {})[ENTITLEMENT_ID] || null;
+  if(!e && eAll && entRenews(eAll)) e = eAll;
   const cands = [];
-  if(e && e.isActive !== false && !(PASS_IDS.includes(e.productIdentifier) && e.expirationDate == null && e.expirationDateMillis == null)){
+  if(e && !(PASS_IDS.includes(e.productIdentifier) && e.expirationDate == null && e.expirationDateMillis == null)){
     const ms = e.expirationDateMillis != null ? Number(e.expirationDateMillis)
       : (e.expirationDate ? Date.parse(e.expirationDate) : null);
-    if(ms == null || !(ms > 0) || ms > now) cands.push({expires: ms > 0 ? ms : null, source: e.store || 'revenuecat', product: e.productIdentifier || null});
+    const c = {expires: ms > 0 ? ms : null, source: e.store || 'revenuecat', product: e.productIdentifier || null};
+    if(entRenews(e)) Object.assign(c, {renews: true, checked: server != null ? server : deviceNow});
+    if(e.isActive !== false && (ms == null || !(ms > 0) || ms > now)) cands.push(c);
+    else if(c.renews && ms > 0 && now < renewGraceEnd(c)) cands.push(c);   // V5: uusiutuu, uutta jaksoa ei vielä tiedetä
   }
   const passes = [];
   for(const tx of ci.nonSubscriptionTransactions || []){
@@ -265,10 +302,11 @@ function proStatusFromCustomerInfo(ci, deviceNow = Date.now()){
   const passUntil = passEnd > now ? passEnd : null;
   // Voimassa oleva uusiutuva tilaus näytetään AINA ensisijaisesti (26.11.2026: passi + 6 kk ostettuna peräkkäin näytti
   // vain passin, koska TestFlightin nopeutettu tilaus päättyi passia aiemmin). Passin päivät omalla rivillään (passUntil).
-  if(ent && ent.isActive !== false){
+  const inGrace = !!(e.renews && ent && e.product === (ent.productIdentifier || null));   // V5: jakson vaihde
+  if(ent && (ent.isActive !== false || inGrace)){
     const p = productOf(ent.productIdentifier, ent.productPlanIdentifier);
     const x = ms(ent.expirationDateMillis, ent.expirationDate);
-    const live = x == null || x > now;
+    const live = x == null || x > now || inGrace;
     const renews = p ? p.renews : !!ent.willRenew;
     if(live && renews){
       const cancelled = ent.unsubscribeDetectedAtMillis != null || !!ent.unsubscribeDetectedAt;
@@ -326,7 +364,7 @@ root.Features = {
   PAYWALL_ENABLED, ENTITLEMENT_ID, PASS_DAYS, PASS_IDS, ciServerTime, enablePaywall, paywallOn, getEntitlement,
   entitlementFromCustomerInfo, proStatusFromCustomerInfo, productOf, matchPackages, purchaseErrorKind, FREE_MODELS, NIGHT_FREE_MODEL, FEATURES, LIMITS, PRODUCTS, TEST_MODES, setTestMode, getTestMode,
   isPro, hasProSubscription, tierOf, canUse, modelFeature, canUseModel, nightModel, limit, placesCounted, canAddPlace,
-  proBenefits, setEntitlement, list, _setPaywallForTest,
+  proBenefits, setEntitlement, entTimes, renewGraceEnd, RENEW_GRACE_STALE_MS, RENEW_GRACE_FRESH_MS, list, _setPaywallForTest,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.Features;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

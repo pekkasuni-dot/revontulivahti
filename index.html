@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.450';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.451';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2693,7 +2693,8 @@ const RC = {plugin: null, key: '', known: false, refreshing: null, ci: null, off
   RC.key = key; RC.plugin = cap.registerPlugin('Purchases');
   if(RC_DEV_MODE) Features.setTestMode('open');   // oikea oikeus ratkaisee, ei testitila
   Features.enablePaywall();
-  try{ const c = JSON.parse(localStorage.getItem(RC_CACHE_KEY) || 'null'); if(c && c.pro) Features.setEntitlement(c); }catch(e){}
+  // V5: välimuistissa myös uusiutuminen (renews) ja tiedon hakuhetki (checked) -> jakson vaihde ilman verkkoa pysyy Prona.
+  try{ const c = JSON.parse(localStorage.getItem(RC_CACHE_KEY) || 'null'); if(c && c.pro) Features.setEntitlement({...c, checked: c.checked || c.at}); }catch(e){}
 })();
 const CLOUD_MODEL_KEY = 'rv-cloud-model';
 
@@ -5708,7 +5709,8 @@ function rcApply(ci){
   const was = Features.isPro(), first = !RC.known;
   const e = Features.entitlementFromCustomerInfo(ci);
   Features.setEntitlement(e); RC.known = true;
-  try{ localStorage.setItem(RC_CACHE_KEY, JSON.stringify(e.pro ? {pro: true, expires: e.expires, source: e.source, at: Date.now()} : {pro: false, at: Date.now()})); }catch(x){}
+  try{ localStorage.setItem(RC_CACHE_KEY, JSON.stringify(e.pro ? {pro: true, expires: e.expires, source: e.source, renews: !!e.renews,
+    checked: e.checked || Date.now(), at: Date.now()} : {pro: false, at: Date.now()})); }catch(x){}
   proTimerSet();
   if(first) proStateChanged(was); else proCheck();
   renderProNav(); if(!$('proView').hidden) renderProView();
@@ -5929,26 +5931,36 @@ function proCheck(){
   if(proShown !== Features.isPro()) proStateChanged(proShown);
   else { renderProChip(); renderProNav(); }
 }
+/* V5 (3.12.2026): uusiutuva tilaus ei putoa ilmaistasolle jakson vaihteessa. Features pitää uusiutuvan tilauksen Prona
+   tallennetun jakson lopun jälkeen, kunnes tuore tila on haettu (features.js RENEW_GRACE_*). Ajastin herää jakson
+   lopussa ja odotuksen lopussa: hakee tuoreen tilan (proRefreshCi) ja tarkistaa. Etualalle palatessa haku aina, kun
+   lisäosa on käytössä (ennen vain RC.known: käynnistys ilman verkkoa jätti tilan hakematta, V6). */
 function proTimerSet(){
   clearTimeout(RC.timer);
-  const x = Features.getEntitlement().expires, d = devProTest.expires;
-  const ends = [x, Features.getTestMode() === 'pro' ? d : null].filter(v => v > Date.now());
-  if(ends.length) RC.timer = setTimeout(() => { proTestExpire(); proCheck(); proTimerSet(); }, Math.min(Math.min(...ends) - Date.now() + 1000, 864e5));
+  const tm = Features.entTimes(), d = devProTest.expires;
+  const ends = [tm.expires, tm.end, Features.getTestMode() === 'pro' ? d : null].filter(v => v > Date.now());
+  if(ends.length) RC.timer = setTimeout(() => { proTestExpire(); proCheck(); proTimerSet(); proRefreshCi(); },
+    Math.min(Math.min(...ends) - Date.now() + 1000, 864e5));
 }
-document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); if(RC.known) proRefreshCi(); } });
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ proTestExpire(); proCheck(); proTimerSet(); if(RC.plugin) proRefreshCi(); } });
 proTimerSet();   // Dev-testipassin päättyminen (kauppaversiossa ajastin asetetaan rcApplyssa)
+/* V5 (3.12.2026): Pron päättyessä valinnat vaihdetaan ilmaisiin VAIN näytölle: malli ja tuulikorkeus jäävät talteen
+   (localStorage) ja pilvikerros muistiin (proLocked) -> Pron palatessa (uusi osto, palautus, viivästynyt uusiutuminen)
+   samat valinnat palaavat. Ennen alasajo tallensi ECMWF:n ja pinnan, eikä Pro-malli palannut. */
+let proLocked = null;
 function proStateChanged(was){
   proShown = Features.isPro();
-  if(!was && Features.isPro() && state.cloudModel === DEFAULT_CLOUD_MODEL){
-    let v = null; try{ v = localStorage.getItem(CLOUD_MODEL_KEY); }catch(e){}
-    if(v && v !== state.cloudModel && CLOUD_MODELS[v] && Features.canUseModel(v)) switchCloudModel(v);
+  if(!was && Features.isPro()){
+    let v = null, w = null; try{ v = localStorage.getItem(CLOUD_MODEL_KEY); w = localStorage.getItem(WIND_LEVEL_KEY); }catch(e){}
+    if(state.cloudModel === DEFAULT_CLOUD_MODEL && v && v !== state.cloudModel && CLOUD_MODELS[v] && Features.canUseModel(v)) switchCloudModel(v);
+    if(w && w !== state.windLevel && WIND_LEVEL_META[w] && state.windLevel === 'surface') setWindLevel(w, {silentOff: true});
+    const l = proLocked && proLocked.layer;
+    if(l && state.cloudLayer === 'total' && !cloudLocked(l) && cloudOptionAvailable(l)) setCloudLayer(l);
+    proLocked = null;
   }
-  if(!Features.canUseModel(state.cloudModel)) switchCloudModel(DEFAULT_CLOUD_MODEL);
-  if(cloudLocked(state.cloudLayer)) setCloudLayer('total');
-  if(windLocked(state.windLevel)){
-    if(state.windOn) setWindLevel('surface');   // setWindLevel kytkisi tuulen päälle, jos se on pois
-    else { state.windLevel = 'surface'; saveWindLevel('surface'); state.windGrid = null; }
-  }
+  if(!Features.canUseModel(state.cloudModel)) switchCloudModel(DEFAULT_CLOUD_MODEL, {persist: false});
+  if(cloudLocked(state.cloudLayer)){ proLocked = {layer: state.cloudLayer}; setCloudLayer('total'); }
+  if(windLocked(state.windLevel)) setWindLevel('surface', {persist: false, silentOff: true});
   renderProTest(); renderProChip(); renderProNav(); renderLayerMenu(); renderPlacesList();
   if(!$('proView').hidden) renderProView();
   proTimerSet();
@@ -6090,12 +6102,13 @@ $('devBlockPrimarySwitch').addEventListener('click', () => {
 });
 $('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!D.debug); });
 // Korkeuden vaihto (tasovalikko). Tuuli kytkeytyy päälle.
-function setWindLevel(lvl){
+// opt.persist false = ei tallenneta (Pron päättyminen, V5); opt.silentOff = tuuli pois -> vain valinta, ei kytketä päälle.
+function setWindLevel(lvl, opt = {}){
   if(lvl !== 'surface' && !proGate('windLevels', () => setWindLevel(lvl))) return;
-  if(!windLevelAvailable(state.cloudModel, lvl)) return;
+  if(!windLevelAvailable(state.cloudModel, lvl) && !(opt.silentOff && !state.windOn)) return;
   const changed = lvl !== state.windLevel;
-  if(changed){ state.windLevel = lvl; saveWindLevel(lvl); state.windGrid = null; }
-  if(!state.windOn){ setWindOn(true); return; }
+  if(changed){ state.windLevel = lvl; if(opt.persist !== false) saveWindLevel(lvl); state.windGrid = null; }
+  if(!state.windOn){ if(!opt.silentOff) setWindOn(true); return; }
   if(!changed) return;
   populateWindLevelPanel();
   updateFlag();   // lippu näyttää valitun korkeuden
@@ -10520,12 +10533,13 @@ window.addEventListener('resize', () => { if(modelQuickOpen) setModelQuickOpen(f
 function renderModelRun(){ if(modelQuickOpen) renderModelQuick(); }
 
 let cloudModelLoadSeq = 0;
-async function switchCloudModel(id){
+// opt.persist false = valinta vain näytölle, tallennettu malli säilyy (Pron päättyminen, V5).
+async function switchCloudModel(id, opt = {}){
   if(!CLOUD_MODELS[id]) return;
   if(!proGate(Features.modelFeature(id), () => switchCloudModel(id))) return;
   if(id === state.cloudModel && state.cloudGrid) return;
   state.cloudModel = id;
-  saveCloudModel(id);
+  if(opt.persist !== false) saveCloudModel(id);
   renderModelList();
   state.cloudGrid = null;
   populateCloudLayerPanel();   // malli ilman kerroksia (ECMWF) -> takaisin kokonaispilvisyyteen

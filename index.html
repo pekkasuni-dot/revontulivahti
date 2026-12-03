@@ -2153,7 +2153,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.457';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.458';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11484,7 +11484,8 @@ const WEEK_CLASSES = ['vweak', 'weak', 'mid', 'good'];
 const weekClass = max => max == null ? null : max < NIGHT_WEAK_MAX ? 'vweak' : AuroraCore.visClass(max);
 function weekTopClass(nights){
   let top = -1;
-  for(const n of nights || []) if(n && n.kind === 'ok') top = Math.max(top, WEEK_CLASSES.indexOf(weekClass(n.max)));
+  // Päätös 123 (Pekka 3.12.): yöt 4-7 ("enintään") eivät koskaan korostu eivätkä vaikuta parhaaseen luokkaan; yläraja ei ole lupaus.
+  for(const n of nights || []) if(n && n.kind === 'ok' && !n.approx) top = Math.max(top, WEEK_CLASSES.indexOf(weekClass(n.max)));
   return top >= WEEK_CLASSES.indexOf('mid') ? WEEK_CLASSES[top] : null;
 }
 function weekTimeText(n){
@@ -11510,7 +11511,7 @@ function weekSrcMark(n){
 function weekRowHTML(n, bestK, topCls){
   const dd = '<span class="wk-day"><b>' + escHtml(weekDay(n.date)) + '</b><small>' + escHtml(weekDate(n.date)) + '</small></span>';
   if(n.kind !== 'ok') return '<div class="wk-row off">' + dd + '<span class="wk-nodark">' + escHtml(t('week.noDark')) + '</span></div>';
-  const cls = weekClass(n.max), hi = cls != null && cls === topCls;
+  const cls = weekClass(n.max), hi = !n.approx && cls != null && cls === topCls;   // päätös 123: yöt 4-7 ei korostusta
   const cl = n.cloudMean == null ? (n.loading ? '…' : noDataHTML()) : n.cloudMean + ' %';
   // Päätös 123 (K5): yöt 4-7 "enintään" (Kp-sarake 34 px -> merkki ≤, ääneen luettuna sana).
   const kp = n.kpMax == null ? null : n.approx ? '≤ ' + fmtNum(n.kpMax, 0) : fmtNum(n.kpMax, 1);

@@ -1,6 +1,6 @@
 # Ovaalimalli 1: Tänä yönä- ja 7 vrk -arvion uusi perusta (Toimeksianto 6, versio 1.1 vaihe 1)
 
-Tehty 3.12.2026. Pohja: päätökset 34, 47, 70, 100, 120 (kohta 1), 122 ja 123 sekä DATA-ARVIOINTI-1 (K1, K5, K8, V2, H5, luku 7).
+Tehty 3.12.2026, täydennetty 4.12.2026 (Pekan valinnat: päätös 124). Pohja: päätökset 34, 47, 70, 100, 120 (kohta 1), 122 ja 123 sekä DATA-ARVIOINTI-1 (K1, K5, K8, V2, H5, luku 7).
 **Selvitys:** sovellukseen, hälytyksiin ja ajastuksiin ei ole tehty muutoksia. Raportti sisältää ja korvaa saman päivän
 luonnoksen OVAALIMALLI-SELVITYS.md (Toimeksianto 6 B).
 
@@ -415,8 +415,11 @@ ja harvinaisempi kuin yöpuolen ovaali, eikä Starkovin malli erottele sitä. Eh
 - **b)** Rajataan päiväpuoli pois: MLT 6–18 -tunneille kerroin, esim. 0,5, vain napapuolella (δ:n napapuolen haara).
 - **c)** Rajataan Tänä yönä -arvio 75° CGM:n eteläpuolelle (V2:n vaihtoehto).
 
-Suosittelen b:tä, jos Huippuvuoret halutaan pitää mukana. Se ei vaikuta Suomeen eikä Pohjois-Norjaan, koska ne ovat yöllä
-ovaalin ekvaattorin puolella.
+Suosittelin b:tä, koska se ei vaikuta Suomeen eikä Pohjois-Norjaan (ne ovat yöllä ovaalin ekvaattorin puolella).
+
+**Valinta (Pekka 4.12.2026, päätös 124): a.** Malli jätetään ennalleen, eikä päiväpuolen kerrointa käytetä. Vaihtoehto b
+hylättiin, koska päiväpuolen revontulet ovat todellinen ilmiö. Aamupäivän Kohtalainen saa siis näkyä, kun Tänä yönä -ikkuna
+kattaa sen. 7 vrk -näkymän kaamosikkuna (nyt klo 16–08 aurinkoaikaa, keskipäivä ei näy) harkitaan myöhemmin, ei versiossa 1.1.
 
 ## 11. Toteutus ja työmäärä
 
@@ -438,12 +441,13 @@ erillisenä lähteenä.
 ## 12. Avoimet kysymykset (Pekan päätettäväksi)
 
 1. **Kp→AL-kaava:** tarkistetaan Sigernes ym. (2011) taulukko 1 selaimella (swsc-journal.org on lisätty ympäristön
-   verkkoasetuksiin, mutta tämän istunnon haku estettiin). Ristiintarkistus Gussenhoveniin tukee kaavaa.
+   verkkoasetuksiin 3.12., mutta haku estettiin; osoite poistettu 4.12.). Ristiintarkistus Gussenhoveniin tukee kaavaa.
 2. **MLT-siirto 1,5 h:** hyväksytäänkö OVATIONiin sovitettu siirto, vai käytetäänkö Starkovia sellaisenaan (huippu klo
    00–02)?
 3. **Luokkarajat 15 / 45 / 80 (δ +2 / −1,5 / −4,5°):** hyväksytäänkö lähtöarvoiksi? Erityisesti Hyvän raja: +1,5° tekisi
    Hyvästä yleisemmän, +2,5° harvinaisemman.
-4. **Napalakki (Longyearbyen):** kaamoksessa paras luokka on aamupäivällä Kohtalainen (päiväpuolen ovaali), yöllä Heikko tai
+4. **Napalakki (Longyearbyen) – ratkaistu 4.12. (päätös 124): malli ennalleen, ei päiväpuolen kerrointa; 7 vrk:n
+   kaamosikkuna myöhemmin.** kaamoksessa paras luokka on aamupäivällä Kohtalainen (päiväpuolen ovaali), yöllä Heikko tai
    Erittäin heikko. Vaihtoehdot a / b / c luvussa 10; suositus b.
 5. **AACGM-taulukon käyttöehdot:** kysytäänkö SuperDARN-ryhmältä, vai lasketaanko taulukko itse IGRF:stä?
 6. **Kp-harhan korjaus:** päätetään uudelleentarkistuksessa (luku 13), ei nyt.
@@ -503,6 +507,6 @@ Tiedostot: `scripts/ovaali/ovaali.mjs` (mallit), `ovaali1.mjs` (vertailu), `kayr
 - Feldstein ja Starkov (1967), Zhang ja Paxton (2008), Carbary (2005): **ei avattu** (DNS- ja käyttöoikeusesto). Mainitaan
   vain taustana.
 - Verkkoasetukset: lähteiden hakua varten Claude-ympäristön "revontulivahti" sallittuihin osoitteisiin lisättiin 3.12.2026
-  `www.swsc-journal.org`, `agupubs.onlinelibrary.wiley.com` ja `aurora.unis.no`. Ne koskevat vain kehitysympäristöä, eivät
-  sovellusta eivätkä GitHub Actionsia, ja ne voi poistaa.
+  `www.swsc-journal.org`, `agupubs.onlinelibrary.wiley.com` ja `aurora.unis.no`. Ne koskivat vain kehitysympäristöä, eivät
+  sovellusta eivätkä GitHub Actionsia. Poistettu 4.12.2026 Pekan pyynnöstä; muut sallitut osoitteet ennallaan.
 - Projektin aineisto: haara `kpcal-loki` (11.11.–3.12.2026), docs/raportit/DATA-ARVIOINTI-1.md.

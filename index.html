@@ -2152,7 +2152,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.451';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.452';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11230,14 +11230,14 @@ function nightNoDataHTML(n, G, miss, yMid){
 }
 // V2: arvoikkuna (aika / mahdollisuus / pilvisyys ja Kp). V2:ssa on kolme
 // suuretta, joten arvoriville mahdollisuus nimineen ja kolmanteen riviin muut.
-// ESIKATSELU 3.12.2026: ei prosenttia; rivit aika / pilvisyys · Kp / kuu (valaistus-% kun taivaalla).
+// ESIKATSELU 3.12.2026: ei prosenttia; rivit aika / pilvisyys · Kp / "Kuu näkyvissä" tai "Kuu ei näkyvissä" (kuu horisontin yläpuolella).
 function nightMoonUpAt(n, tt){
   if(!n.moon) return null;
   return moonUpSpans(n, n.hours[0].t.getTime(), Math.max(n.end.getTime(), n.hours[n.hours.length - 1].t.getTime() + 1)).some(([a, b]) => tt >= a && tt <= b);
 }
 function nightReadoutHTML(n, i){
   const h = n.hours[i], up = nightMoonUpAt(n, h.t.getTime());
-  const moon = up == null ? '' : up ? t('night.tip.moonUp', {p: Math.round(n.moon.illum * 100) + ' %'}) : t('night.tip.moonDown');
+  const moon = up == null ? '' : t(up ? 'night.tip.moonUp' : 'night.tip.moonDown');
   return chartReadout(nightReadoutTime(h, i, n),
     t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()}) + ' · ' + nightAurLabel(h.aur), moon);
 }

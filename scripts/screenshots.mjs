@@ -2851,7 +2851,7 @@ const STATES = {
     await scrub('#nightChart');
     const ro = await page.evaluate(() => (document.querySelector('#nightBody .ch-readout') || {}).textContent || '');
     console.log('Tänä yönä arvoikkuna:', ro);
-    if(/\d\s*%/.test(ro.replace(/Pilvisyys \S+ %|Cloud cover \S+ %|\d+ % (valaistu|lit)/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
+    if(/\d\s*%/.test(ro.replace(/Pilvisyys \S+ %|Cloud cover \S+ %/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
     await page.screenshot({path: page.__shot('yo')});
     await page.mouse.up();
     await page.click('#tabBtn7d'); await page.waitForTimeout(1500);

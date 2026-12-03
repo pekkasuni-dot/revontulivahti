@@ -1,6 +1,8 @@
 // Näkyvyys-%:n kalibrointiloki ja -taulukko (päätös 47).
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const C = createRequire(import.meta.url)('../aurora-core.js');
 import {pairsFrom, aheadPairs, calTable, logRow, kpClass, zoneOf, MIN_PAIRS, CAL_PLACES} from '../scripts/vertailu/kpcal.mjs';
 
 test('luokat ja vyöhykkeet', () => {
@@ -41,4 +43,9 @@ test('lokirivi: kaikki paikat, tulevat ennustejaksot', () => {
   assert.equal(row.places.oulu.ov, 10);
   assert.deepEqual(row.kpFc, [['2026-11-13T00:00:00.000Z', 3]]);
   assert.equal(row.kpNow.kp, 2);
+  // Päätös 124: vanha ja uusi arvio rinnakkain (Kp nyt ja kuluva ennustejakso; tässä ennustejaksoa ei ole kuluvalle hetkelle).
+  const o = row.places.oulu, g = C.ovalGeo(65.03, 25.41);
+  assert.deepEqual(o.est, [Math.round(C.kpVisibility(2, C.magLat(65.03, 25.41)).p), Math.round(C.ovalVisibility(2, g, new Date(now)).p)]);
+  assert.equal(o.estFc, null);
+  assert.ok(Math.abs(o.mlatA - g.mlat) < 0.01 && o.mlt >= 0 && o.mlt < 24);
 });

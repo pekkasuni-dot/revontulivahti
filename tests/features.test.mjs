@@ -331,3 +331,57 @@ test('Pro-näkymä: ostot omina ryhminään (tilaus ensin, passi perässä)', ()
   assert.equal(g.items.length, 1); assert.equal(g.items[0].product, 'pro_pass_7d');
   assert.deepEqual(F.proStatusFromCustomerInfo(null, NOW).items, []);
 });
+
+// ── V5 (Julkaisutarkastus 3, 3.12.2026): uusiutuva tilaus jakson vaihteessa ──
+const subAt = (exp, o = {}) => ({requestDateMillis: o.req != null ? o.req : NOW, nonSubscriptionTransactions: [],
+  entitlements: {active: {}, all: {pro: {identifier: 'pro', isActive: exp > NOW, store: 'APP_STORE',
+    productIdentifier: 'fi.suni.auroraweather.pro.6m', willRenew: true, expirationDateMillis: exp, ...o.ent}}}});
+
+test('V5: jakson vaihde, tieto haettu ennen jakson loppua -> Pro 72 h', () => {
+  const ci = subAt(NOW - 60e3, {req: NOW - 3600e3});   // SDK:n vanha välimuisti
+  const r = F.entitlementFromCustomerInfo(ci, NOW);
+  assert.equal(r.pro, true); assert.equal(r.renews, true); assert.equal(r.expires, NOW - 60e3);
+  assert.equal(F.entitlementFromCustomerInfo(ci, NOW - 60e3 + 72 * 3600e3 + 1).pro, false);   // odotus loppuu
+  const s = F.proStatusFromCustomerInfo(ci, NOW);
+  assert.equal(s.kind, 'sub'); assert.equal(s.product, 'pro_6m');
+});
+
+test('V5: tuore tieto jakson lopun jälkeen -> odotus 1 h, sitten ilmainen', () => {
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 10 * 60e3), NOW).pro, true);
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 2 * 3600e3), NOW).pro, false);
+});
+
+test('V5: uusiutunut jakso (palautus / uusi tieto) -> uusi päättymisaika', () => {
+  const r = F.entitlementFromCustomerInfo(subAt(NOW + 182 * D), NOW);
+  assert.equal(r.pro, true); assert.equal(r.expires, NOW + 182 * D); assert.equal(r.renews, true);
+});
+
+test('V5: tilaus oikeasti päättyy -> ei odotusta', () => {
+  // peruttu
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 60e3, {req: NOW - 3600e3, ent: {willRenew: false}}), NOW).pro, false);
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 60e3, {req: NOW - 3600e3, ent: {unsubscribeDetectedAtMillis: NOW - D}}), NOW).pro, false);
+  // maksuongelma
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 60e3, {req: NOW - 3600e3, ent: {billingIssueDetectedAt: '2026-11-30T00:00:00Z'}}), NOW).pro, false);
+  // Googlen passi (prepaid) ei uusiudu
+  assert.equal(F.entitlementFromCustomerInfo(subAt(NOW - 60e3, {req: NOW - 3600e3, ent: {productIdentifier: 'pro:pass-7d', store: 'PLAY_STORE'}}), NOW).pro, false);
+});
+
+test('V5: tallennettu oikeus (setEntitlement) pysyy uusiutuessa voimassa, päättyy perutulla', () => {
+  try{
+    F.enablePaywall();
+    const t = Date.now();
+    F.setEntitlement({pro: true, expires: t - 60e3, source: 'APP_STORE', renews: true, checked: t - 3600e3});
+    assert.equal(F.isPro(), true);
+    assert.equal(F.entTimes().end, t - 60e3 + 72 * 3600e3);
+    F.setEntitlement({pro: true, expires: t - 60e3, source: 'APP_STORE', renews: true, checked: t});
+    assert.equal(F.isPro(), true);   // tuore tieto: 1 h
+    F.setEntitlement({pro: true, expires: t - 2 * 3600e3, source: 'APP_STORE', renews: true, checked: t});
+    assert.equal(F.isPro(), false);
+    F.setEntitlement({pro: true, expires: t - 60e3, source: 'APP_STORE', renews: false, checked: t - 3600e3});
+    assert.equal(F.isPro(), false);   // peruttu
+    F.setEntitlement({pro: true, expires: t - 60e3, source: 'pass', renews: true, checked: t - 3600e3});
+    assert.equal(F.isPro(), false);   // passi ei uusiudu
+    F.setEntitlement({pro: true, expires: t - 60e3, source: 'APP_STORE', renews: true});   // vanha välimuisti ilman hakuaikaa
+    assert.equal(F.isPro(), true);
+  }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
+});

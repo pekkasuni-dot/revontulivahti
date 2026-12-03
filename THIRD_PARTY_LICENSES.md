@@ -96,6 +96,20 @@ ja `vendor/suni-ui/fonts/sora-latin-ext-wght-normal.woff2` (muuttuva fontti 100-
 `@fontsource-variable/sora` 5.3.0, ei muutoksia). Lisenssiteksti: `vendor/suni-ui/fonts/OFL.txt`
 (julkaistaan fonttien mukana) ja sovelluksen lisenssiluettelo.
 
+## Ovaalimallin kertoimet ja AACGM-taulukko (päätös 124, 2026-12-04)
+
+`aurora-core.js` sisältää Starkovin (1994) ja Gussenhovenin ym. (1983) ovaalimallien kertoimet sellaisinaan
+ocbpy-kirjaston tiedostosta `ocbpy/boundaries/models.py` (versio 0.7.0, tarkistettu 3.12.2026). Koodia ei ole kopioitu.
+
+ocbpy: BSD 3-Clause License, Copyright (c) 2017, Angeline G. Burrell and Gareth Chisham
+(https://github.com/aburrell/ocbpy, LICENSE). Mukana vain julkaistujen mallien lukuarvot, joten maininta riittää
+(OVAALIMALLI-1 luku 2). TARKISTA ennen julkaisua: lisenssin koko teksti (ehdot ja vastuuvapauslauseke) tähän
+ocbpy:n LICENSE-tiedostosta sanatarkasti, jos maininta halutaan lisenssin muodossa.
+
+AACGM-v2-taulukko (1° hila, 55–85° N, 30° W–60° E) on laskettu aacgmv2 2.7.1 -paketilla (MIT) skriptillä
+`scripts/ovaali/aacgm_taulukko.py`. AACGM-v2-kertoimien käyttöehtoja ei ole mainittu (viittausohje: Shepherd 2014);
+avoin kysymys ennen julkaisua (docs/raportit/OVAALIMALLI-1.md luku 12 kohta 5).
+
 ## Kuntarajat (omien paikkojen nimiehdotus, päätös 59, 2026-11-16)
 
 `data/kunnat.json` on tuotettu skriptillä `scripts/build-kunnat.py` (työnkulku

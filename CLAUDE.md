@@ -183,6 +183,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `NIGHT`/`SPACE_WX`/`KP_RT` lukevat ne). SAMA koodi ajaa hälytykset (Node/Worker) -
   ÄLÄ kopioi kaavoja index.html:ään. Juuritason tiedosto: SW SHELL, publish-pages,
   sync-pages ja versiohook sisältävät sen.
+- **Ovaalimalli (2026-12-04, päätös 124):** Tänä yönä / 7 vrk -revontuliarvio = `AuroraCore.ovalVisibility(kp, ovalGeo(lat, lon), t)`
+  (Starkov + MLT-siirto 1,5 h + Kp > 5 Gussenhoven-jatko + AACGM 1° taulukko aurora-core.js:ssä), luokat `ovalClass` 15 / 45 / 80,
+  arvo × pilvien läpäisy × pimeys kuten ennen. `kpVisibility` jää VAIN Nyt-välilehden OVATION-varapolulle ja vanhalle ntfy-ketjulle.
+  Säädöt `OVAL_CFG`/`OVAL_CLASSES`; viiteskripti `scripts/ovaali/ovaali.mjs` = testien vertailu (`tests/ovaali.test.mjs`). ÄLÄ mainitse
+  mallien/artikkelien nimiä sovelluksen teksteissä (ARCHITECTURE §8). Kuvaustila `--states=ovaali`.
 - **Selvitykset (2026-10-24, ei toteutettu):** pilvet korkeuksittain + kytkentä tuulen
   korkeuteen, sumu/näkyvyys, yöllinen satelliittikuva -> MUISTIO-selvitykset.md
   (suositus: ensin HARMONIE kerroksineen PNG:ksi). Sumutaso toteutettu 2026-10-25 (ks. "Sumu" alla);

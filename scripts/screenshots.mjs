@@ -2879,6 +2879,11 @@ const STATES = {
       const up = await page.evaluate(() => [...document.querySelectorAll('#tab7d .wk-row.approx')].map(r => ({word: I18N[LANG]['week.upToWord'], w: (r.querySelector('.wk-time b') || {}).textContent, kp: r.querySelector('.wk-kp').textContent, txt: r.textContent})));
       if(!up.length || up.some(r => r.w !== r.word || !/^≤ /.test(r.kp) || /~/.test(r.txt))) fail('yöt 4-7 ilman enintään-merkintää: ' + JSON.stringify(up));
       if(bad.length) fail(name + ': korostus väärin ' + JSON.stringify(bad));
+      // Päätös 124 (PR #341 jatko): "Ei hyviä öitä lähipäivinä" täsmälleen silloin, kun mikään yö ei korostu.
+      const sumNone = await page.evaluate(() => ($('weekSum').querySelector('.nt-best') || {}).textContent === t('week.none'));
+      if(sumNone !== !rows.some(r => r.hi)) fail(name + ': otsikko ' + (sumNone ? 'Ei hyviä öitä, vaikka korostus' : 'Paras yö ilman korostusta'));
+      console.log('7 vrk otsikko', name, sumNone ? 'Ei hyviä öitä' : 'Paras yö');
+      if(sumNone){ await page.evaluate(() => $('tab7d').scrollIntoView({block: 'start'})); await page.screenshot({path: page.__shot('viikko-' + name + '-otsikko')}); }
       await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
       await page.screenshot({path: page.__shot('viikko-' + name)});
     }

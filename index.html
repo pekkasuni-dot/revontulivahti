@@ -2153,7 +2153,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.462';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11551,7 +11551,9 @@ function renderWeek(){
   // (meteorologien ennuste tai varamalli, 2026-11-11); Pro: kartan malli (nightModel = kartan malli).
   const n1 = nights[0], head = p => '<div class="nt-head">' + p
     + nightModelPillHTML(nightSrcOf(n1 && n1.hours)) + '</div>';
-  sum.innerHTML = best
+  // Päätös 124 (PR #341 jatko, Pekka 3.12.): "Ei hyviä öitä lähipäivinä" täsmälleen silloin, kun mitään yötä ei korosteta
+  // (yksikään yö 1–3 ei ole vähintään Kohtalainen, weekTopClass null); yöt 4–7 eivät vaikuta.
+  sum.innerHTML = best && topCls
     ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
       + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // päätös 122: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)

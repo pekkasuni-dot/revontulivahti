@@ -2874,12 +2874,15 @@ const STATES = {
         const e = r.querySelector('.wk-time'); return {k: +r.dataset.k, txt: e.textContent, hi: e.classList.contains('hi'), cls: weekClass(week.nights[+r.dataset.k].max)}; }));
       console.log('7 vrk', name, JSON.stringify(rows.map(r => r.txt + (r.hi ? ' [hi]' : ''))));
       const bad = rows.filter(r => r.hi !== (r.cls === want));
+      // Päätös 123 (K5): yöt 4-7 "enintään" (luokka) ja "≤" (Kp), ei aaltoviivaa.
+      const up = await page.evaluate(() => [...document.querySelectorAll('#tab7d .wk-row.approx')].map(r => ({word: I18N[LANG]['week.upToWord'], w: (r.querySelector('.wk-time b') || {}).textContent, kp: r.querySelector('.wk-kp').textContent, txt: r.textContent})));
+      if(!up.length || up.some(r => r.w !== r.word || !/^≤ /.test(r.kp) || /~/.test(r.txt))) fail('yöt 4-7 ilman enintään-merkintää: ' + JSON.stringify(up));
       if(bad.length) fail(name + ': korostus väärin ' + JSON.stringify(bad));
       await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
       await page.screenshot({path: page.__shot('viikko-' + name)});
     }
     await page.evaluate(() => { window._P = [52, 24, 2, 9, 45, 12, 3]; renderWeek(); });
-    for(const [k, name] of [[0, "hyva"], [1, "heikko"], [2, "erittainheikko"]]){
+    for(const [k, name] of [[0, "hyva"], [1, "heikko"], [2, "erittainheikko"], [4, "enintaan"]]){
       await page.evaluate(k => openNightDetail(k), k); await page.waitForTimeout(700);
       await scrub('#ndChart');
       const r = await page.evaluate(() => (document.querySelector('#ndBody .ch-readout') || {}).textContent || '');

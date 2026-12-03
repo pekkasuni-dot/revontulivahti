@@ -2831,11 +2831,11 @@ const STATES = {
     await page.evaluate(() => $('nightChartWrap').scrollIntoView({block: 'end'}));
     await page.waitForTimeout(300);
   },
-  // Päätös 121 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
+  // Päätös 122 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
   // (vihreä vain listan paras luokka: kun Hyvä on mukana / kun Kohtalainen on paras) sekä päivänäkymän hyvä / heikko /
   // erittäin heikko yö. Luokat pakotetaan synteettiseen dataan.
-  'paatos-121': async page => {
-    const fail = m => { throw new Error('paatos-121: ' + m); };
+  'paatos-122': async page => {
+    const fail = m => { throw new Error('paatos-122: ' + m); };
     const scrub = async (sel, frac = 0.45) => {
       const svg = await page.$(sel); if(!svg) fail('kaavio puuttuu ' + sel);
       await svg.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
@@ -2867,7 +2867,7 @@ const STATES = {
         return n;
       });
     });
-    for(const [name, P, want] of [['hyva-paras', [52, 24, 2, 9, 45, 12, 3], 'good'], ['kohtalainen-paras', [32, 24, 2, 9, 18, 12, 3], 'mid']]){
+    for(const [name, P, want] of [['hyva-paras', [52, 24, 2, 9, 45, 12, 3], 'good'], ['kohtalainen-paras', [32, 24, 2, 9, 18, 12, 3], 'mid'], ['heikko-paras', [12, 8, 2, 9, 6, 12, 3], null]]){
       await page.evaluate(P => { window._P = P; renderWeek(); }, P);
       await page.waitForTimeout(300);
       const rows = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {

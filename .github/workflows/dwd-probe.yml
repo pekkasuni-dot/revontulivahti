@@ -13,26 +13,29 @@ jobs:
       - run: |
           curl -sS -o c.log.bz2 https://opendata.dwd.de/weather/nwp/content.log.bz2
           bzcat c.log.bz2 | grep '^\./v1/m/icon-eu/' > ic.log || true
-          echo "== rivejä $(wc -l < ic.log)"
-          echo "== polkumallit (ajo ja askel korvattu)"
-          sed -E 's#/r/[^/]+/#/r/<R>/#; s#PT[0-9]{3}H00M#PT<S>#; s#\|.*##' ic.log | sort | uniq -c | grep -E '/(CLCT|CLCL|CLCM|CLCH|VIS|U_10M|V_10M|U|V)/' | head -40
-          echo "== ajot (CLCT)"; grep '/CLCT/' ic.log | sed -E 's#.*/r/([^/]+)/.*#\1#' | sort | uniq -c
-          echo "== U-esimerkit"; grep '/p/U/' ic.log | head -5
-          echo "== CLCT 12Z askeleet (min/max)"; grep '/CLCT/r/2026-12-04T12:00' ic.log | sed -E 's#.*PT([0-9]+)H.*#\1#' | sort -n | sed -n '1p;$p'
-          R=$(grep '/CLCT/r/' ic.log | sed -E 's#.*/r/([^/]+)/.*#\1#' | sort -u | tail -1)
-          F=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/CLCT/r/$R/s/PT030H00M.grib2
-          echo "== HEAD $F"; curl -sSI "$F" | head -8
-          curl -sS -o t.grib2 "$F"; ls -l t.grib2; head -c 8 t.grib2 | xxd
-          pip -q install eccodes cfgrib xarray numpy >/dev/null 2>&1
+          echo "== CLAT/CLON/VIS/U_10M/V_10M/V-polut"
+          grep -E '/p/(CLAT|CLON|ELAT|ELON|HSURF)/' ic.log | head -8
+          sed -E 's#/r/[^/]+/#/r/<R>/#; s#PT[0-9]{3}H00M#PT<S>#; s#\|.*##' ic.log | sort -u | grep -E '/p/(VIS|U_10M|V_10M)/' 
+          sed -E 's#/r/[^/]+/#/r/<R>/#; s#PT[0-9]{3}H00M#PT<S>#; s#\|.*##' ic.log | sort -u | grep -E '/p/V/lvt1/100/lv1/(85000|50000|30000)/'
+          echo "== muut ulottuvuudet kuin p/r/s (näyte)"; sed -E 's#\|.*##' ic.log | grep -vE '^\./v1/m/icon-eu/p/[A-Z0-9_]+/(lvt1/[0-9]+/lv1/[0-9]+/)?r/' | head -10
+          grep -ciE 'regular|lat-lon|latlon' c.log.bz2 || true; bzcat c.log.bz2 | grep -iE 'regular|lat-lon' | head -3
+          echo "== content.log ylimmät polut"; bzcat c.log.bz2 | cut -d/ -f2-4 | sort | uniq -c | head -30
+          pip -q install eccodes numpy >/dev/null 2>&1
+          R=2026-12-04T12:00
+          B=https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p
+          curl -sS -o t.grib2 $B/CLCT/r/$R/s/PT030H00M.grib2
+          for p in CLAT CLON; do u=$(grep "/p/$p/" ic.log | head -1 | cut -d'|' -f1 | sed 's#^\./#https://opendata.dwd.de/weather/nwp/#'); echo "$p $u"; curl -sS -o $p.grib2 "$u"; ls -l $p.grib2; done
           python3 - <<'PY'
-          import eccodes
-          with open("t.grib2","rb") as f:
-              g = eccodes.codes_grib_new_from_file(f)
-              for k in ["gridType","Ni","Nj","latitudeOfFirstGridPointInDegrees","longitudeOfFirstGridPointInDegrees","latitudeOfLastGridPointInDegrees","longitudeOfLastGridPointInDegrees","iDirectionIncrementInDegrees","jDirectionIncrementInDegrees","shortName","units","dataDate","dataTime","stepRange","packingType"]:
-                  try: print(k, eccodes.codes_get(g,k))
-                  except Exception as e: print(k, "?", e)
-          import cfgrib
-          ds = cfgrib.open_datasets("t.grib2")[0]; v=list(ds.data_vars)[0]; da=ds[v]
-          print(v, da.shape, float(da.latitude[0]), float(da.latitude[-1]), float(da.longitude[0]), float(da.longitude[-1]), float(da.min()), float(da.max()))
+          import eccodes, numpy as np
+          def rd(fn):
+              with open(fn,"rb") as f:
+                  g=eccodes.codes_grib_new_from_file(f)
+                  d={k:(eccodes.codes_get(g,k) if eccodes.codes_is_defined(g,k) else None) for k in ["shortName","numberOfDataPoints","numberOfGridUsed","numberOfGridInReference","gridDefinitionTemplateNumber","bitmapPresent","missingValue"]}
+                  d["uuid"]=eccodes.codes_get_string(g,"uuidOfHGrid") if eccodes.codes_is_defined(g,"uuidOfHGrid") else None
+                  v=eccodes.codes_get_values(g); return d,v
+          a,v=rd("t.grib2"); print(a, v.min(), v.max(), v.size)
+          b,la=rd("CLAT.grib2"); print(b, la.min(), la.max())
+          c,lo=rd("CLON.grib2"); print(c, lo.min(), lo.max())
+          # tiheys pohjoisessa: lähin naapuri -etäisyys
+          m=(la>64)&(la<66)&(lo>24)&(lo<26); print("pisteitä 64-66N 24-26E", m.sum())
           PY
-          echo "== kansiot (kirjaimet) joissa CLC/VIS/U"; curl -sS https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p/ | sed 's/<[^>]*>/ /g' | grep -oE '^ *(U|V|VIS|U_10M|V_10M|CLC[A-Z_]*)/' 

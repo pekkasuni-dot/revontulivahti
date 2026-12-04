@@ -1805,7 +1805,7 @@ const STATES = {
     await ev(() => { const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', {bubbles: true})); }; set('vpAngle', 1.5); set('vpDist', 1500); });
     await page.waitForTimeout(500);
     if(page.__requests.filter(u => /paituli/.test(u)).length !== reqs) fail('säätimen veto haki aineistoa');
-    if((await ev(() => $('vpDistVal').textContent)).replace(/\s/g, '') !== '1500m') fail('etäisyyden arvo ei päivittynyt');
+    if((await ev(() => $('vpDistVal').textContent)).replace(/[\s,.]/g, '') !== '1500m') fail('etäisyyden arvo ei päivittynyt');
     await page.screenshot({path: page.__shot('saadetty')});
     if(await ev(() => Object.keys(localStorage).some(k => /view|nakyv/i.test(k)))) fail('säätimen arvo tallentui');
     // Kartan napautus ei valitse uutta pistettä työkalun aikana

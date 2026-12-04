@@ -1149,6 +1149,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     laatikkona `#darkChip` (kolme laatikkoa rinnakkain; ks. ARCHITECTURE.md nykytila).
     Revontulet-laatikon alarivi = lähde `chip.auroraSrc` ("NOAA:n havaintomalli"), EI luokkasanaa: OVATIONin % ei ole Tänä yönä
     -asteikolla (päätös 47 lykätty, kalibrointiloki `scripts/kpcal-log.mjs` jatkuu). Selitykset: `gl.idxScale`.
+    **1.0.1 (2.12.2026):** 7 vrk -ruudun pilvikerroin `AuroraCore.tileCloud` (= `cloudTransmit`, ÄLÄ laske `1 - pilvisyys`); `loadKp27` ja
+    `weekTileLoad` hakevat `netSWR`:llä (lähteet `kp27` tekstinä `o.text`, `e7d`; `NET_NOTICE.src` null = ei ilmoitusta) ja uudelleen
+    `refreshModelData` -> `weekRefresh`; `renderWeek` EI saa käynnistää hakua joka piirrolla. Testi `--states=viikko-uusinta`.
     **7 vrk (2026-10):** `renderWeek()` (lista, `#tab7d`) + `#nightDetail`
     (yön tuntinäkymä, `openNightDetail`, sama V2-kaavio `nightChartHTML(n, ND_IDS)`).
     Yöt `weekWindows()` (yö 1 = Tänä yönä, sitten pimeä jakso keskipäivästä),
@@ -1361,7 +1364,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     `kpBlockAt()`:n kuluva jakso (Tänä yönä / 7 vrk) käyttävät sitä; ennuste vain
     tuleville jaksoille + kuluvan jakson arvoikkunassa (himmeä viiva poistettu).
     Jakson vaihde (2026-10-20): minuuttiarvio nollautuu jakson alussa -> ensimmäiset
-    `KP_RT.carryMin` 60 min nyt-arvo = max(edellinen jakso [mitattu tai sen viimeisin
+    `KP_RT.carryMin` 90 min (1.0.1, 2.12.2026; ennen 60) nyt-arvo = max(edellinen jakso [mitattu tai sen viimeisin
     minuutti], kuluvan uusin), alarivi "arvio · edellinen jakso 18–21". NOAA:n
     time_tag ilman vyöhykettä = UTC (`kpRowFrom`/`swTime` lisäävät Z:n).
     Kp-kaavio 24 h = 18 h taakse + 6 h eteen (`SWC.kpPastH24`).

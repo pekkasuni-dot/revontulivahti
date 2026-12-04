@@ -1256,6 +1256,8 @@ loppu 2,67 (= NOAA:n mitattu 2,67); jakso 18-21 UTC: 8 ensimmäistä minuuttia
 0,0 (edellinen jakso päättyi 2,67), 50 min kohdalla 0,67. (Jakso 12-15 alkoi
 1,67:stä - nollautuminen ei ole aina täydellinen.)
 
+**Muutos 2.12.2026 (1.0.1): `KP_RT.carryMin` 60 -> 90 min** (minuuttiarvio oli 60 min kohdalla vielä liian matala; ei koko jaksoa, jotta Kp:n lasku ei viivästy). Alla oleva kuvaus 60 min arvolla on historiaa.
+
 **Sääntö (`kpNowInfo()`, `KP_RT.carryMin` 60):** jakson ensimmäiset 60 min
 nyt-arvo = suurempi kahdesta: edellisen jakson arvo (`kpPrevBlockValue()`:
 mitattu `state.kpObsRows`, jos julkaistu, muuten edellisen jakson viimeisin

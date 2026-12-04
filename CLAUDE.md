@@ -113,6 +113,14 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   testit `tests/guide.test.mjs`); ajoneuvovalinta poistettu; ajoaika ARVIO linnuntiestä. Kohdepaikat `GUIDE_DATA.url` (R2 `guide/kohdepaikat_test.geojson`);
   kiila ja kompassi vaativat kentän `sektori_suunta` (puuttuu 1. testitiedostosta, suuntaa EI arvata). Tekstit `guide.*`. Ratkaisut ARCHITECTURE.md §9.9.
   Testi `screenshots.mjs --offline --states=guide [--guide-file=<tiedosto>]` (tarkat tarkistukset vain puhelinleveydellä ja suomeksi).
+  **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 133, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu`, EI mainissa ennen 1.0.1):**
+  taso `guide` features.js:ssä (`isGuide()`, sisältää Pron, EI aukea tilassa Auki), ominaisuudet `visibilityTool` ja `basemapAerial`; Dev-kytkin
+  `#guideTestSwitch` (testitila `guide`, `guideSync()`). Laskenta VAIN aurora-core.js (`VIEW`, `viewAnalyze`, `viewFilter`, `parseGeoTiffAsync`;
+  testit `tests/nakyvyys.test.mjs`), aineistot Paitulin WCS:stä ilman avainta (`VIEW_SRC`: MML korkeusmalli 10 m + Luke VMI keskipituus 16 m,
+  `scalefactor=1`), Web Worker `viewWorkerGet` (varalla pääsäie). UI index.html: `openViewTool`, `#viewPanel`, `#viewTip`, tasot `VIEW_LAYERS`
+  (reorderAllLayersin lopussa), värit `VIEW_STYLE` (lähtöarvot). Säätimien arvoja EI tallenneta. Ilmakuva: `MML_API` -> Worker `workers/mml`
+  (salaisuus `MML_API_KEY`, julkaisu `deploy-mml.yml`), taso `mml-orto`, valinta `rv-basemap`, `aerialSync()`; Esriä EI käytetä (testi hylkää
+  `arcgisonline`-osoitteen). Testit `tests/mml-worker.test.mjs`, `--states=nakyvyys,nakyvyys-kauppa`. Raportti docs/raportit/NAKYVYYSTYOKALU-1.md.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

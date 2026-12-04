@@ -1,0 +1,54 @@
+// MML-ortokuva-Worker (päätös 133): osoitteen tarkistus, aluerajaus, avain vain otsakkeessa, virhetilat.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {ORTO, parseTilePath, tileAllowed, upstreamUrl} from '../workers/mml/src/orto.js';
+import {handle} from '../workers/mml/src/index.js';
+
+const req = (p, m = 'GET') => new Request('https://x' + p, {method: m});
+// Rovaniemi z12: x 2341, y 1099 (66,5 N 25,7 E)
+const ROV = '/orto/12/2340/1100.jpg';
+
+test('polku: vain /orto/z/x/y.jpg', () => {
+  assert.deepEqual(parseTilePath(ROV), {z: 12, x: 2340, y: 1100});
+  for(const p of ['/orto/12/2340/1100.png', '/orto/12/2340', '/orto/a/b/c.jpg', '/orto/12/2340/1100.jpg/x', '/muu/12/1/1.jpg']) assert.equal(parseTilePath(p), null, p);
+});
+test('alue: vain Suomi ja zoomit 5-18', () => {
+  assert.equal(tileAllowed(parseTilePath(ROV)), true);
+  assert.equal(tileAllowed({z: 12, x: 2200, y: 1100}), false);   // Norjan rannikko
+  assert.equal(tileAllowed({z: 12, x: 2340, y: 1400}), false);   // Keski-Eurooppa
+  assert.equal(tileAllowed({z: 4, x: 9, y: 4}), false);
+  assert.equal(tileAllowed({z: 19, x: 299600, y: 140700}), false);
+  assert.equal(tileAllowed({z: 5, x: 18, y: 8}), true);
+});
+test('MML:n osoite on z/y/x (rivi ennen saraketta), ei avainta osoitteessa', () => {
+  assert.equal(upstreamUrl({z: 12, x: 2340, y: 1100}), ORTO.upstream + '/12/1100/2340.jpg');
+});
+test('tiili: avain Basic-otsakkeessa, vastaus välimuistiin kelpaava, CORS', async () => {
+  let seen;
+  const r = await handle(req(ROV), {MML_API_KEY: 'salainen'}, null, async (u, o) => { seen = {u, o}; return new Response('JPG', {status: 200, headers: {'content-type': 'image/jpeg'}}); });
+  assert.equal(r.status, 200);
+  assert.equal(await r.text(), 'JPG');
+  assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.match(r.headers.get('cache-control'), /max-age=\d{6,}/);
+  assert.ok(!seen.u.includes('salainen'));
+  assert.equal(seen.o.headers.authorization, 'Basic ' + btoa('salainen:'));
+});
+test('virhetilat: ei avainta 503, alueen ulkopuoli 404 ilman hakua, MML:n 401 -> 502 ilman välimuistia', async () => {
+  let n = 0; const f = async () => { n++; return new Response('', {status: 401}); };
+  assert.equal((await handle(req(ROV), {}, null, f)).status, 503);
+  assert.equal((await handle(req('/orto/12/2200/1100.jpg'), {MML_API_KEY: 'k'}, null, f)).status, 404);
+  assert.equal(n, 0);
+  const r = await handle(req(ROV), {MML_API_KEY: 'k'}, null, f);
+  assert.equal(r.status, 502); assert.equal(r.headers.get('cache-control'), 'no-store');
+  assert.equal((await handle(req(ROV, 'POST'), {MML_API_KEY: 'k'}, null, f)).status, 405);
+  assert.equal(await (await handle(req('/tila'), {}, null, f)).text(), 'avain puuttuu');
+});
+test('repossa ei ole MML:n avainta eikä Esrin osoitetta sovelluksessa', () => {
+  const app = ['index.html', 'i18n.js', 'aurora-core.js', 'features.js', 'sw.js'].map(f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
+  assert.ok(!/arcgisonline/i.test(app), 'arcgisonline');
+  assert.ok(!/api-key=[A-Za-z0-9-]{8,}/.test(app), 'api-key osoitteessa');
+  assert.ok(!/avoin-karttakuva\.maanmittauslaitos\.fi/.test(app), 'sovellus ei kutsu MML:ää suoraan');
+  const toml = fs.readFileSync(new URL('../workers/mml/wrangler.toml', import.meta.url), 'utf8');
+  assert.ok(!/MML_API_KEY\s*=/.test(toml));
+});

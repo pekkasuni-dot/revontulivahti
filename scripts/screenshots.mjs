@@ -1730,6 +1730,136 @@ const STATES = {
     await page.screenshot({path: page.__shot('tyokalut')});
     console.log('dev-testaustila: OK');
   },
+  // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
+  // Suomen ulkopuoli, hakuvirhe ja tasovalikon Pohjakartta. Synteettinen maasto (offline-fixtures viewWcsFixture).
+  'nakyvyys': async page => {
+    const fail = m => { throw new Error('nakyvyys: ' + m); };
+    const ev = (f, a) => page.evaluate(f, a);
+    const P = {lat: 66.52, lon: 25.80};
+    VIEW_FX.origin = await ev(p => { const f = AuroraCore.viewFrame(p.lat, p.lon); return {e: f.e, n: f.n}; }, P);
+    if(await ev(() => Features.canUse('visibilityTool') || Features.canUse('basemapAerial'))) fail('Guide-ominaisuus auki ilman Guide-tasoa');
+    await ev(() => setProTestMode('pro'));
+    if(await ev(() => Features.canUse('visibilityTool'))) fail('näkyvyystyökalu auki Pro-tasolla');
+    // Guide-tila (testi) -kytkin Asetuksissa
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
+    if(await ev(() => $('guideTestSwitch').hidden)) fail('Guide-tila (testi) ei näy Dev-versiossa');
+    await ev(() => $('guideTestSwitch').scrollIntoView({block: 'center'}));
+    await page.click('#guideTestSwitch'); await page.waitForTimeout(300);
+    if(await ev(() => Features.getTestMode()) !== 'guide') fail('kytkin ei asettanut Guide-tilaa');
+    await page.screenshot({path: page.__shot('kytkin')});
+    await ev(() => closeMenu()); await page.waitForTimeout(300);
+    await openLayers(page); await page.waitForTimeout(300);
+    if(!await ev(() => !!document.querySelector('#lmBody [data-act="basemap"]'))) fail('Pohjakartta puuttuu tasovalikosta');
+    await ev(() => { const e = document.querySelector('#lmBody [data-act="basemap"]'); e.scrollIntoView({block: 'center'}); });
+    await page.waitForTimeout(200);
+    await page.screenshot({path: page.__shot('tasot')});
+    await ev(() => closeMenu());
+    // Lippu: avausnappi
+    await ev(p => { map.jumpTo({center: [p.lon, p.lat], zoom: 11}); setPoint(p.lat, p.lon); }, P);
+    await page.waitForTimeout(600);
+    if(!await ev(() => !!document.querySelector('.rv-cloudflag .cf-view'))) fail('lipussa ei avausnappia');
+    await page.screenshot({path: page.__shot('lippu')});
+    const open = async scene => { VIEW_FX.scene = scene; await ev(p => { closeViewTool(); openViewTool(p.lat, p.lon); }, P);
+      await page.waitForFunction(() => view.res || $('viewPanel').classList.contains('msg'), null, {timeout: 15000}); await page.waitForTimeout(1300); };
+    VIEW_FX.scene = 'avoin';
+    await page.click('.rv-cloudflag .cf-view');
+    await page.waitForFunction(() => view.res, null, {timeout: 15000}); await page.waitForTimeout(1300);
+    // Paneeli: yksi rivi, korkeus <= 72 px + turva-alue, kosketusalue >= 48 px, arvot näkyvissä, ei otsikoita
+    const g = await ev(() => { const r = id => { const b = $(id).getBoundingClientRect(); return {x: b.left, y: b.top, w: b.width, h: b.height, r: b.right, b: b.bottom}; };
+      const sab = parseFloat(getComputedStyle($('viewPanel')).paddingBottom) || 0;   // --sab on lauseke, luetaan laskettu arvo
+      return {panel: r('viewPanel'), a: r('vpAngle'), d: r('vpDist'), x: r('vpClose'), av: r('vpAngleVal'), dv: r('vpDistVal'), sab, vw: innerWidth, vh: innerHeight,
+        txt: [$('vpAngleVal').textContent, $('vpDistVal').textContent], aria: [$('vpAngle').getAttribute('aria-valuetext'), $('vpDist').getAttribute('aria-valuetext')],
+        tip: !$('viewTip').hidden, worker: !!view.worker, perf: view.perf, layers: VIEW_LAYERS.filter(id => map.getLayer(id)).length,
+        hidden: ['timeline', 'infoBar'].filter(id => getComputedStyle($(id)).display !== 'none')}; });
+    if(g.panel.h - g.sab > 72.5) fail('paneeli liian korkea: ' + (g.panel.h - g.sab));
+    if(Math.abs(g.a.y - g.d.y) > 0.5) fail('säätimet eri riveillä');
+    if(g.a.h < 48 || g.d.h < 48) fail('säätimen kosketusalue alle 48 px');
+    if(g.a.r > g.d.x || g.d.r > g.x.x + 0.5) fail('säätimet tai X päällekkäin');
+    if(g.x.r > g.vw || g.x.w < 44 || g.x.h < 44) fail('X ei mahdu tai on alle 44 px');
+    if(g.av.x < g.panel.x || g.dv.r > g.x.x || g.av.r > g.d.x) fail('arvoteksti ei mahdu');
+    if(Math.abs(g.panel.b - g.vh) > 0.5) fail('paneeli ei ole alareunassa');
+    if(g.tip) fail('huomautus näkyy avoimessa paikassa');
+    if(g.layers !== 7) fail('karttatasoja ' + g.layers);
+    if(g.hidden.length) fail('näkyvissä työkalun aikana: ' + g.hidden);
+    if(!/3/.test(g.aria[0]) || !/1000/.test(g.aria[1]) || g.aria[0].length < 8) fail('ruudunlukijan arvo: ' + g.aria);
+    const n0 = await ev(() => AuroraCore.viewFilter(view.res, view.angle, view.dist).map(s => s.width));
+    if(n0.join() !== '10,75,25') fail('sektorit ' + n0);
+    await page.screenshot({path: page.__shot('avoin')});
+    // Säätimet: vain suodatus (ei uutta hakua), arvo ei tallennu
+    const reqs = page.__requests.filter(u => /paituli/.test(u)).length;
+    await ev(() => { const set = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('input', {bubbles: true})); }; set('vpAngle', 1.5); set('vpDist', 1500); });
+    await page.waitForTimeout(500);
+    if(page.__requests.filter(u => /paituli/.test(u)).length !== reqs) fail('säätimen veto haki aineistoa');
+    if(await ev(() => $('vpDistVal').textContent) !== '1500 m') fail('etäisyyden arvo ei päivittynyt');
+    await page.screenshot({path: page.__shot('saadetty')});
+    if(await ev(() => Object.keys(localStorage).some(k => /view|nakyv/i.test(k)))) fail('säätimen arvo tallentui');
+    // Kartan napautus ei valitse uutta pistettä työkalun aikana
+    await page.mouse.click(page.__size.w / 2, 200); await page.waitForTimeout(300);
+    if(await ev(p => Math.abs(state.point.lat - p.lat) > 1e-9, P)) fail('kartan napautus vaihtoi pisteen');
+    await open('rajallinen');
+    if(await ev(() => view.angle !== 3 || view.dist !== 1000)) fail('työkalu ei auennut oletuksilla');
+    const tip = await ev(() => { const b = $('viewTip').getBoundingClientRect(), p = $('viewPanel').getBoundingClientRect(); return {hidden: $('viewTip').hidden, x: b.left, r: b.right, b: b.bottom, pt: p.top, btn: !!$('vtMove'), n: $('viewTip').children.length}; });
+    if(tip.hidden || tip.btn || tip.n !== 1) fail('huomautus puuttuu tai väärä');
+    if(tip.x < 0 || tip.r > page.__size.w || tip.b > tip.pt) fail('huomautus ei mahdu paneelin yläpuolelle');
+    await page.screenshot({path: page.__shot('huomautus')});
+    await open('siirto');
+    const mv = await ev(() => { const b = $('vtMove'); if(!b) return null; const r = b.getBoundingClientRect(), t = $('viewTip').getBoundingClientRect(); return {h: r.height, x: t.left, r: t.right, lon: view.lon}; });
+    if(!mv) fail('siirtoehdotus puuttuu');
+    if(mv.h < 44 || mv.x < 0 || mv.r > page.__size.w) fail('siirtoehdotus ei mahdu tai nappi alle 44 px');
+    await page.screenshot({path: page.__shot('siirto')});
+    await page.click('#vtMove'); await page.waitForFunction(() => view.res, null, {timeout: 15000}); await page.waitForTimeout(600);
+    if(await ev(l => !(view.lon > l) || Math.abs(state.point.lon - view.lon) > 1e-9, mv.lon)) fail('hyväksyntä ei siirtänyt pistettä');
+    // Ilmakuva
+    await ev(() => setBasemap('aerial')); await open('avoin'); await page.waitForTimeout(1500);
+    if(!await ev(() => !!map.getLayer('mml-orto') && document.body.classList.contains('aerial'))) fail('ilmakuvataso puuttuu');
+    if(!await ev(() => { const e = document.querySelector('#mapCredit .mc-mml'); return getComputedStyle(e).display !== 'none' && getComputedStyle($('mapCredit')).display !== 'none' && e.getBoundingClientRect().bottom < $('viewPanel').getBoundingClientRect().top; })) fail('© Maanmittauslaitos ei näy kartalla');
+    if(await ev(() => localStorage.getItem('rv-basemap')) !== 'aerial') fail('pohjakartan valinta ei tallentunut');
+    await page.screenshot({path: page.__shot('ilmakuva')});
+    await ev(() => closeViewTool()); await page.waitForTimeout(400);
+    if(await ev(() => document.body.classList.contains('view-on') || !$('viewPanel').hidden)) fail('X ei sulkenut');
+    // Pilvet + revontulet ilmakuvan päällä (luettavuus)
+    await ev(async () => { if(!state.cloudsOn) await toggleClouds(); map.jumpTo({zoom: 7.5}); }); await page.waitForTimeout(2500);
+    await page.screenshot({path: page.__shot('ilmakuva-tasot')});
+    await ev(async () => { if(state.cloudsOn) await toggleClouds(); setBasemap('general'); }); await page.waitForTimeout(500);
+    if(await ev(() => !!map.getLayer('mml-orto'))) fail('ilmakuva jäi päälle');
+    // Suomen ulkopuoli ja hakuvirhe
+    await ev(() => openViewTool(69.65, 18.96)); await page.waitForTimeout(500);   // Tromssa: karkean rajan ulkopuolella, ei hakua
+    if(!await ev(() => $('viewPanel').classList.contains('msg'))) fail('ulkopuolen viesti puuttuu (ei hakua)');
+    VIEW_FX.scene = 'ulkona';                                                     // Kiiruna: aineisto palauttaa pelkkää nollaa
+    await ev(() => { closeViewTool(); openViewTool(67.85, 20.22); });
+    await page.waitForFunction(() => $('viewPanel').classList.contains('msg'), null, {timeout: 15000}); await page.waitForTimeout(900);
+    if(!await ev(() => $('viewPanel').classList.contains('msg') && $('vpText').textContent.length > 5 && $('vpRetry').hidden)) fail('ulkopuolen viesti puuttuu');
+    await page.screenshot({path: page.__shot('ulkopuoli')});
+    await open('virhe');
+    if(!await ev(() => $('viewPanel').classList.contains('msg') && !$('vpRetry').hidden)) fail('virheviesti tai uusi yritys puuttuu');
+    const eg = await ev(() => { const a = $('vpText').getBoundingClientRect(), b = $('vpRetry').getBoundingClientRect(), x = $('vpClose').getBoundingClientRect(), p = $('viewPanel').getBoundingClientRect(); return {ok: b.right <= x.left + 0.5 && a.bottom <= p.bottom && b.height >= 44, sw: $('vpText').scrollWidth, cw: $('vpText').clientWidth}; });
+    if(!eg.ok) fail('virhetila ei mahdu');
+    await page.screenshot({path: page.__shot('virhe')});
+    // Omat paikat -rivin nappi + Tietoja-sivun lähteet
+    await ev(() => { closeViewTool(); renderAbout(); });
+    if(!await ev(() => /Maanmittauslaitos/.test($('aboutList').textContent) && /Luke/.test($('aboutList').textContent))) fail('lähteet puuttuvat Tietoja-sivulta');
+    // Guide pois -> kaikki piiloon
+    await ev(() => { setBasemap('aerial'); setProTestMode('pro'); }); await page.waitForTimeout(400);
+    { const left = await ev(() => [!!map.getLayer('mml-orto') && 'taso', document.body.classList.contains('aerial') && 'aerial', !!document.querySelector('.rv-cloudflag .cf-view') && 'lippu', /Luke/.test($('aboutList').textContent) && 'tietoja', !!state.point, !!state.flagEl].join());
+      if(/taso|aerial|lippu|tietoja/.test(left)) fail('Guide-ominaisuus jäi näkyviin Pro-tilassa: ' + left); }
+    await ev(() => setProTestMode('guide')); await page.waitForTimeout(600);
+    await open('avoin');
+    console.log('nakyvyys: OK ' + JSON.stringify({worker: g.worker, perf: g.perf}));
+  },
+  // Kauppaversio: ei Guide-kytkintä, ei näkyvyystyökalua eikä ilmakuvaa, vaikka vanha valinta olisi tallessa; ei pyyntöjä MML-Workerille.
+  'nakyvyys-kauppa': async page => {
+    const fail = m => { throw new Error('nakyvyys-kauppa: ' + m); };
+    const ev = (f, a) => page.evaluate(f, a);
+    await ev(() => { localStorage.setItem('rv-basemap', 'aerial'); localStorage.setItem('rv-pro-test', 'guide'); state.basemap = 'aerial'; aerialSync(); setPoint(66.52, 25.8); openViewTool(66.52, 25.8); });
+    await page.waitForTimeout(600);
+    if(await ev(() => DEV_BUILD || Features.isGuide() || Features.canUse('visibilityTool') || Features.canUse('basemapAerial'))) fail('Guide auki kauppaversiossa');
+    if(await ev(() => !$('guideTestSwitch').hidden)) fail('Guide-tila (testi) näkyy');
+    if(await ev(() => view.on || !$('viewPanel').hidden || !!document.querySelector('.cf-view') || !!map.getLayer('mml-orto') || document.body.classList.contains('aerial'))) fail('työkalu tai ilmakuva käytössä');
+    await openLayers(page); await page.waitForTimeout(300);
+    if(await ev(() => !!document.querySelector('#lmBody [data-act="basemap"]'))) fail('Pohjakartta näkyy tasovalikossa');
+    if(page.__requests.some(u => /aurora-mml|paituli|arcgisonline|maanmittauslaitos/.test(u))) fail('pyyntö ilmakuva- tai aineistopalveluun');
+    console.log('nakyvyys-kauppa: OK');
+  },
   // Kauppaversio (data-native ilman data-dev): ei Pro-kytkintä, ei kehittäjätyökaluja, ?debug ja napautukset eivät avaa niitä.
   'dev-kauppa': async page => {
     const fail = m => { throw new Error('dev-kauppa: ' + m); };
@@ -3656,8 +3786,19 @@ async function routeOnline(route){
 
 // --mitta (vaihe 4, 23.11.2026): HARMONIE oikean kokoisena (fx.bigHarmonie) muisti- ja aikajanamittaukseen.
 const BIG = OFFLINE && args.mitta ? fx.bigHarmonie() : null;
+const VIEW_FX = {scene: 'avoin', origin: null};
 function routeOffline(route){
   const url = route.request().url(), b = offlineBodies;
+  // Näkyvyystyökalu (päätös 133): synteettinen maasto / puusto ja ilmakuvatiilet.
+  if(/paituli\.csc\.fi/.test(url)){
+    if(VIEW_FX.scene === 'virhe') return route.fulfill({status: 500, body: 'virhe'});
+    const buf = fx.viewWcsFixture(url, VIEW_FX.scene, VIEW_FX.origin);
+    return buf ? route.fulfill({body: buf, contentType: 'image/tiff', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
+  }
+  if(/aurora-mml\./.test(url)){
+    const m = url.match(/\/orto\/(\d+)\/(\d+)\/(\d+)\.jpg/);
+    return m ? route.fulfill({body: fx.aerialTile(+m[1], +m[2], +m[3]), contentType: 'image/png', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
+  }
   const json = body => route.fulfill({body, contentType: 'application/json'});
   if(BIG){
     if(/\/data\/clouds-harmonie-meta\.json/.test(url)) return json(JSON.stringify(BIG.meta));
@@ -3961,13 +4102,13 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus'];
+    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'nakyvyys'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
-      : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' ? ' data-native="1" data-testbuild="1"'
+      : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' || state === 'nakyvyys-kauppa' ? ' data-native="1" data-testbuild="1"'
       : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' ? ' data-native="1"' : '';
     if(htmlAttr) await ctx.route(/\/index\.html(\?|$)/, async r => {
       const resp = await r.fetch();

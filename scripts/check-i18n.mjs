@@ -35,6 +35,7 @@ const err = msg => { bad++; console.log(msg); };
 
 // Saa olla sama kuin englanniksi (nimi, yksikkö, pelkkä paikkamerkki tai kielessä sama sana).
 const SAME_OK = new Set([
+  'pro.mode.guide', 'view.dist.aria',
   'app.name', 'pro.mode.pro', 'pro.buy.title', 'places.count', 'intro.count', 'alerts.sens.aria', 'net.at', 'net.atDay',
   'time.min', 'offset.h', 'offset.m', 'offset.hm', 'wind.850.name', 'wind.500.name', 'wind.300.name',
   'alert.kp', 'alert.report.southVal', 'alert.report.bz10', 'gl.bz10.t',

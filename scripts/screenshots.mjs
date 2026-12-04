@@ -1783,7 +1783,14 @@ const STATES = {
     if(g.hidden.length) fail('näkyvissä työkalun aikana: ' + g.hidden);
     if(!/3/.test(g.aria[0]) || !/1000/.test(g.aria[1]) || g.aria[0].length < 8) fail('ruudunlukijan arvo: ' + g.aria);
     const n0 = await ev(() => AuroraCore.viewFilter(view.res, view.angle, view.dist).map(s => s.width));
-    if(n0.join() !== '10,75,25') fail('sektorit ' + n0);
+    console.log('nakyvyys: sektorit ' + n0.join());
+    if(!n0.length || n0.some(w => w < 10)) fail('sektorit ' + n0);
+    // Päätös 135: kaikki kolme tyyppiä näkyvissä (koko etäisyys ääriviivalla, aiemmin sulkeutuva täyttönä, alle 100 m ei piirretä).
+    const kinds = await ev(() => { const re = AuroraCore.viewReach(view.res, view.angle, view.dist);
+      return {full: re.filter(r => r === view.dist).length, part: re.filter(r => r > 0 && r < view.dist).length, none: re.filter((r, i) => !r && !view.res.noData[i]).length,
+        fills: map.getSource('view')._data.features.filter(f => f.properties.k === 'fill').length}; });
+    console.log('nakyvyys: suunnat ' + JSON.stringify(kinds));
+    if(!kinds.full || !kinds.part || !kinds.none || !kinds.fills) fail('kaikki kolme tyyppiä eivät näy: ' + JSON.stringify(kinds));
     await page.screenshot({path: page.__shot('avoin')});
     // Säätimet: vain suodatus (ei uutta hakua), arvo ei tallennu
     const reqs = page.__requests.filter(u => /paituli/.test(u)).length;
@@ -1804,7 +1811,7 @@ const STATES = {
     await page.screenshot({path: page.__shot('huomautus')});
     await open('siirto');
     const mv = await ev(() => { const b = $('vtMove'); if(!b) return null; const r = b.getBoundingClientRect(), t = $('viewTip').getBoundingClientRect(); return {h: r.height, x: t.left, r: t.right, lon: view.lon}; });
-    if(!mv) fail('siirtoehdotus puuttuu');
+    if(!mv) fail('siirtoehdotus puuttuu ' + JSON.stringify(await ev(() => view.res && {w: view.res.fixed.widest, m: view.res.move, lat: view.lat, lon: view.lon})));
     if(mv.h < 44 || mv.x < 0 || mv.r > page.__size.w) fail('siirtoehdotus ei mahdu tai nappi alle 44 px');
     await page.screenshot({path: page.__shot('siirto')});
     await page.click('#vtMove'); await page.waitForFunction(() => view.res, null, {timeout: 15000}); await page.waitForTimeout(600);

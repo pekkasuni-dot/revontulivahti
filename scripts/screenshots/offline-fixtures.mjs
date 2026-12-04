@@ -401,6 +401,7 @@ export function viewWcsFixture(url, scene, origin){
       v = 32767;
       if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;
       if(scene !== 'avoin' && brg > -24 && brg < 12 && d > 110 && d < 900) v = 190;
+      if(scene === 'avoin' && brg > 80 && brg < 89 && d > 45 && d < 85) v = 70;       // matala (7 m) puuryhmä idässä: sulkee 3°:ssa alle 100 m:ssä (ei piirretä, päätös 135), ei 10°:n sääntöä
       if(scene === 'siirto' && de > -70 && de < 26 && dn > 18 && dn < 70) v = 210;   // puurivi heti pohjoispuolella, itäpää 26 m
       if(scene === 'siirto' && brg > -24 && brg < 12 && d > 110) v = 32767;          // takana aukeaa
     }

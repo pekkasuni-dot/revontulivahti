@@ -2382,7 +2382,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3595,7 +3595,9 @@ const TERRAIN_DEM_SOURCE = () => ({type:'raster-dem', encoding:'terrarium', tile
    Aineistot haetaan pisteelle kerran (pohjoinen puolikiekko 3000 m + vara): maanpinta MML 10 m ja puuston
    keskipituus Luke VMI 16 m Paitulin WCS-rajapinnasta (ei avainta, CORS sallittu, DEFLATE-pakattu GeoTIFF).
    Purku ja laskenta Web Workerissa (Blob-URL + importScripts(aurora-core.js)); varalla pääsäie (laskenta ~20–60 ms).
-   Säätimien veto vain suodattaa valmiista profiilista ja piirtää (viewFilter) - ei uutta laskentaa.
+   Säätimien veto vain suodattaa valmiista profiilista ja piirtää (viewReach + viewFilter) - ei uutta laskentaa.
+   Piirto (päätös 135): jokainen 1°:n suunta sulkeutumisetäisyyteensä asti (enintään valittu etäisyys) yhtenäisenä
+   täyttönä; koko etäisyyden avoimet >= 10° sektorit lisäksi ääriviivalla ja asteluvulla; alle 100 m:ssä sulkeutuvat pois.
    Säädinten arvoja EI tallenneta: työkalu aukeaa aina oletuksilla (3°, 1000 m).
    Taso: Features.canUse('visibilityTool') / ('basemapAerial') - ÄLÄ kirjoita omia tasoehtoja.
    ══════════════════════════════════════════════════════════════ */
@@ -3783,6 +3785,10 @@ function viewGeoJSON(){
         const q = AuroraCore.viewDest(view.lat, view.lon, 90, d);
         f.push({type: 'Feature', properties: {k: 'rlab', t: d + ' m', major: d % 500 === 0 || d === view.dist ? 1 : 0}, geometry: {type: 'Point', coordinates: [q.lon, q.lat]}});
       }
+      // Täyttö: kaikki piirrettävät suunnat (ulkoreuna seuraa sulkeutumisetäisyyksiä, päätös 135), ei ääriviivaa.
+      for(const ring of AuroraCore.viewReachRings(view.lat, view.lon, AuroraCore.viewReach(r, view.angle, view.dist), r.full))
+        f.push({type: 'Feature', properties: {k: 'fill'}, geometry: {type: 'Polygon', coordinates: [ring]}});
+      // Koko etäisyyden avoimet sektorit: vain ääriviiva (täyttö on jo yllä) ja leveys asteina.
       for(const s of AuroraCore.viewFilter(r, view.angle, view.dist)){
         f.push({type: 'Feature', properties: {k: 'sec'}, geometry: {type: 'Polygon', coordinates: [AuroraCore.viewSectorRing(view.lat, view.lon, s.from, s.to, view.dist)]}});
         const q = AuroraCore.viewDest(view.lat, view.lon, (s.from + s.to) / 2, view.dist * 0.62);
@@ -3800,7 +3806,7 @@ function viewRender(){
   if(!view.on) return;
   const S = VIEW_STYLE, is = k => ['==', ['get', 'k'], k];
   map.addSource('view', {type: 'geojson', data: fc});
-  map.addLayer({id: 'view-fill', type: 'fill', source: 'view', filter: is('sec'), paint: {'fill-color': S.fill, 'fill-opacity': S.fillOpacity}});
+  map.addLayer({id: 'view-fill', type: 'fill', source: 'view', filter: is('fill'), paint: {'fill-color': S.fill, 'fill-opacity': S.fillOpacity}});
   map.addLayer({id: 'view-ring', type: 'line', source: 'view', filter: is('ring'),
     paint: {'line-color': S.ring, 'line-opacity': S.ringOpacity, 'line-width': ['case', ['==', ['get', 'outer'], 1], 1.4, 1], 'line-dasharray': S.ringDash}});
   map.addLayer({id: 'view-casing', type: 'line', source: 'view', filter: is('sec'), layout: {'line-join': 'round'},

@@ -1783,26 +1783,29 @@ function guideAnalyze(origin, own, pre, o, now, src){
 /* ══════════════════════════════════════════════════════════════
    NÄKYVYYSTYÖKALU (päätös 133, ARCHITECTURE.md §9.11; Guide, vaihe 1 = Dev)
    ──────────────────────────────────────────────────────────────
-   Näkymä pohjoiseen yhdestä pisteestä: 37 suuntaa −90…+90° (5° välein, tosi pohjoisesta; 68° N pohjoispuolella koko kehä 72 suuntaa), säde 20–3000 m,
+   Näkymä pohjoiseen yhdestä pisteestä: 181 suuntaa −90…+90° (1° välein, tosi pohjoisesta, päätös 135; 68° N pohjoispuolella koko kehä 360 suuntaa), säde 20–3000 m,
    silmä = maanpinta + 1,7 m, pintamalli = maanpinta (MML 10 m) + puuston keskipituus (Luke VMI 16 m).
    Korotuskulma atan((pinta − silmä − kaarevuus) / d), kaarevuus d² / 2R × (1 − k), k = 0,13 (tavallinen refraktio).
-   Profiili = juokseva suurin korotuskulma 100 m:n portain -> säätimet (kulma, etäisyys) vain lukevat sitä.
+   Profiili = juokseva suurin korotuskulma 100 m:n portain + sulkeutumisetäisyys (10 m) jokaiselle säätimen kulmalle
+   (päätös 135) -> säätimet (kulma, etäisyys) vain lukevat niitä.
    Aineistot ETRS-TM35FIN-hilassa (EPSG:3067); kumpaakaan ei näytteistetä uudelleen yhteiseen hilaan, vaan
    säteen pisteessä maanpinta luetaan bilineaarisesti ja puusto lähimmästä ruudusta (puuston keskiarvoistus
    ruutujen yli loisi olematonta "puolikorkeaa" metsää aukean reunaan).
    Puuttuva data ei ole nolla: maanpinta puuttuu -> suunta ei ole auki ja tulos merkitään (noData / reason).
    ══════════════════════════════════════════════════════════════ */
 const VIEW = {
-  dirs: 37, stepDeg: 5, startM: 20, maxM: 3000, sampleM: 10, bandM: 100, eyeM: 1.7,
+  dirs: 181, stepDeg: 1, startM: 20, maxM: 3000, sampleM: 10, bandM: 100, eyeM: 1.7,
   earthR: 6371000, refraction: 0.13,
-  minSectorDeg: 10,                                   // kapeampia sektoreita ei piirretä
+  minSectorDeg: 10,                                   // kapeampia sektoreita ei piirretä ääriviivalla
+  minReachM: 100,                                     // alle 100 m:ssä sulkeutuvia suuntia ei piirretä (päätös 135)
   // §9.5:n kiinteä sääntö = SAMA kuin parhaat paikat -analyysin esilaskennassa (päätös 129, yhtenäistetty päätöksellä 134):
-  // yhtenäinen sektori >= 120°, horisontti <= 10°, 20–3000 m; leveys kuten esilaskennassa (suuntien määrä − 1) × 5°.
+  // yhtenäinen sektori >= 120°, horisontti <= 10°, 20–3000 m; leveys kuten esilaskennassa (suuntien määrä − 1) × suuntien väli (työkalussa 1°, päätös 135).
   fixed: {angle: 10, dist: 3000, minDeg: 120},
   angle: {min: 0, max: 12, step: 0.5, def: 3},        // säätimet: vain tutkimiseen, ei tallenneta (yläraja 12° > kiinteän säännön 10°, päätös 134)
   // Pohjoinen (päätös 129, työkaluun päätöksellä 134): leveyspiirin 68,0° N pohjoispuolella koko kehä 72 suuntaa 0…355°, sektori
-  // saa olla mihin suuntaan tahansa (sama kuin esilaskennan POHJOINEN_LEV). Etelämpänä 37 suuntaa −90…+90°.
-  northLat: 68.0, fullDirs: 72,
+  // saa olla mihin suuntaan tahansa (sama kuin esilaskennan POHJOINEN_LEV). Etelämpänä −90…+90°. 1°:n välein (päätös 135):
+  // 181 suuntaa puolikehällä, 360 koko kehällä.
+  northLat: 68.0, fullDirs: 360,
   dist: {min: 500, max: 1500, step: 100, def: 1000},
   move: {radiusM: 30, gridM: 10, gainDeg: 10},        // parhaan kohdan siirtoehdotus
   marginM: 60,                                        // haettavan alueen reunus (siirto 30 m + hilaruutu)
@@ -1837,9 +1840,18 @@ function viewFrame(lat, lon){
   const ne = de / len, nn = dn / len;
   return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne], full: lat >= VIEW.northLat};
 }
-// Suunnan i kulma tosi pohjoisesta: puolikehä −90…+90 (37 suuntaa) tai koko kehä 0…355 (72, full = 68° N pohjoispuolella).
+// Suunnan i kulma tosi pohjoisesta: puolikehä −90…+90 (181 suuntaa) tai koko kehä 0…359 (360, full = 68° N pohjoispuolella).
 const viewDirDeg = (i, full) => full ? i * VIEW.stepDeg : -90 + i * VIEW.stepDeg;
 const viewDirCount = full => full ? VIEW.fullDirs : VIEW.dirs;
+// Säätimen kulma-arvot (VIEW.angle: 0–12°, askel 0,5° = 25 arvoa): sulkeutumisetäisyys lasketaan valmiiksi jokaiselle (päätös 135).
+const VIEW_OPEN_M = 65535;   // ei sulkeudu 3000 m:iin mennessä
+let viewAnglesCache = null;
+function viewAngles(){
+  if(viewAnglesCache) return viewAnglesCache;
+  const A = VIEW.angle, out = [];
+  for(let k = 0; A.min + k * A.step <= A.max + 1e-9; k++) out.push(+(A.min + k * A.step).toFixed(6));
+  return (viewAnglesCache = out);
+}
 // Haettava alue (EPSG:3067): pohjoinen puolikiekko 3000 m + siirtovara + reunus, säteiden päätepisteistä.
 function viewBBox(lat, lon){
   const f = viewFrame(lat, lon), pad = VIEW.move.radiusM + VIEW.marginM;
@@ -1958,7 +1970,9 @@ function viewTree(r, e, n){
 /* Horisonttiprofiili pisteelle. dem / trees = parseGeoTiff-rasterit (trees.scale: yksikkö metreinä, oletus dm).
    Tulos {ok, reason, lat, lon, ground, prof, noData, treeGap}: prof[i * bands + b] = suunnan i suurin korotuskulma (°)
    etäisyydelle (b + 1) × 100 m asti; noData[i] = 1, jos maanpinta puuttui säteeltä (suunta ei ole koskaan auki);
-   treeGap = puuston tieto puuttui jostain (laskettu 0 m:nä, merkitään tulokseen). */
+   close[i * nk + a] = sulkeutumisetäisyys (m) suunnalle i ja säätimen kulmalle a (viewAngles): ensimmäinen näyte, jossa
+   juokseva maksimi ylittää kulman, tai ensimmäinen näyte ilman maanpintaa; VIEW_OPEN_M = ei sulkeudu 3000 m:iin mennessä
+   (päätös 135); treeGap = puuston tieto puuttui jostain (laskettu 0 m:nä, merkitään tulokseen). */
 function viewProfile(dem, trees, lat, lon, frame){
   const f = frame || viewFrame(lat, lon), bands = Math.round(VIEW.maxM / VIEW.bandM);
   const ground = viewGround(dem, f.e, f.n);
@@ -1966,12 +1980,13 @@ function viewProfile(dem, trees, lat, lon, frame){
   if(!Number.isFinite(ground) || ground === 0) return {ok: false, reason: 'outside', lat, lon};
   const full = !!f.full, N = viewDirCount(full);
   const eye = ground + VIEW.eyeM, prof = new Float32Array(N * bands), noData = new Uint8Array(N);
+  const ks = viewAngles(), nk = ks.length, close = new Uint16Array(N * nk).fill(VIEW_OPEN_M);
   const kc = (1 - VIEW.refraction) / (2 * VIEW.earthR), deg = 180 / Math.PI;
   let treeGap = false;
   for(let i = 0; i < N; i++){
     const b = viewDirDeg(i, full) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
     const ue = s * f.east[0] + c * f.north[0], un = s * f.east[1] + c * f.north[1];
-    let mx = -90, band = 0, prev = ground, edge = false;
+    let mx = -90, band = 0, prev = ground, edge = false, a = 0;   // a = sulkeutuneiden kulmien määrä (kulmat nousevassa järjestyksessä)
     for(let d = VIEW.startM; d <= VIEW.maxM + 1e-6; d += VIEW.sampleM){
       const e = f.e + d * ue, n = f.n + d * un;
       let g = viewGround(dem, e, n);
@@ -1983,13 +1998,13 @@ function viewProfile(dem, trees, lat, lon, frame){
         let tr = viewTree(trees, e, n);
         if(!Number.isFinite(tr)){ tr = 0; treeGap = true; }
         const ang = Math.atan((g + tr - eye - d * d * kc) / d) * deg;
-        if(ang > mx) mx = ang;
-      }else noData[i] = 1;
+        if(ang > mx){ mx = ang; while(a < nk && mx > ks[a] + 1e-6){ close[i * nk + a] = Math.round(d); a++; } }
+      }else{ noData[i] = 1; while(a < nk){ close[i * nk + a] = Math.round(d); a++; } }
       while(band < bands && d >= (band + 1) * VIEW.bandM - 1e-6){ prof[i * bands + band] = mx; band++; }
     }
     while(band < bands){ prof[i * bands + band] = mx; band++; }
   }
-  return {ok: true, lat, lon, ground, prof, noData, bands, treeGap, full, n: N};
+  return {ok: true, lat, lon, ground, prof, noData, bands, close, nk, treeGap, full, n: N};
 }
 // Auki olevat suunnat: juokseva maksimi etäisyyteen dist asti <= angle (pieni toleranssi liukulukujen takia).
 function viewOpen(p, angle, dist){
@@ -1997,8 +2012,8 @@ function viewOpen(p, angle, dist){
   for(let i = 0, N = p.n || VIEW.dirs; i < N; i++) out.push(!p.noData[i] && p.prof[i * p.bands + b] <= angle + 1e-6);
   return out;
 }
-/* Sektorit = yhtenäiset auki olevien suuntien jaksot. Leveys = suuntien määrä × 5°, enintään 180°. Piirtorajat
-   ensimmäinen suunta − 2,5° … viimeinen + 2,5°, rajattuna −90…+90°. draw = false alle 10°:n sektorille. */
+/* Sektorit = yhtenäiset auki olevien suuntien jaksot. Leveys = suuntien määrä × 1° (päätös 135), enintään 180°. Piirtorajat
+   ensimmäinen suunta − 0,5° … viimeinen + 0,5°, rajattuna −90…+90°. draw = false alle 10°:n sektorille. */
 function viewSectors(open, full){
   if(full) return viewSectorsFull(open);
   const out = [], h = VIEW.stepDeg / 2;
@@ -2029,7 +2044,7 @@ function viewSectorsFull(open){
 }
 const viewWidest = secs => secs.reduce((m, s) => Math.max(m, s.width), 0);
 // Kiinteä sääntö (§9.5, päätös 129): yhtenäinen sektori >= 120°, horisontti <= 10°, 3000 m. Hyväksynnän leveys kuten esilaskennassa
-// (suuntien määrä − 1) × 5° = piirretty leveys − 5°. mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
+// (suuntien määrä − 1) × suuntien väli = piirretty leveys − 1° (päätös 135; esilaskenta 5°:n välein, kunnes se päivitetään). mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
 function viewFixed(p){
   const secs = viewSectors(viewOpen(p, VIEW.fixed.angle, VIEW.fixed.dist), p.full), widest = viewWidest(secs);
   let sum = 0, n = 0;
@@ -2071,7 +2086,7 @@ function viewAnalyze(dem, trees, lat, lon){
 }
 // Piirto: sektorin monikulmio (kärki pisteessä, kaari etäisyydellä dist), puolirengas ja nimiön paikka. [lon, lat].
 function viewSectorRing(lat, lon, from, to, dist){
-  const ring = [[lon, lat]], n = Math.max(2, Math.ceil((to - from) / 2.5));
+  const ring = [[lon, lat]], n = Math.max(2, Math.ceil((to - from) / VIEW.stepDeg));   // kaari 1°:n välein (sama kuin täytön ulkoreuna)
   for(let i = 0; i <= n; i++){ const q = viewDest(lat, lon, from + (to - from) * i / n, dist); ring.push([q.lon, q.lat]); }
   ring.push([lon, lat]);
   return ring;
@@ -2081,9 +2096,41 @@ function viewArc(lat, lon, dist, full){
   for(let b = full ? 0 : -90, b1 = full ? 360 : 90; b <= b1 + 1e-9; b += 2.5){ const q = viewDest(lat, lon, b, dist); line.push([q.lon, q.lat]); }
   return line;
 }
-// Säätimien suodatus valmiista profiilista: sektorit + onko jokin suunta ilman dataa.
+// Säätimien suodatus valmiista profiilista: ääriviivalla piirrettävät sektorit (koko etäisyyden avoimet, >= 10°).
 function viewFilter(p, angle, dist){
   return viewSectors(viewOpen(p, angle, dist), p.full).filter(s => s.draw);
+}
+/* Piirtosäde suunnittain (päätös 135): min(sulkeutumisetäisyys, dist); 0 = ei piirretä (sulkeutuu alle 100 m:ssä).
+   Kulma pyöristetään lähimpään säätimen arvoon (säädin antaa aina niitä). */
+function viewReach(p, angle, dist){
+  const ks = viewAngles(), a = Math.max(0, Math.min(ks.length - 1, Math.round((angle - VIEW.angle.min) / VIEW.angle.step)));
+  const N = p.n || VIEW.dirs, out = new Array(N);
+  for(let i = 0; i < N; i++){
+    const c = p.close[i * p.nk + a], r = Math.min(c, dist);
+    out[i] = r >= VIEW.minReachM ? r : 0;
+  }
+  return out;
+}
+/* Täyttöalueet: vierekkäiset piirrettävät suunnat yhdeksi monikulmioksi (kärki pisteessä), ulkoreuna porrastettuna
+   1°:n välein (suunta i kattaa dir − 0,5° … dir + 0,5°; puolikehällä rajattuna −90…+90°). Koko kehällä jakso voi kiertää
+   359° -> 0° (aloitetaan suljetusta suunnasta); kaikki auki -> yksi monikulmio koko kehän ympäri. [lon, lat]. */
+function viewReachRings(lat, lon, reach, full){
+  const N = reach.length, h = VIEW.stepDeg / 2, rings = [];
+  const edge = (i, k) => { const d = viewDirDeg(i, full); return full ? d + k * h : Math.max(-90, Math.min(90, d + k * h)); };
+  let start = 0;
+  if(full){ start = reach.findIndex(r => !r); if(start < 0) start = 0; }
+  for(let s = 0; s < N; s++){
+    const i0 = (start + s) % N;
+    if(!reach[i0]) continue;
+    const ring = [[lon, lat]];
+    for(; s < N && reach[(start + s) % N]; s++){
+      const i = (start + s) % N, r = reach[i];
+      for(const b of [edge(i, -1), edge(i, 1)]){ const q = viewDest(lat, lon, b, r); ring.push([q.lon, q.lat]); }
+    }
+    ring.push([lon, lat]);
+    rings.push(ring);
+  }
+  return rings;
 }
 // WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
 function viewWcsUrl(base, coverage, bb){
@@ -2112,7 +2159,7 @@ root.AuroraCore = {
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
-  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewWcsUrl,
+  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

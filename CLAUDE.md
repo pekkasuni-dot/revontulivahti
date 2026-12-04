@@ -125,6 +125,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   (reorderAllLayersin lopussa), värit `VIEW_STYLE` (lähtöarvot). Säätimien arvoja EI tallenneta. Ilmakuva: `MML_API` -> Worker `workers/mml`
   (salaisuus `MML_API_KEY`, julkaisu `deploy-mml.yml`), taso `mml-orto`, valinta `rv-basemap`, `aerialSync()`; Esriä EI käytetä (testi hylkää
   `arcgisonline`-osoitteen). Testit `tests/mml-worker.test.mjs`, `--states=nakyvyys,nakyvyys-kauppa`. Raportti docs/raportit/NAKYVYYSTYOKALU-1.md.
+  **1° ja sulkeutuvat suunnat (2026-12-04, päätös 135; tehty ensin haarassa `claude/nakyvyystyokalu` numerolla 126, haara poistettu):**
+  `VIEW.dirs` 181 / `fullDirs` 360, `stepDeg` 1; `viewProfile` laskee `close` (Uint16, suunta × säätimen kulma `viewAngles()` 0–12°, 10 m,
+  `VIEW_OPEN_M` = ei sulkeudu). Piirto: täyttö `viewReach` + `viewReachRings(lat, lon, reach, full)` (alle `VIEW.minReachM` 100 m = ei piirretä,
+  koko kehällä kierto 359° -> 0°), ääriviiva + asteluku vain `viewFilter`in koko etäisyyden >= 10° sektoreille. Kiinteä sääntö: widest − stepDeg >= 120.
+  Säätimen kulma-alueen muutos -> `close` kasvaa automaattisesti. Esilaskenta (5°) siirretään 1°:een erikseen (skripti ei repossa).
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

@@ -139,3 +139,46 @@ Avoimet:
    Oma verkkotunnus (esim. `mml.suniapps.com`) vähentäisi MML:lle meneviä hakuja.
 8. Ennen mainiin yhdistämistä poistettava: `.github/workflows/nakyvyys-selvitys.yml`, `.github/nakyvyys-selvitys.env`,
    `scripts/nakyvyys-probe.py`, `scripts/nakyvyys-probe.sh`. Raportin kuvat (`docs/raportit/kuvat-nakyvyys/`, 7,7 Mt) kannattaa poistaa tai pienentää ennen yhdistämistä.
+
+## Jatko 1 (4.12.): 1° ja sulkeutuvat suunnat (päätös 135)
+
+Peruste: Pekan puhelintesti 4.12. Kulma 0°, etäisyys 1000 m saaren suuntaan: sektoria ei näkynyt, vaikka ennen saarta oli
+noin 500 m avointa vettä. 5°:n suuntaväli oli myös karkea. Tehty ensin haarassa `claude/nakyvyystyokalu` (päätös 126),
+siirretty Guide-haaraan (`claude/guide` = `feature/guide`) numerolla 135, koska 126 oli siellä jo käytössä; vanha haara poistettu.
+
+**Muutokset (kaikki verkkopuolta, ei natiivimuutoksia; näkyy Dev-versiossa esikatselusta `guide` heti)**
+- Laskenta: 181 suuntaa 1°:n välein (68,0° N pohjoispuolella koko kehä 360 suuntaa; ennen 37 / 72 suuntaa 5°:n välein).
+  Sektorin leveys = auki olevien suuntien määrä × 1°. Kiinteä sääntö (≥ 120°, horisontti ≤ 10°, 3000 m, päätös 129) ennallaan,
+  hyväksyntäleveys (suuntien määrä − 1) × 1°. Siirtoehdotus ja hyväksyntä käyttävät samaa 1°:n laskentaa.
+- Sulkeutumisetäisyys: profiili laskee jokaiselle suunnalle ja jokaiselle säätimen kulmalle (0–12°, 0,5°:n välein, 25 arvoa)
+  ensimmäisen etäisyyden, jossa horisontti ylittää kulman (10 m:n tarkkuus). Säätimen veto ei käynnistä laskentaa.
+- Piirto: jokainen suunta sulkeutumisetäisyyteen asti, enintään valittuun etäisyyteen. Vierekkäiset suunnat yhdeksi täytöksi,
+  jonka ulkoreuna seuraa sulkeutumisetäisyyksiä (porrastettu 1°:n välein; koko kehällä täyttö kiertää 359° → 0°). Koko
+  etäisyyden avoimet ≥ 10° sektorit: ääriviiva ja asteluku kuten ennen. Aiemmin sulkeutuvat: pelkkä täyttö. Alle 100 m:ssä
+  sulkeutuvia ei piirretä.
+- Kuvaustestin 'avoin'-kohtaukseen matala (7 m) puuryhmä idässä 45–85 m:ssä (sulkeutuu 3°:ssa alle 100 m:ssä, ei vaikuta
+  10°:n sääntöön), jotta kaikki kolme piirtotyyppiä tarkistetaan.
+
+**Testit** (`tests/nakyvyys.test.mjs` 25/25; koko `npm test` läpi)
+- Seinä sulkee suunnan oikealla etäisyydellä (±10 m), 3°:n aukko näkyy täyttönä, 9°:n aukosta ei tule ääriviivallista sektoria,
+  alle 100 m:ssä sulkeutuva suunta ei piirry, leveys = suuntien määrä × 1°, Pekan saaritapaus, koko kehän täyttö kiertää 0°:n yli.
+- Kuvaustesti `--states=nakyvyys,nakyvyys-kauppa` läpi: 94 suuntaa koko etäisyyden, 74 osittain, 13 ei piirretty.
+
+**Laskenta-aika** (tavoite alle 3 s)
+
+| Mittaus | Aika |
+|---|---|
+| `viewAnalyze` puolikehä 181 suuntaa + 28 siirtoehdokasta, Node | n. 80 ms |
+| `viewAnalyze` koko kehä 360 suuntaa + ehdokkaat, Node | n. 170 ms |
+| Kuvaustesti, Web Worker, headless Chromium | 0,27–0,38 s (haku 0,25 s) |
+| Puhelin | mittaamatta, Pekan testi |
+
+**Kuvat** (`docs/raportit/kuvat-nakyvyys/`, päivitetty): `360-fi-avoin.png` (73° ja 10° ääriviivalla, koillisessa osittain avoin
+täyttö vaaran rinteeseen asti, idän puuryhmä alle 100 m:ssä jätetty piirtämättä), `360-fi-huomautus.png`, `360-fi-siirto.png`
+sekä samat 430 px:llä.
+
+**Pekan tehtävä:** esilaskennan Python-skripti ei ole repossa. Päivitä se 1°:n suuntaväliin (181 / pohjoisessa 360 suuntaa) ja aja
+Rovaniemen alue uudelleen ennen koko alueen ajoa (§9.7). Siihen asti työkalun ja esilaskennan hyväksyntä voi erota rajatapauksissa.
+
+**Puhelimella tarkistettava:** saaren tapaus (vesi piirtyy rantaan asti), säätimen veto 1°:n piirrolla (sujuvuus), laskenta-aika
+myös 68° N pohjoispuolella (360 suuntaa).

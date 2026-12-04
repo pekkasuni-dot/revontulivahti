@@ -10,7 +10,7 @@
 //   node scripts/alert-fcm.mjs --send-outbox <tiedosto>            lähetys (FCM_SERVICE_ACCOUNT)
 // Ilman --outboxia = kuivaharjoitus (viestit tulostetaan). Palautteen allekirjoitus PALAUTE_AVAIN_FCM: puuttuu ->
 // varoitus (palaute-Worker hylkää vastaukset). Avaimia ei tulosteta. Tilahakemistoon: state.json (yö- ja
-// Tulossa-tila ruuduittain) ja logs/YYYY-MM-DD.jsonl (ajo: ruututunnisteet, tyypit, luvut; ei käyttäjä- eikä
+// Bz-tila, lähetysajat ja yön laskuri ruuduittain) ja logs/YYYY-MM-DD.jsonl (ajo: ruututunnisteet, tyypit, luvut; ei käyttäjä- eikä
 // sijaintitietoa), lokit LOG_KEEP_DAYS päivää. Outbox ei mene tilahaaraan (sisältää vain viestit, ei avaimia).
 // Lähetetään KAIKILLE ehdon täyttäville ruuduille x 3 kieltä: palvelin ei tiedä, onko aiheella tilaajia
 // (päätös 29: ei laitetietoja palvelimelle); FCM hyväksyy lähetyksen tilaajattomaan aiheeseen.
@@ -67,19 +67,22 @@ const OUT = path.resolve(args.out || 'halytys-fcm');
 const now = args.now ? new Date(args.now) : new Date();
 fs.mkdirSync(path.join(OUT, 'logs'), {recursive: true});
 const errors = [];
-async function getJSON(url){
+async function getJSON(url, {tries = 3, timeoutMs = 20000} = {}){
   let err;
-  for(let k = 0; k < 3; k++){
+  for(let k = 0; k < tries; k++){
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeoutMs);
     try{
-      const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 20000);
       const r = await fetch(url, {signal: ctl.signal, headers: {'cache-control': 'no-cache'}});
-      clearTimeout(tm);
       if(!r.ok) throw new Error('HTTP ' + r.status);
-      return await r.json();
-    }catch(e){ err = e; await new Promise(r => setTimeout(r, 2000 * (k + 1))); }
+      return await r.json();   // aikakatkaisu kattaa myös rungon lukemisen
+    }catch(e){ err = e; if(k < tries - 1) await new Promise(r => setTimeout(r, 2000 * (k + 1))); }
+    finally{ clearTimeout(tm); }
   }
   throw new Error(url + ': ' + err.message);
 }
+// Päätös 118: pilvimallit ensin GitHub Pagesista (1 yritys, 8 s), virheen tai aikakatkaisun jälkeen samalla polulla
+// R2-varajakelusta (data.suniapps.com, päätös 106); kun Pages on kerran pettänyt, loput haut varaosoite edellä.
+const getData = CM.fallbackGetJSON(getJSON, {onFallback: (e, u) => warn('Pilvimallit: GitHub Pages ei vastaa (' + e.message + ') - käytetään varajakelua ' + CM.BASE_FALLBACK)});
 const tryGet = async (name, fn) => { try{ return await fn(); }catch(e){ errors.push(name + ': ' + e.message); return null; } };
 
 const statePath = path.join(OUT, 'state.json');
@@ -98,17 +101,20 @@ if(args.gate){
 const dates = [now, ...cfg.coming.leadMin.map(m => new Date(now.getTime() + m * 60e3))];
 
 const S = A.SOURCES;
-const [ovRaw, kpObs, kpForecast, kpRt, magRaw] = await Promise.all([
+// Päätös 118: aurinkotuulen nopeus vain lokiin (diag.sw); puuttuva ei ole virhe eikä vaikuta hälytyksiin.
+const WIND_URLS = ['https://services.swpc.noaa.gov/json/rtsw/rtsw_wind_1m.json', 'https://services.swpc.noaa.gov/products/solar-wind/plasma-1-day.json'];
+const [ovRaw, kpObs, kpForecast, kpRt, magRaw, windRaw] = await Promise.all([
   tryGet('OVATION', () => getJSON(S.ovation)), tryGet('Kp mitattu', () => getJSON(S.kpObs)),
   tryGet('Kp ennuste', () => getJSON(S.kpForecast)), tryGet('Kp reaaliaikainen', () => getJSON(S.kpRt)),
   tryGet('Bz (mag)', async () => { let last; for(const u of S.mag){ try{ return await getJSON(u); }catch(e){ last = e; } } throw last; }),
+  (async () => { for(const u of WIND_URLS){ try{ return await getJSON(u, {tries: 2}); }catch(e){} } return null; })(),
 ]);
 const inflate = b => new Uint8Array(zlib.inflateSync(b));
 const grids = {};
 // Päätös 48/49: IL editoitu kaikkiin ehtoihin (nykyhetki + Bz:n +30..+60 min), kuten HARMONIE ja ICON-EU.
 // Vaihe 3 (3.12): myös ECMWF askeltiedostoina (ennen koko clouds-ecmwf.json, 3,3 Mt joka ajolla).
 for(const k of ['harmonie', 'icon_eu', 'edited', 'ecmwf'])
-  grids[k] = await tryGet(CM.MODELS[k].name, () => CM.loadLazyGrid(C, k, dates, u => getJSON(u + '?v=' + Math.floor(Date.now() / 600e3)), inflate));
+  grids[k] = await tryGet(CM.MODELS[k].name, () => CM.loadLazyGrid(C, k, dates, u => getData(u + '?v=' + Math.floor(Date.now() / 600e3)), inflate));
 // Vain tuore ajo kelpaa (päätös 36: puuttuva malli ei ole nolla, se jää pois saatavilla olevista).
 const modelState = {};
 for(const k of Object.keys(grids)){
@@ -126,6 +132,7 @@ const data = {
     errors.push('OVATION: vanha (' + (ov.time ? ov.time.toISOString() : 'ei havaintoaikaa') + ')'); return null;
   }catch(e){ errors.push('OVATION: ' + e.message); return null; } })() : null,
   mag: magRaw ? C.swRows(magRaw, C.SW_FIELDS.mag) : null,
+  wind: windRaw ? (() => { try{ return C.swRows(windRaw, C.SW_FIELDS.wind); }catch(e){ return null; } })() : null,   // vain loki (päätös 118)
   kp: {rt: kpRt ? C.kpRtRows(kpRt) : [], obsRows: kpRows, obs: kpRows[kpRows.length - 1] || null, forecast: kpForecast ? C.kpRows(kpForecast) : []},
   grids,
 };
@@ -142,7 +149,8 @@ for(const a of res.alerts){
 // Lähetys erillisessä vaiheessa VASTA kun tila on tallennettu ja pushattu (ei tuplia; push epäonnistuu -> ei lähetetä).
 if(args.outbox) fs.writeFileSync(args.outbox, JSON.stringify(msgs));
 // Päätös 74: Bz-hälytysriville clouds = {cl: pilvisyys %, cf: läpäisykerroin × 100, at: valittu hetki min, med: mediaani}.
-const record = {run: sentAt, models: modelState, errors, dark: need.dark, messages: msgs.length,
+// Päätös 118: dataSrc = pilvimallien haut lähteittäin (pages / r2); r2 > 0 = varajakelu oli käytössä tässä ajossa.
+const record = {run: sentAt, models: modelState, dataSrc: {pages: getData.state.used.primary, r2: getData.state.used.fallback}, errors, dark: need.dark, messages: msgs.length,
   alerts: res.alerts.map(a => ({type: a.type, trig: a.trig, lv: a.lv, cell: a.cell.key, sentAt, night: a.night, pct: a.pct, ok: a.ok, avail: a.avail,
     ov: a.ov, models: a.models, ...(a.clouds ? {clouds: a.clouds} : {}), report: a.report})), diag: res.diag, ilDiff: res.ilDiff, mode: args.outbox ? 'lähetysjono' : 'kuivaharjoitus'};
 fs.appendFileSync(path.join(OUT, 'logs', sentAt.slice(0, 10) + '.jsonl'), JSON.stringify(record) + '\n');
@@ -167,7 +175,10 @@ console.log('Bz-ehto', B ? 'Bz 10 min ' + B.mean + ' nT (raja <= ' + B.limits.bz
   ') | Bt ' + B.bt + ' nT (vain seuranta)' + (B.fresh ? '' : ' | EI TUORE') : 'ei dataa',
   '| Nyt paras', D.nowMax ? D.nowMax.value + ' % ruutu ' + D.nowMax.cell + ' (' + D.nowMax.count + '/' + D.nowMax.avail + ' mallia >= ' + F.FCM_ALERT_CFG.nowMin + ' %, OVATION ' + D.nowMax.ovation + ' %)' : '–',
   '| ruutuja >= 30 %', D.nowNear,
-  '| Bz OVATION-raja', D.bzOvationMin ? D.bzOvationMin.min + ' % (estetty ' + D.bzOvationMin.blocked + ' ruutua)' : '–');
+  '| Bz OVATION-raja h/n/v', D.bzOvationMin ? Object.values(D.bzOvationMin.min).join('/') + ' % (estetty ' + D.bzOvationMin.blocked + ' ruutua)' : '–');
+console.log('Estot (päätös 117/118) | alle 60 min', D.blocked.gap, '| saman tyypin 2 h', D.blocked.same, '| yökatto h/n/v', Object.values(D.blocked.cap).join('/'),
+  '| Nyt alle 2 mallia', D.blocked.models, '| aurinkotuuli', D.sw.v, 'km/s, v × Bs', D.sw.vbs, 'mV/m | OVATION havaittu', D.sw.ovTime || '–',
+  '| pilvimallien haut Pages/R2', getData.state.used.primary + '/' + getData.state.used.fallback);
 for(const [k, w] of Object.entries(D.watch)) console.log('  seuranta', k, '| pimeä', w.dark, 'df', w.df, '| OVATION', w.ovation,
   '| näkyvyys', JSON.stringify(w.vis), '| pilvet', JSON.stringify(w.cloud), '| Nyt', w.now ? w.now.count + '/' + w.now.avail : '–',
   '| pilvisääntö', w.cloudRule ? w.cloudRule.count + '/' + w.cloudRule.avail : '–', '| lähti', w.sent || '–');

@@ -22,3 +22,8 @@ GH_REF = "main"
 # Lokit näkyvät hallintapaneelissa (Workers > auroraawesome-ajastin > Logs).
 [observability]
 enabled = true
+
+# Hälytysajon pysähtymisen valvonta (päätös 118, 2.12.2026): sidonnat VALVONTA (KV) ja MAIL (send_email) lisätään
+# julkaisussa (deploy-ajastin.yml), kun repon muuttuja AJASTIN_VALVONTA = on - EI tähän tiedostoon, jotta julkaisu
+# onnistuu myös ennen kuin Cloudflaren Email Routing on otettu käyttöön. Osoitteet ovat Workerin salaisuuksia
+# (ALERT_MAIL_TO, ALERT_MAIL_FROM). Ks. OHJE-ajastin.md "Hälytysajon valvonta".

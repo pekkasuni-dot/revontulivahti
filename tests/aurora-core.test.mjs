@@ -127,10 +127,18 @@ test('kpNowInfo: tuore minuuttiarvio, jakson vaihde ja vanhentunut arvio', () =>
   const now = Date.parse('2026-10-22T10:30:00Z');   // jakso 09-12, 90 min alusta
   const kp = {rt: [{t: t('2026-10-22T10:29:00Z'), kp: 3.0}], obs: {t: t('2026-10-22T06:00:00Z'), kp: 2}, obsRows: []};
   assert.deepEqual([C.kpNowInfo(kp, now).kp, C.kpNowInfo(kp, now).kind], [3.0, 'estimated']);
-  // Jakson alussa (alle 60 min): suurempi edellisen jakson arvo voittaa.
+  // Jakson alussa (alle 90 min, 1.0.1; ennen 60): suurempi edellisen jakson arvo voittaa.
+  assert.equal(C.KP_RT.carryMin, 90);
   const early = Date.parse('2026-10-22T09:20:00Z');
   const kp2 = {rt: [{t: t('2026-10-22T08:50:00Z'), kp: 4.0}, {t: t('2026-10-22T09:19:00Z'), kp: 1.0}], obsRows: [], obs: null};
   assert.equal(C.kpNowInfo(kp2, early).kp, 4.0);
+  // 89 min jakson alusta: suoja vielä voimassa; 90 min: uusin minuuttiarvio (Kp:n lasku näkyy, ei koko jaksoa).
+  const mk = iso => ({rt: [{t: t('2026-10-22T08:50:00Z'), kp: 4.0}, {t: t(iso), kp: 1.0}], obsRows: [], obs: null});
+  assert.equal(C.kpNowInfo(mk('2026-10-22T10:28:00Z'), Date.parse('2026-10-22T10:29:00Z')).kp, 4.0);
+  assert.equal(C.kpNowInfo(mk('2026-10-22T10:29:00Z'), Date.parse('2026-10-22T10:30:00Z')).kp, 1.0);
+  // Suoja ei koskaan laske arvoa: kuluvan jakson suurempi arvio voittaa edellisen jakson.
+  const up = {rt: [{t: t('2026-10-22T08:50:00Z'), kp: 2.0}, {t: t('2026-10-22T10:00:00Z'), kp: 5.0}], obsRows: [], obs: null};
+  assert.equal(C.kpNowInfo(up, Date.parse('2026-10-22T10:01:00Z')).kp, 5.0);
   // Yli 20 min vanha minuuttiarvio -> mitattu jakso varalla.
   const late = Date.parse('2026-10-22T11:00:00Z');
   assert.equal(C.kpNowInfo(kp, late).kind, 'observed');

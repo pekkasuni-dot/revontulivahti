@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'versionName (tyhjä = APP_VERSION). Kauppajulkaisu: 1.0'
+        description: 'versionName (tyhjä = APP_VERSION). Kauppajulkaisu: 1.0.1'
         type: string
         default: ''
   # Kehitysversio "Aurora Dev" (2026-11-01): käynnistetään työnkulusta android-dev.yml (oma versionCode-sarja),

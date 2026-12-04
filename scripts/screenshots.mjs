@@ -728,6 +728,56 @@ const STATES = {
     if(r.ok !== 'ok' || r.afterOk) fail('onnistunut haku ei nollannut ' + JSON.stringify(r));
     console.log('yhteys-cors OK:', JSON.stringify(r));
   },
+  // 1.0.1 (2.12.2026): 27 vrk:n Kp-ennuste ja 7 vrk -ruudut. Epäonnistunut haku yritetään uudelleen (netSWR:n taustayritys,
+  // netRecover), haku uudelleen mallidatan päivityksessä (weekRefresh), epäonnistunut päivitys ei hävitä näkyvää dataa,
+  // eikä 7 vrk -näkymän piirto hae mitään uudelleen.
+  'viikko-uusinta': async page => {
+    const fail = m => { throw new Error('viikko-uusinta: ' + m); };
+    const KP27 = '**/27-day-outlook.txt*', E7D = '**/data/e7d-*.json*';
+    const cnt = {kp27: 0, e7d: 0};
+    page.on('request', q => { const u = q.url(); if(u.includes('27-day-outlook')) cnt.kp27++; else if(/\/data\/e7d-/.test(u)) cnt.e7d++; });
+    const abort = r => r.abort('failed');
+    await page.waitForFunction(() => week.kp27State === 'ok', null, {timeout: 30000});
+    // 1) Kylmä tila ilman tallennettua dataa, molemmat lähteet alhaalla.
+    await page.route(KP27, abort); await page.route(E7D, abort);
+    await page.evaluate(async () => {
+      week.kp27 = kp27Rows = null; week.kp27State = null; week.tiles.clear(); netShown.clear();
+      try{ await caches.delete(NET.cacheName); }catch(e){}
+    });
+    await openWeek(page);
+    await page.waitForFunction(() => week.kp27State === 'error' && [...week.tiles.values()].some(v => v === null), null, {timeout: 40000});
+    const down = await page.evaluate(() => ({note: !!document.querySelector('#weekFoot .wk-note'),
+      retry: [NET_SRC.kp27.retries.size, NET_SRC.e7d.retries.size], msg: $('msg').textContent}));
+    if(!down.note) fail('27 vrk:n virherivi puuttuu ' + JSON.stringify(down));
+    if(!down.retry[0] || !down.retry[1]) fail('taustayritystä ei ajastettu ' + JSON.stringify(down));
+    if(/net\.src\./.test(down.msg)) fail('raaka avain ilmoituksessa: ' + down.msg);
+    // 2) Lähteet palaavat: sama ketju kuin muulla datalla (netRecover = online / näkyviin).
+    await page.unroute(KP27, abort); await page.unroute(E7D, abort);
+    await page.evaluate(() => netRecover());
+    await page.waitForFunction(() => week.kp27State === 'ok' && [...week.tiles.values()].length && [...week.tiles.values()].every(v => v && typeof v === 'object'), null, {timeout: 30000});
+    await page.waitForTimeout(500);
+    const up = await page.evaluate(() => ({note: !!document.querySelector('#weekFoot .wk-note'), rows: document.querySelectorAll('#weekList .wk-row').length,
+      kp: week.nights.filter(n => n.kind === 'ok' && n.kpMax != null).length, retry: [NET_SRC.kp27.retries.size, NET_SRC.e7d.retries.size]}));
+    if(up.note || up.rows < 7 || up.kp < 7 || up.retry[0] || up.retry[1]) fail('ei palautunut ' + JSON.stringify(up));
+    // 3) Piirto ei hae; päivitys hakee kummankin kerran.
+    let c0 = {...cnt};
+    await page.evaluate(() => { for(let i = 0; i < 5; i++) renderWeek(); });
+    await page.waitForTimeout(800);
+    if(cnt.kp27 !== c0.kp27 || cnt.e7d !== c0.e7d) fail('piirto haki dataa ' + JSON.stringify([c0, cnt]));
+    const tiles = await page.evaluate(() => week.tiles.size);
+    await page.evaluate(() => weekRefresh());
+    await page.waitForFunction(() => !week.kp27Busy && !week.tileBusy.size, null, {timeout: 30000});
+    if(cnt.kp27 !== c0.kp27 + 1 || cnt.e7d !== c0.e7d + tiles) fail('päivitys ei hakenut kerran ' + JSON.stringify([c0, cnt, tiles]));
+    // 4) Epäonnistunut päivitys: näkyvä data säilyy, ei virheriviä.
+    await page.route(KP27, abort); await page.route(E7D, abort);
+    await page.evaluate(() => weekRefresh());
+    await page.waitForFunction(() => !week.kp27Busy && !week.tileBusy.size, null, {timeout: 40000});
+    const keep = await page.evaluate(() => ({st: week.kp27State, rows: (week.kp27 || []).length, tiles: [...week.tiles.values()].every(v => v && typeof v === 'object'),
+      note: !!document.querySelector('#weekFoot .wk-note')}));
+    if(keep.st !== 'ok' || !keep.rows || !keep.tiles || keep.note) fail('epäonnistunut päivitys hävitti datan ' + JSON.stringify(keep));
+    await page.unroute(KP27, abort); await page.unroute(E7D, abort);
+    console.log('viikko-uusinta OK:', JSON.stringify({down, up, cnt}));
+  },
   // Julkaisutarkistus 2, kohdat 4.5, 4.8 ja 4.7 (21.11.2026): vanha tai puuttuva OVATION = "Ei dataa" Nyt-välilehdellä,
   // alapalkissa ja lipussa (ei Kp-arviota), karttataso piiloon; escHtml suojaa lainausmerkit.
   'nyt-ovation': async page => {

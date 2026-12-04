@@ -211,6 +211,37 @@ still-kuvan "ei muuttunut" `STILL.maxAgeMs` 30 -> 45 min (myös YouTube-kameroid
 45 min). Valoisalla tuoreustieto vanhenee tarkoituksella, jolloin kortissa ei näytetä tuoreustekstiä.
 
 
+## Hälytysajon valvonta (päätös 118, 2026-12-02)
+Ajastin-Worker tarkistaa 5 min välein haaran `halytys-fcm-tila` viimeisimmän commitin iän. Hälytysajo tallentaa
+tilansa sinne joka ajolla (30 min välein), kun jossakin alueen ruudussa on pimeää. Jos commit on pimeällä yli 60 min
+vanha, ajot ovat pysähtyneet eikä hälytyksiä lähde. Silloin lähtee **yksi sähköposti katkon alkaessa** ja **yksi, kun
+ajot palaavat**. Valvonta ei ole GitHub Actionsin varassa. Illan alussa odotetaan 75 min pimeää ennen arviointia.
+Jos tilaa ei voida lukea GitHubista tuntiin, sekin on katko.
+
+Lähetys: Cloudflare Email Routing (Workerin `send_email`-sidonta, ilmainen, ei ulkopuolista palvelua eikä API-avainta).
+Tila (onko katko jo ilmoitettu) Workers KV:ssä. Osoitteet ovat Workerin salaisuuksia, eivät repossa eivätkä lokissa.
+
+Käyttöönotto (kerran):
+1. **Email Routing:** Cloudflare -> verkkotunnus `suniapps.com` -> Email -> Email Routing -> Enable (lisää MX- ja
+   SPF-tietueet itse). Destination addresses -> lisää oma osoitteesi ja vahvista se saapuvasta viestistä.
+2. **API-token:** `CLOUDFLARE_API_TOKEN`illa pitää olla oikeus **Workers KV Storage: Edit** (Edit Cloudflare Workers
+   -pohjassa on valmiina; tarkista My Profile -> API Tokens).
+3. **Workerin salaisuudet:** Workers & Pages -> auroraawesome-ajastin -> Settings -> Variables and Secrets -> Add (Secret):
+   `ALERT_MAIL_TO` = vahvistettu osoitteesi, `ALERT_MAIL_FROM` = lähettäjä omassa verkkotunnuksessa, esim.
+   `valvonta@suniapps.com` (osoitteen ei tarvitse olla olemassa postilaatikkona).
+4. **Repon muuttuja:** GitHub -> Settings -> Secrets and variables -> Actions -> Variables -> `AJASTIN_VALVONTA` = `on`.
+5. **Julkaisu:** Actions -> "Julkaise Cloudflare-ajastin" -> Run workflow (main). Vaihe "Valvonnan sidonnat" luo
+   KV-nimiavaruuden `VALVONTA` ja lisää sidonnat. Jos vaihe epäonnistuu, ajastin julkaistaan silti ilman valvontaa
+   (varoitus lokissa) - liitä loki Claudelle.
+6. **Testiviesti:** Workerin Variables -> lisää tekstimuuttuja `ALERT_MAIL_TEST` = esim. `1` -> seuraavalla
+   herätyksellä (enintään 5 min) tulee viesti "valvonnan testiviesti". Uusi testi: vaihda arvoksi `2`.
+   HUOM: hallintapaneelissa lisätty tekstimuuttuja katoaa seuraavassa julkaisussa (salaisuudet säilyvät); se ei haittaa.
+
+Ennen vaihetta 4 valvonta ei ole käytössä ja ajastin toimii kuten ennen (lokissa kerran tunnissa rivi
+"Hälytysajon valvonta ei käytössä"). Pois päältä: Workerin muuttuja `ALERT_WATCH` = `off`.
+Väärä hälytys on mahdollinen, jos hälytysajo on tarkoituksella pois päältä (repon muuttuja `ALERT_FCM` ei ole `on`).
+Lokirivit: "Valvonta: sähköposti KATKO ALKOI", "Valvonta: sähköposti ajot palasivat", "Valvonta: virhe ...".
+
 ## Satelliittikuvat (R2), Worker auroraawesome-satelliitti (2026-10-30)
 Erillinen Worker `workers/satelliitti` hakee 10 min välein tuoreimman MTG-infrapunakuvan EUMETViewistä R2-säilöön
 ja palvelee sen sovellukselle (ks. MUISTIO-selvitykset.md "Satelliittitaso: tuore kuva"). Ei salaisuuksia.

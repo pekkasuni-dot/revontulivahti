@@ -69,7 +69,8 @@ const BZ = {
 };
 const KP_RT = {
   staleMin: 20,      // vanhempi viimeisin minuuttiarvo -> ei reaaliaikaista arviota
-  carryMin: 60,      // jakson alussa näin kauan nyt-arvo = max(edellinen jakso, uusin minuuttiarvio)
+  carryMin: 90,      // jakson alussa näin kauan nyt-arvo = max(edellinen jakso, uusin minuuttiarvio); 60 -> 90 min 2.12.2026
+                     // (1.0.1): NOAA:n minuuttiarvio on jakson alussa vielä liian matala 60 min kohdalla. Ei koko jaksoa (Kp:n lasku ei saa viivästyä).
 };
 // NOAA:n aurinkotuulitiedostojen kentät (uusi rtsw-nimi ensin, vanha varalla).
 const SW_FIELDS = {
@@ -328,6 +329,13 @@ function hourCloud(g, getStep, has, lat, lon, date){
   const v = sampleGridField(g, getStep, 'vals', lat, lon, date), f = cloudVisibilityFactor(g, getStep, lat, lon, date);
   const pct = v == null ? null : Math.round(v*100);
   return pct == null || f == null ? null : {pct, factor: f};
+}
+
+// ECMWF 7 vrk -ruudun (e7d) pilvisyys-% -> sama {pct, factor} kuin mallin askeleesta (hourCloud): kerroin AINA
+// cloudTransmit-käyrältä (päätös 34). 1.0.1 (2.12.2026): 7 vrk -ruuduissa oli vielä vanha 1 - pilvisyys.
+function tileCloud(pct){
+  if(pct == null || !Number.isFinite(pct)) return null;
+  return {pct: Math.round(pct), factor: cloudTransmit(pct)};
 }
 
 // Kuten hourCloud, mutta puuttuva hilapiste (NaN; meteorologien ennusteen vinon
@@ -1385,7 +1393,8 @@ function dataPrimaryDown(kind){
   return kind === 'network' || kind === 'timeout' || (typeof kind === 'number' && (kind >= 500 || kind === 408 || kind === 429));
 }
 const NET_NOTICE = {
-  src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180, sat: 30},   // sat: vaihe 3 (4.6), kuva 10 min välein
+  src: {spacewx: 30, ovation: 30, kp: 60, clouds: 180, wind: 180, sat: 30, kp27: null, e7d: null},   // sat: vaihe 3 (4.6), kuva 10 min välein
+  // kp27 ja e7d (1.0.1): null = ei net.partial-ilmoitusta (27 vrk:n ennusteella oma rivi week.kp27Err, 7 vrk -ruuduilla "Ei dataa").
   key: [[/noaa-planetary-k-index(-forecast)?\.json/, 180]],   // Kp:n 3 h jaksot ja ennuste: päivittyvät 3 h välein
   def: 60,
 };
@@ -1785,7 +1794,7 @@ root.AuroraCore = {
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
   ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
   ALERT_SENS, alertLevel, alertLevelsFrom, nowLevel, bzLevel, levelAtLeast,
-  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, KP_SAT, kpSatMargin, kpSaturation,
+  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, tileCloud, KP_SAT, kpSatMargin, kpSaturation,
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,

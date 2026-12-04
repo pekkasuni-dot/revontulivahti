@@ -1,0 +1,21 @@
+name: dwd-probe (väliaikainen)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/dwd-probe.env']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          B=https://opendata.dwd.de/weather/nwp/icon-eu/grib
+          echo "== juuri"; curl -sS $B/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -30
+          for h in 00 12; do
+            echo "== $h/"; curl -sS $B/$h/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -15
+            echo "== $h/clct/"; curl -sS $B/$h/clct/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -8; curl -sS $B/$h/clct/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | tail -4
+          done
+          echo "== u_10m/12"; curl -sS $B/12/u_10m/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | tail -4
+          echo "== nwp"; curl -sS https://opendata.dwd.de/weather/nwp/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -30

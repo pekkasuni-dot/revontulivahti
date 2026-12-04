@@ -1,6 +1,6 @@
 name: Julkaise MML-ilmakuva-Worker
 
-# Julkaisee workers/mml-Workerin Cloudflareen (päätös 121, 3.12.2026): MML:n ortokuvatiilet ilmakuvapohjaksi (Guide, vaihe 1 = Dev).
+# Julkaisee workers/mml-Workerin Cloudflareen (päätös 133, 3.12.2026): MML:n ortokuvatiilet ilmakuvapohjaksi (Guide, vaihe 1 = Dev).
 # MML:n API-avain: GitHubin salaisuus MML_API_KEY -> Workerin salaisuus MML_API_KEY (ei koskaan repoon eikä sovellukseen).
 # Jos GitHubin salaisuutta ei ole, Worker julkaistaan silti ja avain viedään käsin: cd workers/mml && npx wrangler secret put MML_API_KEY
 # Käynnistys: käsin mainista TAI haaralla claude/nakyvyystyokalu, kun .github/mml-worker.env muuttuu (vaihe 1 ei ole mainissa,

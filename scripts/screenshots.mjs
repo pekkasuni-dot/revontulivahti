@@ -1680,7 +1680,7 @@ const STATES = {
     await page.screenshot({path: page.__shot('tyokalut')});
     console.log('dev-testaustila: OK');
   },
-  // Näkyvyystyökalu ja ilmakuva (päätös 121, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
+  // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
   // Suomen ulkopuoli, hakuvirhe ja tasovalikon Pohjakartta. Synteettinen maasto (offline-fixtures viewWcsFixture).
   'nakyvyys': async page => {
     const fail = m => { throw new Error('nakyvyys: ' + m); };
@@ -3529,7 +3529,7 @@ const BIG = OFFLINE && args.mitta ? fx.bigHarmonie() : null;
 const VIEW_FX = {scene: 'avoin', origin: null};
 function routeOffline(route){
   const url = route.request().url(), b = offlineBodies;
-  // Näkyvyystyökalu (päätös 121): synteettinen maasto / puusto ja ilmakuvatiilet.
+  // Näkyvyystyökalu (päätös 133): synteettinen maasto / puusto ja ilmakuvatiilet.
   if(/paituli\.csc\.fi/.test(url)){
     if(VIEW_FX.scene === 'virhe') return route.fulfill({status: 500, body: 'virhe'});
     const buf = fx.viewWcsFixture(url, VIEW_FX.scene, VIEW_FX.origin);

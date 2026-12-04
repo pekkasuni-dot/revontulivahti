@@ -1,4 +1,4 @@
-// MML-ortokuva-Worker (päätös 121): osoitteen tarkistus, aluerajaus, avain vain otsakkeessa, virhetilat.
+// MML-ortokuva-Worker (päätös 133): osoitteen tarkistus, aluerajaus, avain vain otsakkeessa, virhetilat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

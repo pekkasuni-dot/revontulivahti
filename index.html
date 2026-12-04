@@ -804,7 +804,7 @@
      .26 s kuin ikkunan liike). Värit: vain korostus (--aurora) INFO_BAR-
      kynnysten mukaan, muuten neutraali. Kosketusalue 44 px. */
 
-  /* ── Näkyvyystyökalu (päätös 121, §9.9; Guide, vain Dev vaiheessa 1) ──────────────────────────────
+  /* ── Näkyvyystyökalu (päätös 133, §9.11; Guide, vain Dev vaiheessa 1) ──────────────────────────────
      Paneeli alareunassa: korkeus --vp-h 64 px + turva-alue (enintään n. 72 pt + turva-alue), kaksi säädintä
      rinnakkain (kulma, etäisyys) + X. Säädin = natiivi range (ruudunlukija, näppäimet), kosketusalue 48 px,
      piirretty ympyrä 22 px, arvo ympyrän yläpuolella. Työkalun aikana aikajana, alapalkki ja lippu ovat piilossa;
@@ -856,7 +856,7 @@
   .rv-cloudflag .cf-view{width:44px;height:var(--cf-h);flex:none;position:relative;border:0;background:none;padding:0;color:inherit;
     display:flex;align-items:center;justify-content:center;cursor:pointer}
   .rv-cloudflag .cf-view::after{content:'';position:absolute;inset:-8px 0}
-  /* Ilmakuvapohja (MML, päätös 121): maininta kartalla aina, kun ilmakuva on valittuna (myös puhelimella). */
+  /* Ilmakuvapohja (MML, päätös 133): maininta kartalla aina, kun ilmakuva on valittuna (myös puhelimella). */
   #mapCredit .mc-mml{display:none}
   body.aerial #mapCredit .mc-mml{display:inline}
   @media (min-width:700px){ body.aerial #mapCredit .mc-osm::after{content:' · '} }
@@ -1626,7 +1626,7 @@
       <span class="sw-txt" data-i18n="settings.proTest">Pro-tila (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
-    <!-- Guide-tila (testi) (2026-12-03, päätös 121): sama periaate kuin Pro-tila (testi): vain Dev-käännös, oletus pois.
+    <!-- Guide-tila (testi) (2026-12-03, päätös 133): sama periaate kuin Pro-tila (testi): vain Dev-käännös, oletus pois.
          Päällä = Guide (sisältää Pron): näkyvyystyökalu ja ilmakuvapohja. Kaupoissa ei vielä Guide-tuotetta. -->
     <button class="sw-row" id="guideTestSwitch" type="button" role="switch" aria-checked="false" hidden>
       <span class="sw-txt" data-i18n="settings.guideTest">Guide-tila (testi)</span>
@@ -1962,7 +1962,7 @@
   </span>
 </button>
 <!-- Satelliittikuvan aika ja lähdemaininta (2026-10-30): "Satelliitti 11.50 · 25 min sitten" + "Sisältää muokattua EUMETSAT Meteosat -dataa 2026". -->
-<!-- Näkyvyystyökalu (päätös 121, §9.9): huomautus / siirtoehdotus lasikuplana ja matala paneeli alareunassa. -->
+<!-- Näkyvyystyökalu (päätös 133, §9.11): huomautus / siirtoehdotus lasikuplana ja matala paneeli alareunassa. -->
 <div id="viewTip" role="status" aria-live="polite" hidden></div>
 <div id="viewPanel" role="group" aria-label="Näkyvyys pohjoiseen" data-i18n-aria="view.title" hidden>
   <div class="vp-s"><span class="vp-val" id="vpAngleVal" aria-hidden="true"></span>
@@ -2220,7 +2220,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.455';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2946,7 +2946,7 @@ const ABOUT_SOURCES = [
   ['Lucide, Feather', 'about.icons', 'ISC, MIT', 'https://lucide.dev'],
   ['Sora', 'about.fonts', 'SIL OFL 1.1', 'https://fonts.google.com/specimen/Sora'],
 ];
-// Guide-ominaisuuksien lähteet (päätös 121, §9.6 ja §9.9): näkyvät vain, kun Guide-taso on käytössä.
+// Guide-ominaisuuksien lähteet (päätös 133, §9.6 ja §9.11): näkyvät vain, kun Guide-taso on käytössä.
 const GUIDE_SOURCES = [
   ['Luonnonvarakeskus (Luke)', 'about.lukeVmi', 'CC BY 4.0', 'https://kartta.luke.fi/'],
   ['Maanmittauslaitos', 'about.mml', 'CC BY 4.0', 'https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40'],
@@ -3423,7 +3423,7 @@ const TERRAIN_DEM_SOURCE = () => ({type:'raster-dem', encoding:'terrarium', tile
   maxzoom: BASEMAP_GENERAL.hillshade.sourceMaxZoom,
   attribution:'Maasto: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> (© Kartverket, Copernicus EU-DEM, ArcticDEM, USGS, NOAA)'});
 /* ══════════════════════════════════════════════════════════════
-   NÄKYVYYSTYÖKALU JA ILMAKUVAPOHJA (päätös 121, ARCHITECTURE.md §9.9; Guide, vaihe 1 = vain Dev)
+   NÄKYVYYSTYÖKALU JA ILMAKUVAPOHJA (päätös 133, ARCHITECTURE.md §9.11; Guide, vaihe 1 = vain Dev)
    ──────────────────────────────────────────────────────────────
    Laskenta: aurora-core.js (viewAnalyze, testit tests/nakyvyys.test.mjs). Tässä vain haku, säie, piirto ja säätimet.
    Aineistot haetaan pisteelle kerran (pohjoinen puolikiekko 3000 m + vara): maanpinta MML 10 m ja puuston
@@ -3444,7 +3444,7 @@ const VIEW_SRC = {
 // Ilmakuvatiilet MML:n WMTS:stä oman Workerin kautta (workers/mml): avain on VAIN Workerin salaisuutena. Tyhjä = ilmakuva pois.
 const MML_API = 'https://aurora-mml.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 5, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
-// Värit ovat LÄHTÖARVOJA (päätös 121: lukitaan vasta kuvien perusteella, ks. docs/raportit/NAKYVYYSTYOKALU-1.md).
+// Värit ovat LÄHTÖARVOJA (päätös 133: lukitaan vasta kuvien perusteella, ks. docs/raportit/NAKYVYYSTYOKALU-1.md).
 const VIEW_STYLE = {
   fill: '#7FE7DC', fillOpacity: 0.26, line: '#7FE7DC', lineWidth: 2, casing: '#04211D', casingOpacity: 0.55,
   ring: '#FFFFFF', ringOpacity: 0.75, ringDash: [2, 3], halo: 'rgba(4,14,30,.85)', pt: '#FFFFFF', move: '#3DF2A0',
@@ -3651,7 +3651,7 @@ function viewRender(){
   reorderAllLayers();
 }
 
-// ── Ilmakuvapohja (päätös 121): MML ortokuva rasterina Yleiskartan päällä; tiet, rajat, ranta ja nimet jäävät sen päälle. ──
+// ── Ilmakuvapohja (päätös 133): MML ortokuva rasterina Yleiskartan päällä; tiet, rajat, ranta ja nimet jäävät sen päälle. ──
 const BASEMAP_KEY = 'rv-basemap';
 state.basemap = (() => { try{ return localStorage.getItem(BASEMAP_KEY) === 'aerial' ? 'aerial' : 'general'; }catch(e){ return 'general'; } })();
 const aerialOn = () => state.basemap === 'aerial' && !!MML_API && Features.canUse('basemapAerial');
@@ -3731,7 +3731,7 @@ function initMap(){
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
-      // Näkyvyystyökalu auki (päätös 121): kartan napautus ei valitse uutta pistettä (lähtöpiste pysyy; kartta liikkuu vapaasti).
+      // Näkyvyystyökalu auki (päätös 133): kartan napautus ei valitse uutta pistettä (lähtöpiste pysyy; kartta liikkuu vapaasti).
       if(view.on) return;
       // HUOM (korjattu todellinen bugi): MapMouseEvent.preventDefault()
       // EI estä muita 'click'-kuuntelijoita laukeamasta - se estää VAIN
@@ -6320,7 +6320,7 @@ function renderProTest(){
   $('devRcSwitch').hidden = !(DEV_LOADER && RC_KEYS.test);
   $('devRcSwitch').setAttribute('aria-checked', String(RC_DEV_MODE));
   $('proTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'pro' || Features.getTestMode() === 'guide'));
-  // Guide-tila (testi) (päätös 121): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
+  // Guide-tila (testi) (päätös 133): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
   $('guideTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;
   $('guideTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'guide'));
   $('devToolsSwitch').hidden = !(DEV_LOADER && devUnlocked);
@@ -6877,7 +6877,7 @@ function layerModel(){
       // Puuttuvat korkeudet (meteorologien ennuste: vain pinta, 2026-10-27): yksi rivi pillerien alla.
       note: WIND_LEVELS.some(l => !windLevelAvailable(state.cloudModel, l)) ? t('wind.levelsNa') : ''},
     {id:'cameras', label:t('btnName.cameras'), icon:'cameras', on:!!state.camerasOn},
-    // Pohjakartta (päätös 121, osin korvaa päätöksen 44): Yleiskartta / Ilmakuva (MML), vain Guide-tasolla. Ei kytkintä.
+    // Pohjakartta (päätös 133, osin korvaa päätöksen 44): Yleiskartta / Ilmakuva (MML), vain Guide-tasolla. Ei kytkintä.
     ...(Features.canUse('basemapAerial') && MML_API ? [{id:'basemapGroup', label:t('lm.basemap'), icon:'basemap', noSwitch:true, act:'basemap',
       value:state.basemap, layout:'row', options:[{v:'general', label:t('style.general')}, {v:'aerial', label:t('style.aerial')}]}] : []),
   ];

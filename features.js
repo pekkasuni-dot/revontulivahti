@@ -72,10 +72,10 @@ const FEATURES = {
   alertQuiet:      {tier: 'pro',  status: 'planned', group: 'alerts'},   // hiljaiset tunnit (päätös 45: Pro, ilmaista hälytystä ei ole)
   // Muut tulevat
   widgets:         {tier: 'pro',  status: 'planned', group: 'other'},   // kotinäytön widget
-  // Aurora Atlas Guide (päätökset 108 ja 121, ARCHITECTURE.md §9): taso 'guide' sisältää Pron. Vaihe 1 vain Dev-versiossa
+  // Aurora Atlas Guide (päätökset 108 ja 133, ARCHITECTURE.md §9): taso 'guide' sisältää Pron. Vaihe 1 vain Dev-versiossa
   // (Guide-tila (testi)); kaupoissa ei vielä Guide-tuotetta, joten kauppaversiossa nämä ovat aina kiinni (isGuide()).
-  visibilityTool:  {tier: 'guide', status: 'fieldtest', group: 'guide'},   // näkyvyystyökalu: näkymä pohjoiseen (§9.9)
-  basemapAerial:   {tier: 'guide', status: 'fieldtest', group: 'guide'},   // MML:n ilmakuva pohjakartaksi (§9.9)
+  visibilityTool:  {tier: 'guide', status: 'fieldtest', group: 'guide'},   // näkyvyystyökalu: näkymä pohjoiseen (§9.11)
+  basemapAerial:   {tier: 'guide', status: 'fieldtest', group: 'guide'},   // MML:n ilmakuva pohjakartaksi (§9.11)
 };
 
 // Määrärajat. pro = tekninen yläraja (ei myyntirajaa).
@@ -107,7 +107,7 @@ let paywall = false;   // enablePaywall() kytkee päälle (vain kun PAYWALL_ENAB
 /* Testitila (2026-10-28, VAIN testaukseen: ?debug tai TestFlight-käännös, ks. index.html PRO_TEST_UI):
    'open' = normaali (maksut pois -> kaikki auki), 'free' = ilmaisversio lukituksineen,
    'pro' = Pro. Ei vaikuta tavallisiin käyttäjiin: index.html asettaa tilan vain testinäkymässä.
-   'guide' (2026-12-03, päätös 121) = Guide-taso (sisältää Pron); asetetaan vain Dev-version kytkimellä "Guide-tila (testi)". */
+   'guide' (2026-12-03, päätös 133) = Guide-taso (sisältää Pron); asetetaan vain Dev-version kytkimellä "Guide-tila (testi)". */
 const TEST_MODES = ['open', 'free', 'pro', 'guide'];
 let testMode = 'open';
 function setTestMode(m){ testMode = TEST_MODES.includes(m) ? m : 'open'; return testMode; }
@@ -118,7 +118,7 @@ function isPro(){
   if(testMode === 'pro' || testMode === 'guide') return true;
   return !paywall || entActive();
 }
-/* Guide-taso (päätös 121). EI koskaan auki oletuksena: 'open' (maksut pois) ei avaa Guidea, koska kaupoissa ei ole
+/* Guide-taso (päätös 133). EI koskaan auki oletuksena: 'open' (maksut pois) ei avaa Guidea, koska kaupoissa ei ole
    vielä Guide-tuotetta eikä oikeutta. Auki vain testitilassa 'guide' (Dev) tai myöhemmin oikeudella entitlement.guide
    (RevenueCat, kun tuote on olemassa; setEntitlement lukee kentän jo nyt). Guide sisältää Pron (isPro() tosi). */
 function isGuide(){

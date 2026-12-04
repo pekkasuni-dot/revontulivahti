@@ -1,4 +1,4 @@
-// Näkyvyystyökalun laskenta (päätös 121, §9.9): keinotekoiset pinnat.
+// Näkyvyystyökalun laskenta (päätös 133, §9.11): keinotekoiset pinnat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';

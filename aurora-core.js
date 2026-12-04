@@ -1396,7 +1396,7 @@ function netNoticeStale(entries, now, limits){
 }
 
 /* ══════════════════════════════════════════════════════════════
-   NÄKYVYYSTYÖKALU (päätös 121, ARCHITECTURE.md §9.9; Guide, vaihe 1 = Dev)
+   NÄKYVYYSTYÖKALU (päätös 133, ARCHITECTURE.md §9.11; Guide, vaihe 1 = Dev)
    ──────────────────────────────────────────────────────────────
    Näkymä pohjoiseen yhdestä pisteestä: 37 suuntaa −90…+90° (5° välein, tosi pohjoisesta), säde 20–3000 m,
    silmä = maanpinta + 1,7 m, pintamalli = maanpinta (MML 10 m) + puuston keskipituus (Luke VMI 16 m).

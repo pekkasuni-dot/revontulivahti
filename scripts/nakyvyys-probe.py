@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""VÄLIAIKAINEN selvitystyökalu (päätös 121, toimeksiannon kohta 2). Poistetaan ennen mainiin yhdistämistä.
+"""VÄLIAIKAINEN selvitystyökalu (päätös 133, toimeksiannon kohta 2). Poistetaan ennen mainiin yhdistämistä.
 Tulostaa osoitteiden tilan, otsakkeet (CORS, välimuisti, Range) ja rungon alun. Ei avaimia."""
 import sys, re, urllib.request, urllib.error
 

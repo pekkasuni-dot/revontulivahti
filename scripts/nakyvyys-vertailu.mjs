@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* Näkyvyystyökalun vertailu oikealla aineistolla (päätös 121, §9.9). Hakee samat aineistot kuin sovellus
+/* Näkyvyystyökalun vertailu oikealla aineistolla (päätös 133, §9.11). Hakee samat aineistot kuin sovellus
    (Paitulin WCS: MML:n korkeusmalli 10 m + Luke VMI puuston keskipituus 16 m) ja tulostaa pisteiden sektorit.
    Käyttö: node scripts/nakyvyys-vertailu.mjs "nimi,lat,lon" ...   (ilman pisteitä: oletuspisteet Rovaniemeltä)
    Vaatii verkon (ei toimi Claude-ympäristössä -> ajetaan Actionsissa). --save=<kansio> tallentaa TIFFit. */

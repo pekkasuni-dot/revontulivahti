@@ -335,7 +335,7 @@ export function bigHarmonie(){
   return {meta, step, layers, fog, windMeta, windStep};
 }
 
-// ── Näkyvyystyökalu (päätös 121): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
+// ── Näkyvyystyökalu (päätös 133): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
 // Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 60° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
 function geoTiff(w, h, type, vals, e0, n1, px){
   const f32 = type === 'f32', bytes = f32 ? 4 : 2, img = Buffer.alloc(w * h * bytes);

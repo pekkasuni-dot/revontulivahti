@@ -1,4 +1,4 @@
-# Näkyvyystyökalu, vaihe 1 (päätös 121)
+# Näkyvyystyökalu, vaihe 1 (päätös 133)
 
 Päiväys 3.12.2026. Haara `claude/nakyvyystyokalu`. Ei mainissa, ei PR:ää (toimeksiannon kohta 0).
 Kaikki muutokset ovat **verkkopuolta** (index.html, i18n.js, aurora-core.js, features.js, sw.js) ja uusi Cloudflare Worker.
@@ -107,7 +107,7 @@ niin ajan vertailun ja kirjaan erot.
 4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `nakyvyystyokalu`, sitten Asetukset > Guide-tila (testi).
    Tarkistettavat: säätimen veto ja haptiikka, laskennan kesto, paneelin korkeus kotipalkin kanssa, kartan liikuttaminen
    työkalun aikana, ilmakuvan latautuminen ja värit.
-5. **MML-kysely** (§9.9): rajapinnan käyttö maksullisessa sovelluksessa ja hakumäärät. Avoimen rajapinnan ehdoissa
+5. **MML-kysely** (§9.11): rajapinnan käyttö maksullisessa sovelluksessa ja hakumäärät. Avoimen rajapinnan ehdoissa
    (29.9.2026) palvelua ei ole tarkoitettu suuren kuorman käyttöön.
 
 ## 7. Poikkeamat ja avoimet kysymykset

@@ -1,5 +1,5 @@
 #!/bin/bash
-# VÄLIAIKAINEN (päätös 121). Kierros 3: sovelluksen oma laskenta oikealla aineistolla + ristiintarkistus rasteriolla.
+# VÄLIAIKAINEN (päätös 133). Kierros 3: sovelluksen oma laskenta oikealla aineistolla + ristiintarkistus rasteriolla.
 node --version
 node scripts/nakyvyys-vertailu.mjs --save=probe-out $PISTEET
 python3 - <<'PY'

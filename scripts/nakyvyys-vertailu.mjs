@@ -52,7 +52,7 @@ for(const p of pts){
     console.log('oletus (3°, 1000 m):', fmt(C.viewFilter(r, 3, 1000)));
     console.log('0° / 500 m:', fmt(C.viewFilter(r, 0, 500)), '| 6° / 1500 m:', fmt(C.viewFilter(r, 6, 1500)));
     console.log('horisontti 1000 m / 3000 m suunnittain (°):');
-    console.log('  ' + Array.from({length: 37}, (_, i) => C.viewDirDeg(i) + ':' + r.prof[i * r.bands + 9].toFixed(1) + '/' + r.prof[i * r.bands + 29].toFixed(1)).join(' '));
+    console.log('  ' + Array.from({length: r.n || 37}, (_, i) => C.viewDirDeg(i, r.full) + ':' + r.prof[i * r.bands + 9].toFixed(1) + '/' + r.prof[i * r.bands + 29].toFixed(1)).join(' '));
     console.log('siirtoehdotus:', r.move ? JSON.stringify(r.move) : 'ei');
   }catch(e){ console.log('VIRHE', e && e.message); }
 }

@@ -108,7 +108,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   **Guide-haarat yhdistetty (2026-12-04, päätös 134):** `feature/guide` = main + Guide v3 + näkyvyystyökalu; esikatselu VAIN haarasta `claude/guide` (samat commitit,
   pushaa molempiin; peili `claude/funny-dirac-j0in1q` poistettu). Guide-päätökset 126–132 (ennen 115–121), näkyvyystyökalu 133 (ennen 121), §9.11 (ennen §9.9).
   YKSI Guide-taso: `Features.canUse('guideAnalysis' | 'visibilityTool' | 'basemapAerial')`, Dev-kytkin "Guide-tila (testi)"; index.html `guideOn()` + `guideOnSync()`
-  (EI enää `GUIDE_ON` = DEV_TOOLS). Näkyvyystyökalun `VIEW.fixed` = esilaskennan sääntö (päätös 129: 120° / 10° / 3000 m). Kuvaustilat `guide*` alkavat testitilassa 'guide'.
+  (EI enää `GUIDE_ON` = DEV_TOOLS). Näkyvyystyökalun `VIEW.fixed` = esilaskennan sääntö (päätös 129: 120° / 10° / 3000 m), säädin 0–12°, >= 68° N koko kehä (`viewFrame().full`, `viewSectorsFull`, profiilin `p.n`). Kuvaustilat `guide*` alkavat testitilassa 'guide'.
   **Guide, versio 2 (1.12.2026, haara `feature/guide`; EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):**
   näkyy vain Guide-tasolla (`guideOn()`, päätös 134; myöhemmin Guide-tilaus). Pikapalkin nappi `#guideBtn` (`BTN_STACK`, Oma sijainti -napin alla) avaa oman alapaneelin
   `#guideSheet` (`var guide`, tilat form / pick / results, pysähdyskohdat pieni / puoliväli / koko; EI tasovalikon näkymä). Lähtöpaikka `guide.o.start`

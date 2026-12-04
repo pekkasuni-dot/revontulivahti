@@ -2128,7 +2128,7 @@
 <div id="viewTip" role="status" aria-live="polite" hidden></div>
 <div id="viewPanel" role="group" aria-label="Näkyvyys pohjoiseen" data-i18n-aria="view.title" hidden>
   <div class="vp-s"><span class="vp-val" id="vpAngleVal" aria-hidden="true"></span>
-    <input type="range" id="vpAngle" min="0" max="6" step="0.5" value="3" aria-label="Katselukulma" data-i18n-aria="view.angle.aria"></div>
+    <input type="range" id="vpAngle" min="0" max="12" step="0.5" value="3" aria-label="Katselukulma" data-i18n-aria="view.angle.aria"></div>
   <div class="vp-s"><span class="vp-val" id="vpDistVal" aria-hidden="true"></span>
     <input type="range" id="vpDist" min="500" max="1500" step="100" value="1000" aria-label="Etäisyys" data-i18n-aria="view.dist.aria"></div>
   <div id="vpState"><span id="vpSpin" aria-hidden="true"></span><span id="vpText" role="status" aria-live="polite"></span><button type="button" id="vpRetry" hidden></button></div>
@@ -2382,7 +2382,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3722,14 +3722,16 @@ async function viewLoad(){
     viewState('msg', t('view.err'), true);
   }
 }
-// Kartta: puolikiekko suurimmalle säätimen etäisyydelle paneelin ja kuplan yläpuolelle (säätimen veto ei siirrä karttaa).
+// Kartta: puolikiekko (68° N pohjoispuolella koko kiekko, päätös 134) suurimmalle säätimen etäisyydelle paneelin ja kuplan
+// yläpuolelle (säätimen veto ei siirrä karttaa).
 function viewFit(){
   const d = VIEW.dist.max, w = AuroraCore.viewDest(view.lat, view.lon, -90, d), e = AuroraCore.viewDest(view.lat, view.lon, 90, d), n = AuroraCore.viewDest(view.lat, view.lon, 0, d);
+  const sLat = view.lat >= VIEW.northLat ? AuroraCore.viewDest(view.lat, view.lon, 180, d).lat : view.lat;
   // Paneelin korkeus mitataan (turva-alue mukana); yläreunaan tila logolle ja ☰-napille, alas huomautuskuplalle.
   const hdr = $('menuBtn') ? $('menuBtn').getBoundingClientRect().bottom : 60;
   const o = {padding: {top: hdr + 16, bottom: ($('viewPanel').offsetHeight || 64) + 76, left: 24, right: 24}, maxZoom: MAP_MAX_ZOOM};
   const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try{ map.fitBounds([[w.lon, view.lat], [e.lon, n.lat]], Object.assign(o, reduce ? {animate: false} : {duration: 700})); }catch(x){}
+  try{ map.fitBounds([[w.lon, sLat], [e.lon, n.lat]], Object.assign(o, reduce ? {animate: false} : {duration: 700})); }catch(x){}
 }
 const viewAngleTxt = v => fmtNum(v, v % 1 ? 1 : 0) + '°';
 function viewSliderSync(){
@@ -3753,12 +3755,12 @@ $('vpClose').addEventListener('click', closeViewTool);
 $('vpRetry').addEventListener('click', viewLoad);
 window.addEventListener('resize', () => { if(view.on) viewSliderSync(); });
 
-// Huomautus ja siirtoehdotus yhtenä kuplana, vain tarvittaessa. Perustuu kiinteään sääntöön (3°, 3000 m, 60°), ei säätimiin.
+// Huomautus ja siirtoehdotus yhtenä kuplana, vain tarvittaessa. Perustuu kiinteään sääntöön (10°, 3000 m, 120°; päätös 129/134), ei säätimiin.
 function viewTip(){
   const el = $('viewTip'), r = view.res;
   if(!view.on || !r || !r.ok){ el.hidden = true; return; }
   let h = '';
-  if(!r.fixed.ok) h += '<p>' + escHtml(t('view.limited')) + '</p>';
+  if(!r.fixed.ok) h += '<p>' + escHtml(t(r.full ? 'view.limitedAll' : 'view.limited')) + '</p>';
   if(r.move) h += '<p class="vt-move"><span>' + escHtml(t('view.move', {d: r.move.dist, w: r.move.widest})) + '</span><button type="button" id="vtMove">' + escHtml(t('view.moveOk')) + '</button></p>';
   if(r.treeGap || Array.prototype.some.call(r.noData, v => v)) h += '<p>' + escHtml(t('view.partial')) + '</p>';
   el.innerHTML = h; el.hidden = !h;
@@ -3777,7 +3779,7 @@ function viewGeoJSON(){
     f.push({type: 'Feature', properties: {k: 'pt'}, geometry: {type: 'Point', coordinates: [view.lon, view.lat]}});
     if(r && r.ok){
       for(let d = VIEW.bandM; d <= view.dist + 1e-6; d += VIEW.bandM){
-        f.push({type: 'Feature', properties: {k: 'ring', outer: d === view.dist ? 1 : 0}, geometry: {type: 'LineString', coordinates: AuroraCore.viewArc(view.lat, view.lon, d)}});
+        f.push({type: 'Feature', properties: {k: 'ring', outer: d === view.dist ? 1 : 0}, geometry: {type: 'LineString', coordinates: AuroraCore.viewArc(view.lat, view.lon, d, r.full)}});
         const q = AuroraCore.viewDest(view.lat, view.lon, 90, d);
         f.push({type: 'Feature', properties: {k: 'rlab', t: d + ' m', major: d % 500 === 0 || d === view.dist ? 1 : 0}, geometry: {type: 'Point', coordinates: [q.lon, q.lat]}});
       }

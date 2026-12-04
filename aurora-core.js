@@ -1783,7 +1783,7 @@ function guideAnalyze(origin, own, pre, o, now, src){
 /* ══════════════════════════════════════════════════════════════
    NÄKYVYYSTYÖKALU (päätös 133, ARCHITECTURE.md §9.11; Guide, vaihe 1 = Dev)
    ──────────────────────────────────────────────────────────────
-   Näkymä pohjoiseen yhdestä pisteestä: 37 suuntaa −90…+90° (5° välein, tosi pohjoisesta), säde 20–3000 m,
+   Näkymä pohjoiseen yhdestä pisteestä: 37 suuntaa −90…+90° (5° välein, tosi pohjoisesta; 68° N pohjoispuolella koko kehä 72 suuntaa), säde 20–3000 m,
    silmä = maanpinta + 1,7 m, pintamalli = maanpinta (MML 10 m) + puuston keskipituus (Luke VMI 16 m).
    Korotuskulma atan((pinta − silmä − kaarevuus) / d), kaarevuus d² / 2R × (1 − k), k = 0,13 (tavallinen refraktio).
    Profiili = juokseva suurin korotuskulma 100 m:n portain -> säätimet (kulma, etäisyys) vain lukevat sitä.
@@ -1799,7 +1799,10 @@ const VIEW = {
   // §9.5:n kiinteä sääntö = SAMA kuin parhaat paikat -analyysin esilaskennassa (päätös 129, yhtenäistetty päätöksellä 134):
   // yhtenäinen sektori >= 120°, horisontti <= 10°, 20–3000 m; leveys kuten esilaskennassa (suuntien määrä − 1) × 5°.
   fixed: {angle: 10, dist: 3000, minDeg: 120},
-  angle: {min: 0, max: 6, step: 0.5, def: 3},         // säätimet: vain tutkimiseen, ei tallenneta
+  angle: {min: 0, max: 12, step: 0.5, def: 3},        // säätimet: vain tutkimiseen, ei tallenneta (yläraja 12° > kiinteän säännön 10°, päätös 134)
+  // Pohjoinen (päätös 129, työkaluun päätöksellä 134): leveyspiirin 68,0° N pohjoispuolella koko kehä 72 suuntaa 0…355°, sektori
+  // saa olla mihin suuntaan tahansa (sama kuin esilaskennan POHJOINEN_LEV). Etelämpänä 37 suuntaa −90…+90°.
+  northLat: 68.0, fullDirs: 72,
   dist: {min: 500, max: 1500, step: 100, def: 1000},
   move: {radiusM: 30, gridM: 10, gainDeg: 10},        // parhaan kohdan siirtoehdotus
   marginM: 60,                                        // haettavan alueen reunus (siirto 30 m + hilaruutu)
@@ -1832,15 +1835,17 @@ function viewFrame(lat, lon){
   const p0 = tm35fin(lat, lon), pn = tm35fin(lat + 0.001, lon);
   const de = pn.e - p0.e, dn = pn.n - p0.n, len = Math.hypot(de, dn);
   const ne = de / len, nn = dn / len;
-  return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne]};
+  return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne], full: lat >= VIEW.northLat};
 }
-const viewDirDeg = i => -90 + i * VIEW.stepDeg;
+// Suunnan i kulma tosi pohjoisesta: puolikehä −90…+90 (37 suuntaa) tai koko kehä 0…355 (72, full = 68° N pohjoispuolella).
+const viewDirDeg = (i, full) => full ? i * VIEW.stepDeg : -90 + i * VIEW.stepDeg;
+const viewDirCount = full => full ? VIEW.fullDirs : VIEW.dirs;
 // Haettava alue (EPSG:3067): pohjoinen puolikiekko 3000 m + siirtovara + reunus, säteiden päätepisteistä.
 function viewBBox(lat, lon){
   const f = viewFrame(lat, lon), pad = VIEW.move.radiusM + VIEW.marginM;
   let e0 = f.e, e1 = f.e, n0 = f.n, n1 = f.n;
-  for(let i = 0; i < VIEW.dirs; i++){
-    const b = viewDirDeg(i) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
+  for(let i = 0, N = viewDirCount(f.full); i < N; i++){
+    const b = viewDirDeg(i, f.full) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
     const e = f.e + VIEW.maxM * (s * f.east[0] + c * f.north[0]), n = f.n + VIEW.maxM * (s * f.east[1] + c * f.north[1]);
     e0 = Math.min(e0, e); e1 = Math.max(e1, e); n0 = Math.min(n0, n); n1 = Math.max(n1, n);
   }
@@ -1959,11 +1964,12 @@ function viewProfile(dem, trees, lat, lon, frame){
   const ground = viewGround(dem, f.e, f.n);
   // Aineiston ulkopuolella korkeusmalli on tasan 0 (Paitulin WCS täyttää nollalla) tai nodata.
   if(!Number.isFinite(ground) || ground === 0) return {ok: false, reason: 'outside', lat, lon};
-  const eye = ground + VIEW.eyeM, prof = new Float32Array(VIEW.dirs * bands), noData = new Uint8Array(VIEW.dirs);
+  const full = !!f.full, N = viewDirCount(full);
+  const eye = ground + VIEW.eyeM, prof = new Float32Array(N * bands), noData = new Uint8Array(N);
   const kc = (1 - VIEW.refraction) / (2 * VIEW.earthR), deg = 180 / Math.PI;
   let treeGap = false;
-  for(let i = 0; i < VIEW.dirs; i++){
-    const b = viewDirDeg(i) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
+  for(let i = 0; i < N; i++){
+    const b = viewDirDeg(i, full) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
     const ue = s * f.east[0] + c * f.north[0], un = s * f.east[1] + c * f.north[1];
     let mx = -90, band = 0, prev = ground, edge = false;
     for(let d = VIEW.startM; d <= VIEW.maxM + 1e-6; d += VIEW.sampleM){
@@ -1983,17 +1989,18 @@ function viewProfile(dem, trees, lat, lon, frame){
     }
     while(band < bands){ prof[i * bands + band] = mx; band++; }
   }
-  return {ok: true, lat, lon, ground, prof, noData, bands, treeGap};
+  return {ok: true, lat, lon, ground, prof, noData, bands, treeGap, full, n: N};
 }
 // Auki olevat suunnat: juokseva maksimi etäisyyteen dist asti <= angle (pieni toleranssi liukulukujen takia).
 function viewOpen(p, angle, dist){
   const b = Math.max(1, Math.min(p.bands, Math.round(dist / VIEW.bandM))) - 1, out = [];
-  for(let i = 0; i < VIEW.dirs; i++) out.push(!p.noData[i] && p.prof[i * p.bands + b] <= angle + 1e-6);
+  for(let i = 0, N = p.n || VIEW.dirs; i < N; i++) out.push(!p.noData[i] && p.prof[i * p.bands + b] <= angle + 1e-6);
   return out;
 }
 /* Sektorit = yhtenäiset auki olevien suuntien jaksot. Leveys = suuntien määrä × 5°, enintään 180°. Piirtorajat
    ensimmäinen suunta − 2,5° … viimeinen + 2,5°, rajattuna −90…+90°. draw = false alle 10°:n sektorille. */
-function viewSectors(open){
+function viewSectors(open, full){
+  if(full) return viewSectorsFull(open);
   const out = [], h = VIEW.stepDeg / 2;
   for(let i = 0; i < open.length; i++){
     if(!open[i]) continue;
@@ -2004,13 +2011,29 @@ function viewSectors(open){
   }
   return out;
 }
+// Koko kehä (68° N pohjoispuolella): jaksot kiertävät 355° -> 0°. from/to asteina, to voi ylittää 360 (piirto toimii).
+// Kaikki suunnat auki -> yksi 360°:n sektori.
+function viewSectorsFull(open){
+  const N = open.length, h = VIEW.stepDeg / 2, out = [];
+  if(open.every(Boolean)) return [{i0: 0, i1: N - 1, from: 0, to: 360, width: 360, draw: true}];
+  const k = open.findIndex(v => !v);
+  for(let s = 1; s <= N; s++){
+    const i = (k + s) % N;
+    if(!open[i]) continue;
+    let len = 1; while(s + len <= N && open[(k + s + len) % N]) len++;
+    const width = len * VIEW.stepDeg, from = viewDirDeg(i, true) - h;
+    out.push({i0: i, i1: (i + len - 1) % N, from, to: from + width, width, draw: width >= VIEW.minSectorDeg});
+    s += len - 1;
+  }
+  return out;
+}
 const viewWidest = secs => secs.reduce((m, s) => Math.max(m, s.width), 0);
 // Kiinteä sääntö (§9.5, päätös 129): yhtenäinen sektori >= 120°, horisontti <= 10°, 3000 m. Hyväksynnän leveys kuten esilaskennassa
 // (suuntien määrä − 1) × 5° = piirretty leveys − 5°. mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
 function viewFixed(p){
-  const secs = viewSectors(viewOpen(p, VIEW.fixed.angle, VIEW.fixed.dist)), widest = viewWidest(secs);
+  const secs = viewSectors(viewOpen(p, VIEW.fixed.angle, VIEW.fixed.dist), p.full), widest = viewWidest(secs);
   let sum = 0, n = 0;
-  for(let i = 0; i < VIEW.dirs; i++) if(!p.noData[i]){ sum += p.prof[i * p.bands + p.bands - 1]; n++; }
+  for(let i = 0, N = p.n || VIEW.dirs; i < N; i++) if(!p.noData[i]){ sum += p.prof[i * p.bands + p.bands - 1]; n++; }
   return {ok: widest > 0 && widest - VIEW.stepDeg >= VIEW.fixed.minDeg, widest, mean: n ? sum / n : 90, sectors: secs};
 }
 // Siirtoehdokas vedessä? Maanpinta 20 m:n ympäristössä tasan vaakasuora (MML:n malli tasoittaa vesipinnat) eikä puustoa.
@@ -2037,7 +2060,7 @@ function viewAnalyze(dem, trees, lat, lon){
     const e = f.e + de * f.east[0] + dn * f.north[0], n = f.n + de * f.east[1] + dn * f.north[1];
     if(viewOnWater(dem, trees, e, n)) continue;
     const brg = Math.atan2(de, dn) * 180 / Math.PI, q = viewDest(lat, lon, brg, dist);
-    const p = viewProfile(dem, trees, q.lat, q.lon, {e, n, north: f.north, east: f.east});
+    const p = viewProfile(dem, trees, q.lat, q.lon, {e, n, north: f.north, east: f.east, full: f.full});
     if(!p.ok) continue;
     const fx = viewFixed(p);
     if(!best || fx.widest > best.fixed.widest || (fx.widest === best.fixed.widest && fx.mean < best.fixed.mean)) best = {lat: q.lat, lon: q.lon, dist, bearing: brg, fixed: fx, prof: p};
@@ -2053,14 +2076,14 @@ function viewSectorRing(lat, lon, from, to, dist){
   ring.push([lon, lat]);
   return ring;
 }
-function viewArc(lat, lon, dist){
+function viewArc(lat, lon, dist, full){
   const line = [];
-  for(let b = -90; b <= 90; b += 2.5){ const q = viewDest(lat, lon, b, dist); line.push([q.lon, q.lat]); }
+  for(let b = full ? 0 : -90, b1 = full ? 360 : 90; b <= b1 + 1e-9; b += 2.5){ const q = viewDest(lat, lon, b, dist); line.push([q.lon, q.lat]); }
   return line;
 }
 // Säätimien suodatus valmiista profiilista: sektorit + onko jokin suunta ilman dataa.
 function viewFilter(p, angle, dist){
-  return viewSectors(viewOpen(p, angle, dist)).filter(s => s.draw);
+  return viewSectors(viewOpen(p, angle, dist), p.full).filter(s => s.draw);
 }
 // WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
 function viewWcsUrl(base, coverage, bb){
@@ -2088,7 +2111,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour, guideUnanimous,
-  VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewWidest,
+  VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };

@@ -161,12 +161,12 @@ test('tasan 0 m: meri on dataa, valtakunnanrajan reuna ei', () => {
   assert.equal(C.viewProfile(raster(10, () => 0), noTrees(), LAT, LON).reason, 'outside');
 });
 
-test('haettava alue: pohjoinen puolikiekko + reunus, kattaa kaikki säteet ja siirtoehdokkaat', () => {
+test('haettava alue: pohjoinen puolikiekko (68° N pohjoispuolella koko kiekko) + reunus, kattaa kaikki säteet ja siirtoehdokkaat', () => {
   for(const [la, lo] of [[66.5, 25.73], [69.05, 20.8], [60.2, 24.9], [62.6, 31.1]]){
     const bb = C.viewBBox(la, lo), f = C.viewFrame(la, lo);
-    assert.ok(bb.e1 - bb.e0 < 6400 && bb.n1 - bb.n0 < 3700, la + ' ' + JSON.stringify(bb));
-    for(let i = 0; i < 37; i++) for(const off of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]]){
-      const b = C.viewDirDeg(i) * Math.PI / 180;
+    assert.ok(bb.e1 - bb.e0 < 6400 && bb.n1 - bb.n0 < (f.full ? 6400 : 3700), la + ' ' + JSON.stringify(bb));
+    for(let i = 0; i < C.viewDirCount(f.full); i++) for(const off of [[0, 0], [30, 0], [-30, 0], [0, 30], [0, -30]]){
+      const b = C.viewDirDeg(i, f.full) * Math.PI / 180;
       const e = f.e + off[0] + 3000 * (Math.sin(b) * f.east[0] + Math.cos(b) * f.north[0]);
       const n = f.n + off[1] + 3000 * (Math.sin(b) * f.east[1] + Math.cos(b) * f.north[1]);
       assert.ok(e > bb.e0 + 10 && e < bb.e1 - 10 && n > bb.n0 + 10 && n < bb.n1 - 10);
@@ -270,4 +270,42 @@ test('laskenta-aika: profiili ja siirtoehdokkaat alle sekunnin (tavoite 3 s puhe
   assert.equal(r.ok, true);
   assert.ok(ms < 1000, 'kesti ' + ms.toFixed(0) + ' ms');
   console.log('viewAnalyze (profiili + 28 siirtoehdokasta): ' + ms.toFixed(1) + ' ms');
+});
+
+// Pohjoinen (päätös 129, työkaluun päätöksellä 134): 68° N pohjoispuolella koko kehä 72 suuntaa, sektori mihin suuntaan tahansa.
+function rasterAt(lat, lon, res, fn, Arr = Float32Array, nodata = -9999){
+  const f = C.viewFrame(lat, lon), half = 3400, w = Math.ceil(2 * half / res) + 1, h = w;
+  const e0 = Math.round(f.e) - half, n1 = Math.round(f.n) + half, data = new Arr(w * h);
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++) data[y * w + x] = fn(e0 + x * res - f.e, n1 - y * res - f.n);
+  return {width: w, height: h, data, dx: res, dy: res, e0, n1, nodata};
+}
+test('pohjoinen >= 68° N: koko kehä, etelään avautuva sektori kelpaa; etelämpänä puolikehä', () => {
+  const N = 69.05, E = 20.8;   // Kilpisjärvi
+  assert.equal(C.viewFrame(N, E).full, true); assert.equal(C.viewFrame(67.99, E).full, false);
+  // Korkea seinä 1 km:n päässä kaikkialla paitsi etelässä 180° ± 70° (29 suuntaa = 140°).
+  const dem = rasterAt(N, E, 10, (de, dn) => {
+    const d = Math.hypot(de, dn), b = (Math.atan2(de, dn) * 180 / Math.PI + 360) % 360;
+    return d > 1000 && d < 1040 && Math.abs(b - 180) > 72 ? 400 : 100;
+  });
+  const trees = rasterAt(N, E, 16, () => V.treeNoForest, Uint16Array, 32767);
+  const p = C.viewProfile(dem, trees, N, E);
+  assert.equal(p.full, true); assert.equal(p.n, 72);
+  const fx = C.viewFixed(p);
+  assert.ok(fx.ok && fx.widest >= 140, 'etelän sektori ' + fx.widest);
+  const s = fx.sectors.find(x => x.width === fx.widest);
+  assert.ok(s.from > 100 && s.to < 260, JSON.stringify(s));
+  // Sama paikka puolikehällä (pakotettu): etelä ei näy -> ei hyväksytä.
+  const half = C.viewProfile(dem, trees, N, E, {...C.viewFrame(N, E), full: false});
+  assert.equal(half.n, 37); assert.equal(C.viewFixed(half).ok, false);
+  // Rajausalue: koko kehä -> myös etelään 3 km.
+  const bb = C.viewBBox(N, E), f = C.viewFrame(N, E);
+  assert.ok(f.n - bb.n0 > 3000 && bb.n1 - f.n > 3000);
+  // Kaari: koko kehä 0…360.
+  assert.equal(C.viewArc(N, E, 500, true).length, 145); assert.equal(C.viewArc(N, E, 500).length, 73);
+});
+test('koko kehän sektorit kiertävät 355° -> 0° ja kaikki auki = 360°', () => {
+  assert.deepEqual(C.viewSectorsFull(new Array(72).fill(true)).map(x => [x.from, x.to, x.width]), [[0, 360, 360]]);
+  const open = Array.from({length: 72}, (_, i) => i < 5 || i > 68);   // 345…20°
+  const s = C.viewSectorsFull(open);
+  assert.equal(s.length, 1); assert.deepEqual([s[0].from, s[0].to, s[0].width], [342.5, 382.5, 40]);
 });

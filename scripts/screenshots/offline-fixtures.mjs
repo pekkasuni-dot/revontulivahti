@@ -363,7 +363,7 @@ export function guidePlacesFixture(){
   return JSON.stringify({type: 'FeatureCollection', name: 'ehdokaspaikat_v2', features: f});
 }
 // ── Näkyvyystyökalu (päätös 133): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
-// Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 60° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
+// Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 120° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
 function geoTiff(w, h, type, vals, e0, n1, px){
   const f32 = type === 'f32', bytes = f32 ? 4 : 2, img = Buffer.alloc(w * h * bytes);
   for(let i = 0; i < w * h; i++) f32 ? img.writeFloatLE(vals[i], i * 4) : img.writeUInt16LE(vals[i], i * 2);
@@ -394,6 +394,9 @@ export function viewWcsFixture(url, scene, origin){
     else if(!trees){   // maanpinta: loiva aaltoilu + vaara koillisessa
       v = 100 + 3 * Math.sin(de / 400) + 2 * Math.cos(dn / 300);
       if(brg > 22 && brg < 78 && d > 450) v += 70 * Math.min(1, (d - 450) / 300) * Math.sin((brg - 22) / 56 * Math.PI);
+      // Päätös 129/134: kiinteä raja 10° -> rajallinen kohtaus tarvitsee korkeamman esteen: harju pohjoisessa 300–900 m:n päässä
+      // (n. 15°), kumpikin avoin puoli jää alle 120°:n eikä 30 m:n siirto muuta sitä (ei siirtoehdotusta).
+      if(scene === 'rajallinen' && brg > -30 && brg < 18 && d > 300 && d < 900) v += 80;
     }else{         // puusto (dm): metsä luoteessa, kohtauksen mukaan lisää
       v = 32767;
       if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;

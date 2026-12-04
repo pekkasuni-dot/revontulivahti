@@ -1799,7 +1799,7 @@ const STATES = {
     await open('rajallinen');
     if(await ev(() => view.angle !== 3 || view.dist !== 1000)) fail('työkalu ei auennut oletuksilla');
     const tip = await ev(() => { const b = $('viewTip').getBoundingClientRect(), p = $('viewPanel').getBoundingClientRect(); return {hidden: $('viewTip').hidden, x: b.left, r: b.right, b: b.bottom, pt: p.top, btn: !!$('vtMove'), n: $('viewTip').children.length}; });
-    if(tip.hidden || tip.btn || tip.n !== 1) fail('huomautus puuttuu tai väärä');
+    if(tip.hidden || tip.btn || tip.n !== 1) fail('huomautus puuttuu tai väärä ' + JSON.stringify(tip));
     if(tip.x < 0 || tip.r > page.__size.w || tip.b > tip.pt) fail('huomautus ei mahdu paneelin yläpuolelle');
     await page.screenshot({path: page.__shot('huomautus')});
     await open('siirto');

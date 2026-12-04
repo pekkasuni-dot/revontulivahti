@@ -105,15 +105,19 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
-  **Guide, versio 2 (1.12.2026, haara `feature/guide`, peili `claude/funny-dirac-j0in1q` esikatselua varten; EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):**
-  näkyy vain kun `GUIDE_ON` (= `DEV_TOOLS`; myöhemmin Guide-tilaus). Pikapalkin nappi `#guideBtn` (`BTN_STACK`, Oma sijainti -napin alla) avaa oman alapaneelin
+  **Guide-haarat yhdistetty (2026-12-04, päätös 134):** `feature/guide` = main + Guide v3 + näkyvyystyökalu; esikatselu VAIN haarasta `claude/guide` (samat commitit,
+  pushaa molempiin; peili `claude/funny-dirac-j0in1q` poistettu). Guide-päätökset 126–132 (ennen 115–121), näkyvyystyökalu 133 (ennen 121), §9.11 (ennen §9.9).
+  YKSI Guide-taso: `Features.canUse('guideAnalysis' | 'visibilityTool' | 'basemapAerial')`, Dev-kytkin "Guide-tila (testi)"; index.html `guideOn()` + `guideOnSync()`
+  (EI enää `GUIDE_ON` = DEV_TOOLS). Näkyvyystyökalun `VIEW.fixed` = esilaskennan sääntö (päätös 129: 120° / 10° / 3000 m). Kuvaustilat `guide*` alkavat testitilassa 'guide'.
+  **Guide, versio 2 (1.12.2026, haara `feature/guide`; EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):**
+  näkyy vain Guide-tasolla (`guideOn()`, päätös 134; myöhemmin Guide-tilaus). Pikapalkin nappi `#guideBtn` (`BTN_STACK`, Oma sijainti -napin alla) avaa oman alapaneelin
   `#guideSheet` (`var guide`, tilat form / pick / results, pysähdyskohdat pieni / puoliväli / koko; EI tasovalikon näkymä). Lähtöpaikka `guide.o.start`
   (own / point / place), kartalta valinta tähtäimellä (`guidePickTap` kartan click-käsittelijässä). Tulokset: DOM-merkit `.gd-mk` (maplibregl.Marker, click
   stopPropagation), `guideFit`, `guideSelect`, avattavat rivit `guideDetailHTML`. Laskenta `AuroraCore.guideAnalyze` (+ `GUIDE`, `guideParking`, `guideGlowClass`;
   testit `tests/guide.test.mjs`); ajoneuvovalinta poistettu; ajoaika ARVIO linnuntiestä. Kohdepaikat `GUIDE_DATA.url` (R2 `guide/kohdepaikat_test.geojson`);
   kiila ja kompassi vaativat kentän `sektori_suunta` (puuttuu 1. testitiedostosta, suuntaa EI arvata). Tekstit `guide.*`. Ratkaisut ARCHITECTURE.md §9.9.
   Testi `screenshots.mjs --offline --states=guide [--guide-file=<tiedosto>]` (tarkat tarkistukset vain puhelinleveydellä ja suomeksi).
-  **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 133, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu`, EI mainissa ennen 1.0.1):**
+  **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 133, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu` -> `feature/guide` 4.12., EI mainissa):**
   taso `guide` features.js:ssä (`isGuide()`, sisältää Pron, EI aukea tilassa Auki), ominaisuudet `visibilityTool` ja `basemapAerial`; Dev-kytkin
   `#guideTestSwitch` (testitila `guide`, `guideSync()`). Laskenta VAIN aurora-core.js (`VIEW`, `viewAnalyze`, `viewFilter`, `parseGeoTiffAsync`;
   testit `tests/nakyvyys.test.mjs`), aineistot Paitulin WCS:stä ilman avainta (`VIEW_SRC`: MML korkeusmalli 10 m + Luke VMI keskipituus 16 m,

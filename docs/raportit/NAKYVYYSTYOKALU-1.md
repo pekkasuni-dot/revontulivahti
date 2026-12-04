@@ -1,6 +1,9 @@
 # Näkyvyystyökalu, vaihe 1 (päätös 133)
 
 Päiväys 3.12.2026. Haara `claude/nakyvyystyokalu`. Ei mainissa, ei PR:ää (toimeksiannon kohta 0).
+
+> **4.12.2026 (päätös 134):** yhdistetty haaraan `feature/guide` (esikatselu `claude/guide`); päätös 121 → 133, §9.9 → §9.11.
+> Kiinteä sääntö muutettu esilaskennan säännöksi (≥ 120°, horisontti ≤ 10°, 3000 m); alla olevat 60° / 3° -luvut ovat 3.12. tilanne.
 Kaikki muutokset ovat **verkkopuolta** (index.html, i18n.js, aurora-core.js, features.js, sw.js) ja uusi Cloudflare Worker.
 Natiivipuolelle ei muutoksia, uutta TestFlight- tai Android-käännöstä ei tarvita. Hälytyksiin ja Nyt / Tänä yönä / 7 vrk
 -laskentaan ei koskettu.
@@ -104,7 +107,7 @@ niin ajan vertailun ja kirjaan erot.
    - tai koneelta: `cd workers/mml && npx wrangler secret put MML_API_KEY`
 3. **Julkaisu**: kerro, kun avain on asetettu. Käynnistän työnkulun `deploy-mml.yml` haaralta (muutos tiedostoon
    `.github/mml-worker.env`) ja luen lokista, toimivatko tiilet. Työnkulkua ei ole vielä ajettu.
-4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `nakyvyystyokalu`, sitten Asetukset > Guide-tila (testi).
+4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `guide` (4.12. alkaen, päätös 134; ennen `nakyvyystyokalu`), sitten Asetukset > Guide-tila (testi).
    Tarkistettavat: säätimen veto ja haptiikka, laskennan kesto, paneelin korkeus kotipalkin kanssa, kartan liikuttaminen
    työkalun aikana, ilmakuvan latautuminen ja värit.
 5. **MML-kysely** (§9.11): rajapinnan käyttö maksullisessa sovelluksessa ja hakumäärät. Avoimen rajapinnan ehdoissa

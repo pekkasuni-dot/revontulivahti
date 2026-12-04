@@ -3,12 +3,13 @@ name: Julkaise MML-ilmakuva-Worker
 # Julkaisee workers/mml-Workerin Cloudflareen (päätös 133, 3.12.2026): MML:n ortokuvatiilet ilmakuvapohjaksi (Guide, vaihe 1 = Dev).
 # MML:n API-avain: GitHubin salaisuus MML_API_KEY -> Workerin salaisuus MML_API_KEY (ei koskaan repoon eikä sovellukseen).
 # Jos GitHubin salaisuutta ei ole, Worker julkaistaan silti ja avain viedään käsin: cd workers/mml && npx wrangler secret put MML_API_KEY
-# Käynnistys: käsin mainista TAI haaralla claude/nakyvyystyokalu, kun .github/mml-worker.env muuttuu (vaihe 1 ei ole mainissa,
+# Käynnistys: käsin mainista TAI haaralla claude/guide (Guiden esikatseluhaara, päätös 134; ennen claude/nakyvyystyokalu), kun
+# .github/mml-worker.env muuttuu (Guide ei ole mainissa,
 # ja workflow_dispatch toimii vain oletushaaran työnkuluille). Worker on sovelluksesta erillinen: julkaisu ei muuta kauppaversiota.
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/nakyvyystyokalu']
+    branches: ['claude/guide']
     paths: ['.github/mml-worker.env']
 
 permissions:
@@ -20,7 +21,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/nakyvyystyokalu'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/guide'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

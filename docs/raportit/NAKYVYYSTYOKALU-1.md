@@ -255,3 +255,15 @@ oikealla ilmakuvalla, kameran napautus työkalun aikana, i-ohjeen avaus ja paluu
 oikeilla aineistoilla.
 
 **Ohjetekstien käännökset** (en, zh-Hans, es, fr) Pekan hyväksyttäviksi.
+
+### Korjaus (4.12., Pekan puhelinkuvat)
+- **Täyttö puuttui isoilta alueilta** (ilmakuvalla näkyi vesi täytön läpi, kärjestä ohuita piikkejä). Syy: alue piirrettiin yhtenä
+  monikulmiona, jonka kehä kulki kärjen kautta jokaisen piirtämättömän suuntajakson kohdalla. MapLibren täyttö kolmioi monikulmion
+  earcutilla, joka ei käsittele samassa pisteessä monesti käyvää kehää: Node-kokeessa (earcut 2.2.4, satunnaiset aukot) kolmioista puuttui
+  15–25 % alasta. Synteettisessä testinäkymässä aukkoja oli vähän, joten vika ei näkynyt kuvissa. Korjaus: monikulmio kutakin yhtenäistä
+  suuntajaksoa kohti (`viewReachRings`, kärki kehällä vain alussa ja lopussa; kolmiointi 100 %), täyttö ja ulkoreuna samoista kohteista.
+  `viewReachPolygon` poistettu; yksikkötesti tarkistaa, että kärki on kehällä vain kahdesti.
+- **Rengaslukemat joka toisessa renkaassa:** 200, 600, 1000, 1400 m (400, 800, 1200 m pois); jaloilla 500, 1500, 2500 ft. Renkaat itse
+  edelleen 200 m / 500 ft välein (tulkinta: Pekka pyysi poistamaan etäisyyksiä, renkaat jäävät mittakaavaksi). Sama i-ohjeen kuvassa.
+- Verkkopuolta (aurora-core.js, index.html, testit), ei natiivimuutoksia.
+

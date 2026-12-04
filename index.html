@@ -2399,7 +2399,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.462';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.463';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3844,17 +3844,20 @@ function viewGeoJSON(){
     f.push({type: 'Feature', properties: {k: 'pt'}, geometry: {type: 'Point', coordinates: [view.lon, view.lat]}});
     if(r && r.ok){
       const sw = view.sweep, txt = !sw;   // pyyhkäisyn aikana vain alue ja ulkoreuna
-      // Etäisyysrenkaat 200 m / 500 ft välein, lukemat pohjoislinjalla (päätös 136).
+      // Etäisyysrenkaat 200 m / 500 ft välein, lukemat pohjoislinjalla joka toisessa (päätös 136).
       const step = view.ft ? VIEW_FT.ring * VIEW_FT.m : VIEW_RING_M;
       for(const g of AuroraCore.viewRingLines(view.lat, view.lon, view.dist, step, false)){
         f.push({type: 'Feature', properties: {k: 'ring'}, geometry: {type: 'LineString', coordinates: g.line}});
-        if(txt && viewTxtShow('ring', 0, step, z)) f.push({type: 'Feature', properties: {k: 'rlab', t: viewDistFmt(g.d)}, geometry: {type: 'Point', coordinates: g.lab}});
+        // Lukema joka toiseen renkaaseen (200, 600, 1000 m / 500, 1500 ft), renkaat itse kaikki.
+        if(txt && g.k % 2 === 1 && viewTxtShow('ring', 0, 2 * step, z)) f.push({type: 'Feature', properties: {k: 'rlab', t: viewDistFmt(g.d)}, geometry: {type: 'Point', coordinates: g.lab}});
       }
-      // Alue yhtenä monikulmiona: täyttö + ulkoreuna samasta kohteesta. Pyyhkäisyn aikana vain suunnat <= pyyhkäisyn kulma.
+      // Alue: täyttö + ulkoreuna samoista kohteista, yksi monikulmio kutakin yhtenäistä suuntajaksoa kohti. EI yhtenä
+      // kärjen kautta monesti kulkevana monikulmiona: MapLibren kolmiointi (earcut) pudotti siitä 15-25 % alasta (4.12.).
+      // Pyyhkäisyn aikana vain suunnat <= pyyhkäisyn kulma.
       let reach = AuroraCore.viewReach(r, view.angle, view.dist);
       if(sw) reach = reach.map((v, i) => AuroraCore.viewDirDeg(i, false) <= sw.deg ? v : 0);
-      const poly = AuroraCore.viewReachPolygon(view.lat, view.lon, reach, false);
-      if(poly) f.push({type: 'Feature', properties: {k: 'fill'}, geometry: {type: 'Polygon', coordinates: [poly]}});
+      for(const ring of AuroraCore.viewReachRings(view.lat, view.lon, reach, false))
+        f.push({type: 'Feature', properties: {k: 'fill'}, geometry: {type: 'Polygon', coordinates: [ring]}});
       if(sw){
         const q = AuroraCore.viewDest(view.lat, view.lon, sw.deg, view.dist);
         f.push({type: 'Feature', properties: {k: 'sweep'}, geometry: {type: 'LineString', coordinates: [[view.lon, view.lat], [q.lon, q.lat]]}});
@@ -12967,7 +12970,7 @@ function viewHelpSvg(ft, eye){
   for(let k = 1; k <= 3; k++){
     const r = R * k / 3;
     rings += '<path d="M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="0 3" stroke-linecap="round"/>';
-    rlab += '<text x="' + (cx + 3) + '" y="' + (cy - r + 11) + '" class="vh-s vh-r">' + T(ringT(k * (ft ? 1 : 1))) + '</text>';
+    if(k % 2) rlab += '<text x="' + (cx + 3) + '" y="' + (cy - r + 11) + '" class="vh-s vh-r">' + T(ringT(k)) + '</text>';
   }
   const sep = b => '<path d="M' + cx + ' ' + cy + 'L' + pt(b, R) + '" stroke="' + C + '" stroke-width="1" stroke-dasharray="4 3"/>';
   const lab = (b, txt) => { const q = pt(b, R * 0.62).split(' '); return '<text x="' + q[0] + '" y="' + (+q[1] + 5) + '" class="vh-l" text-anchor="middle">' + T(txt) + '</text>'; };

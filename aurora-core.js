@@ -2119,7 +2119,8 @@ function viewReach(p, angle, dist){
   }
   return out;
 }
-/* Täyttöalueet: vierekkäiset piirrettävät suunnat yhdeksi monikulmioksi (kärki pisteessä), ulkoreuna porrastettuna
+/* Täyttöalueet ja ulkoreuna: vierekkäiset piirrettävät suunnat yhdeksi monikulmioksi (kärki pisteessä; kärki kehällä vain
+   alussa ja lopussa -> MapLibren earcut kolmioi oikein, ks. päätös 136 korjaus 4.12.), ulkoreuna porrastettuna
    1°:n välein (suunta i kattaa dir − 0,5° … dir + 0,5°; puolikehällä rajattuna −90…+90°). Koko kehällä jakso voi kiertää
    359° -> 0° (aloitetaan suljetusta suunnasta); kaikki auki -> yksi monikulmio koko kehän ympäri. [lon, lat]. */
 function viewReachRings(lat, lon, reach, full){
@@ -2139,29 +2140,6 @@ function viewReachRings(lat, lon, reach, full){
     rings.push(ring);
   }
   return rings;
-}
-/* Päätös 136: näkyvä alue YHTENÄ monikulmiona. Kehä kiertää kaikki suunnat; piirrettävän suunnan kohdalla ulkoreuna
-   (suunta ± 0,5° sulkeutumisetäisyydellä), muuten kärki (paikka). Erilliset alueet koskettavat toisiaan vain kärjessä,
-   joten täyttö ja ulkoreuna ovat yksi kohde. Koko kehällä kaikki auki -> pelkkä ympyrä ilman kärkeä. null = ei mitään
-   piirrettävää (kaikki suunnat sulkeutuvat alle 100 m:ssä). [lon, lat]. */
-function viewReachPolygon(lat, lon, reach, full){
-  const N = reach.length, h = VIEW.stepDeg / 2, c = [lon, lat], ring = [];
-  if(!reach.some(Boolean)) return null;
-  const edge = (i, k) => { const d = viewDirDeg(i, full); return full ? d + k * h : Math.max(-90, Math.min(90, d + k * h)); };
-  const allOpen = reach.every(Boolean);
-  let start = 0;
-  if(full && !allOpen) start = reach.findIndex(r => !r);
-  const push = q => { const l = ring[ring.length - 1]; if(!l || l[0] !== q[0] || l[1] !== q[1]) ring.push(q); };
-  if(!full || !allOpen) push(c);
-  for(let s = 0; s < N; s++){
-    const i = (start + s) % N, r = reach[i];
-    if(!r){ push(c); continue; }
-    for(const b of [edge(i, -1), edge(i, 1)]){ const q = viewDest(lat, lon, b, r); push([q.lon, q.lat]); }
-  }
-  if(!full || !allOpen) push(c);
-  const f = ring[0], l = ring[ring.length - 1];
-  if(f[0] !== l[0] || f[1] !== l[1]) ring.push([f[0], f[1]]);
-  return ring;
 }
 /* Sektorien erotinviivat (päätös 136): kärjestä kunkin piirrettävän sektorin reunalle valitulle etäisyydelle. Sama reuna
    kerran; puolikehän rajoilla (−90° / +90°) ei viivaa (ulkoreuna kulkee siinä), eikä 360°:n sektorille. */
@@ -2217,7 +2195,7 @@ root.AuroraCore = {
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
-  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewReachPolygon, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
+  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

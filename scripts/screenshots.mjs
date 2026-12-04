@@ -1797,8 +1797,8 @@ const STATES = {
         fills: n('fill'), seps: n('sep'), rings: n('ring'), rlab: n('rlab'), slab: n('slab'), sweep: n('sweep')}; });
     console.log('nakyvyys: suunnat ' + JSON.stringify(kinds));
     if(!kinds.full || !kinds.part || !kinds.none || !kinds.fills) fail('kaikki kolme tyyppiä eivät näy: ' + JSON.stringify(kinds));
-    // Päätös 136: yksi alue, erotinviivat, renkaat 200 m välein (1000 m -> 5), pyyhkäisy päättynyt.
-    if(kinds.fills !== 1 || !kinds.seps || kinds.rings !== 5 || kinds.sweep) fail('piirto: ' + JSON.stringify(kinds));
+    // Päätös 136: alue (monikulmio per yhtenäinen jakso), erotinviivat, renkaat 200 m välein (1000 m -> 5), lukemat joka toisessa, pyyhkäisy päättynyt.
+    if(kinds.rlab > 3 || !kinds.seps || kinds.rings !== 5 || kinds.sweep) fail('piirto: ' + JSON.stringify(kinds));
     await page.screenshot({path: page.__shot('avoin')});
     // Säätimet: vain suodatus (ei uutta hakua), arvo ei tallennu
     const reqs = page.__requests.filter(u => /paituli/.test(u)).length;

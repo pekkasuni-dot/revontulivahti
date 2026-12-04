@@ -430,22 +430,22 @@ test('laskenta-aika koko kehällä (360 suuntaa) siirtoehdokkaineen (tavoite < 3
 });
 
 // ── Päätös 136: yksi alue, erotinviivat, renkaat, työkalu aina 180° ──
-test('päätös 136: alue yhtenä monikulmiona (myös aukkojen kanssa ja koko kehällä)', () => {
+test('päätös 136 (korjaus 4.12.): alue erillisinä monikulmioina, kärki kehällä vain alussa ja lopussa', () => {
+  // Yksi kärjen kautta monesti kulkeva kehä hävitti kolmioinnissa (MapLibre/earcut) 15-25 % alasta.
   const N = 181, reach = new Array(N).fill(1000);
-  for(let i = 85; i <= 95; i++) reach[i] = 0;   // aukko pohjoisessa: ennen kaksi aluetta
-  const poly = C.viewReachPolygon(LAT, LON, reach, false);
-  assert.ok(Array.isArray(poly) && poly.length > 4);
-  assert.deepEqual(poly[0], [LON, LAT]); assert.deepEqual(poly[poly.length - 1], poly[0], 'suljettu kehä');
-  // Aukon kohdalla kehä käy kärjessä: kärki esiintyy alussa, aukossa ja lopussa.
-  assert.equal(poly.filter(q => q[0] === LON && q[1] === LAT).length, 3);
-  assert.equal(C.viewReachPolygon(LAT, LON, new Array(N).fill(0), false), null, 'ei mitään piirrettävää');
-  // Koko kehä, kaikki auki: ympyrä ilman kärkeä.
-  const full = C.viewReachPolygon(69.05, 20.8, new Array(360).fill(800), true);
-  assert.equal(full.length, 360 + 1, 'vierekkäisten suuntien yhteiset kulmapisteet kerran'); assert.ok(!full.some(q => q[0] === 20.8 && q[1] === 69.05));
-  // Koko kehä, kaksi aukkoa: silti yksi monikulmio.
+  for(let i = 40; i <= 50; i++) reach[i] = 0;
+  for(let i = 85; i <= 95; i++) reach[i] = 0;
+  for(let i = 130; i <= 131; i++) reach[i] = 0;
+  const rings = C.viewReachRings(LAT, LON, reach, false);
+  assert.equal(rings.length, 4, 'neljä yhtenäistä jaksoa');
+  for(const ring of rings){
+    assert.deepEqual(ring[0], [LON, LAT]); assert.deepEqual(ring[ring.length - 1], ring[0], 'suljettu kehä');
+    assert.equal(ring.filter(q => q[0] === LON && q[1] === LAT).length, 2, 'kärki vain alussa ja lopussa');
+  }
+  assert.deepEqual(C.viewReachRings(LAT, LON, new Array(N).fill(0), false), [], 'ei mitään piirrettävää');
+  // Koko kehä, kaksi aukkoa (jakso kiertää 359° -> 0°): kaksi monikulmiota.
   const two = new Array(360).fill(0); for(let i = -20; i <= 20; i++) two[(i + 360) % 360] = 800; for(let i = 170; i <= 190; i++) two[i] = 800;
-  const p2 = C.viewReachPolygon(69.05, 20.8, two, true);
-  assert.ok(p2 && p2.filter(q => q[0] === 20.8 && q[1] === 69.05).length >= 2);
+  assert.equal(C.viewReachRings(69.05, 20.8, two, true).length, 2);
 });
 
 test('päätös 136: erotinviivat vain koko etäisyyden >= 10° sektoreille, sama reuna kerran, ei puolikehän rajoilla', () => {

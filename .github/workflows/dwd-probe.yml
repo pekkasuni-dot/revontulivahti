@@ -11,11 +11,15 @@ jobs:
     timeout-minutes: 10
     steps:
       - run: |
-          B=https://opendata.dwd.de/weather/nwp/icon-eu/grib
-          echo "== juuri"; curl -sS $B/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -30
-          for h in 00 12; do
-            echo "== $h/"; curl -sS $B/$h/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -15
-            echo "== $h/clct/"; curl -sS $B/$h/clct/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -8; curl -sS $B/$h/clct/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | tail -4
-          done
-          echo "== u_10m/12"; curl -sS $B/12/u_10m/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | tail -4
-          echo "== nwp"; curl -sS https://opendata.dwd.de/weather/nwp/ | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -30
+          L() { echo "== $1"; curl -sS "$1" | sed 's/<[^>]*>/ /g' | grep -v '^\s*$' | head -${2:-40}; }
+          V=https://opendata.dwd.de/weather/nwp/v1
+          L $V/
+          L $V/m/ 60
+          L $V/m/icon-eu/ 60
+          for d in $(curl -sS $V/m/icon-eu/ | grep -oE 'href="[^"?/][^"]*/"' | cut -d'"' -f2 | head -6); do L $V/m/icon-eu/$d 40; done
+          echo "== content.log näyte (icon-eu, clct)"
+          curl -sS https://opendata.dwd.de/weather/nwp/content.log.bz2 | bzcat | grep -i 'icon-eu' | grep -iE 'clct|CLCT' | head -15
+          echo "== content.log näyte (icon-eu, u_10m / u 850)"
+          curl -sS https://opendata.dwd.de/weather/nwp/content.log.bz2 | bzcat | grep -i 'icon-eu' | grep -iE 'u_10m|U_10M|_850_' | head -10
+          echo "== kaikki icon-eu-polkujen alut"
+          curl -sS https://opendata.dwd.de/weather/nwp/content.log.bz2 | bzcat | grep -i 'icon-eu' | cut -d'|' -f1 | awk -F/ '{OFS="/"; NF=NF-1; print}' | sort -u | head -60

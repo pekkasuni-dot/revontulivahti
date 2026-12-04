@@ -110,7 +110,7 @@ class RunCheckTest(unittest.TestCase):
         self.assertFalse(rc.check("icon_eu", "clouds", now, f.get, f.exists)[0])
         self.assertIn(rc.icon_url(ms("2026-11-23T06:00"), "clouds"), f.asked)
         self.assertTrue(rc.icon_url(ms("2026-11-23T06:00"), "clouds").endswith(
-            "/06/clct/icon-eu_europe_regular-lat-lon_single-level_2026112306_030_CLCT.grib2.bz2"))
+            "/v1/m/icon-eu/p/CLCT/r/2026-11-23T06:00/s/PT030H00M.grib2"))
         f2 = Fake(metas, files=[rc.icon_url(ms("2026-11-23T06:00"), "clouds")])
         self.assertTrue(rc.check("icon_eu", "clouds", now, f2.get, f2.exists)[0])
         # sumu puuttui viimeksi -> haetaan uudelleen
@@ -119,9 +119,9 @@ class RunCheckTest(unittest.TestCase):
 
     def test_icon_wind_urls_match_fetch_script(self):
         u = rc.icon_url(ms("2026-11-23T06:00"), "wind", "850")
-        self.assertTrue(u.endswith("/06/u/icon-eu_europe_regular-lat-lon_pressure-level_2026112306_030_850_U.grib2.bz2"), u)
+        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U/lvt1/100/lv1/85000/r/2026-11-23T06:00/s/PT030H00M.grib2"), u)
         u = rc.icon_url(ms("2026-11-23T06:00"), "wind", "surface")
-        self.assertTrue(u.endswith("/06/u_10m/icon-eu_europe_regular-lat-lon_single-level_2026112306_030_U_10M.grib2.bz2"), u)
+        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U_10M/r/2026-11-23T06:00/s/PT030H00M.grib2"), u)
 
     def test_grib2_reftime(self):
         self.assertEqual(rc.grib2_reftime_ms(b"xx" + grib(2026, 11, 22, 15)), ms("2026-11-22T15:00"))

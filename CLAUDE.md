@@ -489,7 +489,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       arvon 1,19 %:iin (ali 6 %:n rajan) ALLE yhden hilaruudun levyisella
       alueella - mitaton, EI korjattu/sumennettu (lopullinen
       `clamp(cv,0,1)` jo estaa varsinaisen renderointivirheen).
-    - **ICON-EU (DWD)**: `scripts/fetch-clouds-icon_eu.py` →
+    - **ICON-EU (DWD)** (**2026-12-04: DWD poisti `weather/nwp/icon-eu/grib/`; haku nyt `weather/nwp/v1/m/icon-eu/p/...`, data vain kolmiohilassa -> `scripts/icon_eu_native.py` interpoloi samaan 0,0625°-ruudukkoon; ei VIS-kenttää -> ICON-EU:n sumu pois. Alla olevat tiedostonimet ja bz2 historiaa.**): `scripts/fetch-clouds-icon_eu.py` →
       `data/clouds-icon_eu-meta.json` + `data/clouds-icon_eu-step00..30.json`,
       suoraan `opendata.dwd.de`:n GRIB2-tiedostoista (EI Open-Meteon kautta —
       kokeiltu, vaihdettu pois kaupallisen käytön rajoituksen ja kattavuus-

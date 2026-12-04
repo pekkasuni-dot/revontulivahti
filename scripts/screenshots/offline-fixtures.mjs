@@ -355,7 +355,7 @@ export function guidePlacesFixture(){
     pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukean reuna', nimi: '', sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'avosuo' : 'pelto',
       tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: k % 9 ? 3000 : 120 + (k * 7) % 600,
       pysakointi_m: k % 6 ? 3000 : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: k % 17,
-      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 117): joka neljäs paikka ilman talvihoidettua tietä
+      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 128): joka neljäs paikka ilman talvihoidettua tietä
       ...(k % 3 ? {sektori_suunta: (k * 23) % 121 - 60} : {})});   // sektori_suunta puuttuu osalta (kuten 1. testitiedostosta kokonaan)
   }
   pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: 340, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', talvitie: 1, laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});

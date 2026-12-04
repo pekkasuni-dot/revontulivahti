@@ -2557,7 +2557,7 @@ const STATES = {
   // Aurora Atlas Guide, versio 2 (§9.9): pikapalkin nappi -> syötteet -> lähtöpaikka (kartalta / oma paikka) -> analyysi ->
   // tulokset kartalla ja vedettävässä paneelissa. Synteettiset kohdepaikat tai oikea tiedosto:
   //   node scripts/screenshots.mjs --offline --sizes=360x640,430x932 --states=guide [--guide-file=kohdepaikat_test.geojson] [--guide=virhe] [--lang=en]
-  // Guiden laskenta-aika koko Lapin kokoisella tiedostolla (n. 60 000 paikkaa, päätös 115) hidastetulla suorittimella:
+  // Guiden laskenta-aika koko Lapin kokoisella tiedostolla (n. 60 000 paikkaa, päätös 126) hidastetulla suorittimella:
   //   node scripts/screenshots.mjs --offline --sizes=360x640 --states=guide-nopeus --guide=iso
   'guide-nopeus': async page => {
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
@@ -2702,7 +2702,7 @@ const STATES = {
       // Kopiointi (leikepöytä voi puuttua testiselaimesta: riittää, että nappi vastaa).
       await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').click()); await page.waitForTimeout(250);
       if(await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').textContent) !== 'Kopioitu') fail('kopiointinappi ei vastannut');
-      // 6b) Versio 3 (päätökset 115–119): yön otsikko, mallien yksimielisyys, Omat paikat -osio, talvitiesuodatus ja kokeilukerrokset.
+      // 6b) Versio 3 (päätökset 126–130): yön otsikko, mallien yksimielisyys, Omat paikat -osio, talvitiesuodatus ja kokeilukerrokset.
       const v3 = () => page.evaluate(() => { const r = guide.res, c = guideOpenPlace(), src = map.getSource('guide-dbg'), d = src && src._data, det = document.querySelector('#guideReport .gd-det:not([hidden])');
         return {head: (document.querySelector('.gd-headline') || {}).textContent || '', models: r.models, blocks: r.blocks.length, used: r.counts.blocks, road: r.counts.road, roadFilter: r.roadFilter,
           ownIn: r.ownIn.map(c => [c.name, c.num]), agree: document.querySelectorAll('.gd-agree').length, full: document.querySelectorAll('.gd-agree.full').length, unan: r.places.map(c => c.unanimous ? 1 : 0).join(''), sky: c && c.sky ? c.sky.cells.length : 0, feats: d && d.features ? d.features.length : -1,
@@ -2712,7 +2712,7 @@ const STATES = {
       console.log('    guide v3: ' + JSON.stringify({...v, det: undefined}));
       if(!/Revontulet \d+ %/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää/.test(v.head)) fail('yön otsikko "' + v.head + '"');
       if(v.models < 1 || v.agree < 1 || !/Selkeää saapuessa: \d\/\d mallia/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
-      // päätös 121: täysin yksimieliset ensin ja merkittyinä (ei suodatin)
+      // päätös 132: täysin yksimieliset ensin ja merkittyinä (ei suodatin)
       if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length)) || /01/.test(v.unan)) fail('yksimielisyysmerkki tai -järjestys ' + JSON.stringify([v.full, v.unan]));
       if(v.blocks !== 8 || v.used < 1 || v.used > 7) fail('aluetaso ' + JSON.stringify([v.blocks, v.used]));
       if(!v.sections.includes('Omat paikat') || !v.ownIn.some(o => o[0] === 'Oma kota, Norvajärvi')) fail('Omat paikat -osio ' + JSON.stringify([v.sections, v.ownIn]));

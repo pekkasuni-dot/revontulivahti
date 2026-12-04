@@ -27,7 +27,7 @@ Toteutettu haaraan `feature/guide`; ratkaisut, tulkinnat ja testausohje ARCHITEC
 ## Versio 2 (1.12.2026)
 Pikapalkin nappi, lähtöpaikan valinta, ajoneuvovalinta pois, tulokset kartalla ja vedettävässä paneelissa, haptiikka. Ratkaisut ARCHITECTURE.md §9.9. Viennistä puuttuu kenttä `sektori_suunta` (sektorin keskisuunta) -> lisättävä Python-skriptiin ja QGIS-vientiin.
 
-## Versio 3 (1.12.2026, päätökset 115–120)
+## Versio 3 (1.12.2026, päätökset 126–131)
 Aluetaso, mallien mediaani ja yksimielisyys, paikan pilvialue, omat paikat kilpailevat, talvitiesuodatus, kokeilukerrokset pilvisektori ja aluekartta.
 Ratkaisut ja tulkinnat ARCHITECTURE.md §9.10, jälkitarkistus `docs/raportit/GUIDE-JALKITARKISTUS.md`.
 - Jälkitarkistuksen opit: mediaani paransi paikan valintaa selvästi; sektorin ja säteen vaikutusta ei voi mitata ERA5:llä (ruutu 28 × 11 km).

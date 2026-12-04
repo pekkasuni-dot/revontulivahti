@@ -1606,7 +1606,7 @@
       <button class="as-nav" id="guidePrev" type="button" aria-label="Edellinen" data-i18n-aria="guide.prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="guidePos" aria-live="polite"></span>
       <button class="as-nav" id="guideNext" type="button" aria-label="Seuraava" data-i18n-aria="guide.next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-      <!-- Aluekartta (kokeilu, päätös 119): näkyy vain kun kehitysasetus guide.debug.aluekartta on päällä. -->
+      <!-- Aluekartta (kokeilu, päätös 130): näkyy vain kun kehitysasetus guide.debug.aluekartta on päällä. -->
       <button class="as-nav" id="guideArea" type="button" hidden aria-pressed="false" aria-label="Aluekartta" data-i18n-aria="guide.area"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></button>
     </div>
     <h3 class="panel-title" id="guideTitle"></h3>
@@ -1624,7 +1624,7 @@
       <div class="seg gd-seg" id="guideWinSeg" role="radiogroup" aria-labelledby="guideWinLabel"></div>
       <div class="set-sub" id="guidePlacesLabel" data-i18n="guide.places">Paikat</div>
       <div class="seg gd-seg" id="guidePlacesSeg" role="radiogroup" aria-labelledby="guidePlacesLabel"></div>
-      <!-- Päätös 117: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
+      <!-- Päätös 128: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
       <button class="sw-row gd-sw" id="guideRoadsSwitch" type="button" role="switch" aria-checked="false">
         <span class="sw-txt" data-i18n="guide.roads">Näytä myös yksityis- ja metsäautotiet</span>
         <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
@@ -1739,7 +1739,7 @@
     <button class="set-row al-nav" id="guideNavRow" type="button">
       <span class="al-nav-l" data-i18n="guide.title">Aurora Atlas Guide</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
-    <!-- Guiden kokeilukerrokset (päätös 119): kehitysasetukset guide.debug.pilvisektori ja guide.debug.aluekartta
+    <!-- Guiden kokeilukerrokset (päätös 130): kehitysasetukset guide.debug.pilvisektori ja guide.debug.aluekartta
          (rv-guide-debug), oletuksena päällä Dev-versiossa. Kääntämättömiä testitekstejä, vain DEV_TOOLS. -->
     <button class="sw-row" id="guideDbgSkySwitch" type="button" role="switch" aria-checked="false">
       <span class="sw-txt">Guide: pilvisektori (kokeilu)</span>
@@ -2309,7 +2309,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.455';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.456';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9404,13 +9404,13 @@ function goToPlace(p){
 /* ══ AURORA ATLAS GUIDE, versio 2 (1.12.2026, ARCHITECTURE.md §9 ja §9.9, päätökset 108–114) ══
    Näkyy VAIN kun GUIDE_ON (nyt kehittäjätyökalut; myöhemmin Guide-tilaus); ei ostoa. Pikapalkin nappi #guideBtn avaa oman
    vedettävän alapaneelin #guideSheet (pieni / puoliväli / koko): syötteet -> (lähtöpaikan valinta kartalta) -> tulokset.
-   Laskenta AuroraCore.guideAnalyze (versio 3, päätökset 115–117): pilvet = KAIKKIEN mallien mediaani (guideCloudsAt), Kp kpNightBlockAt. Kohdepaikat GeoJSONina
+   Laskenta AuroraCore.guideAnalyze (versio 3, päätökset 126–128): pilvet = KAIKKIEN mallien mediaani (guideCloudsAt), Kp kpNightBlockAt. Kohdepaikat GeoJSONina
    R2:sta: koko Lapin tiedosto = GUIDE_DATA.url (+ version). Ajoaika on ARVIO linnuntiestä (ei reittihakua).
    var (ei const): openMenu / setInfoOpen / kartan click viittaavat tähän jo ennen kuin lohko on suoritettu. */
 const GUIDE_DATA = {url: 'https://data.suniapps.com/guide/kohdepaikat_test.geojson', version: 'test1'};
 const GUIDE_KEY = 'rv-guide';
 const GUIDE_UI = {small: 0.2, smallMin: 120, half: 0.5, fitMaxZoom: 11, swipePx: 40, flick: 0.5, staleMs: 30 * 60e3};
-/* Kokeilukerrokset (päätös 119): kehitysasetukset guide.debug.pilvisektori ja guide.debug.aluekartta. Oletuksena päällä vain
+/* Kokeilukerrokset (päätös 130): kehitysasetukset guide.debug.pilvisektori ja guide.debug.aluekartta. Oletuksena päällä vain
    Dev-versiossa; kytkimet Kehittäjä-näkymässä. Koko kokeilun voi poistaa: GUIDE_DBG, guideDebugDraw, #guideArea, kytkimet ja guide.sky.*-tekstit.
    var: addOverlays() (tyylin lataus) voi kutsua guideDebugDraw():ia ennen tätä lohkoa. */
 var GUIDE_DBG = {pilvisektori: DEV_BUILD, aluekartta: DEV_BUILD};
@@ -9448,7 +9448,7 @@ async function loadGuidePlaces(){
   }catch(e){ console.warn('Guide: kohdepaikat eivät latautuneet:', e && e.message); guide.preErr = true; return []; }
   return guide.pre;
 }
-/* Mallien mediaani (päätös 115): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
+/* Mallien mediaani (päätös 126): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
    tähän vain meta (askeleet tarpeen mukaan kuten Tänä yönä -hilalla, gridHourCloud). Malli, jonka meta ei lataudu, jää pois. */
 async function guideLoadGrids(){
   await Promise.all(Object.values(CLOUD_MODELS).map(async model => {
@@ -9669,7 +9669,7 @@ async function guideRun(){
 
 /* ── Tulokset kartalla: numeroidut merkit 1–8 paremmuusjärjestyksessä + lähtöpaikan merkki ── */
 const GUIDE_STAR = '<svg class="gd-own" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z"/></svg>';
-// Päätös 121: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
+// Päätös 132: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
 const GUIDE_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 function guideCls(c){ return (c.best && AuroraCore.visClass(c.best.pct)) || 'none'; }
 function guideMarkersClear(){
@@ -9694,7 +9694,7 @@ function guideMarkersDraw(){
     guide.markers.push(new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([c.lon, c.lat]).addTo(map));
   });
 }
-/* Kokeilukerrokset (päätös 119): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko), pilvisektori = avatun
+/* Kokeilukerrokset (päätös 130): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko), pilvisektori = avatun
    paikan 120°:n viuhka (30 km, 4 × 4 lohkoa: selkeää < 30 %, puolipilvistä 30–60 %, pilvistä > 60 %). Arvot ovat analyysin tuloksesta
    (r.blocks, c.sky): erillistä laskentaa ei tehdä. Yksi GeoJSON-lähde, tyhjä kun ei näytettävää. */
 function guideRingPoly(lat, lon, k0, k1, b0, b1){
@@ -9787,7 +9787,7 @@ function guideDetailHTML(c){
     + (c.peak ? dim(t('guide.peak', {a: fmtClock(c.peak.t), b: fmtClock(new Date(c.peak.t.getTime() + 3600e3)), p: c.peak.pct})) : '')));
   else L.push(p(escHtml(NO_DATA())));
   if(b && b.agree) L.push(p((c.unanimous ? '<b class="gd-unan">' : '') + escHtml(t('guide.agree', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : '')));
-  if(GUIDE_DBG.pilvisektori && c.sky){   // kokeilu (päätös 119): samat arvot, joilla paikka pisteytettiin
+  if(GUIDE_DBG.pilvisektori && c.sky){   // kokeilu (päätös 130): samat arvot, joilla paikka pisteytettiin
     const k = c.sky, e = k.edge, pc = v => v == null ? NO_DATA() : v + ' %';
     L.push(p(escHtml(t('guide.sky.sector', {p: pc(k.sector)})) + '<br>' + escHtml(t('guide.sky.own', {p: pc(k.own)})) + '<br>'
       + escHtml(!e ? t('guide.sky.noEdge') : e.bearing == null ? t('guide.sky.edgeHere')
@@ -9831,7 +9831,7 @@ function renderGuideReport(){
   if(!r) return;
   if(r.kind === 'nowindow'){ box.innerHTML = '<p class="gd-none">' + escHtml(t('guide.noWindow')) + '</p>'; return; }
   let h = '';
-  const hd = r.head, hl = [];   // yön otsikko (päätös 115): Kp-pohjainen %, pimeä aika ja kuu
+  const hd = r.head, hl = [];   // yön otsikko (päätös 126): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kpPct != null) hl.push(escHtml(t('guide.head.aurora', {p: '\u0001' + hd.kpPct + ' %\u0002', k: fmtNum(hd.kp, 1)})).replace('\u0001', '<b>').replace('\u0002', '</b>'));
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
@@ -9847,7 +9847,7 @@ function renderGuideReport(){
       for(const c of d.places) h += guideItemHTML(c, r.places.indexOf(c), 'places');
     }
   }
-  if(r.ownIn.length){   // päätös 116: kaikki ajoajan sisällä olevat omat paikat pisteytettyinä, myös kahdeksan ulkopuolelle jääneet
+  if(r.ownIn.length){   // päätös 127: kaikki ajoajan sisällä olevat omat paikat pisteytettyinä, myös kahdeksan ulkopuolelle jääneet
     h += '<div class="gd-dir"><h4>' + escHtml(t('guide.ownIn')) + '</h4><span></span></div>';
     r.ownIn.forEach((c, i) => { h += guideItemHTML(c, i, 'ownIn'); });
   }

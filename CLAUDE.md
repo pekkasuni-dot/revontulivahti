@@ -94,13 +94,13 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `proCheck()`/`proStateChanged` kautta (näytetty tila `proShown`; EI `was = Features.isPro()` päättymishetkellä). Pro-tekstit (`pro.*`)
   käännettävä kaikille kielille (check-i18n hylkää englanninkielisen). Testi `--states=kauppa-pro-nakyma`.
   **Aurora Atlas Guide (2026-11-30, päätökset 107–114, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
-  **Guide v3 (2026-12-01, päätökset 115–120, haara `feature/guide`, ei mainissa):** `AuroraCore.guideAnalyze`: aluetaso (`guideBlocks`, 8 suuntaa × 1 h
+  **Guide v3 (2026-12-01, päätökset 126–131, haara `feature/guide`, ei mainissa):** `AuroraCore.guideAnalyze`: aluetaso (`guideBlocks`, 8 suuntaa × 1 h
   renkaat, parhaat 6 lohkoa + omien paikkojen lohkot), pilvisyys = KAIKKIEN mallien mediaani (`guideSky`, sovelluksessa `guideLoadGrids`/`guideCloudsAt`,
   yksimielisyys "x/N mallia"), paikan pilvialue 1/3 oma ruutu + 2/3 sektori (`GUIDE.cloud`, arvot VAIN sieltä; ei säädetä ilman jälkitarkistusta
   `docs/raportit/GUIDE-JALKITARKISTUS.md` + `pipeline/guide_backtest.py`), järjestys taivaan selkeyden mukaan (Kp ja pimeys otsikossa), omat paikat
   kilpailevat (`ownIn`), talvitiesuodatus (`talvitie`, `guide.o.allRoads`), laskenta-ajan katto `GUIDE.scoreMax`. Kokeilukerrokset `GUIDE_DBG`
   (`rv-guide-debug`, pilvisektori + aluekartta, `guideDebugDraw`) poistettavissa erikseen. Testit `tests/guide.test.mjs`, `--states=guide`,
-  `--states=guide-nopeus --guide=iso`. **Päätös 121:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
+  `--states=guide-nopeus --guide=iso`. **Päätös 132:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
   ensin + merkki `.gd-agree.full`; yksimielisyys EI ole suodatin. **TAUOLLA (Pekka 1.12.):** `GUIDE_DATA.url` ei vaihdu v3-tiedostoon eikä koko Lappia ajeta
   ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9

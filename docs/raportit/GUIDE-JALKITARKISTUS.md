@@ -1,4 +1,4 @@
-# Aurora Atlas Guide – pilviennusteen jälkitarkistus (päätös 120)
+# Aurora Atlas Guide – pilviennusteen jälkitarkistus (päätös 131)
 
 Tehty 1.12.2026. Skripti `pipeline/guide_backtest.py`, data Open-Meteosta (haettu GitHub Actionsissa työnkululla
 `guide-backtest.yml`, tallessa haarassa `guide-backtest-data`). Ei kuulu sovellukseen.
@@ -17,7 +17,7 @@ Tehty 1.12.2026. Skripti `pipeline/guide_backtest.py`, data Open-Meteosta (haett
 
 ## Suositus
 
-- **Pidä päätöksen 115 oletusarvot: säde 30 km, painot 1/3 paikka + 2/3 sektori.** Aineisto ei anna perustetta muuttaa
+- **Pidä päätöksen 126 oletusarvot: säde 30 km, painot 1/3 paikka + 2/3 sektori.** Aineisto ei anna perustetta muuttaa
   niitä, eikä se myöskään todista sektoria paremmaksi kuin paikan omaa ruutua. Arvoja ei ole säädetty.
 - **Pidä mallien mediaani ja "x/N mallia".** Tämä on jälkitarkistuksen selvin tulos.
 - Raportissa kannattaa korostaa täyttä yksimielisyyttä (esim. 4/4). Osittainen yksimielisyys (2/3) vastasi
@@ -150,7 +150,7 @@ Vertailu: satunnainen valinta osuu parhaaseen neljännekseen 26 %:ssa näistä t
 
 Vertailu: satunnainen valinta osuu parhaaseen neljännekseen 25 %:ssa näistä tapauksista (tasatilanteet mukana).
 
-### Mallien yksimielisyys (päätös 115: "x/N mallia" näyttää pilvisyyttä alle 50 %)
+### Mallien yksimielisyys (päätös 126: "x/N mallia" näyttää pilvisyyttä alle 50 %)
 
 | Malleja, jotka ennustavat alle 50 % | Osuus tapauksista | Toteutunut alle 50 % | Toteutunut pilvisyys keskimäärin |
 |---|---|---|---|

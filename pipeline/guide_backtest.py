@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Aurora Atlas Guide: pilviennusteen jälkitarkistus (ARCHITECTURE.md päätös 120, toimeksianto B0).
+"""Aurora Atlas Guide: pilviennusteen jälkitarkistus (ARCHITECTURE.md päätös 131, toimeksianto B0).
 
 Ei kuulu sovellukseen. Kaksi vaihetta:
 
@@ -227,7 +227,7 @@ def analysoi(kansio, pisteet_polku, raportti):
     N = len(mallit)
     selkea = np.stack([E[('a', 0, m)][:, :, H] < 50 for m in mallit]).sum(0)
     kaikki = np.all(np.stack([np.isfinite(E[('a', 0, m)][:, :, H]) for m in mallit]), 0) & np.isfinite(T_oma[:, :, H])
-    rivit += ['### Mallien yksimielisyys (päätös 115: "x/N mallia" näyttää pilvisyyttä alle 50 %)', '',
+    rivit += ['### Mallien yksimielisyys (päätös 126: "x/N mallia" näyttää pilvisyyttä alle 50 %)', '',
               '| Malleja, jotka ennustavat alle 50 % | Osuus tapauksista | Toteutunut alle 50 % | Toteutunut pilvisyys keskimäärin |', '|---|---|---|---|']
     for k in range(N + 1):
         mk = kaikki & (selkea == k)

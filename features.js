@@ -74,6 +74,7 @@ const FEATURES = {
   widgets:         {tier: 'pro',  status: 'planned', group: 'other'},   // kotinäytön widget
   // Aurora Atlas Guide (päätökset 108 ja 133, ARCHITECTURE.md §9): taso 'guide' sisältää Pron. Vaihe 1 vain Dev-versiossa
   // (Guide-tila (testi)); kaupoissa ei vielä Guide-tuotetta, joten kauppaversiossa nämä ovat aina kiinni (isGuide()).
+  guideAnalysis:   {tier: 'guide', status: 'fieldtest', group: 'guide'},   // parhaat paikat -analyysi (§9.2–9.5, §9.9–9.10; päätös 134)
   visibilityTool:  {tier: 'guide', status: 'fieldtest', group: 'guide'},   // näkyvyystyökalu: näkymä pohjoiseen (§9.11)
   basemapAerial:   {tier: 'guide', status: 'fieldtest', group: 'guide'},   // MML:n ilmakuva pohjakartaksi (§9.11)
 };

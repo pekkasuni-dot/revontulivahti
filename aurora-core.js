@@ -1796,7 +1796,9 @@ const VIEW = {
   dirs: 37, stepDeg: 5, startM: 20, maxM: 3000, sampleM: 10, bandM: 100, eyeM: 1.7,
   earthR: 6371000, refraction: 0.13,
   minSectorDeg: 10,                                   // kapeampia sektoreita ei piirretä
-  fixed: {angle: 3, dist: 3000, minDeg: 60},          // §9.5:n kiinteä sääntö (paikkahaku pisteyttää aina tällä)
+  // §9.5:n kiinteä sääntö = SAMA kuin parhaat paikat -analyysin esilaskennassa (päätös 129, yhtenäistetty päätöksellä 134):
+  // yhtenäinen sektori >= 120°, horisontti <= 10°, 20–3000 m; leveys kuten esilaskennassa (suuntien määrä − 1) × 5°.
+  fixed: {angle: 10, dist: 3000, minDeg: 120},
   angle: {min: 0, max: 6, step: 0.5, def: 3},         // säätimet: vain tutkimiseen, ei tallenneta
   dist: {min: 500, max: 1500, step: 100, def: 1000},
   move: {radiusM: 30, gridM: 10, gainDeg: 10},        // parhaan kohdan siirtoehdotus
@@ -2003,12 +2005,13 @@ function viewSectors(open){
   return out;
 }
 const viewWidest = secs => secs.reduce((m, s) => Math.max(m, s.width), 0);
-// Kiinteä sääntö (§9.5): yhtenäinen sektori >= 60°, horisontti <= 3°, 3000 m. mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
+// Kiinteä sääntö (§9.5, päätös 129): yhtenäinen sektori >= 120°, horisontti <= 10°, 3000 m. Hyväksynnän leveys kuten esilaskennassa
+// (suuntien määrä − 1) × 5° = piirretty leveys − 5°. mean = suuntien keskimääräinen horisontti (tasatilanteisiin).
 function viewFixed(p){
   const secs = viewSectors(viewOpen(p, VIEW.fixed.angle, VIEW.fixed.dist)), widest = viewWidest(secs);
   let sum = 0, n = 0;
   for(let i = 0; i < VIEW.dirs; i++) if(!p.noData[i]){ sum += p.prof[i * p.bands + p.bands - 1]; n++; }
-  return {ok: widest >= VIEW.fixed.minDeg, widest, mean: n ? sum / n : 90, sectors: secs};
+  return {ok: widest > 0 && widest - VIEW.stepDeg >= VIEW.fixed.minDeg, widest, mean: n ? sum / n : 90, sectors: secs};
 }
 // Siirtoehdokas vedessä? Maanpinta 20 m:n ympäristössä tasan vaakasuora (MML:n malli tasoittaa vesipinnat) eikä puustoa.
 function viewOnWater(dem, trees, e, n){

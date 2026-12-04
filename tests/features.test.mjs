@@ -334,7 +334,7 @@ test('Pro-näkymä: ostot omina ryhminään (tilaus ensin, passi perässä)', ()
 
 // Guide-taso (päätös 133, 3.12.2026): sisältää Pron, ei koskaan auki oletuksena (kaupoissa ei vielä Guide-tuotetta).
 test('Guide: vain testitilassa guide tai oikeudella; sisältää Pron; kauppaversiossa kiinni', () => {
-  const G = ['visibilityTool', 'basemapAerial'];
+  const G = ['guideAnalysis', 'visibilityTool', 'basemapAerial'];
   try{
     for(const id of G) assert.equal(F.tierOf(id), 'guide');
     // Maksut pois (verkko, testit): Pro auki, Guide kiinni.

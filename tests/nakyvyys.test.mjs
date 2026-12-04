@@ -70,7 +70,7 @@ test('puusto: metsän reuna nostaa horisonttia, ei metsämaata = 0 m, kuvapeitot
   const p = C.viewProfile(flat(), trees, LAT, LON);
   assert.ok(at(p, 18, 300) > 4.5 && at(p, 18, 300) < 5.6, String(at(p, 18, 300)));
   assert.ok(at(p, 18, 100) < 0);
-  assert.equal(C.viewFixed(p).ok, false);
+  assert.equal(C.viewFixed(p).ok, true);   // 5,2° < 10° (päätös 129); vanhalla 3°:n säännöllä hylättiin
   assert.equal(p.treeGap, false);
   const gap = raster(16, (de, dn) => dn > 200 ? V.treeNoImage : V.treeNoForest, Uint16Array, 32767);
   assert.equal(C.viewProfile(flat(), gap, LAT, LON).treeGap, true);
@@ -89,40 +89,47 @@ test('sektorit: leveys, piirtorajat ja alle 10°:n karsinta', () => {
   assert.equal(C.viewWidest(s), 35);
 });
 
-test('kiinteä sääntö: 60° riittää, 55° ei', () => {
-  // Seinä kaikkialla 1 km:n päässä paitsi aukossa pohjoisen ympärillä.
-  const wall = half => raster(10, (de, dn) => {
+test('kiinteä sääntö = esilaskennan sääntö (päätös 129/134): 120° (25 suuntaa) riittää, 110° ei; horisontti 10°', () => {
+  assert.deepEqual([V.fixed.angle, V.fixed.dist, V.fixed.minDeg], [10, 3000, 120]);
+  // 300 m korkea seinä 1 km:n päässä (horisontti n. 11°) kaikkialla paitsi aukossa pohjoisen ympärillä.
+  const wall = (half, hgt = 400) => raster(10, (de, dn) => {
     const d = Math.hypot(de, dn), b = Math.atan2(de, dn) * 180 / Math.PI;
-    return d > 1000 && d < 1040 && Math.abs(b) > half ? 200 : 100;
+    return d > 1000 && d < 1040 && Math.abs(b) > half ? hgt : 100;
   });
   const fr = C.viewFrame(LAT, LON);
   assert.ok(Math.abs(fr.north[0]) < 0.03, 'testipiste lähellä keskimeridiaania');
-  const a = C.viewFixed(C.viewProfile(wall(31), noTrees(), LAT, LON));
-  const b = C.viewFixed(C.viewProfile(wall(26), noTrees(), LAT, LON));
-  assert.ok(a.widest >= 60 && a.ok, 'leveä aukko ' + a.widest);
-  assert.ok(b.widest < 60 && !b.ok, 'kapea aukko ' + b.widest);
+  const a = C.viewFixed(C.viewProfile(wall(62), noTrees(), LAT, LON));   // suunnat −60…+60 = 25 suuntaa = 120°
+  const b = C.viewFixed(C.viewProfile(wall(57), noTrees(), LAT, LON));   // −55…+55 = 23 suuntaa = 110°
+  assert.ok(a.ok && a.widest - V.stepDeg >= 120, 'leveä aukko ' + a.widest);
+  assert.ok(!b.ok && b.widest - V.stepDeg < 120, 'kapea aukko ' + b.widest);
+  // Matala seinä (n. 8°, alle 10°): koko puoliympyrä auki.
+  assert.ok(C.viewFixed(C.viewProfile(wall(10, 240), noTrees(), LAT, LON)).ok, 'alle 10°:n horisontti ei estä');
 });
 
 test('siirtoehdotus: kynnys 10° tai hyväksynnän muutos, ei koskaan veteen', () => {
-  // 20 m metsä pisteen kohdalla ja länsipuolella (itään 15 m asti), itäpuoli aukeaa: siirto itään avaa näkymän.
-  const trees = raster(16, de => de < 15 ? 200 : V.treeNoForest, Uint16Array, 32767);
-  const dem = raster(10, (de, dn) => 100 + de * 0.002 + dn * 0.001);   // loiva rinne (ei vesi)
-  const r = C.viewAnalyze(dem, trees, LAT, LON);
-  assert.equal(r.ok, true);
-  assert.equal(r.fixed.ok, false, 'lähtöpiste: ' + r.fixed.widest);
-  assert.ok(r.move, 'ehdotus puuttuu');
-  assert.ok(r.move.dist <= 30 && r.move.ok === true && r.move.widest >= 60);
-  assert.ok(C.distKm(LAT, LON, r.move.lat, r.move.lon) * 1000 <= 31);
-  assert.ok(r.move.lon > LON, 'ehdotus itään');
-  // Jo avoin paikka: ei ehdotusta (parannus alle 10°).
-  assert.equal(C.viewAnalyze(dem, noTrees(), LAT, LON).move, null);
-  // Itäpuoli on vettä (täysin vaakasuora, ei puustoa): veteen osuvia ehdokkaita ei ehdoteta.
-  const lake = raster(10, (de, dn) => de >= 15 ? 100 : 100.5 + dn * 0.001 - de * 0.002);
-  const f = C.viewFrame(LAT, LON);
-  assert.equal(C.viewOnWater(lake, trees, f.e + 30, f.n), true);
-  assert.equal(C.viewOnWater(lake, trees, f.e, f.n), false);
-  const r2 = C.viewAnalyze(lake, trees, LAT, LON);
-  if(r2.move){ const q = C.tm35fin(r2.move.lat, r2.move.lon); assert.equal(C.viewOnWater(lake, trees, q.e, q.n), false); assert.ok(r2.move.dist <= 25, 'rantaviivalle (hilaruudun tarkkuus), ei järvelle: ' + r2.move.dist); }
+  // Mekanismin testi: keinotekoinen puurivi on mitoitettu lievemmälle säännölle (60° / 3°), joten sääntö vaihdetaan testin ajaksi.
+  const keep = {...V.fixed}; Object.assign(V.fixed, {angle: 3, minDeg: 60});
+  try{
+    // 20 m metsä pisteen kohdalla ja länsipuolella (itään 15 m asti), itäpuoli aukeaa: siirto itään avaa näkymän.
+    const trees = raster(16, de => de < 15 ? 200 : V.treeNoForest, Uint16Array, 32767);
+    const dem = raster(10, (de, dn) => 100 + de * 0.002 + dn * 0.001);   // loiva rinne (ei vesi)
+    const r = C.viewAnalyze(dem, trees, LAT, LON);
+    assert.equal(r.ok, true);
+    assert.equal(r.fixed.ok, false, 'lähtöpiste: ' + r.fixed.widest);
+    assert.ok(r.move, 'ehdotus puuttuu');
+    assert.ok(r.move.dist <= 30 && r.move.ok === true && r.move.widest >= 60);
+    assert.ok(C.distKm(LAT, LON, r.move.lat, r.move.lon) * 1000 <= 31);
+    assert.ok(r.move.lon > LON, 'ehdotus itään');
+    // Jo avoin paikka: ei ehdotusta (parannus alle 10°).
+    assert.equal(C.viewAnalyze(dem, noTrees(), LAT, LON).move, null);
+    // Itäpuoli on vettä (täysin vaakasuora, ei puustoa): veteen osuvia ehdokkaita ei ehdoteta.
+    const lake = raster(10, (de, dn) => de >= 15 ? 100 : 100.5 + dn * 0.001 - de * 0.002);
+    const f = C.viewFrame(LAT, LON);
+    assert.equal(C.viewOnWater(lake, trees, f.e + 30, f.n), true);
+    assert.equal(C.viewOnWater(lake, trees, f.e, f.n), false);
+    const r2 = C.viewAnalyze(lake, trees, LAT, LON);
+    if(r2.move){ const q = C.tm35fin(r2.move.lat, r2.move.lon); assert.equal(C.viewOnWater(lake, trees, q.e, q.n), false); assert.ok(r2.move.dist <= 25, 'rantaviivalle (hilaruudun tarkkuus), ei järvelle: ' + r2.move.dist); }
+  }finally{ Object.assign(V.fixed, keep); }
 });
 
 test('alueen ulkopuolella: ei laskentaa, puuttuva data ei ole nolla', () => {

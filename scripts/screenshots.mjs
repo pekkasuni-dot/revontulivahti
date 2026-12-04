@@ -2761,6 +2761,12 @@ const STATES = {
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
     const real = !!args['guide-file'], err = args.guide === 'virhe';
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
+    // Päätös 134: yksi Guide-taso. Pro-tilassa Guide-nappi, Kehittäjä-rivi ja näkyvyystyökalu piilossa; Guide-tila (testi) avaa kaikki.
+    const gv = () => page.evaluate(() => ({btn: !$('guideBtn').hidden, row: !$('guideNavRow').hidden, view: Features.canUse('visibilityTool'), an: Features.canUse('guideAnalysis')}));
+    await page.evaluate(() => setProTestMode('pro')); await page.waitForTimeout(200);
+    let g = await gv(); if(g.btn || g.row || g.view || g.an) fail('Guide auki Pro-tasolla ' + JSON.stringify(g));
+    await page.evaluate(() => setProTestMode('guide')); await page.waitForTimeout(200);
+    g = await gv(); if(!g.btn || !g.row || !g.view || !g.an) fail('Guide-tila (testi) ei avannut kaikkea ' + JSON.stringify(g));
     await page.evaluate(() => {
       window.__hap = []; haptic.call = (fn, arg) => { window.__hap.push(fn + (arg && (arg.style || arg.type) ? ':' + (arg.style || arg.type) : '')); };
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
@@ -4105,8 +4111,11 @@ for(const size of sizes){
     const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'nakyvyys'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
-    if(asDev) await ctx.addInitScript(keepFree => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
-      if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', 'open'); }catch(e){} }, state === 'pro-toiminta');
+    // Guide-tilat (päätös 134): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
+    const guideTier = state === 'guide' || state === 'guide-nopeus';
+    if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
+      if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', guideTier ? 'guide' : 'open'); }catch(e){} },
+      [state === 'pro-toiminta', guideTier]);
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'
       : state === 'dev-kauppa' || state === 'sat-kauppa-varapolku' || state === 'nakyvyys-kauppa' ? ' data-native="1" data-testbuild="1"'
       : state === 'maksut-kauppa' || state === 'maksut-ilman-avainta' || state === 'kauppa-pro-nakyma' ? ' data-native="1"' : '';

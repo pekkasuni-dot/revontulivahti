@@ -1646,7 +1646,7 @@
 <!-- Pilvet (2026-10-24, pikapalkki): kuvake näyttää valitun kerroksen (cloudLayerIcon). -->
 <button id="cloudsBtn" class="fab gbtn" aria-label="Pilvet päälle tai pois" data-i18n-aria="btn.clouds" aria-pressed="false"></button>
 
-<!-- Aurora Atlas Guide (versio 2, §9.9): pikapalkin nappi Oma sijainti -napin alla, näkyy vain kun Guide on käytössä (GUIDE_ON).
+<!-- Aurora Atlas Guide (versio 2, §9.9): pikapalkin nappi Oma sijainti -napin alla, näkyy vain Guide-tasolla (guideOn(), päätös 134).
      Kuvake: oma piirros (neljännesympyrän sektori, pyyhkäisyviiva ja kaksi kohdetta). -->
 <button id="guideBtn" class="fab gbtn" type="button" hidden aria-label="Aurora Atlas Guide" data-i18n-aria="guide.title" aria-expanded="false">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1798,7 +1798,7 @@
   <!-- Kehittäjä-näkymä (11.11.2026): takaisin = Asetukset, X = kaikki kiinni (päätös 26). Rivit siirretty Asetuksista muuttamattomina. -->
   <div class="lm-view" id="devView" role="group" aria-labelledby="devViewTitle" hidden>
     <div class="panel-head lm-vhead"><button class="lm-back gbtn-sm" type="button" data-act="back" data-back="settingsPanel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg><span data-i18n="settings.title">Asetukset</span></button><h3 class="panel-title" id="devViewTitle" data-i18n="settings.developer">Kehittäjä</h3></div>
-    <!-- Aurora Atlas Guide (§9): sama kuin pikapalkin Guide-nappi (avaa syötteet #guideSheet), vain DEV_TOOLS. -->
+    <!-- Aurora Atlas Guide (§9): sama kuin pikapalkin Guide-nappi (avaa syötteet #guideSheet), vain DEV_TOOLS + Guide-taso (guideOnSync). -->
     <button class="set-row al-nav" id="guideNavRow" type="button">
       <span class="al-nav-l" data-i18n="guide.title">Aurora Atlas Guide</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
@@ -2382,7 +2382,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.458';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2880,7 +2880,9 @@ const DEFAULT_CLOUD_MODEL = 'ecmwf';
    Latain lisää osoitteeseen ?debug (rv-dev-debug, oletus päällä) -> se poistetaan tässä, ellei DEV_TOOLS ole päällä,
    ENNEN kuin mikään lukee location.searchia. Vaihto tallentaa ja lataa sovelluksen uudelleen. */
 // Aurora Atlas Guide käytössä (nyt: kehittäjätyökalut päällä; myöhemmin Guide-tilaus). Määritellään DEV_TOOLSin jälkeen.
-var GUIDE_ON = false;
+// Aurora Atlas Guide (päätös 134): parhaat paikat -analyysi, näkyvyystyökalu ja ilmakuva samalla Guide-tasolla
+// (features.js 'guideAnalysis', 'visibilityTool', 'basemapAerial'; Dev: kytkin "Guide-tila (testi)"). ÄLÄ kirjoita omia ehtoja.
+const guideOn = () => Features.canUse('guideAnalysis');
 const DEV_TOOLS_KEY = 'rv-dev-tools', DEV_UNLOCK_KEY = 'rv-dev-unlock';
 const DEV_LOADER = !!document.documentElement.dataset.dev;
 const DEV_BUILD = DEV_LOADER || (!document.documentElement.dataset.native && new URLSearchParams(location.search).has('debug'));
@@ -3845,6 +3847,7 @@ function aerialSync(){
 // Guide-tason muutos (testikytkin): sulje työkalu ja ilmakuva, jos taso poistui; päivitä valikot ja lipun nappi.
 function guideSync(){
   if(view.on && !Features.canUse('visibilityTool')) closeViewTool();
+  try{ guideOnSync(); }catch(e){}
   aerialSync();
   try{ renderLayerMenu(); renderAbout(); renderPlacesList(); }catch(e){}
   if(state.point && state.flagEl && !view.on && !!state.flagEl.querySelector('.cf-view') !== Features.canUse('visibilityTool')) setPoint(state.point.lat, state.point.lon);
@@ -6480,7 +6483,6 @@ renderProChip();
 $('logoBtn').addEventListener('click', () => { if(Features.hasProSubscription()) openProView(); });
 // Kehittäjä-rivi (11.11.2026; 2026-11-15 päätös 53): vain kun kehittäjätyökalut ovat päällä (DEV_TOOLS). Kauppaversiossa ei koskaan.
 const DEV_UI = DEV_TOOLS;
-GUIDE_ON = DEV_TOOLS;   // Guide käytössä: nyt kehittäjätyökalut, myöhemmin Guide-tilaus
 function renderProTest(){
   // Pro-tila (testi): näkyvä kytkin Dev-käännöksessä, päällä = Pro, pois = Ilmainen (kauppaversion näkymä).
   $('proTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;   // testikaupassa oikea oikeus ratkaisee
@@ -9142,8 +9144,9 @@ const BTN_STACK = [
   {id:'cloudsBtn', name:'btnName.clouds'}, {id:'camerasBtn', name:'btnName.cameras'},
   {id:'placesBtn', name:'places.title'},   // Omat paikat (2026-10-25): avaa listan, ei ole taso
   {id:'locateBtn', name:'btnName.locate', fixed:true},
-  // Aurora Atlas Guide (versio 2): oma nappi Oma sijainti -napin alle, vain kun Guide on käytössä (GUIDE_ON).
-  ...(GUIDE_ON ? [{id:'guideBtn', name:'guide.title', fixed:true}] : []),
+  // Aurora Atlas Guide (versio 2): oma nappi Oma sijainti -napin alle, näkyy vain Guide-tasolla (guideOn(), päätös 134).
+  // Aina pinossa viimeisenä: piilotus (hidden) ei siirrä muita nappeja.
+  {id:'guideBtn', name:'guide.title', fixed:true},
 ];
 // fixed: aina näkyvissä (ei piilotettavissa asetuksista eikä valikkonapista).
 // Pikapalkki (2026-10-28): kiinteä (pilvet, kamerat, omat paikat; revontulet ja tuuli vain tasovalikossa).
@@ -9765,7 +9768,7 @@ function goToPlace(p){
   setPoint(p.lat, p.lon);
 }
 /* ══ AURORA ATLAS GUIDE, versio 2 (1.12.2026, ARCHITECTURE.md §9 ja §9.9, päätökset 108–114) ══
-   Näkyy VAIN kun GUIDE_ON (nyt kehittäjätyökalut; myöhemmin Guide-tilaus); ei ostoa. Pikapalkin nappi #guideBtn avaa oman
+   Näkyy VAIN Guide-tasolla (guideOn() = Features.canUse('guideAnalysis'); Dev: Guide-tila (testi), myöhemmin Guide-tilaus; päätös 134); ei ostoa. Pikapalkin nappi #guideBtn avaa oman
    vedettävän alapaneelin #guideSheet (pieni / puoliväli / koko): syötteet -> (lähtöpaikan valinta kartalta) -> tulokset.
    Laskenta AuroraCore.guideAnalyze (versio 3, päätökset 126–128): pilvet = KAIKKIEN mallien mediaani (guideCloudsAt), Kp kpNightBlockAt. Kohdepaikat GeoJSONina
    R2:sta: koko Lapin tiedosto = GUIDE_DATA.url (+ version). Ajoaika on ARVIO linnuntiestä (ei reittihakua).
@@ -9880,7 +9883,7 @@ function guideSetMode(m, snap){
   $('guideBody').scrollTop = 0;
 }
 function guideOpen(){
-  if(!GUIDE_ON) return;
+  if(!guideOn()) return;
   closeMenu(); setInfoOpen(false);
   guide.open = true;
   const el = $('guideSheet');
@@ -10262,7 +10265,14 @@ $('guideReport').addEventListener('click', e => {
 });
 
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
-$('guideBtn').hidden = !GUIDE_ON;
+// Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.
+function guideOnSync(){
+  const on = guideOn();
+  $('guideBtn').hidden = !on; $('guideNavRow').hidden = !on;
+  if(!on && guide.open) guideCloseSheet();
+  try{ placeBtnGuard(); }catch(e){}
+}
+guideOnSync();
 $('guideBtn').addEventListener('click', () => { if(guide.open) guideCloseSheet(); else guideOpen(); });
 $('guideNavRow').addEventListener('click', () => { closeMenu(); guideOpen(); });
 $('guideClose').addEventListener('click', guideCloseSheet);

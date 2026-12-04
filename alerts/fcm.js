@@ -62,7 +62,10 @@ const ALERT_THREAD = 'rv-alerts';
 // dataOnlyAndroid (hälytykset, päätös 36): Androidille data-viesti (title/body datassa), jonka sovellus näyttää itse
 // (android AlertMessagingService); iOS:lle näkyvä ilmoitus apns.aps.alert. Päätös 58 (16.11.2026): ei palautepainikkeita
 // ilmoituksessa -> ei iOS-kategoriaa (RV_FEEDBACK); vastaus vain sääraportissa 90 min – 15 h hälytyksestä.
-function buildMessage({topic, title, body, data = {}, ttlSec = 3 * 3600, dataOnlyAndroid = false}){
+// Päätös 118 (2.12.2026): elinaika 60 min (ennen 3 h), sama Androidin ttl ja apns-expiration: "revontulia voi näkyä nyt"
+// ei saa saapua tunteja myöhässä puhelimeen, joka oli yhteydettä.
+const ALERT_TTL_SEC = 3600;
+function buildMessage({topic, title, body, data = {}, ttlSec = ALERT_TTL_SEC, dataOnlyAndroid = false}){
   if(!/^[a-zA-Z0-9-_.~%]{1,900}$/.test(String(topic || ''))) throw new Error('virheellinen aihe: ' + topic);
   const d = {rv: '1'};
   for(const [k, v] of Object.entries(data)) if(v != null) d[k] = String(v);
@@ -162,6 +165,6 @@ function testMessages(core, lat, lon, {langs, view = 'night'} = {}){
   });
 }
 
-root.AuroraFcm = {OAUTH_URL, SCOPE, ANDROID_CHANNEL, TEST_TEXT, ALERT_THREAD, signAlert, parseServiceAccount, signJwt, accessToken, buildMessage, alertMessages, reportData, REPORT_KEYS, send, sendWithRetry, SEND_RETRY, testMessages};
+root.AuroraFcm = {ALERT_TTL_SEC, OAUTH_URL, SCOPE, ANDROID_CHANNEL, TEST_TEXT, ALERT_THREAD, signAlert, parseServiceAccount, signJwt, accessToken, buildMessage, alertMessages, reportData, REPORT_KEYS, send, sendWithRetry, SEND_RETRY, testMessages};
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraFcm;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

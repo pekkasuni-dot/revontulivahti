@@ -43,6 +43,7 @@ const SAME_OK = new Set([
   'alerts.sens.n',                                   // es/fr "Normal"
   'geo.asia',                                        // es "Asia"
   'guide.title', 'guide.min', 'guide.hm',   // tuotenimi, yksiköt (30.11.2026)
+  'view.dg.block',                                   // fr "Obstacle" (4.12.2026)
   'geo.europe', 'wind.surface.name', 'lm.sat', 'cloud.layer.sat.long', 'sat.chip', 'sat.flag', 'dev.source', 'settings.distance', // fr
 ]);
 // Kiinankielisessä tekstissä sallitut latinalaiset sanat (nimet, lyhenteet, yksiköt).

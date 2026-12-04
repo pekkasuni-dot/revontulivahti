@@ -1834,11 +1834,12 @@ function viewDest(lat, lon, bearingDeg, distM){
   return {lat: p2 * 180 / Math.PI, lon: l2 * 180 / Math.PI};
 }
 // Pisteen paikalliset akselit TM35FIN-hilassa: tosi pohjoinen ja itä yksikkövektoreina (karttapohjoisen kiertymä mukana).
-function viewFrame(lat, lon){
+// full = koko kehä (oletus 68° N pohjoispuolella, esilaskennan sääntö, päätös 129). Työkalu antaa aina false (päätös 136: aina 180°).
+function viewFrame(lat, lon, full){
   const p0 = tm35fin(lat, lon), pn = tm35fin(lat + 0.001, lon);
   const de = pn.e - p0.e, dn = pn.n - p0.n, len = Math.hypot(de, dn);
   const ne = de / len, nn = dn / len;
-  return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne], full: lat >= VIEW.northLat};
+  return {e: p0.e, n: p0.n, north: [ne, nn], east: [nn, -ne], full: full == null ? lat >= VIEW.northLat : !!full};
 }
 // Suunnan i kulma tosi pohjoisesta: puolikehä −90…+90 (181 suuntaa) tai koko kehä 0…359 (360, full = 68° N pohjoispuolella).
 const viewDirDeg = (i, full) => full ? i * VIEW.stepDeg : -90 + i * VIEW.stepDeg;
@@ -1853,8 +1854,8 @@ function viewAngles(){
   return (viewAnglesCache = out);
 }
 // Haettava alue (EPSG:3067): pohjoinen puolikiekko 3000 m + siirtovara + reunus, säteiden päätepisteistä.
-function viewBBox(lat, lon){
-  const f = viewFrame(lat, lon), pad = VIEW.move.radiusM + VIEW.marginM;
+function viewBBox(lat, lon, full){
+  const f = viewFrame(lat, lon, full), pad = VIEW.move.radiusM + VIEW.marginM;
   let e0 = f.e, e1 = f.e, n0 = f.n, n1 = f.n;
   for(let i = 0, N = viewDirCount(f.full); i < N; i++){
     const b = viewDirDeg(i, f.full) * Math.PI / 180, s = Math.sin(b), c = Math.cos(b);
@@ -2063,8 +2064,8 @@ function viewOnWater(dem, trees, e, n){
 /* Koko laskenta: profiili + kiinteä sääntö + parhaan kohdan siirtoehdotus (<= 30 m, 10 m:n hila, tosi pohjoinen / itä).
    Paras = levein kiinteän säännön sektori, tasatilanteessa pienempi keskimääräinen horisontti. Ehdotus (move) vain,
    jos sektori levenee >= 10° tai hyväksyntä muuttuu ei -> kyllä. Veteen osuvia ehdokkaita ei ehdoteta. */
-function viewAnalyze(dem, trees, lat, lon){
-  const f = viewFrame(lat, lon), base = viewProfile(dem, trees, lat, lon, f);
+function viewAnalyze(dem, trees, lat, lon, full){
+  const f = viewFrame(lat, lon, full), base = viewProfile(dem, trees, lat, lon, f);
   if(!base.ok) return base;
   base.fixed = viewFixed(base);
   let best = null;
@@ -2096,15 +2097,22 @@ function viewArc(lat, lon, dist, full){
   for(let b = full ? 0 : -90, b1 = full ? 360 : 90; b <= b1 + 1e-9; b += 2.5){ const q = viewDest(lat, lon, b, dist); line.push([q.lon, q.lat]); }
   return line;
 }
-// Säätimien suodatus valmiista profiilista: ääriviivalla piirrettävät sektorit (koko etäisyyden avoimet, >= 10°).
+/* Säätimien suodatus valmiista profiilista: erotinviivoilla piirrettävät sektorit (koko etäisyyden avoimet, >= 10°).
+   Auki = sulkeutumisetäisyys (close) > dist: sama tieto kuin täytöllä, toimii myös jalkoina annetulla etäisyydellä (päätös 136).
+   Kulma pyöristetään lähimpään säätimen arvoon (säädin antaa aina niitä). */
+function viewAngleIdx(angle){
+  const ks = viewAngles();
+  return Math.max(0, Math.min(ks.length - 1, Math.round((angle - VIEW.angle.min) / VIEW.angle.step)));
+}
 function viewFilter(p, angle, dist){
-  return viewSectors(viewOpen(p, angle, dist), p.full).filter(s => s.draw);
+  const a = viewAngleIdx(angle), N = p.n || VIEW.dirs, open = [];
+  for(let i = 0; i < N; i++) open.push(p.close[i * p.nk + a] > dist + 1e-6);
+  return viewSectors(open, p.full).filter(s => s.draw);
 }
 /* Piirtosäde suunnittain (päätös 135): min(sulkeutumisetäisyys, dist); 0 = ei piirretä (sulkeutuu alle 100 m:ssä).
    Kulma pyöristetään lähimpään säätimen arvoon (säädin antaa aina niitä). */
 function viewReach(p, angle, dist){
-  const ks = viewAngles(), a = Math.max(0, Math.min(ks.length - 1, Math.round((angle - VIEW.angle.min) / VIEW.angle.step)));
-  const N = p.n || VIEW.dirs, out = new Array(N);
+  const a = viewAngleIdx(angle), N = p.n || VIEW.dirs, out = new Array(N);
   for(let i = 0; i < N; i++){
     const c = p.close[i * p.nk + a], r = Math.min(c, dist);
     out[i] = r >= VIEW.minReachM ? r : 0;
@@ -2131,6 +2139,56 @@ function viewReachRings(lat, lon, reach, full){
     rings.push(ring);
   }
   return rings;
+}
+/* Päätös 136: näkyvä alue YHTENÄ monikulmiona. Kehä kiertää kaikki suunnat; piirrettävän suunnan kohdalla ulkoreuna
+   (suunta ± 0,5° sulkeutumisetäisyydellä), muuten kärki (paikka). Erilliset alueet koskettavat toisiaan vain kärjessä,
+   joten täyttö ja ulkoreuna ovat yksi kohde. Koko kehällä kaikki auki -> pelkkä ympyrä ilman kärkeä. null = ei mitään
+   piirrettävää (kaikki suunnat sulkeutuvat alle 100 m:ssä). [lon, lat]. */
+function viewReachPolygon(lat, lon, reach, full){
+  const N = reach.length, h = VIEW.stepDeg / 2, c = [lon, lat], ring = [];
+  if(!reach.some(Boolean)) return null;
+  const edge = (i, k) => { const d = viewDirDeg(i, full); return full ? d + k * h : Math.max(-90, Math.min(90, d + k * h)); };
+  const allOpen = reach.every(Boolean);
+  let start = 0;
+  if(full && !allOpen) start = reach.findIndex(r => !r);
+  const push = q => { const l = ring[ring.length - 1]; if(!l || l[0] !== q[0] || l[1] !== q[1]) ring.push(q); };
+  if(!full || !allOpen) push(c);
+  for(let s = 0; s < N; s++){
+    const i = (start + s) % N, r = reach[i];
+    if(!r){ push(c); continue; }
+    for(const b of [edge(i, -1), edge(i, 1)]){ const q = viewDest(lat, lon, b, r); push([q.lon, q.lat]); }
+  }
+  if(!full || !allOpen) push(c);
+  const f = ring[0], l = ring[ring.length - 1];
+  if(f[0] !== l[0] || f[1] !== l[1]) ring.push([f[0], f[1]]);
+  return ring;
+}
+/* Sektorien erotinviivat (päätös 136): kärjestä kunkin piirrettävän sektorin reunalle valitulle etäisyydelle. Sama reuna
+   kerran; puolikehän rajoilla (−90° / +90°) ei viivaa (ulkoreuna kulkee siinä), eikä 360°:n sektorille. */
+function viewSeparators(lat, lon, secs, dist, full){
+  const seen = new Set(), out = [];
+  for(const s of secs){
+    if(full && s.width >= 360) continue;
+    for(const b of [s.from, s.to]){
+      if(!full && (b <= -90 + 1e-9 || b >= 90 - 1e-9)) continue;
+      const key = Math.round((((b % 360) + 360) % 360) * 10);
+      if(seen.has(key)) continue;
+      seen.add(key);
+      const q = viewDest(lat, lon, b, dist);
+      out.push({bearing: b, line: [[lon, lat], [q.lon, q.lat]]});
+    }
+  }
+  return out;
+}
+/* Etäisyysrenkaat (päätös 136): stepM välein valittuun etäisyyteen asti (metreinä; jaloilla 500 ft = 152,4 m), nimiön
+   paikka suoraan pohjoisessa. d = renkaan etäisyys (m), k = järjestysnumero (1, 2, ...). */
+function viewRingLines(lat, lon, dist, stepM, full){
+  const out = [];
+  for(let k = 1; k * stepM <= dist + 1e-6; k++){
+    const d = k * stepM, q = viewDest(lat, lon, 0, d);
+    out.push({k, d, line: viewArc(lat, lon, d, full), lab: [q.lon, q.lat]});
+  }
+  return out;
 }
 // WCS-haun osoite (Paitulin GeoServer, ei avainta, CORS sallittu). bbox EPSG:3067.
 function viewWcsUrl(base, coverage, bb){
@@ -2159,7 +2217,7 @@ root.AuroraCore = {
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideSky, guideSkyPoints, guidePlaceSky, guideSkyDetail, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
-  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewAngles, VIEW_OPEN_M, viewWcsUrl,
+  viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewReachPolygon, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

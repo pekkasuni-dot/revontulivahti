@@ -428,3 +428,75 @@ test('laskenta-aika koko kehällä (360 suuntaa) siirtoehdokkaineen (tavoite < 3
   assert.equal(r.ok, true);
   assert.ok(ms < 3000, ms + ' ms');
 });
+
+// ── Päätös 136: yksi alue, erotinviivat, renkaat, työkalu aina 180° ──
+test('päätös 136: alue yhtenä monikulmiona (myös aukkojen kanssa ja koko kehällä)', () => {
+  const N = 181, reach = new Array(N).fill(1000);
+  for(let i = 85; i <= 95; i++) reach[i] = 0;   // aukko pohjoisessa: ennen kaksi aluetta
+  const poly = C.viewReachPolygon(LAT, LON, reach, false);
+  assert.ok(Array.isArray(poly) && poly.length > 4);
+  assert.deepEqual(poly[0], [LON, LAT]); assert.deepEqual(poly[poly.length - 1], poly[0], 'suljettu kehä');
+  // Aukon kohdalla kehä käy kärjessä: kärki esiintyy alussa, aukossa ja lopussa.
+  assert.equal(poly.filter(q => q[0] === LON && q[1] === LAT).length, 3);
+  assert.equal(C.viewReachPolygon(LAT, LON, new Array(N).fill(0), false), null, 'ei mitään piirrettävää');
+  // Koko kehä, kaikki auki: ympyrä ilman kärkeä.
+  const full = C.viewReachPolygon(69.05, 20.8, new Array(360).fill(800), true);
+  assert.equal(full.length, 360 + 1, 'vierekkäisten suuntien yhteiset kulmapisteet kerran'); assert.ok(!full.some(q => q[0] === 20.8 && q[1] === 69.05));
+  // Koko kehä, kaksi aukkoa: silti yksi monikulmio.
+  const two = new Array(360).fill(0); for(let i = -20; i <= 20; i++) two[(i + 360) % 360] = 800; for(let i = 170; i <= 190; i++) two[i] = 800;
+  const p2 = C.viewReachPolygon(69.05, 20.8, two, true);
+  assert.ok(p2 && p2.filter(q => q[0] === 20.8 && q[1] === 69.05).length >= 2);
+});
+
+test('päätös 136: erotinviivat vain koko etäisyyden >= 10° sektoreille, sama reuna kerran, ei puolikehän rajoilla', () => {
+  // Seinä 1 km:n päässä suunnissa −30…+5°; aukko 3° kohdassa +40°.
+  const dem = raster(5, (de, dn) => { const d = Math.hypot(de, dn), b = brg(de, dn); return d > 600 && d < 640 && ((b > -30 && b < 5) || (b > 38.5 && b < 80)) ? 200 : 100; });
+  const p = C.viewProfile(dem, noTrees(), LAT, LON), secs = C.viewFilter(p, 3, 1000);
+  assert.ok(secs.every(s => s.width >= 10));
+  const seps = C.viewSeparators(LAT, LON, secs, 1000, false);
+  // Sektorit: −90…−30, +5…+38,5, +80…+90: reunat −30, +5, +38,5 (alle 10° oleva 80…90 ei), puolikehän rajat pois.
+  const b = seps.map(s => Math.round(s.bearing)).sort((x, y) => x - y);
+  assert.ok(!b.includes(-90) && !b.includes(90), 'puolikehän rajoilla ei viivaa: ' + b);
+  assert.equal(new Set(b).size, b.length, 'sama reuna kerran');
+  for(const s of seps){ assert.deepEqual(s.line[0], [LON, LAT]); assert.ok(Math.abs(C.distKm(LAT, LON, s.line[1][1], s.line[1][0]) * 1000 - 1000) < 1); }
+  // Sama reuna kahdesti (keinotekoiset vierekkäiset sektorit) -> yksi viiva.
+  const dup = C.viewSeparators(LAT, LON, [{from: -60, to: -20, width: 40}, {from: -20, to: 10, width: 30}], 1000, false);
+  assert.deepEqual(dup.map(s => s.bearing), [-60, -20, 10]);
+  // Koko kehä: 360°:n sektorille ei viivoja, 0°/360° sama reuna.
+  assert.equal(C.viewSeparators(69, 20, [{from: 0, to: 360, width: 360}], 1000, true).length, 0);
+  assert.equal(C.viewSeparators(69, 20, [{from: 350, to: 360, width: 10}, {from: 0, to: 40, width: 40}], 1000, true).length, 3);
+});
+
+test('päätös 136: renkaat 200 m välein, lukemat suoraan pohjoisessa; jalat 500 ft välein', () => {
+  const r = C.viewRingLines(LAT, LON, 1000, 200, false);
+  assert.deepEqual(r.map(x => x.d), [200, 400, 600, 800, 1000]);
+  for(const x of r){
+    assert.ok(Math.abs(x.lab[0] - LON) < 1e-9, 'lukema pohjoislinjalla');
+    assert.ok(Math.abs(C.distKm(LAT, LON, x.lab[1], x.lab[0]) * 1000 - x.d) < 0.5);
+    assert.equal(x.line.length, 73, 'puolikaari −90…+90');
+  }
+  assert.deepEqual(C.viewRingLines(LAT, LON, 1500, 200, false).map(x => x.d), [200, 400, 600, 800, 1000, 1200, 1400]);
+  const ft = C.viewRingLines(LAT, LON, 3000 * 0.3048, 500 * 0.3048, false);
+  assert.equal(ft.length, 6); assert.ok(Math.abs(ft[5].d - 914.4) < 1e-6);
+});
+
+test('päätös 136: viewFilter sulkeutumisetäisyyksistä = viewOpen metreinä; toimii jaloilla', () => {
+  const dem = raster(5, (de, dn) => { const d = Math.hypot(de, dn), b = brg(de, dn); return d > 700 && d < 740 && b > -40 && b < 20 ? 140 : 100; });
+  const p = C.viewProfile(dem, noTrees(), LAT, LON);
+  for(const k of [0, 3, 6]) for(const e of [500, 700, 1000, 1500])
+    assert.deepEqual(C.viewFilter(p, k, e), C.viewSectors(C.viewOpen(p, k, e)).filter(s => s.draw), k + '° ' + e + ' m');
+  // 2250 ft = 685,8 m (seinää ennen): pohjoinen auki; 2500 ft = 762 m: kiinni.
+  assert.ok(C.viewFilter(p, 3, 2250 * 0.3048).some(s => s.from <= 0 && s.to >= 0));
+  assert.ok(!C.viewFilter(p, 3, 2500 * 0.3048).some(s => s.from <= 0 && s.to >= 0));
+});
+
+test('päätös 136: työkalu laskee 68° N pohjoispuolellakin puolikehän (full = false)', () => {
+  const N = 69.05, E = 20.8;
+  assert.equal(C.viewFrame(N, E).full, true, 'oletus (esilaskennan sääntö) ennallaan');
+  assert.equal(C.viewFrame(N, E, false).full, false);
+  const dem = rasterAt(N, E, 10, () => 100), trees = rasterAt(N, E, 16, () => V.treeNoForest, Uint16Array, 32767);
+  const r = C.viewAnalyze(dem, trees, N, E, false);
+  assert.equal(r.full, false); assert.equal(r.n, 181); assert.equal(r.fixed.widest, 180);
+  const bb = C.viewBBox(N, E, false), bf = C.viewBBox(N, E);
+  assert.ok(bb.n0 > bf.n0 + 2000, 'haku vain pohjoispuolelta');
+});

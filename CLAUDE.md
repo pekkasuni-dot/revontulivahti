@@ -130,6 +130,14 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `VIEW_OPEN_M` = ei sulkeudu). Piirto: täyttö `viewReach` + `viewReachRings(lat, lon, reach, full)` (alle `VIEW.minReachM` 100 m = ei piirretä,
   koko kehällä kierto 359° -> 0°), ääriviiva + asteluku vain `viewFilter`in koko etäisyyden >= 10° sektoreille. Kiinteä sääntö: widest − stepDeg >= 120.
   Säätimen kulma-alueen muutos -> `close` kasvaa automaattisesti. Esilaskenta (5°) siirretään 1°:een erikseen (skripti ei repossa).
+  **Ulkoasu, paneeli ja ohje (2026-12-04, päätös 136, KORVAA yllä olevan ääriviivan ja koko kehän työkalussa):** alue YHTENÄ monikulmiona
+  `viewReachPolygon` (täyttö #00c8ff 27 % + ulkoreuna 2 px, `VIEW_STYLE` päätetty), erotinviivat `viewSeparators` (katko 1 px, >= 10° koko matkan
+  sektorit, ei ±90°:ssa), renkaat `viewRingLines` 200 m / 500 ft pisteviivana, lukemat pohjoislinjalla; tekstien säännöt `VIEW_TXT` (LÄHTÖARVOT:
+  alle 80 px -> ei tekstejä, asteluku vain jos mahtuu, ei päällekkäin). `viewFilter` sulkeutumisetäisyyksistä (close > dist). Työkalu AINA 180°
+  (`viewAnalyze/viewBBox(..., false)`; koko kehä vain esilaskennalle). Paneeli 100 px: `.vp-head` nimi + arvo, X + i (`#vpInfo` -> `openViewHelp`
+  -> Selitykset `data-gl="view"`, `viewHelpHTML`/`viewHelpSvg`, back palaa työkaluun `view.help`). Jalat `VIEW_FT` (`viewUnitSync` setLanguagessa).
+  Kartan napautus: kamera avaa kortin, oma paikka siirtää työkalun, tyhjä ei mitään. Tutkapyyhkäisy `viewSweepStart` (`VIEW_ANIM`, ei säätimistä,
+  reduced motion -> suoraan). Huomautus + alue aina (`view.none`, jos kaikki < 100 m). Testi `--states=nakyvyys` (myös skene `saari`).
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja

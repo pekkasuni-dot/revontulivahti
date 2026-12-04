@@ -907,30 +907,34 @@
      piirretty ympyrä 22 px, arvo ympyrän yläpuolella. Työkalun aikana aikajana, alapalkki ja lippu ovat piilossa;
      #msg ja #mapCredit nousevat paneelin yläpuolelle (--tl-stack-top). Huomautus / siirtoehdotus yhtenä
      lasikuplana #viewTip paneelin yläpuolella. Värit lähtöarvoja (lukitaan kuvakaappauksista, ks. raportti). */
-  :root{--vp-h:64px;--view-c:#7FE7DC}
+  :root{--vp-h:100px;--view-c:#00c8ff}
   body.view-on{--tl-stack-top:calc(var(--sab) + var(--vp-h))}
   body.view-on :is(#timeline,#tlRow,#infoBar,.rv-cloudflag,#satChip){display:none !important}
   #viewPanel{position:fixed;z-index:27;left:var(--sheet-gap,9px);right:var(--sheet-gap,9px);bottom:0;
-    height:calc(var(--vp-h) + var(--sab));padding:8px 6px var(--sab) 14px;box-sizing:border-box;
+    height:calc(var(--vp-h) + var(--sab));padding:4px 4px var(--sab) 14px;box-sizing:border-box;
     display:flex;align-items:flex-start;gap:10px;border-radius:22px 22px 0 0;
     background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
     border:1px solid var(--glass-border);border-bottom:0;color:var(--ink);touch-action:none}
   #viewPanel[hidden],#viewTip[hidden]{display:none}
-  @media (min-width:700px){ #viewPanel{left:50%;right:auto;width:420px;transform:translateX(-50%)} }
-  .vp-s{position:relative;flex:1 1 0;min-width:0;height:48px}
-  .vp-s input{-webkit-appearance:none;appearance:none;position:absolute;inset:0;width:100%;height:48px;margin:0;padding:0;
+  @media (min-width:700px){ #viewPanel{left:50%;right:auto;width:440px;transform:translateX(-50%)} }
+  /* Päätös 136: nimi vasemmalla, arvo oikealla säätimen yläpuolella; ei rivitystä 360 px:llä millään kielellä (testi). */
+  .vp-s{position:relative;flex:1 1 0;min-width:0;padding-top:12px}
+  .vp-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;height:18px;
+    font:500 12px/18px var(--font-sans);white-space:nowrap;pointer-events:none}
+  .vp-name{color:var(--ink-muted);overflow:hidden;text-overflow:ellipsis}
+  .vp-s input{-webkit-appearance:none;appearance:none;display:block;position:relative;width:100%;height:48px;margin:0;padding:0;
     background:none;font-size:16px;touch-action:none;cursor:pointer}
   .vp-s input::-webkit-slider-runnable-track{height:48px;background:
-    linear-gradient(var(--ink-muted),var(--ink-muted)) 0 31px/100% 2px no-repeat;border-radius:1px}
+    linear-gradient(var(--ink-muted),var(--ink-muted)) 0 23px/100% 2px no-repeat;border-radius:1px}
   .vp-s input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:48px;height:48px;border:0;border-radius:50%;
-    margin-top:0;box-shadow:none;background:radial-gradient(circle at 50% 32px,var(--ink) 0 10px,var(--night) 10.5px 12px,transparent 12.5px)}
+    margin-top:0;box-shadow:none;background:radial-gradient(circle at 50% 24px,var(--ink) 0 10px,var(--night) 10.5px 12px,transparent 12.5px)}
   .vp-s input::-moz-range-track{height:2px;background:var(--ink-muted)}
   .vp-s input::-moz-range-thumb{box-shadow:none;width:22px;height:22px;border:1.5px solid var(--night);border-radius:50%;background:var(--ink)}
   .vp-s input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px;border-radius:12px}
-  .vp-val{position:absolute;top:0;left:0;transform:translateX(-50%);font:600 12px/16px var(--font-sans);white-space:nowrap;
-    pointer-events:none;font-variant-numeric:tabular-nums}
-  #viewPanel .panel-close{flex:none;position:relative;top:2px}
-  #vpState{flex:1 1 0;min-width:0;height:48px;display:none;align-items:center;gap:10px;font:500 13px/1.3 var(--font-sans)}
+  .vp-val{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .vp-btns{flex:none;display:flex;flex-direction:column;align-items:center;gap:0}
+  .vp-btns > button{width:48px;height:48px;position:relative}
+  #vpState{flex:1 1 0;min-width:0;height:78px;display:none;align-items:center;gap:10px;font:500 13px/1.3 var(--font-sans)}
   #vpState button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:none;
     color:var(--ink);font:600 13px var(--font-sans)}
   #viewPanel.busy .vp-s,#viewPanel.msg .vp-s{display:none}
@@ -1110,6 +1114,16 @@
   .gl-sec h3{font-size:14px;font-weight:700;color:var(--ink)}
   .gl-sec p{margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink)}
   .gl-sec.flash h3{color:var(--aurora)}
+  /* Näkyvyystyökalun ohjeen kaaviokuva (päätös 136). */
+  .vh-fig{margin:10px 0 4px;display:grid;gap:10px}
+  .vh-svg{display:block;width:100%;height:auto;background:rgba(255,255,255,.04);border-radius:12px}
+  .vh-svg text{font-family:var(--font-sans);fill:var(--ink)}
+  .vh-svg .vh-h{font-size:11px;font-weight:600;fill:var(--ink-muted)}
+  .vh-svg .vh-s{font-size:10px}
+  .vh-svg .vh-c{fill:#00c8ff}
+  .vh-svg .vh-b{fill:#FF6B7A}
+  .vh-svg .vh-r{font-size:9px;fill:#fff;paint-order:stroke;stroke:rgba(4,14,30,.9);stroke-width:2.5px}
+  .vh-svg .vh-l{font-size:13px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(4,14,30,.9);stroke-width:3px}
   /* Välilehdet (2026-10-31, päätös 27): alleviivaus on YKSI liukuva elementti (.tab-ind, placeTabInd), joka siirtyy ja
      muuttaa leveyttä jousella; valittu teksti vaalenee, napautus pienentää hieman. */
   /* Välilehtien napit ja liukuva alleviivaus (.tab-ind): suni-ui. */
@@ -2127,12 +2141,15 @@
 <!-- Näkyvyystyökalu (päätös 133, §9.11): huomautus / siirtoehdotus lasikuplana ja matala paneeli alareunassa. -->
 <div id="viewTip" role="status" aria-live="polite" hidden></div>
 <div id="viewPanel" role="group" aria-label="Näkyvyys pohjoiseen" data-i18n-aria="view.title" hidden>
-  <div class="vp-s"><span class="vp-val" id="vpAngleVal" aria-hidden="true"></span>
+  <div class="vp-s"><div class="vp-head" aria-hidden="true"><span class="vp-name" data-i18n="view.angle.aria">Katselukulma</span><span class="vp-val" id="vpAngleVal"></span></div>
     <input type="range" id="vpAngle" min="0" max="12" step="0.5" value="3" aria-label="Katselukulma" data-i18n-aria="view.angle.aria"></div>
-  <div class="vp-s"><span class="vp-val" id="vpDistVal" aria-hidden="true"></span>
+  <div class="vp-s"><div class="vp-head" aria-hidden="true"><span class="vp-name" data-i18n="view.dist.aria">Etäisyys</span><span class="vp-val" id="vpDistVal"></span></div>
     <input type="range" id="vpDist" min="500" max="1500" step="100" value="1000" aria-label="Etäisyys" data-i18n-aria="view.dist.aria"></div>
   <div id="vpState"><span id="vpSpin" aria-hidden="true"></span><span id="vpText" role="status" aria-live="polite"></span><button type="button" id="vpRetry" hidden></button></div>
-  <button class="panel-close gbtn-sm" id="vpClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+  <div class="vp-btns">
+    <button class="panel-close gbtn-sm" id="vpClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    <button class="panel-info" id="vpInfo" type="button" aria-label="Ohje" data-i18n-aria="view.help.aria"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><g transform="translate(.05 .32)"><path d="M9.7 11.6C10.6 10.7 11.7 10.3 12.6 10.3L11 16C10.6 17.5 11.6 18 12.7 17.2C13.3 16.7 13.8 16.1 14.2 15.5" stroke-width="2.3" stroke-linejoin="round"/><circle cx="13.7" cy="6.2" r="1.55" fill="currentColor" stroke="none"/></g></svg></button>
+  </div>
 </div>
 <div id="sheetProbe" aria-hidden="true"></div>
 <div id="satChip" hidden><span id="satTxt"></span><span id="satLic"></span></div>
@@ -2382,7 +2399,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.462';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3596,8 +3613,9 @@ const TERRAIN_DEM_SOURCE = () => ({type:'raster-dem', encoding:'terrarium', tile
    keskipituus Luke VMI 16 m Paitulin WCS-rajapinnasta (ei avainta, CORS sallittu, DEFLATE-pakattu GeoTIFF).
    Purku ja laskenta Web Workerissa (Blob-URL + importScripts(aurora-core.js)); varalla pääsäie (laskenta ~20–60 ms).
    Säätimien veto vain suodattaa valmiista profiilista ja piirtää (viewReach + viewFilter) - ei uutta laskentaa.
-   Piirto (päätös 135): jokainen 1°:n suunta sulkeutumisetäisyyteensä asti (enintään valittu etäisyys) yhtenäisenä
-   täyttönä; koko etäisyyden avoimet >= 10° sektorit lisäksi ääriviivalla ja asteluvulla; alle 100 m:ssä sulkeutuvat pois.
+   Piirto (päätökset 135 ja 136): jokainen 1°:n suunta sulkeutumisetäisyyteensä asti (enintään valittu etäisyys) YHTENÄ
+   monikulmiona (täyttö + ulkoreuna); koko etäisyyden avoimet >= 10° sektorit erotinviivoilla ja asteluvulla; alle 100 m:ssä
+   sulkeutuvat pois. Työkalu laskee aina puolikehän −90…+90° (päätös 136), myös 68° N pohjoispuolella.
    Säädinten arvoja EI tallenneta: työkalu aukeaa aina oletuksilla (3°, 1000 m).
    Taso: Features.canUse('visibilityTool') / ('basemapAerial') - ÄLÄ kirjoita omia tasoehtoja.
    ══════════════════════════════════════════════════════════════ */
@@ -3612,16 +3630,44 @@ const VIEW_SRC = {
 // Ilmakuvatiilet MML:n WMTS:stä oman Workerin kautta (workers/mml): avain on VAIN Workerin salaisuutena. Tyhjä = ilmakuva pois.
 const MML_API = 'https://aurora-mml.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 5, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
-// Värit ovat LÄHTÖARVOJA (päätös 133: lukitaan vasta kuvien perusteella, ks. docs/raportit/NAKYVYYSTYOKALU-1.md).
+/* Päätös 136: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
+   Arvot PÄÄTETTY; vain tekstien kynnykset (VIEW_TXT) ovat lähtöarvoja. */
 const VIEW_STYLE = {
-  fill: '#7FE7DC', fillOpacity: 0.26, line: '#7FE7DC', lineWidth: 2, casing: '#04211D', casingOpacity: 0.55,
-  ring: '#FFFFFF', ringOpacity: 0.75, ringDash: [2, 3], halo: 'rgba(4,14,30,.85)', pt: '#FFFFFF', move: '#3DF2A0',
+  fill: '#00c8ff', fillOpacity: 0.27, line: '#00c8ff', lineWidth: 2, sep: '#00c8ff', sepWidth: 1, sepDash: [4, 3],
+  ring: '#FFFFFF', ringOpacity: 0.6, ringWidth: 1.2, ringDash: [0, 2.5], halo: 'rgba(4,14,30,.9)', pt: '#FFFFFF', ptStroke: '#04211D', move: '#3DF2A0',
 };
-const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-casing', 'view-line', 'view-pt', 'view-ring-lab', 'view-lab'];
+/* Tekstien säännöt (päätös 136, LÄHTÖARVOJA): kaikki tekstit pois, kun valittu etäisyys on ruudulla alle hideRadiusPx;
+   asteluku vain, jos kaari nimiön kohdalla >= tekstin leveys + labMarginPx; metrilukema vain, jos renkaiden väli
+   >= tekstin korkeus + ringGapPx. Koko seuraa zoomia (size: [zoom, px] -parit). Leveysarvio charW × koko × merkit. */
+const VIEW_TXT = {hideRadiusPx: 80, labMarginPx: 10, ringGapPx: 6, charW: 0.62, labR: 0.62,
+  labSize: [[11, 10], [15, 15]], ringSize: [[11, 9], [15, 11]]};
+// Animaatio (päätös 136): tutkapyyhkäisy −90° -> +90°, sitten erotinviivat ja tekstit häivyttäen esiin.
+const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
+// Jalat (päätös 136): mailiasetuksella säädin 1500–5000 ft (askel 250, oletus 3000), renkaat 500 ft välein. Laskenta metreinä.
+const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
+const VIEW_RING_M = 200;
+const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 3.6 9.4a11.6 11.6 0 0 1 16.8 0z"/><path d="M12 20V6.2"/></svg>';
-const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false};
+const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
+  sweep: null, fade: 1, raf: 0, help: false, txtKey: ''};
+const viewFt = () => UNITS.dist === 'mi';
+// Säätimen arvo näyttöyksiköissä <-> metrit.
+const viewDistU = () => view.ft ? Math.round(view.dist / VIEW_FT.m) : view.dist;
+const viewDistFmt = m => view.ft ? fmtNum(Math.round(m / VIEW_FT.m), 0) + ' ft' : fmtNum(Math.round(m), 0) + ' m';
+// Säätimen rajat valitulle yksikölle; vaihto kesken työkalun pyöristää lähimpään sallittuun arvoon.
+function viewUnitSync(){
+  const ft = viewFt(), inp = $('vpDist');
+  if(ft !== view.ft && view.on){
+    if(ft){ const v = Math.round(view.dist / VIEW_FT.m / VIEW_FT.step) * VIEW_FT.step; view.dist = Math.max(VIEW_FT.min, Math.min(VIEW_FT.max, v)) * VIEW_FT.m; }
+    else { const v = Math.round(view.dist / VIEW.dist.step) * VIEW.dist.step; view.dist = Math.max(VIEW.dist.min, Math.min(VIEW.dist.max, v)); }
+  }
+  view.ft = ft;
+  const R = ft ? VIEW_FT : VIEW.dist;
+  inp.min = R.min; inp.max = R.max; inp.step = R.step; inp.value = viewDistU();
+}
 
 // Workeri: purkaa GeoTIFFit ja laskee profiilin + siirtoehdotuksen. Sama aurora-core.js kuin sivulla (versio-osoite mukaan).
+// Työkalu laskee aina puolikehän (päätös 136: full = false myös 68° N pohjoispuolella).
 function viewWorkerGet(){
   if(view.worker || view.broken) return view.worker;
   try{
@@ -3630,7 +3676,7 @@ function viewWorkerGet(){
     const src = 'importScripts(' + JSON.stringify(url) + ');' +
       'self.onmessage = async e => { const m = e.data; try{' +
       ' const dem = await AuroraCore.parseGeoTiffAsync(m.dem), trees = m.trees ? await AuroraCore.parseGeoTiffAsync(m.trees) : null;' +
-      ' self.postMessage({id: m.id, res: AuroraCore.viewAnalyze(dem, trees, m.lat, m.lon)});' +
+      ' self.postMessage({id: m.id, res: AuroraCore.viewAnalyze(dem, trees, m.lat, m.lon, false)});' +
       '}catch(err){ self.postMessage({id: m.id, err: String(err && err.message || err)}); } };';
     const w = new Worker(URL.createObjectURL(new Blob([src], {type: 'text/javascript'})));
     w.onmessage = e => { const p = view.wait.get(e.data.id); if(!p) return; view.wait.delete(e.data.id);
@@ -3654,7 +3700,7 @@ async function viewCompute(demBuf, treeBuf, lat, lon){
   }
   const dem = await AuroraCore.parseGeoTiffAsync(demBuf), trees = treeBuf ? await AuroraCore.parseGeoTiffAsync(treeBuf) : null;
   await new Promise(r => setTimeout(r, 0));   // paneelin lataustila ehtii piirtyä ennen laskentaa
-  return AuroraCore.viewAnalyze(dem, trees, lat, lon);
+  return AuroraCore.viewAnalyze(dem, trees, lat, lon, false);
 }
 async function viewFetch(url){
   let err;
@@ -3673,14 +3719,17 @@ async function viewFetch(url){
   throw err;
 }
 function viewInArea(lat, lon){ const a = VIEW_SRC.area; return lat >= a.lat0 && lat <= a.lat1 && lon >= a.lon0 && lon <= a.lon1; }
+const viewReduceMotion = () => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 
+// Kerrosten tila (kamerat, pilvet, tuuli, paikat ...) EI muutu työkalun avautuessa tai sulkeutuessa (päätös 136, testi --states=nakyvyys-kamera).
 function openViewTool(lat, lon){
   if(!Features.canUse('visibilityTool') || !map) return;
   if(state.openMenu) closeMenu();
   setInfoOpen(false);
   view.on = true; view.lat = lat; view.lon = lon; view.res = null;
-  view.angle = VIEW.angle.def; view.dist = VIEW.dist.def;   // aina oletuksilla, arvoja ei tallenneta
-  $('vpAngle').value = view.angle; $('vpDist').value = view.dist;
+  view.ft = viewFt();
+  view.angle = VIEW.angle.def; view.dist = view.ft ? VIEW_FT.def * VIEW_FT.m : VIEW.dist.def;   // aina oletuksilla, arvoja ei tallenneta
+  $('vpAngle').value = view.angle; viewUnitSync();
   document.body.classList.add('view-on');
   $('viewPanel').hidden = false;
   viewSliderSync();
@@ -3690,6 +3739,7 @@ function openViewTool(lat, lon){
 function closeViewTool(){
   if(!view.on) return;
   view.on = false; view.res = null; view.seq++;
+  viewSweepStop();
   document.body.classList.remove('view-on');
   $('viewPanel').hidden = true; $('viewTip').hidden = true;
   viewRender();
@@ -3702,12 +3752,12 @@ function viewState(kind, text, retry){
 }
 async function viewLoad(){
   const seq = ++view.seq, lat = view.lat, lon = view.lon;
-  view.res = null; $('viewTip').hidden = true; viewRender();
+  view.res = null; viewSweepStop(); $('viewTip').hidden = true; viewRender();
   if(!viewInArea(lat, lon)){ viewState('msg', t('view.outside')); return; }
   viewState('busy', t('view.loading'));
   const t0 = performance.now();
   try{
-    const bb = AuroraCore.viewBBox(lat, lon);
+    const bb = AuroraCore.viewBBox(lat, lon, false);
     const [dem, trees] = await Promise.all([viewFetch(AuroraCore.viewWcsUrl(VIEW_SRC.wcs, VIEW_SRC.dem, bb)), viewFetch(AuroraCore.viewWcsUrl(VIEW_SRC.wcs, VIEW_SRC.trees, bb))]);
     const t1 = performance.now(), bytes = dem.byteLength + trees.byteLength;
     const res = await viewCompute(dem, trees, lat, lon);
@@ -3717,53 +3767,56 @@ async function viewLoad(){
     if(!res.ok){ viewState('msg', t('view.outside')); return; }
     view.res = res;
     viewState('');
-    viewSliderSync(); viewRender(); viewTip();
+    viewSliderSync(); viewTip();
+    viewSweepStart();   // tutkapyyhkäisy (tai suoraan, jos liikkeen vähennys)
   }catch(e){
     if(seq !== view.seq || !view.on) return;
     console.warn('Näkyvyystyökalu: aineiston haku tai laskenta epäonnistui', e);
     viewState('msg', t('view.err'), true);
   }
 }
-// Kartta: puolikiekko (68° N pohjoispuolella koko kiekko, päätös 134) suurimmalle säätimen etäisyydelle paneelin ja kuplan
-// yläpuolelle (säätimen veto ei siirrä karttaa).
+// Kartta: puolikiekko (aina, päätös 136) suurimmalle säätimen etäisyydelle paneelin ja kuplan yläpuolelle
+// (säätimen veto ei siirrä karttaa).
 function viewFit(){
-  const d = VIEW.dist.max, w = AuroraCore.viewDest(view.lat, view.lon, -90, d), e = AuroraCore.viewDest(view.lat, view.lon, 90, d), n = AuroraCore.viewDest(view.lat, view.lon, 0, d);
-  const sLat = view.lat >= VIEW.northLat ? AuroraCore.viewDest(view.lat, view.lon, 180, d).lat : view.lat;
+  const d = view.ft ? VIEW_FT.max * VIEW_FT.m : VIEW.dist.max;
+  const w = AuroraCore.viewDest(view.lat, view.lon, -90, d), e = AuroraCore.viewDest(view.lat, view.lon, 90, d), n = AuroraCore.viewDest(view.lat, view.lon, 0, d);
   // Paneelin korkeus mitataan (turva-alue mukana); yläreunaan tila logolle ja ☰-napille, alas huomautuskuplalle.
   const hdr = $('menuBtn') ? $('menuBtn').getBoundingClientRect().bottom : 60;
-  const o = {padding: {top: hdr + 16, bottom: ($('viewPanel').offsetHeight || 64) + 76, left: 24, right: 24}, maxZoom: MAP_MAX_ZOOM};
-  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-  try{ map.fitBounds([[w.lon, sLat], [e.lon, n.lat]], Object.assign(o, reduce ? {animate: false} : {duration: 700})); }catch(x){}
+  const o = {padding: {top: hdr + 16, bottom: ($('viewPanel').offsetHeight || 92) + 76, left: 24, right: 24}, maxZoom: MAP_MAX_ZOOM};
+  try{ map.fitBounds([[w.lon, view.lat], [e.lon, n.lat]], Object.assign(o, viewReduceMotion() ? {animate: false} : {duration: 700})); }catch(x){}
 }
 const viewAngleTxt = v => fmtNum(v, v % 1 ? 1 : 0) + '°';
+// Paneeli (päätös 136): säätimen yläpuolella nimi vasemmalla, arvo oikealla ("Katselukulma 3°", "Etäisyys 1 000 m").
 function viewSliderSync(){
-  for(const [id, val, txt, aria] of [['vpAngle', 'vpAngleVal', viewAngleTxt(view.angle), t('view.angle.value', {n: fmtNum(view.angle, view.angle % 1 ? 1 : 0)})],
-    ['vpDist', 'vpDistVal', view.dist + ' m', t('view.dist.value', {n: view.dist})]]){
-    const inp = $(id), lab = $(val), f = (inp.value - inp.min) / (inp.max - inp.min), w = inp.offsetWidth || 0;
-    lab.textContent = txt; lab.style.left = (24 + Math.max(0, w - 48) * f) + 'px';
-    inp.setAttribute('aria-valuetext', aria);
-  }
+  const ang = fmtNum(view.angle, view.angle % 1 ? 1 : 0), du = viewDistU();
+  $('vpAngleVal').textContent = viewAngleTxt(view.angle);
+  $('vpDistVal').textContent = viewDistFmt(view.dist);
+  $('vpAngle').setAttribute('aria-valuetext', t('view.angle.value', {n: ang}));
+  $('vpDist').setAttribute('aria-valuetext', t(view.ft ? 'view.dist.valueFt' : 'view.dist.value', {n: fmtNum(du, 0)}));
 }
 function viewSliderInput(){
-  const a = +$('vpAngle').value, d = +$('vpDist').value;
-  if(a === view.angle && d === view.dist) return;
+  const a = +$('vpAngle').value, du = +$('vpDist').value, d = view.ft ? du * VIEW_FT.m : du;
+  if(a === view.angle && Math.abs(d - view.dist) < 1e-6) return;
   view.angle = a; view.dist = d;
   haptic.tick();   // naksahdus joka portaalla
+  viewSweepStop();   // ei animaatiota säädinten vedossa: valmis kuva heti
   viewSliderSync(); viewRender();
 }
 $('vpAngle').addEventListener('input', viewSliderInput);
 $('vpDist').addEventListener('input', viewSliderInput);
 $('vpClose').addEventListener('click', closeViewTool);
 $('vpRetry').addEventListener('click', viewLoad);
-window.addEventListener('resize', () => { if(view.on) viewSliderSync(); });
+$('vpInfo').addEventListener('click', openViewHelp);
 
 // Huomautus ja siirtoehdotus yhtenä kuplana, vain tarvittaessa. Perustuu kiinteään sääntöön (10°, 3000 m, 120°; päätös 129/134), ei säätimiin.
+// Analyysi piirretään AINA lisäksi (päätös 136).
 function viewTip(){
   const el = $('viewTip'), r = view.res;
   if(!view.on || !r || !r.ok){ el.hidden = true; return; }
   let h = '';
-  if(!r.fixed.ok) h += '<p>' + escHtml(t(r.full ? 'view.limitedAll' : 'view.limited')) + '</p>';
-  if(r.move) h += '<p class="vt-move"><span>' + escHtml(t('view.move', {d: r.move.dist, w: r.move.widest})) + '</span><button type="button" id="vtMove">' + escHtml(t('view.moveOk')) + '</button></p>';
+  if(!r.fixed.ok) h += '<p>' + escHtml(t('view.limited')) + '</p>';
+  if(!AuroraCore.viewReach(r, view.angle, view.dist).some(Boolean)) h += '<p>' + escHtml(t('view.none', {d: viewDistFmt(VIEW.minReachM)})) + '</p>';
+  if(r.move) h += '<p class="vt-move"><span>' + escHtml(t('view.move', {d: viewDistFmt(r.move.dist), w: r.move.widest})) + '</span><button type="button" id="vtMove">' + escHtml(t('view.moveOk')) + '</button></p>';
   if(r.treeGap || Array.prototype.some.call(r.noData, v => v)) h += '<p>' + escHtml(t('view.partial')) + '</p>';
   el.innerHTML = h; el.hidden = !h;
   const b = $('vtMove');
@@ -3772,57 +3825,139 @@ function viewTip(){
     haptic.impact();
     view.lat = m.lat; view.lon = m.lon;
     setPoint(m.lat, m.lon);   // lippu ja tallennus (tähti) seuraavat hyväksyttyä kohtaa
-    viewLoad();
+    viewLoad();               // uusi analyysi -> pyyhkäisy uudelleen
   });
 }
+// Ruudun metriä / pikseli nykyisellä zoomilla (MapLibre: 512 px:n tiilet).
+const viewMpp = z => 78271.517 * Math.cos(view.lat * Math.PI / 180) / Math.pow(2, z);
+const viewLerp = (pairs, z) => { const [[z0, a], [z1, b]] = pairs; const f = Math.max(0, Math.min(1, (z - z0) / (z1 - z0))); return a + (b - a) * f; };
+// Tekstien näkyvyys (päätös 136): pienin zoom, jolla nimiö mahtuu (laskettu valmiiksi, sama kaava kuin viewTxtShow).
+function viewTxtShow(kind, chars, spanM, z){
+  const mpp = viewMpp(z);
+  if(view.dist / mpp < VIEW_TXT.hideRadiusPx) return false;
+  if(kind === 'lab') return spanM / mpp >= chars * VIEW_TXT.charW * viewLerp(VIEW_TXT.labSize, z) + VIEW_TXT.labMarginPx;
+  return spanM / mpp >= viewLerp(VIEW_TXT.ringSize, z) + VIEW_TXT.ringGapPx;
+}
 function viewGeoJSON(){
-  const f = [], r = view.res;
+  const f = [], r = view.res, z = map ? map.getZoom() : 12;
   if(view.on){
     f.push({type: 'Feature', properties: {k: 'pt'}, geometry: {type: 'Point', coordinates: [view.lon, view.lat]}});
     if(r && r.ok){
-      for(let d = VIEW.bandM; d <= view.dist + 1e-6; d += VIEW.bandM){
-        f.push({type: 'Feature', properties: {k: 'ring', outer: d === view.dist ? 1 : 0}, geometry: {type: 'LineString', coordinates: AuroraCore.viewArc(view.lat, view.lon, d, r.full)}});
-        const q = AuroraCore.viewDest(view.lat, view.lon, 90, d);
-        f.push({type: 'Feature', properties: {k: 'rlab', t: d + ' m', major: d % 500 === 0 || d === view.dist ? 1 : 0}, geometry: {type: 'Point', coordinates: [q.lon, q.lat]}});
+      const sw = view.sweep, txt = !sw;   // pyyhkäisyn aikana vain alue ja ulkoreuna
+      // Etäisyysrenkaat 200 m / 500 ft välein, lukemat pohjoislinjalla (päätös 136).
+      const step = view.ft ? VIEW_FT.ring * VIEW_FT.m : VIEW_RING_M;
+      for(const g of AuroraCore.viewRingLines(view.lat, view.lon, view.dist, step, false)){
+        f.push({type: 'Feature', properties: {k: 'ring'}, geometry: {type: 'LineString', coordinates: g.line}});
+        if(txt && viewTxtShow('ring', 0, step, z)) f.push({type: 'Feature', properties: {k: 'rlab', t: viewDistFmt(g.d)}, geometry: {type: 'Point', coordinates: g.lab}});
       }
-      // Täyttö: kaikki piirrettävät suunnat (ulkoreuna seuraa sulkeutumisetäisyyksiä, päätös 135), ei ääriviivaa.
-      for(const ring of AuroraCore.viewReachRings(view.lat, view.lon, AuroraCore.viewReach(r, view.angle, view.dist), r.full))
-        f.push({type: 'Feature', properties: {k: 'fill'}, geometry: {type: 'Polygon', coordinates: [ring]}});
-      // Koko etäisyyden avoimet sektorit: vain ääriviiva (täyttö on jo yllä) ja leveys asteina.
-      for(const s of AuroraCore.viewFilter(r, view.angle, view.dist)){
-        f.push({type: 'Feature', properties: {k: 'sec'}, geometry: {type: 'Polygon', coordinates: [AuroraCore.viewSectorRing(view.lat, view.lon, s.from, s.to, view.dist)]}});
-        const q = AuroraCore.viewDest(view.lat, view.lon, (s.from + s.to) / 2, view.dist * 0.62);
-        f.push({type: 'Feature', properties: {k: 'slab', t: s.width + '°'}, geometry: {type: 'Point', coordinates: [q.lon, q.lat]}});
+      // Alue yhtenä monikulmiona: täyttö + ulkoreuna samasta kohteesta. Pyyhkäisyn aikana vain suunnat <= pyyhkäisyn kulma.
+      let reach = AuroraCore.viewReach(r, view.angle, view.dist);
+      if(sw) reach = reach.map((v, i) => AuroraCore.viewDirDeg(i, false) <= sw.deg ? v : 0);
+      const poly = AuroraCore.viewReachPolygon(view.lat, view.lon, reach, false);
+      if(poly) f.push({type: 'Feature', properties: {k: 'fill'}, geometry: {type: 'Polygon', coordinates: [poly]}});
+      if(sw){
+        const q = AuroraCore.viewDest(view.lat, view.lon, sw.deg, view.dist);
+        f.push({type: 'Feature', properties: {k: 'sweep'}, geometry: {type: 'LineString', coordinates: [[view.lon, view.lat], [q.lon, q.lat]]}});
+      } else {
+        // Koko etäisyyden avoimet >= 10° sektorit: erotinviivat (sama reuna kerran) ja leveys asteina sektorin sisällä.
+        const secs = AuroraCore.viewFilter(r, view.angle, view.dist);
+        for(const s of AuroraCore.viewSeparators(view.lat, view.lon, secs, view.dist, false))
+          f.push({type: 'Feature', properties: {k: 'sep'}, geometry: {type: 'LineString', coordinates: s.line}});
+        for(const s of secs){
+          const lab = s.width + '°', rr = view.dist * VIEW_TXT.labR, span = rr * (s.to - s.from) * Math.PI / 180;
+          if(!viewTxtShow('lab', lab.length, span, z)) continue;
+          const q = AuroraCore.viewDest(view.lat, view.lon, (s.from + s.to) / 2, rr);
+          f.push({type: 'Feature', properties: {k: 'slab', t: lab}, geometry: {type: 'Point', coordinates: [q.lon, q.lat]}});
+        }
       }
-      if(r.move) f.push({type: 'Feature', properties: {k: 'mv'}, geometry: {type: 'Point', coordinates: [r.move.lon, r.move.lat]}});
+      if(r.move && !sw) f.push({type: 'Feature', properties: {k: 'mv'}, geometry: {type: 'Point', coordinates: [r.move.lon, r.move.lat]}});
     }
   }
   return {type: 'FeatureCollection', features: f};
 }
+// Nimiöiden avain: mitkä tekstit näkyvät tällä zoomilla. Zoomatessa piirretään uudelleen vain, kun joukko muuttuu.
+function viewTxtKey(){
+  const fc = viewGeoJSON();
+  return fc.features.filter(x => x.properties.k === 'rlab' || x.properties.k === 'slab').map(x => x.properties.t).join('|');
+}
+function viewOnZoom(){
+  if(!view.on || !view.res || view.sweep || view.zraf) return;
+  view.zraf = requestAnimationFrame(() => {
+    view.zraf = 0;
+    const k = viewTxtKey();
+    if(k !== view.txtKey) viewRender();
+  });
+}
 function viewRender(){
   if(!map || !map.getStyle || !map.getStyle()) return;
   const fc = viewGeoJSON(), src = map.getSource('view');
-  if(src){ src.setData(fc); return; }
+  view.txtKey = fc.features.filter(x => x.properties.k === 'rlab' || x.properties.k === 'slab').map(x => x.properties.t).join('|');
+  if(src){ src.setData(fc); viewFadeApply(); return; }
   if(!view.on) return;
   const S = VIEW_STYLE, is = k => ['==', ['get', 'k'], k];
+  const size = p => ['interpolate', ['linear'], ['zoom'], p[0][0], p[0][1], p[1][0], p[1][1]];
   map.addSource('view', {type: 'geojson', data: fc});
   map.addLayer({id: 'view-fill', type: 'fill', source: 'view', filter: is('fill'), paint: {'fill-color': S.fill, 'fill-opacity': S.fillOpacity}});
-  map.addLayer({id: 'view-ring', type: 'line', source: 'view', filter: is('ring'),
-    paint: {'line-color': S.ring, 'line-opacity': S.ringOpacity, 'line-width': ['case', ['==', ['get', 'outer'], 1], 1.4, 1], 'line-dasharray': S.ringDash}});
-  map.addLayer({id: 'view-casing', type: 'line', source: 'view', filter: is('sec'), layout: {'line-join': 'round'},
-    paint: {'line-color': S.casing, 'line-opacity': S.casingOpacity, 'line-width': S.lineWidth + 2.5}});
-  map.addLayer({id: 'view-line', type: 'line', source: 'view', filter: is('sec'), layout: {'line-join': 'round'}, paint: {'line-color': S.line, 'line-width': S.lineWidth}});
+  // Renkaat ohuena vaaleana pisteviivana (pyöreät päät + nollan mittainen viiva = pisteet).
+  map.addLayer({id: 'view-ring', type: 'line', source: 'view', filter: is('ring'), layout: {'line-cap': 'round'},
+    paint: {'line-color': S.ring, 'line-opacity': S.ringOpacity, 'line-width': S.ringWidth, 'line-dasharray': S.ringDash}});
+  map.addLayer({id: 'view-sep', type: 'line', source: 'view', filter: is('sep'),
+    paint: {'line-color': S.sep, 'line-width': S.sepWidth, 'line-dasharray': S.sepDash}});
+  map.addLayer({id: 'view-line', type: 'line', source: 'view', filter: is('fill'), layout: {'line-join': 'round'}, paint: {'line-color': S.line, 'line-width': S.lineWidth}});
+  map.addLayer({id: 'view-sweep', type: 'line', source: 'view', filter: is('sweep'), layout: {'line-cap': 'round'}, paint: {'line-color': S.line, 'line-width': 2.5, 'line-opacity': 0.9}});
   map.addLayer({id: 'view-pt', type: 'circle', source: 'view', filter: ['in', ['get', 'k'], ['literal', ['pt', 'mv']]],
     paint: {'circle-radius': ['case', is('mv'), 7, 5], 'circle-color': ['case', is('mv'), 'rgba(0,0,0,0)', S.pt],
-      'circle-stroke-color': ['case', is('mv'), S.move, S.casing], 'circle-stroke-width': ['case', is('mv'), 2.5, 2]}});
-  // Renkaiden nimiöt itäpäässä: tasasadat aina 500 m:n välein + valittu etäisyys, kaikki vasta lähempää (ei päällekkäin).
-  map.addLayer({id: 'view-ring-lab', type: 'symbol', source: 'view', filter: ['all', is('rlab'), ['any', ['==', ['get', 'major'], 1], ['>=', ['zoom'], 14.6]]],
-    layout: {'text-field': ['get', 't'], 'text-font': ['Noto Sans Regular'], 'text-size': 10.5, 'text-anchor': 'top', 'text-offset': [0, 0.35], 'text-allow-overlap': true, 'text-ignore-placement': true},
+      'circle-stroke-color': ['case', is('mv'), S.move, S.ptStroke], 'circle-stroke-width': ['case', is('mv'), 2.5, 2]}});
+  // Tekstit: koko seuraa zoomia, EI päällekkäin (asteluku ensin: ylempi taso sijoitetaan ensin), näkyvyys viewTxtShow.
+  map.addLayer({id: 'view-ring-lab', type: 'symbol', source: 'view', filter: is('rlab'),
+    layout: {'text-field': ['get', 't'], 'text-font': ['Noto Sans Regular'], 'text-size': size(VIEW_TXT.ringSize), 'text-padding': 1},
     paint: {'text-color': S.ring, 'text-halo-color': S.halo, 'text-halo-width': 1.4}});
   map.addLayer({id: 'view-lab', type: 'symbol', source: 'view', filter: is('slab'),
-    layout: {'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': 15, 'text-allow-overlap': true, 'text-ignore-placement': true},
+    layout: {'text-field': ['get', 't'], 'text-font': ['Noto Sans Bold'], 'text-size': size(VIEW_TXT.labSize), 'text-padding': 1},
     paint: {'text-color': '#FFFFFF', 'text-halo-color': S.halo, 'text-halo-width': 1.6}});
+  if(!view.zoomBound){ view.zoomBound = true; map.on('zoom', viewOnZoom); }
+  viewFadeApply();
   reorderAllLayers();
+}
+// Erotinviivojen ja tekstien peittävyys (häivytys pyyhkäisyn jälkeen).
+function viewFadeApply(){
+  if(!map || !map.getLayer('view-sep')) return;
+  const a = view.fade;
+  map.setPaintProperty('view-sep', 'line-opacity', a);
+  map.setPaintProperty('view-ring-lab', 'text-opacity', a);
+  map.setPaintProperty('view-lab', 'text-opacity', a);
+}
+/* Tutkapyyhkäisy (päätös 136): lännestä itään VIEW_ANIM.sweepMs, jättää alueen ja ulkoreunan jälkeensä; sitten erotinviivat
+   ja tekstit häivyttäen VIEW_ANIM.fadeMs. Vain uudesta analyysistä (avaus, siirto), ei säätimistä; liikkeen vähennys -> heti. */
+function viewSweepStop(){
+  if(view.raf) cancelAnimationFrame(view.raf);
+  view.raf = 0; view.sweep = null; view.fade = 1;
+}
+function viewSweepStart(){
+  viewSweepStop();
+  if(viewReduceMotion() || !(VIEW_ANIM.sweepMs > 0)){ viewRender(); return; }
+  const t0 = performance.now();
+  view.sweep = {deg: -90};
+  const step = now => {
+    if(!view.on || !view.sweep){ view.raf = 0; return; }
+    const f = Math.min(1, (now - t0) / VIEW_ANIM.sweepMs);
+    if(f < 1){ view.sweep.deg = -90 + 180 * f; viewRender(); view.raf = requestAnimationFrame(step); return; }
+    view.sweep = null; view.fade = 0; viewRender();
+    const t1 = performance.now();
+    const fade = now2 => {
+      if(!view.on){ view.raf = 0; return; }
+      view.fade = Math.min(1, (now2 - t1) / VIEW_ANIM.fadeMs); viewFadeApply();
+      view.raf = view.fade < 1 ? requestAnimationFrame(fade) : 0;
+    };
+    view.raf = requestAnimationFrame(fade);
+  };
+  view.raf = requestAnimationFrame(step);
+}
+// i-nappi (päätös 136): Selitykset-näkymä, Näkyvyystyökalu-osio näkyviin. Työkalu jää auki taakse; takaisin palaa työkaluun.
+function openViewHelp(){
+  view.help = true;
+  setInfoOpen(true, true);
+  openGlossary('view');
 }
 
 // ── Ilmakuvapohja (päätös 133): MML ortokuva rasterina Yleiskartan päällä; tiet, rajat, ranta ja nimet jäävät sen päälle. ──
@@ -3907,8 +4042,6 @@ function initMap(){
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
-      // Näkyvyystyökalu auki (päätös 133): kartan napautus ei valitse uutta pistettä (lähtöpiste pysyy; kartta liikkuu vapaasti).
-      if(view.on) return;
       // HUOM (korjattu todellinen bugi): MapMouseEvent.preventDefault()
       // EI estä muita 'click'-kuuntelijoita laukeamasta - se estää VAIN
       // kartan SISÄISIÄ oletustoimintoja (raahaus/pyöritys/zoomaus),
@@ -3923,8 +4056,11 @@ function initMap(){
       // Kamerat (2026-10): ensin näkyvä kuvake, sitten pieni piste
       // CAM_DOT.hitPx-kokoisella kosketusalueella (piste on pieni).
       const camId = cameraAtPoint(e.point);
-      if(camId){ openCameraCard(camId); return; }
+      if(camId){ openCameraCard(camId); return; }   // myös näkyvyystyökalun aikana (päätös 136): kortti työkalun päälle
       const pl = placeAtPoint(e.point);   // oma paikka (tähti) -> lippu tasan sen kohdalle
+      // Näkyvyystyökalu auki: oma paikka siirtää työkalun siihen (päätös 136); tyhjän kartan napautus ei tee mitään
+      // (lähtöpiste pysyy; kartta liikkuu vapaasti, päätös 133).
+      if(view.on){ if(pl){ setPoint(pl.lat, pl.lon); view.lat = pl.lat; view.lon = pl.lon; viewFit(); viewLoad(); } return; }
       if(pl){ setPoint(pl.lat, pl.lon); return; }
       setPoint(e.lngLat.lat, e.lngLat.lng);
     });
@@ -9435,6 +9571,7 @@ function setLanguage(code){
   if(state.flagEl) state.flagEl.querySelector('.cf-close').setAttribute('aria-label', t('common.close'));
   if(!$('placesView').hidden) renderPlacesList();
   if(guide && guide.open) guideRender();
+  if(view.on){ viewUnitSync(); viewSliderSync(); viewRender(); viewTip(); }   // km/mi-vaihto kesken työkalun (päätös 136)
   renderProNav(); renderProChip(); if(!$('proView').hidden) renderProView();
   try{ renderAlerts(); alertsSync(); fbSyncNative(); }catch(e){}   // aiheessa kieli -> tilaukset ja painikkeiden otsikot uudelle kielelle
   update();
@@ -12785,7 +12922,63 @@ const gl = {open: false, skipPop: false, from: null};
 const glSectionHTML = g => '<section class="gl-sec" data-gl="' + g.id + '"><h3>' + escHtml(t(g.title))
   + '</h3><p>' + escHtml(t(g.body)) + '</p>' + (g.extra ? '<p>' + escHtml(t(g.extra)) + '</p>' : '') + '</section>';
 function renderGlossary(){
-  $('glBody').innerHTML = GLOSSARY.map(glSectionHTML).join('');
+  $('glBody').innerHTML = GLOSSARY.map(glSectionHTML).join('') + (Features.canUse('visibilityTool') ? viewHelpHTML() : '');
+}
+/* Näkyvyystyökalun ohje (päätös 136): teksti + oma kaaviokuva (sivu- ja yläkuva). Kuvan tekstit i18n:stä, ei kiinteitä tekstejä.
+   Yksiköt asetuksen mukaan (mailit -> jalat: 100 ft ja 5,6 ft). */
+function viewHelpHTML(){
+  const ft = UNITS.dist === 'mi';
+  const d = ft ? fmtNum(VIEW_FT.move, 0) + ' ft' : fmtNum(VIEW.move.radiusM, 0) + ' m';
+  const h = ft ? fmtNum(VIEW_FT.eye, 1) + ' ft' : fmtNum(VIEW.eyeM, 1) + ' m';
+  const ps = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(k => '<p>' + escHtml(t('view.help.' + k, {d, h})) + '</p>');
+  return '<section class="gl-sec gl-view" data-gl="view"><h3>' + escHtml(t('view.help.t')) + '</h3>' + ps[0] + viewHelpSvg(ft, h) + ps.slice(1).join('') + '</section>';
+}
+function viewHelpSvg(ft, eye){
+  const T = s => escHtml(s), C = '#00c8ff', ink = 'var(--ink)', mut = 'var(--ink-muted)';
+  const ringT = k => ft ? fmtNum(k * VIEW_FT.ring, 0) + ' ft' : fmtNum(k * VIEW_RING_M, 0) + ' m';
+  // Sivukuva: tarkkailija, vaakataso, katselukulman viiva, mäki ja puut, etäisyys.
+  const ex = 34, ey = 92;   // silmä
+  const side = '<svg class="vh-svg" viewBox="0 0 320 136" role="img" aria-label="' + T(t('view.dg.side')) + '">'
+    + '<text x="4" y="14" class="vh-h">' + T(t('view.dg.side')) + '</text>'
+    + '<path d="M4 112 L196 112 Q236 88 270 84 L316 86 L316 136 L4 136 Z" fill="rgba(255,255,255,.08)" stroke="' + mut + '" stroke-width="1.2"/>'
+    + '<g fill="#2f6f4f" stroke="none"><path d="M236 98 l9 -28 l9 28z"/><path d="M254 91 l11 -55 l11 55z"/><path d="M278 86 l8 -24 l8 24z"/></g>'
+    + '<circle cx="' + (ex - 4) + '" cy="' + (ey - 2) + '" r="5" fill="none" stroke="' + ink + '" stroke-width="1.6"/>'
+    + '<path d="M' + (ex - 4) + ' ' + (ey + 3) + 'V104 M' + (ex - 4) + ' 104 l-5 8 M' + (ex - 4) + ' 104 l5 8 M' + (ex - 11) + ' 97 h14" stroke="' + ink + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="' + ex + '" cy="' + ey + '" r="2.2" fill="' + C + '"/>'
+    + '<text x="' + (ex - 30) + '" y="' + (ey - 12) + '" class="vh-s">' + T(t('view.dg.eye', {h: eye})) + '</text>'
+    + '<path d="M' + ex + ' ' + ey + 'H312" stroke="' + mut + '" stroke-width="1" stroke-dasharray="4 3"/>'
+    + '<text x="312" y="' + (ey + 12) + '" class="vh-s" text-anchor="end">' + T(t('view.dg.horizon')) + '</text>'
+    + '<path d="M' + ex + ' ' + ey + 'L312 ' + (ey - 52) + '" stroke="' + C + '" stroke-width="2"/>'
+    + '<path d="M' + (ex + 58) + ' ' + ey + 'A58 58 0 0 0 ' + (ex + 57.1) + ' ' + (ey - 10.7) + '" stroke="' + C + '" stroke-width="1.2" fill="none"/>'
+    + '<text x="' + (ex + 64) + '" y="' + (ey - 4) + '" class="vh-s vh-c">' + T(t('view.angle.aria')) + '</text>'
+    + '<circle cx="265" cy="38" r="6" fill="none" stroke="#FF6B7A" stroke-width="1.6"/>'
+    + '<text x="252" y="30" class="vh-s vh-b" text-anchor="end">' + T(t('view.dg.block')) + '</text>'
+    + '<path d="M' + ex + ' 124H262 M' + ex + ' 120v8 M262 120v8" stroke="' + ink + '" stroke-width="1"/>'
+    + '<text x="' + ((ex + 262) / 2) + '" y="134" class="vh-s" text-anchor="middle">' + T(t('view.dist.aria')) + '</text>'
+    + '</svg>';
+  // Yläkuva: paikka, sininen alue, aiemmin sulkeutuva suunta, katkoviivoin rajattu koko matkan sektori asteluvuin, renkaat.
+  const cx = 160, cy = 168, R = 138;
+  const pt = (b, r) => { const a = (b - 90) * Math.PI / 180; return (cx + r * Math.cos(a)).toFixed(1) + ' ' + (cy + r * Math.sin(a)).toFixed(1); };
+  const reach = b => (b > -20 && b < 12) ? 62 : (b >= 80 ? 96 : R);
+  let poly = 'M' + cx + ' ' + cy;
+  for(let b = -90; b <= 90; b += 2) poly += ' L' + pt(b, reach(b));
+  poly += ' Z';
+  let rings = '', rlab = '';
+  for(let k = 1; k <= 3; k++){
+    const r = R * k / 3;
+    rings += '<path d="M' + (cx - r) + ' ' + cy + 'A' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.2" stroke-dasharray="0 3" stroke-linecap="round"/>';
+    rlab += '<text x="' + (cx + 3) + '" y="' + (cy - r + 11) + '" class="vh-s vh-r">' + T(ringT(k * (ft ? 1 : 1))) + '</text>';
+  }
+  const sep = b => '<path d="M' + cx + ' ' + cy + 'L' + pt(b, R) + '" stroke="' + C + '" stroke-width="1" stroke-dasharray="4 3"/>';
+  const lab = (b, txt) => { const q = pt(b, R * 0.62).split(' '); return '<text x="' + q[0] + '" y="' + (+q[1] + 5) + '" class="vh-l" text-anchor="middle">' + T(txt) + '</text>'; };
+  const top = '<svg class="vh-svg" viewBox="0 0 320 180" role="img" aria-label="' + T(t('view.dg.top')) + '">'
+    + '<text x="4" y="14" class="vh-h">' + T(t('view.dg.top')) + '</text>'
+    + '<text x="' + cx + '" y="' + (cy - R - 6) + '" class="vh-s" text-anchor="middle">N</text>'
+    + '<path d="' + poly + '" fill="' + C + '" fill-opacity=".27" stroke="' + C + '" stroke-width="2" stroke-linejoin="round"/>'
+    + rings + sep(-20) + sep(12) + sep(80) + lab(-56, '70°') + lab(46, '68°') + rlab
+    + '<circle cx="' + cx + '" cy="' + cy + '" r="5" fill="#fff" stroke="#04211D" stroke-width="2"/>'
+    + '</svg>';
+  return '<div class="vh-fig">' + side + top + '</div>';
 }
 function openGlossary(section){
   if(!gl.open){
@@ -12793,7 +12986,7 @@ function openGlossary(section){
     $('glossary').hidden = false;
     // Taaksepäin-napin teksti = alla oleva näkymä (kaavion / yön otsikko tai infoikkunan välilehti).
     const tab = document.querySelector('#info .tabs [aria-selected="true"]');
-    $('glBackTxt').textContent = swc.key ? $('scTitle').textContent : week.detail != null ? t('info.tab.week') : (tab ? tab.textContent : '');
+    $('glBackTxt').textContent = view.help ? t('view.title') : swc.key ? $('scTitle').textContent : week.detail != null ? t('info.tab.week') : (tab ? tab.textContent : '');
     infoSubSync();
     try{ history.pushState({rvGloss: 1}, ''); }catch(e){}
   }
@@ -12808,6 +13001,7 @@ function closeGlossary(fromPop){
   gl.open = false;
   $('glossary').hidden = true;
   infoSubSync();
+  if(view.help){ view.help = false; setInfoOpen(false); }   // ohje avattiin näkyvyystyökalusta: takaisin työkaluun (päätös 136)
   if(!fromPop && history.state && history.state.rvGloss){ gl.skipPop = true; try{ history.back(); }catch(e){ gl.skipPop = false; } }
   if(gl.from && gl.from.isConnected) gl.from.focus({preventScroll: true});
 }
@@ -12880,7 +13074,7 @@ function setInfoOpen(open, noFocus){
     renderInfo();
     ensureOwnLocation();
   }
-  if(!open){ try{ closeGlossary(); closeSwChart(); closeNightDetail(); }catch(e){} }   // päälle avatut näkymät kiinni samalla
+  if(!open){ try{ closeGlossary(); closeSwChart(); closeNightDetail(); }catch(e){} view.help = false; }   // päälle avatut näkymät kiinni samalla
   el.classList.toggle('open', open);
   el.setAttribute('aria-hidden', String(!open));
   document.body.classList.toggle('info-open', open);

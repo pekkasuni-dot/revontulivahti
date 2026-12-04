@@ -397,6 +397,8 @@ export function viewWcsFixture(url, scene, origin){
       // Päätös 129/134: kiinteä raja 10° -> rajallinen kohtaus tarvitsee korkeamman esteen: harju pohjoisessa 300–900 m:n päässä
       // (n. 15°), kumpikin avoin puoli jää alle 120°:n eikä 30 m:n siirto muuta sitä (ei siirtoehdotusta).
       if(scene === 'rajallinen' && brg > -30 && brg < 18 && d > 300 && d < 900) v += 80;
+      // Päätös 136: Pekan saaritapaus - paikka järven rannalla, saari 500–700 m pohjoisessa (maa +2 m), muuten tasainen vesi.
+      if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 102 : 100;
     }else{         // puusto (dm): metsä luoteessa, kohtauksen mukaan lisää
       v = 32767;
       if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;
@@ -404,6 +406,7 @@ export function viewWcsFixture(url, scene, origin){
       if(scene === 'avoin' && brg > 80 && brg < 89 && d > 45 && d < 85) v = 70;       // matala (7 m) puuryhmä idässä: sulkee 3°:ssa alle 100 m:ssä (ei piirretä, päätös 135), ei 10°:n sääntöä
       if(scene === 'siirto' && de > -70 && de < 26 && dn > 18 && dn < 70) v = 210;   // puurivi heti pohjoispuolella, itäpää 26 m
       if(scene === 'siirto' && brg > -24 && brg < 12 && d > 110) v = 32767;          // takana aukeaa
+      if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 150 : (d > 40 && Math.abs(brg) > 100 ? 180 : 32767);   // saaressa 15 m puut, takana metsä
     }
     vals[y * w + x] = v;
   }

@@ -182,3 +182,76 @@ Rovaniemen alue uudelleen ennen koko alueen ajoa (§9.7). Siihen asti työkalun 
 
 **Puhelimella tarkistettava:** saaren tapaus (vesi piirtyy rantaan asti), säätimen veto 1°:n piirrolla (sujuvuus), laskenta-aika
 myös 68° N pohjoispuolella (360 suuntaa).
+
+## Jatko (4.12., päätös 136): ulkoasu, paneeli, ohje ja kamerat
+
+Peruste: Pekan puhelintesti 4.12. (erilliset kiilat irrallisen näköisiä, tekstit kasautuivat loitonnettaessa, säätimien merkitys
+ei selvinnyt, kameroita ei voinut avata, huonon näkyvyyden paikassa ei näkynyt analyysiä). Haara `claude/guide` = `feature/guide`,
+vain Dev, ei mainissa.
+
+**Muutokset (kaikki verkkopuolta: aurora-core.js, index.html, i18n.js, testit; ei natiivimuutoksia, näkyy Aurora Devissä esikatselusta `guide` heti)**
+- Ulkoasu (Pekan QGIS-tyyli): näkyvä alue yhtenä monikulmiona (`viewReachPolygon`; kehä kulkee piirtämättömien suuntien kohdalla
+  kärjen kautta), täyttö #00c8ff 27 %, ulkoreuna #00c8ff 2 px yhtenäisenä koko alueen ympäri, ei reunusta. Koko matkan avoimet
+  ≥ 10° sektorit erotetaan katkoviivalla #00c8ff 1 px kärjestä sektorin reunoille (`viewSeparators`; sama reuna kerran, ei puolikehän
+  rajoilla, koska ulkoreuna kulkee siinä), asteluku sektorin sisällä. Lähtöpisteen merkki ennallaan.
+- Renkaat 200 m välein (jaloilla 500 ft) ohuena vaaleana pisteviivana; lukemat suoraan pohjoisessa tummalla halolla (`viewRingLines`).
+- Tekstit: koko seuraa zoomia (asteluku 10 → 15 px zoomeilla 11 → 15, lukemat 9 → 11 px). Lähtöarvot (`VIEW_TXT`): kaikki tekstit pois,
+  kun valittu etäisyys on ruudulla alle 80 px; asteluku vain, jos kaaren pituus nimiön kohdalla ≥ tekstin leveys + 10 px; lukema vain,
+  jos renkaiden väli ≥ tekstin korkeus + 6 px. Ei `text-allow-overlap`ia; asteluku on ylempänä tasona, joten se sijoitetaan ensin.
+  Näkyvät tekstit lasketaan uudelleen zoomatessa vain, kun joukko muuttuu.
+- Paneeli 100 px + turva-alue (ennen 64): säätimen yläpuolella nimi vasemmalla ja arvo oikealla ("Katselukulma 3°", "Etäisyys 1 000 m").
+  X ja sen alla i-nappi, kumpikin 48 × 48 px. Ei rivitystä 360 px:llä millään kielellä (kuvaustesti tarkistaa).
+- Ohje: i avaa Selitykset-näkymän Näkyvyystyökalu-osion (vieritetty näkyviin), teksti Pekan luonnoksesta ja oma SVG-kaaviokuva
+  (sivukuva: silmä, vaakataso, katselukulma, mäki ja puut, este, etäisyys; yläkuva: paikka, sininen alue, aiemmin sulkeutuva suunta,
+  katkoviivoin rajatut sektorit asteluvuin, renkaat). Kuvan tekstit i18n:stä. Takaisin palaa työkaluun, X sulkee Selitykset.
+- Kamerat: kartan napautuksen tarkistukset siirretty työkalun ehdon eteen. Kamera avaa kortin työkalun päälle (työkalu jatkuu kortin
+  sulkeuduttua), oman paikan tähti siirtää työkalun siihen, tyhjän kartan napautus ja pitkä painallus eivät tee mitään.
+- Jalat: mailiasetuksella säädin 1 500–5 000 ft (askel 250, oletus 3 000), renkaat 500 ft, paneeli "Etäisyys 3 000 ft", ohjeessa 100 ft ja
+  5,6 ft. Laskenta metreinä. Asetuksen vaihto kesken työkalun pyöristää lähimpään sallittuun arvoon (1000 m → 3 250 ft). Myös siirtoehdotuksen
+  etäisyys jaloissa (`view.move` ilman kiinteää "m").
+- Analyysi aina: alue piirretään aina kun aineisto on, huomautus lisäksi. Jos kaikki suunnat sulkeutuvat alle 100 m:ssä, kuplassa
+  "Näkymä sulkeutuu kaikkiin suuntiin alle 100 m:n päässä" (renkaat näkyvät).
+- Aina 180°: työkalu laskee −90…+90° myös 68° N pohjoispuolella (`viewAnalyze`/`viewBBox` parametri `full = false`); `view.limitedAll`
+  poistettu. aurora-core.js:n koko kehän tuki säilyy esilaskennan sääntöä varten.
+- Tutkapyyhkäisy: uusi analyysi piirtyy −90° → +90° 1,2 s (alue, ulkoreuna ja pyyhkäisyviiva), sitten erotinviivat ja tekstit
+  häivyttäen 0,3 s. Ei säädinten vedossa; toistuu siirtoehdotuksen hyväksynnässä; liikkeen vähennys → suoraan.
+- `viewFilter` laskee sektorit nyt sulkeutumisetäisyyksistä (close > etäisyys) eikä 100 m:n portaista: sama tulos metreillä (testi),
+  toimii myös jalkoina annetulla etäisyydellä.
+
+**Miksi kamerataso kytkeytyi päälle Pekan testissä:** koodissa kameratason tilaa muuttaa vain `toggleCameras()`, jota kutsuvat
+pikapalkin Kamerat-nappi ja tasovalikon kytkin. Työkalun avaus ja sulku eivät koske kerroksiin (kuvaustesti tarkistaa: kamerat,
+pilvet, tuuli, paikat ja revontulet samat ennen ja jälkeen). Todennäköinen syy: kun kameraa ei voinut napauttaa kartalta (työkalu
+ohitti koko napautuksen), Pekka napautti pikapalkin Kamerat-nappia, joka kytkee tason ja avaa "Kaikki kamerat" -rivin. Napautus
+kartalla avaa nyt kortin suoraan.
+
+**Miksi huonon näkyvyyden paikassa ei näkynyt analyysiä:** Pekan testiversiossa (päätökset 133/134) täyttö piirrettiin vain
+≥ 10°:n koko matkan sektoreista. Kun kaikki sektorit olivat kapeampia, kartalle tuli vain huomautus. Päätös 135 korjasi täytön
+(kaikki suunnat sulkeutumisetäisyyteen), päätös 136 piirtää alueen aina ja kertoo, jos kaikki sulkeutuu alle 100 m:ssä.
+
+**Testit**
+- `tests/nakyvyys.test.mjs` 30/30 (5 uutta): yksi monikulmio myös aukkojen kanssa ja koko kehällä, erotinviivat vain ≥ 10° koko matkan
+  sektoreille ja sama reuna kerran, renkaat 200 m ja lukemat pohjoislinjalla, jalat 500 ft, `viewFilter` = `viewOpen` metreillä ja
+  toimii jaloilla, 68° N puolikehä. `npm test` kokonaisuudessaan läpi, `check-i18n` läpi.
+- Kuvaustesti `--states=nakyvyys,nakyvyys-kauppa` läpi 360 × 640 ja 430 × 932 kaikilla viidellä kielellä: paneelin nimet ilman
+  rivitystä, i ja X 48 px, yksi alue + erotinviivat + 5 rengasta, kamera kortti työkalun aikana, tyhjä napautus ei vaihda pistettä,
+  kerrokset ennallaan, jalat ja paluu metreihin, ohje näkyviin ja takaisin työkaluun, loitonnus 500 / 1000 / 1500 m × z14–z11,
+  pyyhkäisy kesken (ei erotinviivoja eikä tekstejä), liikkeen vähennys ilman animaatiota, 68° N vain puolikiekko, saaritapaus
+  (pohjoinen sulkeutuu saaren rantaan 500 m:ssä), huono paikka (alue + huomautus).
+
+**Loitonnus (360 px, 1000 m, Rovaniemi):** z14–z12 kaikki tekstit (6–7), z11 ei tekstejä (säde 65 px < 80 px). 500 m: tekstit z13:een
+asti, z12 ei. 1500 m: z11:llä vain asteluku. Kuvat `360-fi-zoom-*.png`.
+
+**Ulkoreunan erottuvuus:** 2 px #00c8ff erottuu yleiskartalla ja synteettisellä ilmakuvalla ilman reunusta (kuvat `360-fi-avoin.png`,
+`360-fi-ilmakuva.png`). Oikealla ilmakuvalla (vesi, varjot) tarkistettava puhelimella. Jos reuna hukkuu, ehdotus: ohut tumma
+reunus (#04211D 3,5 px, peittävyys 0,4) reunan alle; ei lisätty.
+
+**Kuvat** (`docs/raportit/kuvat-nakyvyys/`): `360-fi-avoin.png`, `360-fi-saadetty.png`, `360-fi-huomautus.png` (huono paikka: alue +
+huomautus), `360-fi-siirto.png`, `360-fi-ilmakuva.png`, `360-fi-kamera.png`, `360-fi-jalat.png`, `360-fi-ohje.png`, `360-fi-ohje-kuva.png`,
+`360-fi-pyyhkaisy.png`, `360-fi-pohjoinen.png`, `360-fi-saari.png`, `360-fi-zoom-{500,1000,1500}-z{14,13,12,11}.png`, paneeli ja ohje
+muilla kielillä `360-{en,zh,es,fr}-avoin.png` ja `-ohje-kuva.png`, `430-fi-avoin.png`, `430-fi-ohje-kuva.png`.
+
+**Puhelimella tarkistettava:** tekstien kynnykset (80 px, mahtuminen) loitonnettaessa, pyyhkäisyn sujuvuus, ulkoreunan erottuvuus
+oikealla ilmakuvalla, kameran napautus työkalun aikana, i-ohjeen avaus ja paluu, mailiasetus, Pekan saaritapaus ja huono paikka
+oikeilla aineistoilla.
+
+**Ohjetekstien käännökset** (en, zh-Hans, es, fr) Pekan hyväksyttäviksi.

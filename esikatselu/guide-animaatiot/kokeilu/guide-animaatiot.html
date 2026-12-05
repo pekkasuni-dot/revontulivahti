@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Guide-animaatiot (esikatselu)</title>
+<!-- VÄLIAIKAINEN ESIKATSELUSIVU (1.12.2026): Guide-analyysin animaation kolme versiota (A Tutka, B Lämpökartta, C Aikahyppy).
+     Ei osa sovellusta: oma sivu, sama karttakirjasto (lib/) ja samat tyylitokenit (vendor/suni-ui). Pilvidata on KEKSITTYÄ.
+     Poistetaan, kun Pekka on valinnut version. -->
+<link rel="stylesheet" href="../lib/maplibre-gl.css">
+<link rel="stylesheet" href="../vendor/suni-ui/suni-ui.css">
+<link rel="stylesheet" href="../vendor/suni-ui/themes/aurora.css">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--night,#070E20);color:var(--ink,#F4F7FF);font-family:var(--font-sans,system-ui,sans-serif);
+    -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+  :root{--aur:var(--accent,#3DF2A0);--aur-dim:var(--accent-dim,#1E8F68);--pan:rgba(11,22,48,.86);--ln:var(--line,#24345A);--mut:#A3AFCB;
+    --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+  #map{position:fixed;inset:0}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+  button{font-family:inherit;touch-action:manipulation}
+  #top{position:fixed;z-index:5;left:10px;right:10px;top:calc(var(--sat) + 8px);display:flex;align-items:center;gap:8px}
+  .pill{display:flex;background:var(--pan);border:1px solid var(--ln);border-radius:24px;padding:3px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  .pill button{min-width:46px;height:42px;padding:0 12px;border:0;border-radius:21px;background:none;color:var(--mut);font-size:15px;font-weight:700}
+  .pill button[aria-pressed="true"]{background:var(--aur);color:#070E20}
+  #lite{margin-left:auto;display:flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 14px;border-radius:24px;border:1px solid var(--ln);background:var(--pan);
+    color:var(--ink);font-size:13px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+  #lite i{width:44px;height:26px;border-radius:13px;background:#24345A;position:relative;transition:background .15s}
+  #lite i::after{content:"";position:absolute;left:2px;top:2px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+  #lite[aria-checked="true"] i{background:var(--aur)}
+  #lite[aria-checked="true"] i::after{transform:translateX(18px)}
+  #vname{position:fixed;z-index:4;left:14px;top:calc(var(--sat) + 64px);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#F4F7FF;
+    text-shadow:0 0 3px rgba(7,14,32,.95),0 0 8px rgba(7,14,32,.8);pointer-events:none}
+  #panel{position:fixed;z-index:6;left:0;right:0;bottom:0;background:var(--pan);border:1px solid var(--ln);border-bottom:0;border-radius:26px 26px 0 0;
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:12px 16px calc(12px + var(--sab));box-sizing:border-box;max-height:46%;
+    display:flex;flex-direction:column}
+  @media (min-width:700px){ #panel{left:14px;right:auto;width:400px} }
+  .lbl{font-size:12px;color:var(--mut);margin:2px 0 4px}
+  .row{display:flex;align-items:baseline;justify-content:space-between;font-size:14px}
+  .row b{font-variant-numeric:tabular-nums}
+  #start{font-size:13px;color:var(--mut);margin:0 0 8px}
+  #start b{color:var(--ink);font-weight:600}
+  input[type=range]{width:100%;height:44px;margin:0;background:none;-webkit-appearance:none;appearance:none}
+  input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:var(--ln)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-7.5px;border-radius:50%;background:var(--aur);border:0;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+  input[type=range]::-moz-range-track{height:5px;border-radius:3px;background:var(--ln)}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--aur);border:0}
+  .seg{display:flex;background:#070E20;border:1px solid var(--ln);border-radius:24px;padding:3px}
+  .seg button{flex:1 1 0;min-height:42px;border:0;border-radius:21px;background:none;color:var(--mut);font-size:12.5px;font-weight:600;line-height:1.15;padding:0 2px;white-space:normal}
+  .seg button[aria-checked="true"]{background:var(--aur);color:#070E20}
+  #run{width:100%;min-height:48px;margin-top:12px;border-radius:24px;border:0;background:var(--aur);color:#070E20;font-size:15px;font-weight:700}
+  #run:disabled{opacity:.55}
+  #msg{font-size:12.5px;color:var(--mut);min-height:16px;margin:6px 0 0}
+  #form[hidden],#res[hidden],#tl[hidden]{display:none}
+  #res{display:flex;flex-direction:column;min-height:0}
+  #head{display:flex;align-items:center;gap:2px;margin:-4px -6px 4px;touch-action:pan-y}
+  #head button{width:44px;height:44px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:12px}
+  #head button:disabled{opacity:.3}
+  #pos{min-width:54px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  #list{overflow:auto;overscroll-behavior:contain;min-height:0;margin:0 -6px}
+  .it{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:6px;box-sizing:border-box;border:0;border-top:1px solid var(--ln);background:none;color:var(--ink);text-align:left;border-radius:0}
+  .it.sel{background:rgba(244,247,255,.08);border-radius:12px;border-top-color:transparent}
+  .it.sel + .it{border-top-color:transparent}
+  .num{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700}
+  .good{background:var(--aur);color:#070E20}.mid{background:var(--aur-dim);color:#fff}.weak{background:#5B6785;color:#fff}
+  .it span{display:block}
+  .it .num{display:grid}
+  .nm{font-size:14.5px;font-weight:600}
+  .sub{font-size:12.5px;color:var(--mut);font-variant-numeric:tabular-nums;margin-top:1px}
+  .sub b{color:var(--ink)}
+  .sub b.g{color:var(--aur)}
+  /* Version C aikajana: ainoa lisäelementti, tulospaneelin yläpuolella. */
+  #tl{position:fixed;z-index:5;left:12px;right:12px;display:flex;align-items:center;gap:10px;padding:0 14px;height:48px;border-radius:24px;background:var(--pan);
+    border:1px solid var(--ln);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-sizing:border-box}
+  @media (min-width:700px){ #tl{left:430px;right:80px;bottom:20px !important} }
+  #tlv{min-width:46px;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--aur)}
+  .maplibregl-ctrl-bottom-left,.maplibregl-ctrl-bottom-right{display:none}
+  #credit{position:fixed;z-index:3;right:8px;top:calc(var(--sat) + 64px);font-size:10px;color:#F4F7FF;text-shadow:0 0 3px #070E20,0 0 6px #070E20}
+  #credit a{color:inherit}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<canvas id="fx"></canvas>
+<div id="top">
+  <div class="pill" role="group" aria-label="Versio">
+    <button type="button" data-v="A" aria-pressed="true">A</button><button type="button" data-v="B" aria-pressed="false">B</button><button type="button" data-v="C" aria-pressed="false">C</button>
+  </div>
+  <button type="button" id="lite" role="switch" aria-checked="false">Kevennetty tila<i></i></button>
+</div>
+<div id="vname">A · Tutka</div>
+<div id="credit"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · pilvidata keksittyä</div>
+<div id="tl" hidden><span id="tlv">17.00</span><input type="range" id="tls" min="0" max="12" step="1" value="0" aria-label="Kellonaika"></div>
+<section id="panel">
+  <div id="form">
+    <p id="start">Lähtöpaikka: <b id="startTxt">Rovaniemi</b> · vaihda napauttamalla karttaa</p>
+    <div class="row"><span>Ajoaika yhteen suuntaan</span><b id="driveVal">1 h</b></div>
+    <input type="range" id="drive" min="30" max="360" step="30" value="60" aria-label="Ajoaika yhteen suuntaan">
+    <div class="lbl">Aikaikkuna</div>
+    <div class="seg" id="win" role="radiogroup">
+      <button type="button" role="radio" data-w="evening" aria-checked="false">Ilta 17–24</button>
+      <button type="button" role="radio" data-w="night" aria-checked="false">Yö 0–5</button>
+      <button type="button" role="radio" data-w="dark" aria-checked="true">Koko pimeä aika</button>
+    </div>
+    <button type="button" id="run" disabled>Ladataan paikkoja…</button>
+    <p id="msg"></p>
+  </div>
+  <div id="res" hidden>
+    <div id="head">
+      <button type="button" id="back" aria-label="Takaisin syötteisiin"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+      <button type="button" id="prev" aria-label="Edellinen"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>
+      <span id="pos">1 / 8</span>
+      <button type="button" id="next" aria-label="Seuraava"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button>
+      <button type="button" id="again" aria-label="Toista animaatio" style="margin-left:auto"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+    </div>
+    <div id="list"></div>
+  </div>
+</section>
+<script src="../lib/maplibre-gl.js"></script>
+<script>
+'use strict';
+/* ── Vakiot ── */
+const DATA_URL = 'https://data.suniapps.com/guide/kohdepaikat_test.geojson';
+const HOURS = 13;                      // klo 17, 18, ... 05 (indeksi 0..12)
+const CELL_KM = 5;                     // keksityn pilvihilan ruutu
+const KMH = 70, DETOUR = 1.3;          // ajoajan arvio linnuntiestä kuten Guide v1
+const MAX_PLACES = 8, MIN_SEP_KM = 5, AURORA_PCT = 85;   // revontuliprosentti vakio: tässä sivussa vaihtelee vain pilvisyys
+const TRANSMIT = [[0, 1], [30, .9], [80, .1], [90, .02], [100, 0]];   // sama pilvikerroin kuin sovelluksessa
+const WIN = {evening: [0, 7], night: [7, 12], dark: [0, 12]};          // tunti-indeksit [alku, loppu)
+const COL = {aur: '#3DF2A0', dim: '#1E8F68', weak: '#5B6785', ink: '#F4F7FF', night: '#070E20'};
+const VNAMES = {A: 'A · Tutka', B: 'B · Lämpökartta', C: 'C · Aikahyppy'};
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const ease = t => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+const buzz = p => { try{ if(navigator.vibrate) navigator.vibrate(p); }catch(e){} };
+const S = {ver: 'A', lite: false, origin: {lat: 66.5, lon: 25.73}, drive: 60, win: 'dark', places: [], grid: null, res: null, sel: 0,
+  anim: null, hour: 0, mode: 'form'};
+try{ S.lite = matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+
+/* ── Kartta: sama kirjasto (MapLibre 3.6.2) ja Yleiskartan värit kuin sovelluksessa, kevennetty tyyli ── */
+const map = new maplibregl.Map({container: 'map', center: [25.73, 66.5], zoom: 7.4, minZoom: 4, maxZoom: 13, attributionControl: false,
+  dragRotate: false, pitchWithRotate: false, touchPitch: false, maxPitch: 0,
+  style: {version: 8, glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+    sources: {ofm: {type: 'vector', url: 'https://tiles.openfreemap.org/planet'}},
+    layers: [
+      {id: 'bg', type: 'background', paint: {'background-color': '#8d8052'}},
+      {id: 'water', type: 'fill', source: 'ofm', 'source-layer': 'water', filter: ['!=', ['get', 'class'], 'ocean'], paint: {'fill-color': '#75683f'}},
+      {id: 'river', type: 'line', source: 'ofm', 'source-layer': 'waterway', minzoom: 8, paint: {'line-color': '#75683f', 'line-width': 1}},
+      {id: 'road', type: 'line', source: 'ofm', 'source-layer': 'transportation', filter: ['in', ['get', 'class'], ['literal', ['motorway', 'trunk', 'primary', 'secondary']]],
+        layout: {'line-cap': 'round', 'line-join': 'round'}, paint: {'line-color': 'rgba(72,62,38,0.7)', 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .6, 10, 1.6, 13, 3]}},
+      {id: 'place', type: 'symbol', source: 'ofm', 'source-layer': 'place', filter: ['in', ['get', 'class'], ['literal', ['city', 'town', 'village']]],
+        layout: {'text-field': ['get', 'name'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 5, 11, 10, 14], 'symbol-sort-key': ['get', 'rank']},
+        paint: {'text-color': '#ffffff', 'text-halo-color': 'rgba(40,34,22,0.85)', 'text-halo-width': 1.2}},
+    ]}});
+map.touchZoomRotate.disableRotation();
+map.on('error', () => {});   // puuttuva karttapala ei saa pysäyttää sivua
+
+/* ── Geometria ── */
+function distKm(a, b, c, d){ const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.min(1, Math.sqrt(x))); }
+const px = (lat, lon) => map.project([lon, lat]);
+function kmPx(lat, lon){ const a = px(lat, lon), b = px(lat + .1, lon); return Math.hypot(a.x - b.x, a.y - b.y) / 11.12; }
+const limitKm = () => S.drive / 60 * KMH / DETOUR;
+const hh = i => String((17 + Math.round(i)) % 24).padStart(2, '0') + '.00';
+function dur(min){ const m = Math.max(5, Math.round(min / 5) * 5), h = Math.floor(m / 60), r = m % 60; return h ? (r ? h + ' h ' + r + ' min' : h + ' h') : r + ' min'; }
+
+/* ── Keksitty pilvidata: 5 km hila, kolme pilviaukkoa liikkuu tunneittain klo 17–05. Sama kaikissa versioissa. ── */
+function buildGrid(pl){
+  let la0 = 90, la1 = -90, lo0 = 180, lo1 = -180;
+  for(const p of pl){ la0 = Math.min(la0, p.lat); la1 = Math.max(la1, p.lat); lo0 = Math.min(lo0, p.lon); lo1 = Math.max(lo1, p.lon); }
+  const mLat = (la0 + la1) / 2, kLat = 111.2, kLon = 111.2 * Math.cos(mLat * Math.PI / 180), padKm = 25;
+  la0 -= padKm / kLat; la1 += padKm / kLat; lo0 -= padKm / kLon; lo1 += padKm / kLon;
+  const ny = Math.ceil((la1 - la0) * kLat / CELL_KM), nx = Math.ceil((lo1 - lo0) * kLon / CELL_KM);
+  const W = nx * CELL_KM, H = ny * CELL_KM;
+  // Aukot: [x0, y0, vx, vy (km/h), säde km] ruudukon km-koordinaateissa (x itään, y pohjoiseen).
+  const holes = [[-.05 * W, .72 * H, .085 * W, -.012 * H, 17], [.95 * W, .22 * H, -.07 * W, .03 * H, 14], [.35 * W, -.1 * H, .012 * W, .075 * H, 12]];
+  const v = new Uint8Array(HOURS * nx * ny);
+  for(let h = 0; h < HOURS; h++) for(let j = 0; j < ny; j++) for(let i = 0; i < nx; i++){
+    const x = (i + .5) * CELL_KM, y = (j + .5) * CELL_KM;
+    let c = .93 + .05 * Math.sin(i * 1.7 + j * 2.3 + h);   // pohjapilvisyys, hieman rakeinen
+    for(const o of holes){ const dx = x - (o[0] + o[2] * h), dy = y - (o[1] + o[3] * h); c -= 1.02 * Math.exp(-(dx * dx + dy * dy) / (2 * o[4] * o[4])); }
+    v[(h * ny + j) * nx + i] = Math.round(clamp(c, .03, 1) * 100);
+  }
+  return {la0, la1, lo0, lo1, nx, ny, v};
+}
+function cloudAt(lat, lon, h){   // bilineaarinen, 0..100
+  const g = S.grid, fx = clamp((lon - g.lo0) / (g.lo1 - g.lo0) * g.nx - .5, 0, g.nx - 1), fy = clamp((lat - g.la0) / (g.la1 - g.la0) * g.ny - .5, 0, g.ny - 1);
+  const i = Math.min(g.nx - 2, Math.floor(fx)), j = Math.min(g.ny - 2, Math.floor(fy)), a = fx - i, b = fy - j, o = h * g.ny;
+  const q = (jj, ii) => g.v[(o + jj) * g.nx + ii];
+  return (q(j, i) * (1 - a) + q(j, i + 1) * a) * (1 - b) + (q(j + 1, i) * (1 - a) + q(j + 1, i + 1) * a) * b;
+}
+function transmit(c){ for(let k = 1; k < TRANSMIT.length; k++) if(c <= TRANSMIT[k][0]){ const [x0, y0] = TRANSMIT[k - 1], [x1, y1] = TRANSMIT[k]; return y0 + (y1 - y0) * (c - x0) / (x1 - x0); } return 0; }
+const pctAt = (lat, lon, h) => Math.round(AURORA_PCT * transmit(cloudAt(lat, lon, clamp(h, 0, HOURS - 1))));
+const cls = p => p >= 40 ? 'good' : p >= 15 ? 'mid' : 'weak';
+
+/* ── Analyysi (tehdään heti, animaatio pyörii samaan aikaan) ── */
+const OPEN = {'vesistö': 'Vesistö', 'avosuo': 'Avosuo', 'pelto': 'Pelto', 'niitty': 'Niitty', 'muu avoin alue': 'Avoin alue'};
+function analyze(){
+  const o = S.origin, lim = S.drive, [h0, h1] = WIN[S.win], cand = [];
+  for(const p of S.places){
+    const km = distKm(o.lat, o.lon, p.lat, p.lon), drive = km * DETOUR / KMH * 60;
+    if(drive > lim) continue;
+    const first = Math.max(h0, Math.ceil(drive / 60 - 1e-9));   // lähtö klo 17 -> aikaisin tunti, jona ehtii perille
+    let best = null;
+    for(let h = first; h < h1; h++){
+      const a = pctAt(p.lat, p.lon, h), b = pctAt(p.lat, p.lon, h + 1), r = (a + b) / 2;
+      if(!best || r > best.rank) best = {h, pct: a, pct1: b, rank: r};
+    }
+    if(best) cand.push({p, km, drive, ...best});
+  }
+  cand.sort((a, b) => b.rank - a.rank || b.p.pts - a.p.pts || a.km - b.km);
+  const out = [];
+  for(const c of cand){
+    if(out.length >= MAX_PLACES) break;
+    if(out.some(q => distKm(q.p.lat, q.p.lon, c.p.lat, c.p.lon) < MIN_SEP_KM)) continue;
+    out.push(c);
+  }
+  // Lämpökartan (B) ruutuarvot: aikaikkunan keskimääräinen pilvettömyys ruuduittain, skaalattu parhaaseen ruutuun (0..100).
+  const g = S.grid, heat = new Uint8Array(g.nx * g.ny), avg = new Float32Array(heat.length);
+  let top = 1;
+  for(let k = 0; k < heat.length; k++){ let m = 0; for(let h = h0; h <= h1; h++) m += 100 - g.v[h * heat.length + k]; avg[k] = m / (h1 - h0 + 1); top = Math.max(top, avg[k]); }
+  for(let k = 0; k < heat.length; k++) heat[k] = Math.round(avg[k] / top * 100);
+  return {list: out, cand, heat, h0, h1, focusH: out.length ? out[0].h : h0};
+}
+
+/* ── Piirto: yksi canvas-taso kartan päällä ── */
+const cv = $('fx'), cx = cv.getContext('2d'), off = document.createElement('canvas'), ocx = off.getContext('2d');
+let DPR = 1, CW = 0, CH = 0;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1); CW = window.innerWidth; CH = window.innerHeight;
+  cv.width = Math.round(CW * DPR); cv.height = Math.round(CH * DPR);
+  layoutTl(); draw();
+}
+function ringPath(lat, lon, km){   // ympyrä maastossa -> polku ruudulle
+  cx.beginPath();
+  const kLat = 111.2, kLon = 111.2 * Math.cos(lat * Math.PI / 180);
+  for(let a = 0; a <= 72; a++){ const t = a / 72 * 2 * Math.PI, p = px(lat + km * Math.cos(t) / kLat, lon + km * Math.sin(t) / kLon); if(a) cx.lineTo(p.x, p.y); else cx.moveTo(p.x, p.y); }
+  cx.closePath();
+}
+// Ruutukuva (pilvet tai lämpökartta) pienelle taustakankaalle ja siitä yhtenä kuvana kartan päälle.
+function gridImage(fill, alpha){
+  const g = S.grid;
+  if(off.width !== g.nx || off.height !== g.ny){ off.width = g.nx; off.height = g.ny; }
+  ocx.clearRect(0, 0, g.nx, g.ny);
+  for(let j = 0; j < g.ny; j++) for(let i = 0; i < g.nx; i++){
+    const s = fill(i, j); if(!s) continue;
+    ocx.fillStyle = s; ocx.fillRect(i, g.ny - 1 - j, 1, 1);
+  }
+  const a = px(g.la1, g.lo0), b = px(g.la0, g.lo1);
+  cx.save(); cx.globalAlpha = alpha; cx.imageSmoothingEnabled = false;
+  cx.drawImage(off, a.x, a.y, b.x - a.x, b.y - a.y);
+  cx.restore();
+}
+function cellCenter(i, j){ const g = S.grid; return {lat: g.la0 + (j + .5) / g.ny * (g.la1 - g.la0), lon: g.lo0 + (i + .5) / g.nx * (g.lo1 - g.lo0)}; }
+function originMark(){
+  const p = px(S.origin.lat, S.origin.lon);
+  cx.save(); cx.translate(p.x, p.y); cx.rotate(Math.PI / 4);
+  cx.fillStyle = COL.night; cx.strokeStyle = COL.ink; cx.lineWidth = 3; cx.shadowColor = 'rgba(0,0,0,.5)'; cx.shadowBlur = 6;
+  cx.beginPath(); cx.rect(-6, -6, 12, 12); cx.fill(); cx.shadowBlur = 0; cx.stroke(); cx.restore();
+}
+// Numeromerkki. k = esiintulon vaihe 0..1, style: 'A' tähtäin + sektori pohjoiseen, 'B' nousu, 'C' lukitus.
+function marker(c, i, k, style){
+  if(k <= 0) return;
+  const p = px(c.p.lat, c.p.lon), sel = i === S.sel && !S.anim, r = (sel ? 17 : 13) * (style === 'B' ? ease(k) : 1), col = c.pct >= 40 ? COL.aur : c.pct >= 15 ? COL.dim : COL.weak;
+  const y = p.y - (style === 'B' ? (1 - ease(k)) * 18 : 0);
+  cx.save();
+  if(style === 'A'){
+    // Kapea katselusektori pohjoiseen (aineistossa ei ole sektorin suuntaa: tässä aina pohjoinen).
+    const L = 46 * ease(k), g = cx.createLinearGradient(p.x, y, p.x, y - L);
+    g.addColorStop(0, 'rgba(61,242,160,.55)'); g.addColorStop(1, 'rgba(61,242,160,0)');
+    cx.fillStyle = g; cx.beginPath(); cx.moveTo(p.x, y); cx.arc(p.x, y, L, -Math.PI / 2 - .3, -Math.PI / 2 + .3); cx.closePath(); cx.fill();
+  }
+  if(style !== 'B'){
+    // Tähtäin: neljä kulmaa kutistuu merkin ympärille ja lukittuu.
+    const d = r + 5 + (1 - ease(k)) * 26, t = 6;
+    cx.strokeStyle = COL.ink; cx.lineWidth = 1.6; cx.globalAlpha = clamp(k * 2, 0, 1) * (sel ? 1 : .8);
+    cx.beginPath();
+    for(const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]){ cx.moveTo(p.x + sx * d, y + sy * (d - t)); cx.lineTo(p.x + sx * d, y + sy * d); cx.lineTo(p.x + sx * (d - t), y + sy * d); }
+    cx.stroke();
+  }
+  cx.globalAlpha = (sel ? 1 : .88) * clamp(k * 1.6, 0, 1);
+  if(sel){ cx.beginPath(); cx.arc(p.x, y, r + 5, 0, 7); cx.fillStyle = 'rgba(244,247,255,.35)'; cx.fill(); }
+  cx.shadowColor = style === 'B' ? col : 'rgba(0,0,0,.5)'; cx.shadowBlur = style === 'B' ? 12 : 5;
+  cx.beginPath(); cx.arc(p.x, y, r, 0, 7); cx.fillStyle = col; cx.fill();
+  cx.shadowBlur = 0; cx.lineWidth = 2; cx.strokeStyle = sel ? COL.ink : COL.night; cx.stroke();
+  cx.fillStyle = c.pct >= 40 ? COL.night : '#fff'; cx.font = '700 ' + (sel ? 15 : 12.5) + 'px Sora,system-ui,sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  cx.fillText(String(i + 1), p.x, y + .5);
+  cx.restore();
+}
+function markers(t0, style){   // t0 = animaation vaihe, josta merkit alkavat ilmestyä (0..1); valmiina kaikki näkyvissä
+  const R = S.res; if(!R) return;
+  const T = S.anim ? S.anim.t : 1, n = R.list.length;
+  const order = R.list.map((c, i) => i).sort((a, b) => (a === S.sel) - (b === S.sel));   // valittu päällimmäiseksi
+  // Paras ilmestyy ensin.
+  for(const i of order){ const st = t0 + (1 - t0 - .12) * i / Math.max(1, n - 1); marker(R.list[i], i, S.anim ? (T - st) / .12 : 1, style); }
+}
+function glowRing(km, alpha){
+  ringPath(S.origin.lat, S.origin.lon, km);
+  cx.save(); cx.strokeStyle = 'rgba(61,242,160,' + alpha + ')'; cx.lineWidth = 2; cx.shadowColor = COL.aur; cx.shadowBlur = 14; cx.stroke();
+  cx.shadowBlur = 0; cx.lineWidth = 1; cx.strokeStyle = 'rgba(244,247,255,' + alpha * .6 + ')'; cx.stroke(); cx.restore();
+}
+function drawA(){
+  const R = S.res, T = S.anim ? S.anim.t : 1, lim = limitKm(), o = px(S.origin.lat, S.origin.lon), k = ease(T / .55), rk = lim * k;
+  if(S.anim && T < .62){
+    // Laajeneva pyyhkäisy: himmeä kiekko + kiertävä keila + etureuna.
+    const rp = rk * kmPx(S.origin.lat, S.origin.lon), a = T * 9;
+    cx.save(); ringPath(S.origin.lat, S.origin.lon, rk); cx.clip();
+    cx.fillStyle = 'rgba(7,14,32,.28)'; cx.fillRect(0, 0, CW, CH);
+    if(cx.createConicGradient){
+      const g = cx.createConicGradient(a, o.x, o.y);
+      g.addColorStop(0, 'rgba(61,242,160,0)'); g.addColorStop(.82, 'rgba(61,242,160,0)'); g.addColorStop(1, 'rgba(61,242,160,.42)');
+      cx.fillStyle = g; cx.fillRect(o.x - rp, o.y - rp, 2 * rp, 2 * rp);
+    }
+    cx.strokeStyle = 'rgba(61,242,160,.8)'; cx.lineWidth = 1.5; cx.beginPath(); cx.moveTo(o.x, o.y); cx.lineTo(o.x + rp * Math.cos(a), o.y + rp * Math.sin(a)); cx.stroke();
+    // Ehdokkaat välähtävät, kun etureuna ohittaa ne (pieniä pisteitä, ei DOM-elementtejä).
+    cx.fillStyle = 'rgba(244,247,255,.75)';
+    for(const c of R.cand){ if(c.km > rk || c.km < rk - lim * .22) continue; const p = px(c.p.lat, c.p.lon); cx.fillRect(p.x - 1, p.y - 1, 2, 2); }
+    cx.restore();
+    glowRing(rk, .9);
+  }else glowRing(lim, S.anim ? .9 : .55);
+  originMark(); markers(.6, 'A');
+}
+function drawB(){
+  const R = S.res, T = S.anim ? S.anim.t : 1, lim = limitKm(), g = S.grid;
+  // Ruudut syttyvät aaltona lähtöpisteestä; väri pilvettömyyden mukaan (vihertävä = selkeä, himmeä = pilvinen).
+  gridImage((i, j) => {
+    const c = cellCenter(i, j), d = distKm(S.origin.lat, S.origin.lon, c.lat, c.lon), on = S.anim ? clamp((T / .55 - d / (lim * 1.6)) / .18, 0, 1) : 1;
+    if(on <= 0) return null;
+    const clr = R.heat[j * g.nx + i] / 100, inR = d <= lim ? 1 : .35;
+    return 'rgba(' + Math.round(20 + 41 * clr) + ',' + Math.round(40 + 202 * clr) + ',' + Math.round(70 + 90 * clr) + ',' + (on * inR * (.16 + .62 * clr * clr)).toFixed(3) + ')';
+  }, S.anim ? 1 : .8);
+  glowRing(lim, .35);
+  originMark(); markers(.55, 'B');
+}
+function drawC(){
+  const T = S.anim ? S.anim.t : 1, g = S.grid, h = clamp(S.hour, 0, HOURS - 1), h0 = Math.floor(h), h1 = Math.min(HOURS - 1, h0 + 1), f = h - h0, N = g.nx * g.ny;
+  // Pilvet harsona, aukot näkyvät läpi; liikkuvat tunti tunnilta (lineaarinen väli tunnista toiseen).
+  gridImage((i, j) => {
+    const k = j * g.nx + i, c = (g.v[h0 * N + k] * (1 - f) + g.v[h1 * N + k] * f) / 100;
+    return c < .12 ? 'rgba(61,242,160,' + (.22 * (1 - c / .12)).toFixed(3) + ')' : 'rgba(214,224,244,' + (.72 * Math.pow((c - .12) / .88, 1.3)).toFixed(3) + ')';
+  }, .9);
+  glowRing(limitKm(), .35);
+  originMark(); markers(.74, 'C');
+}
+function draw(){
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); cx.clearRect(0, 0, CW, CH);
+  if(!S.grid) return;
+  if(S.mode !== 'results' || !S.res){ originMark(); glowRing(limitKm(), .3); return; }
+  (S.ver === 'A' ? drawA : S.ver === 'B' ? drawB : drawC)();
+}
+map.on('move', draw);
+
+/* ── Animaation ajo: enintään noin 2,4 s; kevennetyssä tilassa ei animaatiota ── */
+const ANIM_MS = 2400;
+function play(){
+  cancelAnimationFrame(S.raf); S.anim = null;
+  const R = S.res;
+  if(S.ver === 'C'){ $('tl').hidden = false; layoutTl(); } else $('tl').hidden = true;
+  if(S.lite || !R.list.length){ setHour(R.focusH); draw(); if(R.list.length) buzz([12, 40, 12]); return; }
+  const t0 = performance.now(), span = R.h1 - R.h0;
+  S.anim = {t: 0};
+  let lastH = -1;
+  const step = now => {
+    const t = clamp((now - t0) / ANIM_MS, 0, 1);
+    S.anim.t = t;
+    if(S.ver === 'C'){
+      // Aikajana pyörii ikkunan läpi, pysähtyy parhaan paikan tunnille ja tulokset lukittuvat.
+      const hr = t < .7 ? R.h0 + span * (t / .7) : R.h0 + span + (R.focusH - R.h0 - span) * ease((t - .7) / .25);
+      setHour(hr);
+      if(Math.floor(hr) !== lastH){ lastH = Math.floor(hr); if(t < .7) buzz(4); }
+    }
+    draw();
+    if(t < 1) S.raf = requestAnimationFrame(step);
+    else{ S.anim = null; if(S.ver === 'C') setHour(R.focusH); draw(); buzz([12, 40, 12]); }
+  };
+  S.raf = requestAnimationFrame(step);
+}
+function setHour(h){ S.hour = h; $('tlv').textContent = hh(Math.floor(h + 1e-6)); $('tls').value = String(Math.round(h)); }
+function layoutTl(){ const p = $('panel').getBoundingClientRect(); if(window.innerWidth < 700) $('tl').style.bottom = (window.innerHeight - p.top + 10) + 'px'; }
+
+/* ── Käyttöliittymä ── */
+function setMode(m){
+  S.mode = m; $('form').hidden = m !== 'form'; $('res').hidden = m !== 'results';
+  if(m !== 'results'){ $('tl').hidden = true; cancelAnimationFrame(S.raf); S.anim = null; }
+  layoutTl(); draw();
+}
+function mapPad(){ const wide = window.innerWidth >= 700, ph = $('panel').getBoundingClientRect().height; return {top: 120, bottom: wide ? 40 : ph + (S.ver === 'C' ? 76 : 24), left: wide ? 430 : 28, right: 28}; }
+function fit(){
+  const R = S.res, b = new maplibregl.LngLatBounds(), o = S.origin, lim = limitKm();
+  b.extend([o.lon, o.lat]);
+  for(const c of R.list) b.extend([c.p.lon, c.p.lat]);
+  if(S.ver === 'A' && lim <= 60){ const kLat = 111.2, kLon = 111.2 * Math.cos(o.lat * Math.PI / 180); b.extend([o.lon - lim / kLon, o.lat - lim / kLat]); b.extend([o.lon + lim / kLon, o.lat + lim / kLat]); }
+  const pad = mapPad(); if(pad.top + pad.bottom > CH - 80) pad.bottom = Math.max(0, CH - 80 - pad.top);
+  try{ map.fitBounds(b, {padding: pad, maxZoom: 10.5, duration: S.lite ? 0 : 600}); }catch(e){}
+}
+function renderList(){
+  const R = S.res;
+  $('list').innerHTML = R.list.length ? R.list.map((c, i) => '<button type="button" class="it" data-i="' + i + '"><span class="num ' + cls(c.pct) + '">' + (i + 1) + '</span><span>'
+    + '<span class="nm">' + (c.p.name || OPEN[c.p.open] || c.p.src || 'Kohdepaikka') + '</span>'
+    + '<span class="sub">n. ' + dur(c.drive) + ' · perillä ' + hh(c.h) + ' · <b class="' + (c.pct >= 40 ? 'g' : '') + '">' + c.pct + ' %</b> · +1 h ' + c.pct1 + ' %</span></span></button>').join('')
+    : '<p class="sub" style="padding:8px 6px">Ajoajan sisältä ei löytynyt paikkoja.</p>';
+}
+function select(i, o = {}){
+  const R = S.res; if(!R || !R.list.length) return;
+  S.sel = clamp(i, 0, R.list.length - 1);
+  $('pos').textContent = (S.sel + 1) + ' / ' + R.list.length; $('prev').disabled = S.sel === 0; $('next').disabled = S.sel === R.list.length - 1;
+  for(const b of $('list').children){ const on = +b.dataset.i === S.sel; b.classList.toggle('sel', on); if(on && o.scroll !== false) $('list').scrollTop = Math.max(0, b.offsetTop - $('list').offsetTop - 4); }
+  if(o.map !== false){
+    const c = R.list[S.sel], pad = mapPad();
+    map.easeTo({center: [c.p.lon, c.p.lat], offset: [pad.left + (CW - pad.left - pad.right) / 2 - CW / 2, pad.top + (CH - pad.top - pad.bottom) / 2 - CH / 2], duration: S.lite ? 0 : 450});
+  }
+  draw();
+}
+function run(){
+  buzz(20);
+  S.res = analyze(); S.sel = 0;
+  renderList(); setMode('results'); select(0, {map: false});
+  fit(); play();
+}
+$('run').addEventListener('click', run);
+$('again').addEventListener('click', () => { buzz(20); fit(); play(); });
+$('back').addEventListener('click', () => setMode('form'));
+$('prev').addEventListener('click', () => { buzz(6); select(S.sel - 1); });
+$('next').addEventListener('click', () => { buzz(6); select(S.sel + 1); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.it'); if(b){ buzz(6); select(+b.dataset.i, {scroll: false}); } });
+// Vaakapyyhkäisy tulospaneelin otsikossa: edellinen / seuraava.
+(() => { let s = null; const h = $('head');
+  h.addEventListener('pointerdown', e => { if(!e.target.closest('button')) s = {x: e.clientX, y: e.clientY}; });
+  h.addEventListener('pointerup', e => { if(!s) return; const dx = e.clientX - s.x, dy = e.clientY - s.y; s = null; if(Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy) * 1.5){ buzz(6); select(S.sel + (dx < 0 ? 1 : -1)); } });
+})();
+$('drive').addEventListener('input', e => { const v = +e.target.value; if(v !== S.drive){ S.drive = v; buzz(5); } $('driveVal').textContent = dur(v); draw(); });
+$('win').addEventListener('click', e => { const b = e.target.closest('button'); if(!b) return; S.win = b.dataset.w; buzz(6); for(const x of $('win').children) x.setAttribute('aria-checked', String(x === b)); });
+$('tls').addEventListener('input', e => { cancelAnimationFrame(S.raf); S.anim = null; const v = +e.target.value; if(Math.round(S.hour) !== v) buzz(5); setHour(v); draw(); });
+document.querySelector('#top .pill').addEventListener('click', e => {
+  const b = e.target.closest('button'); if(!b) return;
+  S.ver = b.dataset.v; buzz(6);
+  for(const x of b.parentNode.children) x.setAttribute('aria-pressed', String(x === b));
+  $('vname').textContent = VNAMES[S.ver];
+  if(S.mode === 'results' && S.res){ fit(); play(); } else draw();
+});
+function setLite(on){ S.lite = on; $('lite').setAttribute('aria-checked', String(on)); }
+$('lite').addEventListener('click', () => { setLite(!S.lite); buzz(6); if(S.mode === 'results' && S.res) play(); });
+setLite(S.lite);
+// Kartan napautus: syötteissä lähtöpiste, tuloksissa lähin merkki (osuma-alue 26 px).
+map.on('click', e => {
+  if(S.mode === 'form'){
+    S.origin = {lat: e.lngLat.lat, lon: e.lngLat.lng}; buzz(8);
+    $('startTxt').textContent = S.origin.lat.toFixed(3).replace('.', ',') + '° N ' + S.origin.lon.toFixed(3).replace('.', ',') + '° E';
+    draw(); return;
+  }
+  const R = S.res; if(!R) return;
+  let best = -1, bd = 26;
+  R.list.forEach((c, i) => { const p = px(c.p.lat, c.p.lon), d = Math.hypot(p.x - e.point.x, p.y - e.point.y); if(d < bd){ bd = d; best = i; } });
+  if(best >= 0){ buzz(6); select(best); }
+});
+window.addEventListener('resize', resize);
+
+/* ── Kohdepaikat ── */
+fetch(DATA_URL).then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(d => {
+  S.places = (d.features || []).filter(f => f.geometry && f.geometry.type === 'Point').map(f => { const q = f.properties || {};
+    return {lat: +f.geometry.coordinates[1], lon: +f.geometry.coordinates[0], pts: +q.pisteet || 0, name: (q.nimi || '').trim(), open: q.aukea === '-' ? '' : (q.aukea || ''),
+      src: q.lahde && q.lahde !== 'aukean reuna' ? q.lahde.charAt(0).toUpperCase() + q.lahde.slice(1) : ''}; }).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+  if(!S.places.length) throw new Error('ei paikkoja');
+  S.grid = buildGrid(S.places);
+  $('run').disabled = false; $('run').textContent = 'Analysoi';
+  $('msg').textContent = S.places.length.toLocaleString('fi-FI') + ' kohdepaikkaa · pilvidata keksittyä (5 km hila, klo 17–05)';
+  draw();
+}).catch(e => { $('run').textContent = 'Paikkoja ei saatu ladattua'; $('msg').textContent = String(e && e.message || e); });
+resize();
+window.GA = {S, analyze, run, select, play, cloudAt, pctAt};   // testausta varten
+</script>
+</body>
+</html>

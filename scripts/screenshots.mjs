@@ -2870,6 +2870,32 @@ const STATES = {
     await page.evaluate(() => { hapticsOn = false; const sl = $('timeSlider'); sl.value = 5; sl.dispatchEvent(new Event('input', {bubbles: true})); });
     h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
   },
+  // Päätös 122 (6.12.2026): Androidilla järjestelmän oma kosketuspalaute (AppSettings.feedback), ei Capacitor Hapticsia;
+  // tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (60 ms), X = tap, kytkin = tick, "haptiikka pois" hiljentää.
+  'haptiikka-android': async page => {
+    const fail = m => { throw new Error('haptiikka-android: ' + m); };
+    const hap = () => page.evaluate(() => { const h = window.__hap.slice(); window.__hap.length = 0; return h; });
+    if(!(await page.evaluate(() => haptic.android))) fail('järjestelmän palaute ei käytössä');
+    await hap();
+    await page.evaluate(() => { const sl = $('timeSlider'); sl.step = 'any'; });
+    for(const v of [0.5, 1, 1.4, 2]){ await page.evaluate(v => { const sl = $('timeSlider'); sl.value = v; sl.dispatchEvent(new Event('input', {bubbles: true})); }, v); await page.waitForTimeout(80); }
+    await page.evaluate(() => $('timeSlider').dispatchEvent(new Event('change', {bubbles: true})));
+    let h = await hap();
+    if(h.join(',') !== 'fb:tick,fb:tick') fail('aikajana ' + h.join(','));
+    // Nopea veto: 10 tunnin vaihtoa samassa tehtävässä -> vain yksi tikki (raja 60 ms).
+    await page.evaluate(() => { const sl = $('timeSlider'); for(let v = 3; v <= 12; v++){ sl.value = v; sl.dispatchEvent(new Event('input', {bubbles: true})); } });
+    h = await hap(); if(h.length !== 1 || h[0] !== 'fb:tick') fail('tiheysraja ' + h.join(','));
+    // X-nappi -> tap; kytkin -> tick.
+    await page.click('#infoBar'); await page.waitForTimeout(600); await hap();
+    await page.click('#infoClose'); await page.waitForTimeout(300);
+    h = await hap(); if(!h.includes('fb:tap') || h.some(x => !x.startsWith('fb:'))) fail('X ' + h.join(','));
+    await page.waitForTimeout(100);
+    await page.evaluate(() => haptic.selection()); h = await hap(); if(h.join(',') !== 'fb:tick') fail('valinta ' + h.join(','));
+    await page.evaluate(() => haptic.call('impact', {style: 'MEDIUM'})); h = await hap(); if(h.join(',') !== 'fb:tap') fail('impact MEDIUM ' + h.join(','));
+    await page.evaluate(() => { hapticsOn = false; haptic.last = 0; haptic.tick(); haptic.impact(); haptic.selection(); });
+    h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
+    console.log('haptiikka-android OK');
+  },
   'yo-kaavio':     async page => {
     await page.click('#infoBar');
     await page.waitForTimeout(500);
@@ -3559,6 +3585,16 @@ for(const size of sizes){
       const rec = new Proxy({}, {get: (o, fn) => async () => { window.__hap.push(fn); }});
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: n => n === 'Haptics',
         Plugins: {Haptics: rec}, registerPlugin: name => name === 'Haptics' ? rec : name !== 'Preferences' ? {} : {
+        get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
+        set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+    });
+    if(state === 'haptiikka-android') await ctx.addInitScript(() => {
+      // Android-sovellus simuloituna: Haptics-kutsut nimellään, AppSettings.feedback muodossa fb:<tyyppi>.
+      window.__hap = [];
+      const rec = new Proxy({}, {get: (o, fn) => async () => { window.__hap.push(fn); }});
+      const as = {feedback: async ({type}) => { window.__hap.push('fb:' + type); return {ok: true}; }, insets: async () => ({bottom: 0})};
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: n => n === 'Haptics' || n === 'AppSettings',
+        registerPlugin: name => name === 'Haptics' ? rec : name === 'AppSettings' ? as : name !== 'Preferences' ? {} : {
         get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
         set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });

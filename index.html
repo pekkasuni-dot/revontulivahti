@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.451';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.452';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10305,6 +10305,36 @@ document.addEventListener('visibilitychange', ()=>{
 // registerPlugin tulee Capacitorin JS-ytimestä (www/capacitor.js, build-app.mjs), EI natiivisillasta.
 const haptic = SuniUI.createHaptics({isEnabled: () => hapticsOn, tickMinMs: 25});
 const HAPTICS_SUPPORTED = haptic.supported;
+/* Androidin haptiikka (6.12.2026, päätös 122): järjestelmän oma kosketuspalaute (AppSettings.feedback ->
+   View.performHapticFeedback: tick = CLOCK_TICK, tap = VIRTUAL_KEY), EI Capacitor Hapticsin värinää. Syy: Capacitorin
+   Android-toteutus on selection = 100 ms ja impact LIGHT = 50 ms värinä (vanha Android 70 / 20 ms); puhelimessa ilman
+   voimakkuuden säätöä se surisee täysillä, ja nopeassa vedossa 25 ms välein tulevat värinät menevät päällekkäin.
+   Järjestelmän palaute on valmistajan virittämä ja noudattaa puhelimen kosketuspalauteasetusta (pois = ei värinää).
+   Tikitys Androidilla enintään 1 / HAPTIC_ANDROID.tickMinMs. Vanha käännös ilman AppSettings-lisäosaa -> ennallaan.
+   iPhone ennallaan. Haptiikkatesti (Kehittäjä) kutsuu lisäosia suoraan, ei tätä. */
+const HAPTIC_ANDROID = {tickMinMs: 60};
+(function androidSystemHaptics(){
+  const as = haptic.supported ? appSettingsPlugin() : null;
+  if(!as) return;
+  const fire = type => {
+    if(!hapticsOn) return;
+    try{ const r = as.feedback({type}); if(r && r.catch) r.catch(() => {}); }catch(e){}
+  };
+  const call0 = haptic.call.bind(haptic);
+  Object.assign(haptic, {
+    android: true,
+    start(){ this.started = true; },
+    tick(){ const now = Date.now(); if(now - this.last < HAPTIC_ANDROID.tickMinMs) return; this.last = now; this.started = true; fire('tick'); },
+    end(){ this.started = false; },
+    impact(){ fire('tap'); },
+    selection(){ this.started = false; fire('tick'); },
+    call(fn, arg){
+      if(fn === 'impact') fire('tap');
+      else if(fn === 'selectionChanged') fire('tick');
+      else if(fn !== 'selectionStart' && fn !== 'selectionEnd') call0(fn, arg);
+    },
+  });
+})();
 /* Haptiikka (päätös 25, laajennettu 2026-10-31): YKSI paikka napeille, ettei uutta kytkintä tarvitse muistaa erikseen.
    - KAIKKI kytkimet ([role=switch]): valinta muuttui -palaute, kun napautus on tunnistettu (click). Ennen vain Pilvet ja
      Tuuli värisivät (haptic.impact lmActionissa), Revontulet, Kamerat ja Asetusten kytkimet eivät lainkaan.
@@ -10380,11 +10410,12 @@ function hapticPlugin(){
   if(!(cap && cap.isNativePlatform && cap.isNativePlatform())) return null;
   return (cap.Plugins && cap.Plugins.Haptics) || (cap.registerPlugin ? cap.registerPlugin('Haptics') : null);
 }
+function hapticIsAndroidSystem(){ try{ return !!haptic.android; }catch(e){ return false; } }   // haptic voi olla vielä alustamatta (TDZ)
 function renderHapticTest(){
   const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
   let on = true; try{ on = hapticsOn; }catch(e){}
   $('hapticTestSum').textContent = plat + ' · ' + (hapticPlugin() ? 'tuki' : 'ei tukea')
-    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois');
+    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · järjestelmän palaute' : '');
 }
 async function hapticTest(){
   const p = hapticPlugin(), log = $('hapticTestLog'), lines = [];

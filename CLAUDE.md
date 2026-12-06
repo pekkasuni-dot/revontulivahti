@@ -1241,7 +1241,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     `@capacitor/haptics` (`haptic`-olio: `selectionStart/selectionChanged/selectionEnd`, `impact` pitkälle
     painallukselle). Kevyt valintanaksahdus, kun aikajana tai kaavion tarkastelu (`bindChartScrub`,
     `o.hourKey`: Tänä yönä, 7 vrk:n yö, Nyt-välilehden kaaviot) siirtyy uuteen tuntiin (Nyt-välilehden avaruussään kaaviot 2026-10-28: JOKAINEN piste), ei saman tunnin
-    sisällä; enintään 1 / `HAPTIC.tickMinMs` 25 ms. Selaimessa EI värinää (iPhone ei tue, Android samoin
+    sisällä; enintään 1 / `HAPTIC.tickMinMs` 25 ms. **Android (6.12.2026, päätös 122):** järjestelmän kosketuspalaute `AppSettings.feedback` (tick/tap, `androidSystemHaptics` korvaa `haptic`-olion metodit), tiheysraja `HAPTIC_ANDROID.tickMinMs` 60 ms; ÄLÄ kutsu Haptics-lisäosaa suoraan (paitsi Haptiikkatesti). Testi `--states=haptiikka-android`. Selaimessa EI värinää (iPhone ei tue, Android samoin
     pois). Asetus "Haptinen palaute" (`#hapticsSwitch`, `rv-haptics`, oletus päällä) näkyy vain sovelluksessa;
     järjestelmän haptiikka-asetus etusijalla. Testi `screenshots.mjs --states=haptiikka` (simuloitu plugin).
   - **Asetusikkuna ja yksiköt (2026-10):** tiivis, yksi 44 px rivi per

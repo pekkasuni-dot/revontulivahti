@@ -2870,7 +2870,7 @@ const STATES = {
     await page.evaluate(() => { hapticsOn = false; const sl = $('timeSlider'); sl.value = 5; sl.dispatchEvent(new Event('input', {bubbles: true})); });
     h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
   },
-  // Päätös 122 (6.12.2026): Androidilla järjestelmän oma kosketuspalaute (AppSettings.feedback), ei Capacitor Hapticsia;
+  // Päätös 127 (6.12.2026): Androidilla järjestelmän oma kosketuspalaute (AppSettings.feedback), ei Capacitor Hapticsia;
   // tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (60 ms), X = tap, kytkin = tick, "haptiikka pois" hiljentää.
   'haptiikka-android': async page => {
     const fail = m => { throw new Error('haptiikka-android: ' + m); };

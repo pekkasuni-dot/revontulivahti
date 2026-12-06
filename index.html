@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.452';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.453';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10305,7 +10305,7 @@ document.addEventListener('visibilitychange', ()=>{
 // registerPlugin tulee Capacitorin JS-ytimestä (www/capacitor.js, build-app.mjs), EI natiivisillasta.
 const haptic = SuniUI.createHaptics({isEnabled: () => hapticsOn, tickMinMs: 25});
 const HAPTICS_SUPPORTED = haptic.supported;
-/* Androidin haptiikka (6.12.2026, päätös 122): järjestelmän oma kosketuspalaute (AppSettings.feedback ->
+/* Androidin haptiikka (6.12.2026, päätös 127): järjestelmän oma kosketuspalaute (AppSettings.feedback ->
    View.performHapticFeedback: tick = CLOCK_TICK, tap = VIRTUAL_KEY), EI Capacitor Hapticsin värinää. Syy: Capacitorin
    Android-toteutus on selection = 100 ms ja impact LIGHT = 50 ms värinä (vanha Android 70 / 20 ms); puhelimessa ilman
    voimakkuuden säätöä se surisee täysillä, ja nopeassa vedossa 25 ms välein tulevat värinät menevät päällekkäin.

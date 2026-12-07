@@ -2151,7 +2151,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.462';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2997,10 +2997,10 @@ const AURORA_PLACES = {fromZoom: 5.5, bbox: [12.5, 65.5, 31, 71.1], points: [
   ['Salla', 28.6668, 66.8319, 2], ['Luosto', 26.9182, 67.1582, 3],
   // Ruotsi ja Norja (7.12.2026, Pekan jatkotoive). Tromssa, Kiiruna, Alta, Narvik, Svolvær, Hammerfest, Kirkenes ym. ovat
   // tiilissä jo tasolta 3-5 -> EIVÄT tässä (siirto tänne myöhentäisi niitä). Kautokeino/Karasjok: tiilinimi kaksikielinen.
-  ['Jukkasjärvi', 20.6083, 67.851, 2], ['Gällivare', 20.6605, 67.1353, 2, '耶利瓦勒'], ['Jokkmokk', 19.8379, 66.6059, 3, '约克莫克'],
+  ['Jukkasjärvi', 20.6053, 67.8504, 2], ['Gällivare', 20.6605, 67.1353, 2, '耶利瓦勒'], ['Jokkmokk', 19.8379, 66.6059, 3, '约克莫克'],
   ['Kautokeino', 23.0411, 69.0123, 2, null, 'Guovdageaidnu - Kautokeino'], ['Karasjok', 25.5109, 69.4718, 2, null, 'Kárášjohka - Karasjok'],
-  ['Lyngseidet', 20.2228, 69.5761, 2], ['Skibotn', 20.2731, 69.3897, 3], ['Finnsnes', 17.9812, 69.2296, 3, '芬斯內斯'],
-  ['Andenes', 16.1194, 69.3142, 2], ['Leknes', 13.6114, 68.1475, 2, '萊克內斯'], ['Reine', 13.0889, 67.9322, 3],
+  ['Lyngseidet', 20.219, 69.5763, 2], ['Skibotn', 20.2679, 69.3908, 3, null, 'Skibotn - Ivgobahta - Yykeänperä'], ['Finnsnes', 17.9812, 69.2296, 3, '芬斯內斯'],
+  ['Andenes', 16.1248, 69.3218, 2], ['Leknes', 13.6114, 68.1475, 2, '萊克內斯'], ['Reine', 13.0888, 67.9325, 3, '雷纳'],
   ['Honningsvåg', 25.9779, 70.9803, 2, '洪寧斯沃格'], ['Lakselv', 24.9609, 70.0525, 3],
 ]};
 const AURORA_PLACES_SRC = 'aurora-places';

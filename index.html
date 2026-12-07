@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.454';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.455';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10305,43 +10305,28 @@ document.addEventListener('visibilitychange', ()=>{
 // registerPlugin tulee Capacitorin JS-ytimestä (www/capacitor.js, build-app.mjs), EI natiivisillasta.
 const haptic = SuniUI.createHaptics({isEnabled: () => hapticsOn, tickMinMs: 25});
 const HAPTICS_SUPPORTED = haptic.supported;
-/* Androidin haptiikka (6.12.2026, päätös 127): järjestelmän oma kosketuspalaute (AppSettings.feedback ->
-   View.performHapticFeedback: tick = CLOCK_TICK, tap = VIRTUAL_KEY), EI Capacitor Hapticsin värinää. Syy: Capacitorin
-   Android-toteutus on selection = 100 ms ja impact LIGHT = 50 ms värinä (vanha Android 70 / 20 ms); puhelimessa ilman
-   voimakkuuden säätöä se surisee täysillä, ja nopeassa vedossa 25 ms välein tulevat värinät menevät päällekkäin.
-   Järjestelmän palaute on valmistajan virittämä ja noudattaa puhelimen kosketuspalauteasetusta (pois = ei värinää).
-   Tikitys Androidilla enintään 1 / HAPTIC_ANDROID.tickMinMs. Vanha käännös ilman AppSettings-lisäosaa -> ennallaan.
-   iPhone ennallaan. Haptiikkatesti (Kehittäjä) kutsuu lisäosia suoraan, ei tätä.
-   Korjaus 7.12.2026 (Pekan vanha Samsung: ei värinää lainkaan, vaikka Kosketustoiminnot päällä): tikitys = 'tap'
-   (VIRTUAL_KEY = sama napsahdus kuin järjestelmän näppäimissä), EI CLOCK_TICK: Android 10+ kuvaa sen tekstuuri-tikiksi,
-   jota moni värinämoottori (Samsungin vanhat ERM-moottorit) ei toista lainkaan. Jos järjestelmä ilmoittaa, ettei antanut
-   palautetta (ok false), istunnon loppuun varalle lyhyt värinä HAPTIC_ANDROID.fallbackMs (Haptics.vibrate). */
-const HAPTIC_ANDROID = {tickMinMs: 60, tickType: 'tap', fallbackMs: 12};
-(function androidSystemHaptics(){
-  const as = haptic.supported ? appSettingsPlugin() : null;
-  if(!as) return;
-  let sysFail = false;
-  const vib = () => { try{ const p = hapticPlugin(); const r = p && p.vibrate({duration: HAPTIC_ANDROID.fallbackMs}); if(r && r.catch) r.catch(() => {}); }catch(e){} };
-  const fire = type => {
-    if(!hapticsOn) return;
-    if(type === 'tick') type = HAPTIC_ANDROID.tickType;
-    if(sysFail){ vib(); return; }
-    try{
-      const r = as.feedback({type});
-      if(r && r.then) r.then(v => { if(v && v.ok === false && !sysFail){ sysFail = true; haptic.sysFail = true; vib(); } }, () => {});
-    }catch(e){}
-  };
+/* Androidin haptiikka (päätös 127, 6.12.2026; korjattu 7.12.2026 Pekan Galaxy A51 -testin perusteella):
+   KAIKKI palaute Androidilla = Capacitor Hapticsin impact LIGHT (50 ms, voimakkuus 110/255; Haptiikkatestin rivi 1,
+   "hyvä voimakkuus"). Ennen: aikajana selectionChanged = 100 ms värinä, joka nopeassa vedossa surisi yhtenäisesti
+   (liian voimakas vanhalla Samsungilla). Järjestelmän oma kosketuspalaute (AppSettings.feedback, performHapticFeedback)
+   KOKEILTU 6.12. ja HYLÄTTY: Galaxy A51 ei värissyt lainkaan (Haptiikkatestin rivit 5-7), vaikka Kosketustoiminnot päällä.
+   Tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (värinä ei mene päällekkäin). iPhone ennallaan.
+   Haptiikkatesti (Kehittäjä) kutsuu lisäosia suoraan, ei tätä. */
+const HAPTIC_ANDROID = {tickMinMs: 80, style: 'LIGHT'};
+(function androidHaptics(){
+  const cap = window.Capacitor;
+  if(!haptic.supported || !(cap && cap.getPlatform && cap.getPlatform() === 'android')) return;
   const call0 = haptic.call.bind(haptic);
+  const fire = () => call0('impact', {style: HAPTIC_ANDROID.style});
   Object.assign(haptic, {
     android: true,
     start(){ this.started = true; },
-    tick(){ const now = Date.now(); if(now - this.last < HAPTIC_ANDROID.tickMinMs) return; this.last = now; this.started = true; fire('tick'); },
+    tick(){ const now = Date.now(); if(now - this.last < HAPTIC_ANDROID.tickMinMs) return; this.last = now; this.started = true; fire(); },
     end(){ this.started = false; },
-    impact(){ fire('tap'); },
-    selection(){ this.started = false; fire('tick'); },
+    impact(){ fire(); },
+    selection(){ this.started = false; fire(); },
     call(fn, arg){
-      if(fn === 'impact') fire('tap');
-      else if(fn === 'selectionChanged') fire('tick');
+      if(fn === 'impact' || fn === 'selectionChanged') fire();
       else if(fn !== 'selectionStart' && fn !== 'selectionEnd') call0(fn, arg);
     },
   });
@@ -10426,7 +10411,7 @@ function renderHapticTest(){
   const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
   let on = true; try{ on = hapticsOn; }catch(e){}
   $('hapticTestSum').textContent = plat + ' · ' + (hapticPlugin() ? 'tuki' : 'ei tukea')
-    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · järjestelmän palaute' + (haptic.sysFail ? ' (varavärinä)' : '') : '');
+    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · Android: impact LIGHT' : '');
 }
 async function hapticTest(){
   const p = hapticPlugin(), log = $('hapticTestLog'), lines = [];

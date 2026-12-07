@@ -2870,36 +2870,29 @@ const STATES = {
     await page.evaluate(() => { hapticsOn = false; const sl = $('timeSlider'); sl.value = 5; sl.dispatchEvent(new Event('input', {bubbles: true})); });
     h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
   },
-  // Päätös 127 (6.12.2026): Androidilla järjestelmän oma kosketuspalaute (AppSettings.feedback), ei Capacitor Hapticsia;
-  // tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (60 ms), kaikki = tap (7.12.: tick ei värissyt Samsungilla), "haptiikka pois" hiljentää.
+  // Päätös 127 (korjattu 7.12.2026): Androidilla kaikki palaute = Haptics impact LIGHT (Galaxy A51: järjestelmän palaute
+  // ei värissyt, impact LIGHT hyvä); tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (80 ms), "haptiikka pois" hiljentää.
   'haptiikka-android': async page => {
     const fail = m => { throw new Error('haptiikka-android: ' + m); };
     const hap = () => page.evaluate(() => { const h = window.__hap.slice(); window.__hap.length = 0; return h; });
-    if(!(await page.evaluate(() => haptic.android))) fail('järjestelmän palaute ei käytössä');
+    if(!(await page.evaluate(() => haptic.android))) fail('Android-haptiikka ei käytössä');
     await hap();
     await page.evaluate(() => { const sl = $('timeSlider'); sl.step = 'any'; });
-    for(const v of [0.5, 1, 1.4, 2]){ await page.evaluate(v => { const sl = $('timeSlider'); sl.value = v; sl.dispatchEvent(new Event('input', {bubbles: true})); }, v); await page.waitForTimeout(80); }
+    for(const v of [0.5, 1, 1.4, 2]){ await page.evaluate(v => { const sl = $('timeSlider'); sl.value = v; sl.dispatchEvent(new Event('input', {bubbles: true})); }, v); await page.waitForTimeout(100); }
     await page.evaluate(() => $('timeSlider').dispatchEvent(new Event('change', {bubbles: true})));
     let h = await hap();
-    if(h.join(',') !== 'fb:tap,fb:tap') fail('aikajana ' + h.join(','));
-    // Nopea veto: 10 tunnin vaihtoa samassa tehtävässä -> vain yksi tikki (raja 60 ms).
+    if(h.join(',') !== 'impact:LIGHT,impact:LIGHT') fail('aikajana ' + h.join(','));
+    // Nopea veto: 10 tunnin vaihtoa samassa tehtävässä -> vain yksi värinä (raja 80 ms).
     await page.evaluate(() => { const sl = $('timeSlider'); for(let v = 3; v <= 12; v++){ sl.value = v; sl.dispatchEvent(new Event('input', {bubbles: true})); } });
-    h = await hap(); if(h.length !== 1 || h[0] !== 'fb:tap') fail('tiheysraja ' + h.join(','));
-    // X-nappi -> tap; kytkin -> tick.
+    h = await hap(); if(h.join(',') !== 'impact:LIGHT') fail('tiheysraja ' + h.join(','));
     await page.click('#infoBar'); await page.waitForTimeout(600); await hap();
     await page.click('#infoClose'); await page.waitForTimeout(300);
-    h = await hap(); if(!h.includes('fb:tap') || h.some(x => !x.startsWith('fb:'))) fail('X ' + h.join(','));
+    h = await hap(); if(!h.includes('impact:LIGHT') || h.some(x => x !== 'impact:LIGHT')) fail('X ' + h.join(','));
     await page.waitForTimeout(100);
-    await page.evaluate(() => haptic.selection()); h = await hap(); if(h.join(',') !== 'fb:tap') fail('valinta ' + h.join(','));
-    await page.evaluate(() => haptic.call('impact', {style: 'MEDIUM'})); h = await hap(); if(h.join(',') !== 'fb:tap') fail('impact MEDIUM ' + h.join(','));
+    await page.evaluate(() => haptic.selection()); h = await hap(); if(h.join(',') !== 'impact:LIGHT') fail('valinta ' + h.join(','));
+    await page.evaluate(() => haptic.call('impact', {style: 'MEDIUM'})); h = await hap(); if(h.join(',') !== 'impact:LIGHT') fail('impact MEDIUM ' + h.join(','));
     await page.evaluate(() => { hapticsOn = false; haptic.last = 0; haptic.tick(); haptic.impact(); haptic.selection(); });
     h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
-    // 7.12.2026: järjestelmä ei antanut palautetta (ok false) -> lyhyt varavärinä loppuistunnon.
-    await page.evaluate(() => { hapticsOn = true; window.__fbOk = false; haptic.last = 0; haptic.impact(); });
-    await page.waitForTimeout(50);
-    h = await hap(); if(h.join(',') !== 'fb:tap,vibrate') fail('varavärinä ' + h.join(','));
-    await page.evaluate(() => { haptic.last = 0; haptic.tick(); }); await page.waitForTimeout(50);
-    h = await hap(); if(h.join(',') !== 'vibrate') fail('varavärinä 2 ' + h.join(','));
     console.log('haptiikka-android OK');
   },
   'yo-kaavio':     async page => {
@@ -3597,8 +3590,8 @@ for(const size of sizes){
     if(state === 'haptiikka-android') await ctx.addInitScript(() => {
       // Android-sovellus simuloituna: Haptics-kutsut nimellään, AppSettings.feedback muodossa fb:<tyyppi>.
       window.__hap = [];
-      const rec = new Proxy({}, {get: (o, fn) => async () => { window.__hap.push(fn); }});
-      const as = {feedback: async ({type}) => { window.__hap.push('fb:' + type); return {ok: window.__fbOk !== false}; }, insets: async () => ({bottom: 0})};
+      const rec = new Proxy({}, {get: (o, fn) => async arg => { window.__hap.push(fn + ':' + (arg && arg.style || '')); }});
+      const as = {feedback: async ({type}) => { window.__hap.push('fb:' + type); return {ok: true}; }, insets: async () => ({bottom: 0})};
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: n => n === 'Haptics' || n === 'AppSettings',
         registerPlugin: name => name === 'Haptics' ? rec : name === 'AppSettings' ? as : name !== 'Preferences' ? {} : {
         get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),

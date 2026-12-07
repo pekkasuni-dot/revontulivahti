@@ -2143,20 +2143,21 @@ const STATES = {
     await page.click('#cameraGridSheet .is-grip-zone'); await page.waitForTimeout(700);
     if(await page.evaluate(() => $('cameraGridBackdrop').classList.contains('open'))) throw new Error('ikkuna-ruudukko: kahva ei sulkenut');
     console.log('ikkuna-ruudukko: OK'); },
-  // Päätös 141 (7.12.2026): videokameroilla (liveImage:false) ruudukossa tekstiruutu "Avaa live" kiinteän kansikuvan tilalla.
+  // Päätös 141 (7.12.2026): videokameroilla (liveImage:false) kansikuva tummennetun verhon takana, päällä "Avaa live".
   'ruudukko-avaa-live': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
     const r = await page.evaluate(() => {
       const items = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')];
       const video = items.filter(i => i.dataset.type === 'video');
       return {video: video.length, tiles: video.filter(i => i.querySelector('.rv-cam-live')).length,
-        videoImgs: video.filter(i => i.querySelector('img')).length,
+        videoImgs: video.filter(i => i.querySelector('.rv-cam-live img')).length,
+        scrim: video[0] && getComputedStyle(video[0].querySelector('.rv-cam-live-cta')).backgroundColor,
         otherTiles: items.filter(i => i.dataset.type !== 'video' && i.querySelector('.rv-cam-live')).length,
         text: video[0] && video[0].querySelector('.rv-cam-live span').textContent,
         badge: video[0] && getComputedStyle(video[0].querySelector('.rv-cam-type')).display,
         h: video[0] && video[0].querySelector('.rv-cam-live').getBoundingClientRect().height,
         w: video[0] && video[0].querySelector('.rv-cam-live').getBoundingClientRect().width};
     });
-    if(!r.video || r.tiles !== r.video || r.videoImgs || r.otherTiles) throw new Error('ruudukko-avaa-live: ' + JSON.stringify(r));
+    if(!r.video || r.tiles !== r.video || r.videoImgs !== r.video || r.otherTiles) throw new Error('ruudukko-avaa-live: ' + JSON.stringify(r));
     if(r.text !== await page.evaluate(() => t('cam.openLive')) || r.badge !== 'none') throw new Error('ruudukko-avaa-live: teksti/merkki ' + JSON.stringify(r));
     if(Math.abs(r.w / r.h - 16/9) > .05) throw new Error('ruudukko-avaa-live: mittasuhde ' + JSON.stringify(r));
     console.log('ruudukko-avaa-live: OK ' + JSON.stringify(r)); },

@@ -331,13 +331,17 @@
   .rv-cam-grid-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
   .rv-cam-grid-item .label{padding:6px 8px;font-size:11.5px;color:var(--ink);font-weight:600}
   .rv-cam-grid-item.off img{opacity:.4}
-  /* Videokamera ruudukossa (päätös 141): kiinteän kansikuvan tilalla tekstiruutu "Avaa live", sama 16:9-koko. */
-  .rv-cam-live{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-    background:linear-gradient(160deg,var(--surface-raised),var(--night));color:var(--accent);font-size:12px;font-weight:600}
-  .rv-cam-live svg{width:30px;height:30px;padding:6px 5px 6px 7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
-  .rv-cam-live span{color:var(--ink)}
+  /* Videokamera ruudukossa (päätös 141): kiinteä kansikuva tummennetun verhon takana, päällä "Avaa live". */
+  .rv-cam-live{position:relative;aspect-ratio:16/9;background:linear-gradient(160deg,var(--surface-raised),var(--night))}
+  .rv-cam-live img{position:absolute;inset:0;height:100%}
+  .rv-cam-live-cta{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:color-mix(in srgb,var(--night) 62%,transparent);color:var(--accent);font-size:12px;font-weight:600}
+  .rv-cam-live-cta svg{width:30px;height:30px;padding:6px 5px 6px 7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;
+    background:color-mix(in srgb,var(--night) 40%,transparent)}
+  .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
   .rv-cam-grid-item.off .rv-cam-live{opacity:.4}
+  .rv-cam-grid-item.off .rv-cam-live img{opacity:1}
   .rv-cam-grid-item.off .label{color:var(--dim)}
   .rv-cam-grid-item .label .nb{display:block;font-weight:400;font-size:10.5px;color:var(--info)}
   #cameraGridOthers{margin-top:14px}
@@ -2158,7 +2162,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.464';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.465';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7658,14 +7662,18 @@ async function openCameraGrid(){
       img.removeAttribute('src');   // ei lähetystä: ei vanhaa kuvaa ilman aikaleimaa
       item.classList.add('failed');
     } else if(video){
-      // Videokamera (päätös 141, 7.12.2026): kanavan kansikuva on kiinteä (usein mainoskuva), joten sen
-      // tilalle tekstiruutu "Avaa live" (YouTuben kuvaa ei näytetä eikä muokata). Napautus avaa kortin ja
-      // virallisen upotuksen kuten ennen (päätökset 66 ja 76).
+      // Videokamera (päätös 141, 7.12.2026): kanavan kansikuva on kiinteä (usein mainoskuva). Kuva näkyy
+      // sellaisenaan tummennetun verhon takaa, verhon päällä toistokuvake ja "Avaa live". Napautus avaa kortin ja
+      // virallisen upotuksen kuten ennen (päätökset 66 ja 76). Kuva ei lataudu -> pelkkä tumma ruutu tekstillä.
       item.classList.add('live-tile');
-      img = document.createElement('div');
-      img.className = 'rv-cam-live';
-      img.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span></span>';
-      img.querySelector('span').textContent = t('cam.openLive');
+      const tile = document.createElement('div');
+      tile.className = 'rv-cam-live';
+      img.onerror = ()=>{ img.remove(); };
+      img.src = cameraThumbFallbackUrl(camVideoId(cam));
+      tile.appendChild(img);
+      tile.insertAdjacentHTML('beforeend', '<div class="rv-cam-live-cta"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span></span></div>');
+      tile.querySelector('span').textContent = t('cam.openLive');
+      img = tile;
     } else {
       img.onerror = ()=>{
         img.onerror = ()=>{ moveGridItemToOthers(cam, item); };  // molemmat epäonnistuivat

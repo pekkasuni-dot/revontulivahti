@@ -653,6 +653,41 @@ const STATES = {
     await page.evaluate(() => map.jumpTo({center: [25, 67.4], zoom: map.getContainer().clientWidth < 700 ? 4.9 : 5.6}));
     await page.waitForTimeout(1500);
   },
+  // Pompahdus (2026-12-07): zoomaus lähemmäs -> kuvake kasvaa pisteestä pienellä ylityksellä ja asettuu (op 1);
+  // jatkuva zoom ei aloita animaatiota alusta; vähennetty liike = ei ylitystä. Välikuvat kamera-pompahdus-*.png.
+  'kamera-pompahdus': async page => {
+    await kokeiluCams(page);
+    if(await page.evaluate(() => state.auroraOn)) await page.evaluate(() => toggleAurora());
+    await page.evaluate(() => map.jumpTo({center: [25, 67.4], zoom: 3}));
+    await page.waitForTimeout(800);
+    const r = await page.evaluate(async () => {
+      const id = Object.entries(camBigZ).filter(([, z]) => isFinite(z) && z > 3.5 && z < 7).sort((a, b) => a[1] - b[1])[0];
+      if(!id) return {err: 'ei kameraa'};
+      const [cid, z] = id, samples = [];
+      if(camOp[cid] !== 0) return {err: 'alussa ei piste ' + camOp[cid]};
+      // Jatkuva zoom rajan yli (8 askelta / 16 ms) - animaatio ei saa alkaa alusta.
+      for(let i = 0; i <= 8; i++){ map.jumpTo({zoom: z - 0.2 + i * 0.05}); await new Promise(r => requestAnimationFrame(r)); samples.push(camOp[cid]); }
+      const t0 = performance.now();
+      while(performance.now() - t0 < 600){ await new Promise(r => requestAnimationFrame(r)); samples.push(camOp[cid]); }
+      return {cid, z, max: Math.max(...samples), end: camOp[cid], samples: samples.map(v => +v.toFixed(3))};
+    });
+    if(r.err) throw new Error('kamera-pompahdus: ' + r.err);
+    if(!(r.max > 1.05 && r.max < 1.2) || r.end !== 1) throw new Error('kamera-pompahdus: ' + JSON.stringify(r));
+    for(let i = 1; i < r.samples.length; i++) if(r.samples[i] < r.samples[i - 1] - 0.2) throw new Error('kamera-pompahdus: hyppy ' + JSON.stringify(r.samples));
+    // Kutistus: takaisin pisteeksi, ei ylitystä alle 0.
+    const s2 = await page.evaluate(async z => { map.jumpTo({zoom: z - 0.5}); const out = []; const t0 = performance.now();
+      while(performance.now() - t0 < 400){ await new Promise(r => requestAnimationFrame(r)); out.push(Math.min(...Object.values(camOp))); } return out; }, r.z);
+    if(Math.min(...s2) < 0) throw new Error('kamera-pompahdus: kutistus alle 0');
+    // Vähennetty liike.
+    await page.emulateMedia({reducedMotion: 'reduce'});
+    const m = await page.evaluate(async ({cid, z}) => { map.jumpTo({zoom: z + 0.3}); let mx = 0; const t0 = performance.now();
+      while(performance.now() - t0 < 400){ await new Promise(r => requestAnimationFrame(r)); mx = Math.max(mx, camOp[cid]); } return {mx, end: camOp[cid]}; }, r);
+    await page.emulateMedia({reducedMotion: 'no-preference'});
+    if(m.mx > 1.0001 || m.end !== 1) throw new Error('kamera-pompahdus: vähennetty liike ' + JSON.stringify(m));
+    console.log('  kamera-pompahdus ok:', r.cid, 'raja z', r.z.toFixed(2), 'huippu', r.max.toFixed(3));
+    await page.evaluate(z => map.jumpTo({zoom: z + 0.5}), r.z);
+    await page.waitForTimeout(800);
+  },
   kamera:    async page => {
     await page.waitForFunction(() => typeof state !== 'undefined' && state.cameras && state.cameras.length, null, {timeout: 15000})
       .catch(() => page.click('#camerasBtn'));

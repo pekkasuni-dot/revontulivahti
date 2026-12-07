@@ -1481,7 +1481,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     aina näkyvissä, `CAM_DOT`) + `cameras` (symbol). Kaikki kamerat samanarvoisia
     (järjestys = tunnisteen aakkosjärjestys `camOrder`). Iso kuvake EI SAA vaihtua
     pieneksi lähemmäs zoomatessa -> raja-zoom lasketaan etukäteen (`camBigZoom()`,
-    `CAM_BIG`), näkyvyys feature-state `op` + oma 300 ms häivytys
+    `CAM_BIG`), koko feature-state `op` + pompahdus (päätös 139, 7.12.2026: kiekko = circle-taso `cameras-dot`, kuvakkeessa vain symboli, easeOutBack 420 ms, vähennetty liike 150 ms)
     (`updateCameraIcons()`); MapLibren oma törmäystarkistus antoi ketjureaktion
     takia vaihtoja. Napautus `cameraAtPoint()` (näkyvä kuvake, sitten piste
     44 px alueella). `queryRenderedFeatures` vaatii

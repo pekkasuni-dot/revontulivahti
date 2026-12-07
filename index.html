@@ -340,6 +340,8 @@
     background:color-mix(in srgb,var(--night) 40%,transparent)}
   .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
+  .rv-cam-sort{display:flex;margin:0 0 12px}
+  .rv-cam-sort button{flex:1}
   .rv-cam-grid-item.off .rv-cam-live{opacity:.4}
   .rv-cam-grid-item.off .rv-cam-live img{opacity:1}
   .rv-cam-grid-item.off .label{color:var(--dim)}
@@ -1788,6 +1790,7 @@
       <button class="panel-close sheet-close gbtn-sm" id="cameraGridClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
     </div>
     <div class="rv-modal-body">
+    <div class="seg rv-cam-sort" id="camSortSeg" role="radiogroup" aria-label="Järjestys" data-i18n-aria="cam.sort"></div>
     <div id="cameraGrid"></div>
     <div id="cameraGridOthers"></div>
     </div>
@@ -2162,7 +2165,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.469';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.470';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7633,6 +7636,7 @@ function moveGridItemToOthers(cam, item){
   row.addEventListener('click', ev=>{ ev.preventDefault(); closeCameraGrid(); openCameraCard(cam.id); });
   others.appendChild(row);
 }
+function camSortMode(){ try{ return localStorage.getItem('rv-cam-sort') === 'name' ? 'name' : 'near'; }catch(e){ return 'near'; } }
 async function openCameraGrid(){
   ytPreconnect();
   await ensureCamerasLoaded();
@@ -7641,13 +7645,18 @@ async function openCameraGrid(){
   const others = $('cameraGridOthers');
   grid.innerHTML = '';
   others.innerHTML = '';
-  // Järjestys (8.12.2026, Pekan toive): lähin ensin oma sijainnista, ilman sijaintia kartan keskipisteestä.
-  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun (lähin ensin nekin).
+  // Järjestys (8.12.2026, Pekan toive): valinta ikkunan yläreunassa (`#camSortSeg`, `rv-cam-sort`):
+  // 'near' = lähin ensin omasta sijainnista, ilman sijaintia kartan keskipisteestä (oletus); 'name' = aakkosittain.
+  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun kummassakin.
+  const sort = camSortMode();
+  renderSeg($('camSortSeg'), [['near', t('cam.sortNear')], ['name', t('cam.sortName')]], sort,
+    v => { try{ localStorage.setItem('rv-cam-sort', v); }catch(e){} haptic.selection && haptic.selection(); openCameraGrid(); });
   const ref = state.ownLoc || (map ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : null);
   const camDist = c => ref && Number.isFinite(c.lat) && Number.isFinite(c.lon)
     ? AuroraCore.distKm(ref.lat, ref.lon, c.lat, c.lon) : Infinity;
-  [...(state.cameras||[])].map(c => [c, camOffline(c) ? 1 : 0, camDist(c)])
-    .sort((a, b)=> a[1] - b[1] || a[2] - b[2]).map(x => x[0]).forEach(cam=>{
+  const coll = new Intl.Collator(langLocale());
+  [...(state.cameras||[])].map(c => [c, camOffline(c) ? 1 : 0, sort === 'name' ? 0 : camDist(c), camName(c)])
+    .sort((a, b)=> a[1] - b[1] || a[2] - b[2] || coll.compare(a[3], b[3])).map(x => x[0]).forEach(cam=>{
     const item = document.createElement('div');
     const type = camType(cam);
     item.className = 'rv-cam-grid-item' + (camOffline(cam) ? ' off' : '');

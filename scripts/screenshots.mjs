@@ -2164,7 +2164,7 @@ const STATES = {
   // Ruudukon järjestys (8.12.2026): lähin ensin omasta sijainnista, ei lähetystä -kamerat lopussa.
   'ruudukko-lahin': async page => { await kokeiluCams(page);
     const check = async (loc) => page.evaluate(async (loc) => {
-      state.ownLoc = loc; await openCameraGrid();
+      localStorage.setItem('rv-cam-sort', 'near'); state.ownLoc = loc; await openCameraGrid();
       const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
       const cams = ids.map(id => state.cameras.find(c => c.id === id));
       const d = cams.map(c => [camOffline(c) ? 1 : 0, AuroraCore.distKm(loc.lat, loc.lon, c.lat, c.lon)]);
@@ -2175,7 +2175,21 @@ const STATES = {
       const r = await check(loc);
       if(!r.ok || !r.n) throw new Error('ruudukko-lahin: ' + JSON.stringify({loc, r}));
       console.log('ruudukko-lahin: OK ' + JSON.stringify({loc, first: r.first}));
-    } },
+    }
+    // Valikko: Aakkosittain-napautus järjestää nimen mukaan (ei lähetystä -kamerat lopussa), valinta muistetaan.
+    await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(600);
+    await page.click('#camSortSeg button:nth-child(2)'); await page.waitForTimeout(900);
+    await page.screenshot({path: page.__shot ? page.__shot('aakkoset') : undefined}).catch(() => {});
+    const n = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
+      const cams = ids.map(id => state.cameras.find(c => c.id === id)), coll = new Intl.Collator(langLocale());
+      const ok = cams.every((c, i) => !i || (camOffline(cams[i-1]) ? 1 : 0) < (camOffline(c) ? 1 : 0)
+        || ((camOffline(cams[i-1]) ? 1 : 0) === (camOffline(c) ? 1 : 0) && coll.compare(camName(cams[i-1]), camName(c)) <= 0));
+      return {ok, saved: localStorage.getItem('rv-cam-sort'), sel: $('camSortSeg').querySelector('[aria-checked=true]').textContent,
+        h: $('camSortSeg').getBoundingClientRect().height, first: cams.slice(0, 3).map(camName)};
+    });
+    if(!n.ok || n.saved !== 'name' || n.h < 30) throw new Error('ruudukko-lahin: aakkoset ' + JSON.stringify(n));
+    console.log('ruudukko-lahin: aakkoset OK ' + JSON.stringify(n)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
   'ikkuna-kaavio': async page => { await glassMap(page); await openSheet(page, 'info', true);
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };

@@ -2151,7 +2151,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.461';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2989,12 +2989,19 @@ const WORLD_LABEL_SOURCE = () => ({type:'geojson', data: worldLabelsGeoJSON()});
 // AURORA_PLACES.fromZoom. Sijainnit OpenFreeMapin place-pisteistä (Levi = Sirkka, Abisko OSM). Samat nimet suodatetaan
 // tiilitasoista ALUEEN sisällä (AURORA_PLACES.bbox), ettei nimi näy kahdesti. Törmätessä kaupungit (vt-label-city) voittavat,
 // tämän listan sisällä pienempi prio. [nimi, lon, lat, prio, kiinaksi (OSM name:zh, jos on), tiilinimi jos eri]
-const AURORA_PLACES = {fromZoom: 5.5, bbox: [18, 65.5, 31, 70.3], points: [
+const AURORA_PLACES = {fromZoom: 5.5, bbox: [12.5, 65.5, 31, 71.1], points: [
   ['Sodankylä', 26.5897, 67.4191, 1, '索丹屈莱'], ['Kittilä', 24.9094, 67.6521, 1], ['Levi', 24.8058, 67.8077, 1, null, 'Sirkka'],
   ['Inari', 27.0264, 68.9063, 1, '伊纳里'], ['Saariselkä', 27.4178, 68.4214, 2, '萨里塞尔凯'], ['Ivalo', 27.5345, 68.6588, 3, '伊瓦洛'],
   ['Utsjoki', 27.025, 69.9077, 2, '烏茨約基'], ['Kilpisjärvi', 20.8733, 69.0165, 1, '基尔皮斯耶尔维'], ['Abisko', 18.8316, 68.3495, 1],
   ['Muonio', 23.6776, 67.9594, 2], ['Enontekiö', 23.644, 68.3855, 2, '埃農泰基厄'], ['Pello', 23.9674, 66.7749, 2],
   ['Salla', 28.6668, 66.8319, 2], ['Luosto', 26.9182, 67.1582, 3],
+  // Ruotsi ja Norja (7.12.2026, Pekan jatkotoive). Tromssa, Kiiruna, Alta, Narvik, Svolvær, Hammerfest, Kirkenes ym. ovat
+  // tiilissä jo tasolta 3-5 -> EIVÄT tässä (siirto tänne myöhentäisi niitä). Kautokeino/Karasjok: tiilinimi kaksikielinen.
+  ['Jukkasjärvi', 20.6083, 67.851, 2], ['Gällivare', 20.6605, 67.1353, 2, '耶利瓦勒'], ['Jokkmokk', 19.8379, 66.6059, 3, '约克莫克'],
+  ['Kautokeino', 23.0411, 69.0123, 2, null, 'Guovdageaidnu - Kautokeino'], ['Karasjok', 25.5109, 69.4718, 2, null, 'Kárášjohka - Karasjok'],
+  ['Lyngseidet', 20.2228, 69.5761, 2], ['Skibotn', 20.2731, 69.3897, 3], ['Finnsnes', 17.9812, 69.2296, 3, '芬斯內斯'],
+  ['Andenes', 16.1194, 69.3142, 2], ['Leknes', 13.6114, 68.1475, 2, '萊克內斯'], ['Reine', 13.0889, 67.9322, 3],
+  ['Honningsvåg', 25.9779, 70.9803, 2, '洪寧斯沃格'], ['Lakselv', 24.9609, 70.0525, 3],
 ]};
 const AURORA_PLACES_SRC = 'aurora-places';
 const AURORA_PLACES_SOURCE = () => ({type:'geojson', data: {type:'FeatureCollection',

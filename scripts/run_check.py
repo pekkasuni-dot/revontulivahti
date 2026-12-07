@@ -34,7 +34,7 @@ import urllib.request
 
 PAGES_RAW = "https://raw.githubusercontent.com/pekkasuni-dot/revontulivahti/gh-pages/data/"
 ECMWF_ROOT = "https://data.ecmwf.int/forecasts"
-DWD_BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
+DWD_V1 = "https://opendata.dwd.de/weather/nwp/v1/m/icon-eu/p"
 FMI = "https://opendata.fmi.fi"
 UA = {"User-Agent": "revontulivahti (github.com/pekkasuni-dot/revontulivahti)"}
 HARMONIE_HORIZON_H = 27
@@ -45,7 +45,7 @@ H = 3600_000
 # fetch-*-icon_eu.py). tests/test_run_check.py tarkistaa, että luvut täsmäävät skripteihin.
 LAST_STEP = {"ecmwf": 48, "ecmwf7d": 216, "icon_eu": 30}
 WIND_LEVELS = ["surface", "850", "500", "300"]
-ICON_WIND = {"surface": ("u_10m", "U_10M", None), "850": ("u", "U", 850), "500": ("u", "U", 500), "300": ("u", "U", 300)}
+ICON_WIND = {"surface": ("U_10M", None), "850": ("U", 850), "500": ("U", 500), "300": ("U", 300)}
 HARMONIE_PRODUCER = {"clouds": ("harmonie_scandinavia_surface", "TotalCloudCover", "0"),
                      "surface": ("harmonie_scandinavia_surface", "WindUMS", "0"),
                      "850": ("harmonie_scandinavia_pressure", "WindUMS", "850"),
@@ -128,15 +128,15 @@ def ecmwf_urls(run, step):
 
 
 def icon_url(run, kind, level=None):
+    """DWD:n v1-hakemisto (2026-12-04, vanha icon-eu/grib/ poistettu), sama kuin icon_eu_native.url."""
     d = utc(run)
-    hh, ts = d.strftime("%H"), d.strftime("%Y%m%d%H")
     step = LAST_STEP["icon_eu"]
     if kind == "clouds":
-        return f"{DWD_BASE}/{hh}/clct/icon-eu_europe_regular-lat-lon_single-level_{ts}_{step:03d}_CLCT.grib2.bz2"
-    dir_, code, hpa = ICON_WIND[level]
-    if hpa is None:
-        return f"{DWD_BASE}/{hh}/{dir_}/icon-eu_europe_regular-lat-lon_single-level_{ts}_{step:03d}_{code}.grib2.bz2"
-    return f"{DWD_BASE}/{hh}/{dir_}/icon-eu_europe_regular-lat-lon_pressure-level_{ts}_{step:03d}_{hpa}_{code}.grib2.bz2"
+        param, hpa = "CLCT", None
+    else:
+        param, hpa = ICON_WIND[level]
+    lv = f"/lvt1/100/lv1/{hpa * 100}" if hpa else ""
+    return f"{DWD_V1}/{param}{lv}/r/{d.strftime('%Y-%m-%dT%H:%M')}/s/PT{step:03d}H00M.grib2"
 
 
 def newer_available(published, now_ms, every_h, urls_for, exists=http_exists):

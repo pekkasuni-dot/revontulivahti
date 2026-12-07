@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """
+2026-12-04 (DWD:n hakemistomuutos): vanha weather/nwp/icon-eu/grib/ poistettiin (viimeinen ajo
+2026-12-03 00 UTC). Data haetaan nyt v1-hakemistosta, jossa ICON-EU on VAIN mallin omassa kolmiohilassa;
+icon_eu_native.py interpoloi sen samaan 0,0625°-ruudukkoon kuin entinen regular-lat-lon-tuote ->
+julkaistu data ennallaan. Alla olevat tiedostonimikuvaukset ovat historiaa.
+
 Hakee DWD ICON-EU -tuuliennusteen (U/V-komponentit) NELJALLE korkeudelle
 (pinta 10 m, 850/500/300 hPa) SUORAAN DWD:n avoimesta datasta
 (opendata.dwd.de, GRIB2) ja kirjoittaa per taso
@@ -26,23 +31,17 @@ TIEDOSTOMUOTO: meta + per-askel-tiedostot, sama periaate kuin pilvi-
 ICON-EU:ssa (ks. fetch-clouds-icon_eu.py:n docstring) - selain lataa
 vain 1-2 askelta kerrallaan.
 
-Vaatii: cfgrib, xarray, numpy + apt-paketti libeccodes-dev CI:ssa.
+Vaatii: eccodes, scipy, numpy (requirements.txt).
 """
 
-import base64, bz2, datetime, glob, json, os, sys, tempfile, time
+import base64, datetime, json, os, sys, time
 import urllib.request
 import numpy as np
 from model_areas import ICON_EU_LAT0, ICON_EU_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
-
-try:
-    import cfgrib
-except ImportError as e:
-    print(f"VIRHE: Paketti puuttuu: {e}\nAsenna: pip install cfgrib xarray numpy", file=sys.stderr)
-    sys.exit(1)
-
-BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
+import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
+import data_schema   # kenttä schema (päätös 126)
 STEPS = list(range(0, 31))         # 0-30 h tunneittain, sama kuin pilvi-ICON-EU
 RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]
 
@@ -89,13 +88,9 @@ CLEANUP = [f"{OUT_DIR}/wind-{MODEL}-{level_key}-*.json"]   # keskeneräinen ajo 
 
 
 def url_for(run_dt, field_dir, field_code, step, hpa):
-    hh = f"{run_dt.hour:02d}"
-    ts = run_dt.strftime("%Y%m%d%H")
-    if cfg["kind"] == "single-level":
-        fname = f"icon-eu_europe_regular-lat-lon_single-level_{ts}_{step:03d}_{field_code}.grib2.bz2"
-    else:
-        fname = f"icon-eu_europe_regular-lat-lon_pressure-level_{ts}_{step:03d}_{hpa}_{field_code}.grib2.bz2"
-    return f"{BASE}/{hh}/{field_dir}/{fname}"
+    # 2026-12-04: DWD:n v1-hakemisto (vanha icon-eu/grib/ poistettu), ks. icon_eu_native.py.
+    # field_dir ei enää käytössä (v1: hakemisto = suureen koodi).
+    return icon_eu_native.url(run_dt, field_code, step, hpa if cfg["kind"] == "pressure-level" else None)
 
 
 def url_exists(url):
@@ -139,8 +134,7 @@ def download_grib(url):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
-                comp = r.read()
-            return bz2.decompress(comp)
+                return r.read()   # v1: pakkaamaton GRIB2
         except Exception as e:
             if getattr(e, "code", None) == 404:   # ajo keskeneräinen (KATSELMOINTI 1.13)
                 run_guard.keep_previous(f"{MODEL} {level_key}", f"tiedosto puuttuu ({url})", CLEANUP)
@@ -149,26 +143,18 @@ def download_grib(url):
             time.sleep(3 * (attempt + 1))
 
 
+REGRID = None
+
+
 def parse_grib(raw_bytes):
-    tmp = tempfile.mktemp(suffix=".grib2")
-    with open(tmp, "wb") as f:
-        f.write(raw_bytes)
-    try:
-        ds_list = cfgrib.open_datasets(tmp)
-        ds = ds_list[0]
-        name = list(ds.data_vars)[0]
-        da = ds[name].load()
-        return da.values, da.latitude.values, da.longitude.values
-    finally:
-        for leftover in [tmp] + glob.glob(tmp + ".*.idx"):
-            try:
-                os.unlink(leftover)
-            except Exception:
-                pass
+    """GRIB2 (kolmiohila) -> (data 2D, lat 1D, lon 1D) 0,0625°-ruudukossa (icon_eu_native.py)."""
+    vals, uuid = icon_eu_native.read_values(raw_bytes)
+    return REGRID(vals, uuid), REGRID.lat, REGRID.lon
 
 
 run = pick_latest_run()
 print(f"Kaytetaan ajoa: {run.isoformat()}")
+REGRID = icon_eu_native.regridder_for(run, [r for r in candidate_runs() if r < run])
 
 grid_computed = False
 lat_out = lon_out = None
@@ -217,6 +203,7 @@ for step_idx, step in enumerate(STEPS):
 times_ms = [int(run.timestamp() * 1000) + s * 3_600_000 for s in STEPS]
 
 meta = {
+    "schema": data_schema.WIND,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "level": level_key,

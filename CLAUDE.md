@@ -531,7 +531,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       arvon 1,19 %:iin (ali 6 %:n rajan) ALLE yhden hilaruudun levyisella
       alueella - mitaton, EI korjattu/sumennettu (lopullinen
       `clamp(cv,0,1)` jo estaa varsinaisen renderointivirheen).
-    - **ICON-EU (DWD)**: `scripts/fetch-clouds-icon_eu.py` →
+    - **ICON-EU (DWD)** (**2026-12-04: DWD poisti `weather/nwp/icon-eu/grib/`; haku nyt `weather/nwp/v1/m/icon-eu/p/...`, data vain kolmiohilassa -> `scripts/icon_eu_native.py` interpoloi samaan 0,0625°-ruudukkoon; ei VIS-kenttää -> ICON-EU:n sumu pois. Alla olevat tiedostonimet ja bz2 historiaa.**): `scripts/fetch-clouds-icon_eu.py` →
       `data/clouds-icon_eu-meta.json` + `data/clouds-icon_eu-step00..30.json`,
       suoraan `opendata.dwd.de`:n GRIB2-tiedostoista (EI Open-Meteon kautta —
       kokeiltu, vaihdettu pois kaupallisen käytön rajoituksen ja kattavuus-
@@ -630,6 +630,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       `meteorologit-kartta` (ilman `--time`: simuloitu kello + tuuli + pilvet jumittaa kuvauksen), `meteorologit-lippu`,
       `malli-yo`, `malli-viikko`, `--model=edited`.
       **Kalibrointiloki (päätös 47) omana työnkulkunaan `kpcal-loki.yml` -> haara `kpcal-loki` (23.11.2026, jatkuu 15.12. jälkeen).**
+      **R-lukuloki (päätös 125, 6.12.2026):** `rindeksi-loki.yml` (ajastin 10 min, vain kun jollain R-asemalla pimeää, `schedule.js` `darkOnly: 'r'`/`R_POINTS`)
+      -> `scripts/rindeksi-log.mjs` -> haara `rindeksi-loki` (Ilmatieteen laitoksen R-luku + RX, CC BY 4.0; rivi vain päivittyneestä arvosta, kenttärakenne luetaan
+      yleisesti `scripts/vertailu/rindeksi.mjs`, raakatiedosto kerran vrk `raw/`). Totuusaineisto yhteiselle mahdollisuusprosentille. Testi `tests/rindeksi.test.mjs`.
       **Ennustevertailuloki (2026-10-27, väliaikainen):** `ennustevertailu.yml` (ajastin xx.30) kirjaa tunneittain
       testipaikoille IL editoitu / HARMONIE / ECMWF 1-72 h etukäteen + havainnot (FMI n_man, Lyngen METAR ENSR)
       haaraan `ennuste-loki` (RAPORTTI.md, status.json); 17.11.-15.12.2026, ks. MUISTIO-selvitykset.md "Ennustevertailuloki".
@@ -1283,7 +1286,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     `@capacitor/haptics` (`haptic`-olio: `selectionStart/selectionChanged/selectionEnd`, `impact` pitkälle
     painallukselle). Kevyt valintanaksahdus, kun aikajana tai kaavion tarkastelu (`bindChartScrub`,
     `o.hourKey`: Tänä yönä, 7 vrk:n yö, Nyt-välilehden kaaviot) siirtyy uuteen tuntiin (Nyt-välilehden avaruussään kaaviot 2026-10-28: JOKAINEN piste), ei saman tunnin
-    sisällä; enintään 1 / `HAPTIC.tickMinMs` 25 ms. Selaimessa EI värinää (iPhone ei tue, Android samoin
+    sisällä; enintään 1 / `HAPTIC.tickMinMs` 25 ms. **Android (päätös 127, korjattu 7.12.2026):** KAIKKI palaute Capacitor Hapticsin `vibrate` 30 ms (`HAPTIC_ANDROID.durationMs`, laitteen oletusvoimakkuus; ennen 7.12. iltaa impact LIGHT 50 ms; `androidHaptics` korvaa `haptic`-olion metodit), tiheysraja `HAPTIC_ANDROID.tickMinMs` 80 ms. **Jatko 7.12.:** natiivit primitiivit TICK/CLICK (`AppSettings.haptic`, tuki `hapticCaps`) VAIN pakotettuna; Auto = 30 ms (7.12. ilta: OnePlus Nord2 ei värissyt natiivilla Autossa); virhe -> 30 ms loppuistunnon; pakotus Kehittäjä > Android-haptiikka (`rv-haptic-android`), testi `--states=haptiikka-android-natiivi`. Järjestelmän kosketuspalaute (`AppSettings.feedback`) HYLÄTTY: Galaxy A51 ei värissyt lainkaan. ÄLÄ kutsu Haptics-lisäosaa suoraan (paitsi Haptiikkatesti). Testi `--states=haptiikka-android`. Selaimessa EI värinää (iPhone ei tue, Android samoin
     pois). Asetus "Haptinen palaute" (`#hapticsSwitch`, `rv-haptics`, oletus päällä) näkyy vain sovelluksessa;
     järjestelmän haptiikka-asetus etusijalla. Testi `screenshots.mjs --states=haptiikka` (simuloitu plugin).
   - **Asetusikkuna ja yksiköt (2026-10):** tiivis, yksi 44 px rivi per

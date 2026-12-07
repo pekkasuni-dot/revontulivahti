@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
 """
+2026-12-04 (DWD:n hakemistomuutos): vanha weather/nwp/icon-eu/grib/ poistettiin (viimeinen ajo
+2026-12-03 00 UTC). Data haetaan nyt v1-hakemistosta, jossa ICON-EU on VAIN mallin omassa kolmiohilassa;
+icon_eu_native.py interpoloi sen samaan 0,0625°-ruudukkoon kuin entinen regular-lat-lon-tuote ->
+julkaistu data ennallaan. Alla olevat tiedostonimikuvaukset ovat historiaa.
+
 Hakee DWD ICON-EU -pilviennusteen SUORAAN DWD:n avoimesta datasta
 (opendata.dwd.de, GRIB2) ja kirjoittaa data/clouds-icon_eu-meta.json +
 data/clouds-icon_eu-step<NN>.json (00..30, yksi tiedosto per aika-askel).
@@ -53,25 +58,18 @@ clouds-icon_eu-fog-stepNN.json {t0, vis}, vis = näkyvyys/50 m (0-100, 100 = yli
 5 km, scripts/cloud_png.py). Vain näyttöön. VIS ei kuulu ajon valintaan: jos jokin
 askel puuttuu, sumutiedostot poistetaan ja meta fogFiles=false (pilvet julkaistaan).
 
-Vaatii: cfgrib, xarray, numpy, Pillow (sama kuin ECMWF-putki + Pillow
-PNG-pakkausta varten) + apt-paketti libeccodes-dev CI:ssa.
+Vaatii: eccodes, scipy, numpy, Pillow (requirements.txt).
 """
 
-import base64, bz2, datetime, glob, io, json, os, sys, tempfile, time
+import base64, datetime, glob, io, json, os, sys, time
 import urllib.request
 import numpy as np
 from PIL import Image
 from model_areas import ICON_EU_LAT0, ICON_EU_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import cloud_png   # sumun näkyvyyskoodaus (2026-10-25)
-
-try:
-    import cfgrib
-except ImportError as e:
-    print(f"VIRHE: Paketti puuttuu: {e}\nAsenna: pip install cfgrib xarray numpy", file=sys.stderr)
-    sys.exit(1)
-
-BASE = "https://opendata.dwd.de/weather/nwp/icon-eu/grib"
+import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
+import data_schema   # kenttä schema (päätös 126)
 FIELDS = {"vals": "CLCT", "valsLow": "CLCL", "valsMid": "CLCM", "valsHigh": "CLCH"}
 STEPS = list(range(0, 31))         # 0-30 h tunneittain (ks. docstring: 24 h nayttokatto + ~6 h marginaali)
 RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]   # DWD julkaisee ICON-EU:n 8x vrk (todennettu hakemistolistauksella)
@@ -102,10 +100,8 @@ def die(msg):
 
 
 def url_for(run_dt, field_code, step):
-    hh = f"{run_dt.hour:02d}"
-    ts = run_dt.strftime("%Y%m%d%H")
-    fname = f"icon-eu_europe_regular-lat-lon_single-level_{ts}_{step:03d}_{field_code}.grib2.bz2"
-    return f"{BASE}/{hh}/{field_code.lower()}/{fname}"
+    # 2026-12-04: DWD:n v1-hakemisto (vanha icon-eu/grib/ poistettu), ks. icon_eu_native.py
+    return icon_eu_native.url(run_dt, field_code, step)
 
 
 def url_exists(url):
@@ -146,8 +142,7 @@ def download_grib(url):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
-                comp = r.read()
-            return bz2.decompress(comp)
+                return r.read()   # v1: pakkaamaton GRIB2
         except Exception as e:
             # 404 kesken latauksen = tiedosto poistui/ei vielä julkaistu -> ajo keskeneräinen.
             if getattr(e, "code", None) == 404:
@@ -162,7 +157,7 @@ def try_download_grib(url):
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=60) as r:
-                return bz2.decompress(r.read())
+                return r.read()
         except Exception as e:
             if getattr(e, "code", None) == 404 or attempt == 2:
                 print(f"::warning title=ICON-EU-sumu puuttuu::{url}: {e}")
@@ -170,29 +165,19 @@ def try_download_grib(url):
             time.sleep(3 * (attempt + 1))
 
 
+REGRID = None
+
+
 def parse_grib(raw_bytes):
-    """Purkaa GRIB2-tavut tilapaistiedostoon (cfgrib vaatii tiedostopolun) ja
-       palauttaa (data 2D numpy, lat 1D nouseva, lon 1D nouseva)."""
-    tmp = tempfile.mktemp(suffix=".grib2")
-    with open(tmp, "wb") as f:
-        f.write(raw_bytes)
-    try:
-        ds_list = cfgrib.open_datasets(tmp)
-        ds = ds_list[0]
-        name = list(ds.data_vars)[0]
-        da = ds[name].load()
-        return da.values, da.latitude.values, da.longitude.values
-    finally:
-        # cfgrib luo rinnalle hakemistotiedoston nimella "<tmp>.<5-merkkinen hash>.idx"
-        for leftover in [tmp] + glob.glob(tmp + ".*.idx"):
-            try:
-                os.unlink(leftover)
-            except Exception:
-                pass
+    """GRIB2 (kolmiohila) -> (data 2D numpy, lat 1D nouseva, lon 1D nouseva) samassa 0,0625°-ruudukossa
+       kuin DWD:n entinen regular-lat-lon-tuote (icon_eu_native.py). Muu koodi ennallaan."""
+    vals, uuid = icon_eu_native.read_values(raw_bytes)
+    return REGRID(vals, uuid), REGRID.lat, REGRID.lon
 
 
 run = pick_latest_run()
 print(f"Kaytetaan ajoa: {run.isoformat()}")
+REGRID = icon_eu_native.regridder_for(run, [r for r in candidate_runs() if r < run])
 
 grid_computed = False
 lat_out = lon_out = None
@@ -294,6 +279,7 @@ for step_idx, step in enumerate(STEPS):
 times_ms = [int(run.timestamp() * 1000) + s * 3_600_000 for s in STEPS]
 
 meta = {
+    "schema": data_schema.CLOUDS,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "run": run.isoformat(),

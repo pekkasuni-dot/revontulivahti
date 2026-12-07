@@ -2904,13 +2904,16 @@ const STATES = {
     const hap = () => page.evaluate(() => { const h = window.__hap.slice(); window.__hap.length = 0; return h; });
     const tick = () => page.evaluate(() => { haptic.last = 0; haptic.tick(); });
     await page.waitForFunction(() => HAPTIC_ANDROID.caps, null, {timeout: 5000});
-    if(await page.evaluate(() => HAPTIC_ANDROID.mode) !== 'native') fail('tuettu puhelin ei käytä natiivia');
+    // Auto = 30 ms myös tukevalla puhelimella (7.12. ilta); natiivi vain pakotettuna.
+    if(await page.evaluate(() => HAPTIC_ANDROID.mode) !== 'vibrate') fail('Auto ei ole 30 ms');
     await hap();
+    await tick(); await page.waitForTimeout(50); let h0 = await hap(); if(h0.join(',') !== 'vibrate:30') fail('auto ' + h0.join(','));
+    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'native'; hapticAndroidResolve(); });
     await tick(); await page.evaluate(() => { haptic.impact(); haptic.selection(); haptic.call('impact', {style: 'MEDIUM'}); });
     await page.waitForTimeout(50);
     let h = await hap(); if(h.join(',') !== 'p:TICK,p:CLICK,p:TICK,p:CLICK') fail('natiivi ' + h.join(','));
     // Halpa puhelin: ilmoittaa primitiivit, mutta ei voimakkuuden säätöä -> Auto = 30 ms; pakotus Natiivi -> natiivi.
-    await page.evaluate(() => { HAPTIC_ANDROID.caps = Object.assign({}, window.__caps, {amplitude: false}); hapticAndroidResolve(); });
+    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'auto'; HAPTIC_ANDROID.caps = Object.assign({}, window.__caps, {amplitude: false}); hapticAndroidResolve(); });
     await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('halpa auto ' + h.join(','));
     await page.evaluate(() => { HAPTIC_ANDROID.pref = 'native'; hapticAndroidResolve(); });
     await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'p:TICK') fail('pakotus natiivi ' + h.join(','));
@@ -2918,7 +2921,7 @@ const STATES = {
     await page.evaluate(() => { HAPTIC_ANDROID.caps = window.__caps; HAPTIC_ANDROID.pref = 'vibrate'; hapticAndroidResolve(); });
     await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('pakotus 30 ms ' + h.join(','));
     // Natiivi ei onnistu (ok false) -> heti 30 ms ja loppuistunto 30 ms.
-    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'auto'; hapticAndroidResolve(); window.__hapOk = false; });
+    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'native'; hapticAndroidResolve(); window.__hapOk = false; });
     await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('varalle ' + h.join(','));
     if(await page.evaluate(() => HAPTIC_ANDROID.mode) !== 'vibrate') fail('ei jäänyt varatapaan');
     // Haptiikka pois -> ei mitään.

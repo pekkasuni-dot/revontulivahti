@@ -2151,7 +2151,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.458';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10332,9 +10332,9 @@ try{ const v = localStorage.getItem('rv-haptic-android'); if(v === 'native' || v
 function hapticAndroidNativeOk(caps, pref){
   const p = caps && caps.primitives;
   if(!p || !p.TICK || !p.CLICK || !caps.hasVibrator) return false;
-  if(pref === 'native') return true;
-  if(pref === 'vibrate') return false;
-  return !!caps.amplitude && caps.sdk >= 30;
+  // Auto = 30 ms (7.12.2026 ilta): uusi APK, Auto valitsi natiivin, puhelimessa ei tuntunut värinää lainkaan (natiivi
+  // ok:true, joten varatapa ei lauennut). Natiivi vain pakotettuna (Kehittäjä > Android-haptiikka), kunnes varmistettu.
+  return pref === 'native';
 }
 function hapticAndroidResolve(){
   HAPTIC_ANDROID.mode = hapticAndroidNativeOk(HAPTIC_ANDROID.caps, HAPTIC_ANDROID.pref) ? 'native' : 'vibrate';

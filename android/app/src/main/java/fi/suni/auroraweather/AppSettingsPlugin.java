@@ -1,8 +1,12 @@
 package fi.suni.auroraweather;
 
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.provider.Settings;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
@@ -91,5 +95,106 @@ public class AppSettingsPlugin extends Plugin {
             r.put("ok", ok);
             call.resolve(r);
         });
+    }
+
+    /* ── Androidin oma kevyt haptiikka (jatkoparannus päätökseen 127, 7.12.2026) ──────────────────────────
+       Capacitor Haptics osaa vain kestoon perustuvan värinän (vibrate 30 ms = nykyinen). Uudemmissa puhelimissa on
+       laitevalmistajan virittämät lyhyet "primitiivit" (VibrationEffect.Composition, Android 11+), jotka tuntuvat
+       iPhonen tapaan tarkoilta napsahduksilta. JS (androidHaptics) kysyy tuen hapticCaps-kutsulla ja käyttää
+       haptic-kutsua; tuen puuttuessa tai vanhassa käännöksessä (metodia ei ole) jää 30 ms värinä. */
+
+    private Vibrator vibrator() {
+        Context c = getContext();
+        if (Build.VERSION.SDK_INT >= 31) {
+            VibratorManager vm = (VibratorManager) c.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+            return vm != null ? vm.getDefaultVibrator() : null;
+        }
+        return (Vibrator) c.getSystemService(Context.VIBRATOR_SERVICE);
+    }
+
+    private static int primitiveId(String name) {
+        if (Build.VERSION.SDK_INT < 30) return -1;
+        if ("TICK".equals(name)) return VibrationEffect.Composition.PRIMITIVE_TICK;
+        if ("CLICK".equals(name)) return VibrationEffect.Composition.PRIMITIVE_CLICK;
+        if ("LOW_TICK".equals(name)) return Build.VERSION.SDK_INT >= 31 ? VibrationEffect.Composition.PRIMITIVE_LOW_TICK : -1;
+        return -1;
+    }
+
+    private static int predefinedId(String name) {
+        if ("TICK".equals(name)) return VibrationEffect.EFFECT_TICK;
+        if ("CLICK".equals(name)) return VibrationEffect.EFFECT_CLICK;
+        if ("HEAVY_CLICK".equals(name)) return VibrationEffect.EFFECT_HEAVY_CLICK;
+        return -1;
+    }
+
+    /** Primitiivi tuettu: järjestelmä ilmoittaa tuen JA (Android 12+) primitiivin kesto > 0 ms (0 = ei toteutusta). */
+    private boolean primitiveSupported(Vibrator v, int id) {
+        if (v == null || id < 0 || Build.VERSION.SDK_INT < 30) return false;
+        if (!v.areAllPrimitivesSupported(id)) return false;
+        if (Build.VERSION.SDK_INT >= 31) {
+            int[] d = v.getPrimitiveDurations(id);
+            return d != null && d.length > 0 && d[0] > 0;
+        }
+        return true;
+    }
+
+    /** Laitteen haptiikkatuki: {sdk, model, hasVibrator, amplitude, primitives: {TICK, CLICK, LOW_TICK}, durations}. */
+    @PluginMethod
+    public void hapticCaps(PluginCall call) {
+        try {
+            Vibrator v = vibrator();
+            JSObject r = new JSObject();
+            r.put("sdk", Build.VERSION.SDK_INT);
+            r.put("model", Build.MANUFACTURER + " " + Build.MODEL);
+            r.put("hasVibrator", v != null && v.hasVibrator());
+            r.put("amplitude", v != null && v.hasAmplitudeControl());
+            JSObject prim = new JSObject(), dur = new JSObject();
+            for (String n : new String[]{"TICK", "CLICK", "LOW_TICK"}) {
+                int id = primitiveId(n);
+                prim.put(n, primitiveSupported(v, id));
+                if (v != null && id >= 0 && Build.VERSION.SDK_INT >= 31) dur.put(n, v.getPrimitiveDurations(id)[0]);
+            }
+            r.put("primitives", prim);
+            r.put("durations", dur);
+            call.resolve(r);
+        } catch (Exception e) {
+            call.reject("Haptiikkatuen luku epäonnistui: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Yksi haptinen palaute. kind: primitive (name TICK|CLICK|LOW_TICK, scale 0..1) | predefined (name TICK|CLICK|HEAVY_CLICK)
+     * | oneShot (ms, amplitude 1..255; ilman voimakkuuden säätöä laitteen oletus). Palauttaa {ok}; ok false = ei tuettu.
+     */
+    @PluginMethod
+    public void haptic(PluginCall call) {
+        try {
+            Vibrator v = vibrator();
+            JSObject r = new JSObject();
+            if (v == null || !v.hasVibrator()) { r.put("ok", false); call.resolve(r); return; }
+            String kind = call.getString("kind", "primitive");
+            String name = call.getString("name", "TICK");
+            VibrationEffect e = null;
+            if ("primitive".equals(kind)) {
+                int id = primitiveId(name);
+                if (primitiveSupported(v, id)) {
+                    float scale = call.getFloat("scale", 1f);
+                    e = VibrationEffect.startComposition().addPrimitive(id, Math.max(0f, Math.min(1f, scale))).compose();
+                }
+            } else if ("predefined".equals(kind) && Build.VERSION.SDK_INT >= 29) {
+                int id = predefinedId(name);
+                if (id >= 0) e = VibrationEffect.createPredefined(id);
+            } else if ("oneShot".equals(kind)) {
+                int ms = Math.max(1, Math.min(500, call.getInt("ms", 30)));
+                int amp = call.getInt("amplitude", VibrationEffect.DEFAULT_AMPLITUDE);
+                if (!v.hasAmplitudeControl() || amp < 1 || amp > 255) amp = VibrationEffect.DEFAULT_AMPLITUDE;
+                e = VibrationEffect.createOneShot(ms, amp);
+            }
+            if (e != null) v.vibrate(e);
+            r.put("ok", e != null);
+            call.resolve(r);
+        } catch (Exception ex) {
+            call.reject("Haptinen palaute epäonnistui: " + ex.getMessage());
+        }
     }
 }

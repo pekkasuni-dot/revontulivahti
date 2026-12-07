@@ -166,7 +166,7 @@ const I18N = {
     'dev.debug': 'Debug-tila',
     'settings.developer': 'Kehittäjä',
     'settings.proTest': 'Pro-tila (testi)',
-    // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide)
+    // Näkyvyystyökalu ja ilmakuva (päätös 135, Guide)
     'view.title': 'Näkyvyys pohjoiseen',
     'view.angle.aria': 'Katselukulma',
     'view.angle.value': 'Katselukulma {n} astetta',
@@ -929,7 +929,7 @@ const I18N = {
     'dev.debug': 'Debug mode',
     'settings.developer': 'Developer',
     'settings.proTest': 'Pro mode (test)',
-    // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide)
+    // Näkyvyystyökalu ja ilmakuva (päätös 135, Guide)
     'view.title': 'View to the north',
     'view.angle.aria': 'Viewing angle',
     'view.angle.value': 'Viewing angle {n} degrees',
@@ -1692,7 +1692,7 @@ const I18N = {
     'dev.debug': '调试模式',
     'settings.developer': '开发者',
     'settings.proTest': 'Pro 模式（测试）',
-    // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide)
+    // Näkyvyystyökalu ja ilmakuva (päätös 135, Guide)
     'view.title': '北向视野',
     'view.angle.aria': '观察仰角',
     'view.angle.value': '观察仰角 {n} 度',
@@ -2455,7 +2455,7 @@ const I18N = {
     'dev.debug': 'Modo de depuración',
     'settings.developer': 'Desarrollador',
     'settings.proTest': 'Modo Pro (prueba)',
-    // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide)
+    // Näkyvyystyökalu ja ilmakuva (päätös 135, Guide)
     'view.title': 'Vista hacia el norte',
     'view.angle.aria': 'Ángulo de visión',
     'view.angle.value': 'Ángulo de visión {n} grados',
@@ -3218,7 +3218,7 @@ const I18N = {
     'dev.debug': 'Mode débogage',
     'settings.developer': 'Développeur',
     'settings.proTest': 'Mode Pro (test)',
-    // Näkyvyystyökalu ja ilmakuva (päätös 133, Guide)
+    // Näkyvyystyökalu ja ilmakuva (päätös 135, Guide)
     'view.title': 'Vue vers le nord',
     'view.angle.aria': 'Angle de vue',
     'view.angle.value': 'Angle de vue {n} degrés',

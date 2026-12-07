@@ -1,6 +1,6 @@
 name: Guide-jälkitarkistus (datan haku)
 
-# VÄLIAIKAINEN tutkimustyönkulku (päätös 131): hakee Open-Meteosta kauden 2025-26 pilviennusteet ja ERA5:n
+# VÄLIAIKAINEN tutkimustyönkulku (päätös 133): hakee Open-Meteosta kauden 2025-26 pilviennusteet ja ERA5:n
 # Guiden jälkitarkistusta varten (pipeline/guide_backtest.py). Ei julkaise mitään sovellukseen eikä gh-pagesille.
 # Käynnistyy, kun .github/guide-backtest.env muuttuu claude/**-haaralla. Jokainen malli omassa jobissaan
 # (Open-Meteon pyyntöraja on osoitekohtainen). Tulos orpohaaraan guide-backtest-data.

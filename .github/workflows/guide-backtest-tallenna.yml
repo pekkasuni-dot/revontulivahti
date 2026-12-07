@@ -1,6 +1,6 @@
 name: Guide-jälkitarkistus (tallenna haettu data)
 
-# VÄLIAIKAINEN (päätös 131): kopioi datanhakuajon valmiit artefaktit orpohaaraan guide-backtest-data, vaikka jokin
+# VÄLIAIKAINEN (päätös 133): kopioi datanhakuajon valmiit artefaktit orpohaaraan guide-backtest-data, vaikka jokin
 # malli olisi vielä kesken. Käynnistyy, kun .github/guide-backtest-tallenna.env muuttuu (AJO = hakuajon numero).
 # POISTETAAN ennen kuin feature/guide yhdistetään mainiin.
 on:

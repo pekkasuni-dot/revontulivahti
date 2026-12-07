@@ -1,4 +1,4 @@
-// Aurora Atlas Guide (ARCHITECTURE.md §9, päätökset 108–128): analyysin puhtaat funktiot.
+// Aurora Atlas Guide (ARCHITECTURE.md §9, päätökset 108–130): analyysin puhtaat funktiot.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -96,7 +96,7 @@ test('rajaus ajoajan sisään, ajoaika ja 8 paikkaa >= 5 km välein', () => {
   for(const c of r.places) assert.ok(c.best.at.getTime() >= NOW.getTime() + c.driveMin * 60e3 - 1);
 });
 
-test('aluetaso (päätös 126): 8 suuntaa × 1 h renkaat, paikat vain parhaista lohkoista ja lohkoista, joissa on oma paikka', () => {
+test('aluetaso (päätös 128): 8 suuntaa × 1 h renkaat, paikat vain parhaista lohkoista ja lohkoista, joissa on oma paikka', () => {
   // Selkeää vain koillisessa ja idässä; paikkoja joka suunnassa 45 km:n ja 100 km:n päässä.
   const cloud = (lat, lon) => lon > 26.2 ? 5 : 85;
   const list = [];
@@ -127,7 +127,7 @@ test('aluetaso (päätös 126): 8 suuntaa × 1 h renkaat, paikat vain parhaista 
   assert.ok(Math.abs(r3.blocks[0].k1 - ringKm / 2) < 1e-9);
 });
 
-test('pilvisyys = mallien mediaani ja yksimielisyys x/N (päätös 126)', () => {
+test('pilvisyys = mallien mediaani ja yksimielisyys x/N (päätös 128)', () => {
   const many = vals => ({cloudsAt: () => ({vals, loading: false}), kpBlockAt: at => ({kp: 4, t: at})});
   const win = A.guideWindow('dark', NOW, ROV.lat, ROV.lon);
   const h = A.guideHours(66.7, 25.7, win, NOW, many([10, 20, 90, 40]));
@@ -145,7 +145,7 @@ test('pilvisyys = mallien mediaani ja yksimielisyys x/N (päätös 126)', () => 
   assert.deepEqual(A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts({partial: true}), NOW, part).places[0].best.agree, {k: 2, n: 2});
 });
 
-test('täysi yksimielisyys nostaa paikan etusijalle eikä suodata (päätös 132)', () => {
+test('täysi yksimielisyys nostaa paikan etusijalle eikä suodata (päätös 134)', () => {
   // Pohjoisessa mediaani 20 % mutta yksi malli pilvessä (3/4); etelässä mediaani 30 % ja kaikki mallit selkeitä (4/4).
   const s = {cloudsAt: (lat) => ({vals: lat > 66.75 ? [10, 15, 25, 90] : [28, 30, 30, 32], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
   const r = A.guideAnalyze(ROV, [], [pre(66.9, 25.73, {tag: '3/4'}), pre(66.6, 25.73, {tag: '4/4'})], opts(), NOW, s);
@@ -161,7 +161,7 @@ test('täysi yksimielisyys nostaa paikan etusijalle eikä suodata (päätös 132
   assert.deepEqual(r2.places.map(c => c.kind), ['pre', 'own']);
 });
 
-test('paikan pilvialue: 1/3 oma ruutu + 2/3 sektori sektori_suunta ± 60°, 30 km (päätös 126)', () => {
+test('paikan pilvialue: 1/3 oma ruutu + 2/3 sektori sektori_suunta ± 60°, 30 km (päätös 128)', () => {
   const C = A.GUIDE.cloud;
   assert.ok(Math.abs(C.ownW - 1 / 3) < 1e-9 && Math.abs(C.sectorW - 2 / 3) < 1e-9);
   assert.deepEqual(C.rings, [[0, 5, 0.5], [5, 10, 1], [10, 20, 1], [20, 30, 0.5]]);
@@ -195,7 +195,7 @@ test('paikan pilvialue: 1/3 oma ruutu + 2/3 sektori sektori_suunta ± 60°, 30 k
   assert.equal(r2.places[0].hours[r2.places[0].best.i].cloud, 0);
 });
 
-test('järjestys pilvettömyyden mukaan, prosentti kuten ennen; yön otsikko (päätös 126)', () => {
+test('järjestys pilvettömyyden mukaan, prosentti kuten ennen; yön otsikko (päätös 128)', () => {
   // Kp vaihtelee tunneittain: selkein paikka on ensin, vaikka Kp ei vaikuta järjestykseen.
   const s = src((lat) => lat > 66.75 ? 10 : 35);
   const r = A.guideAnalyze(ROV, [], [pre(66.7, 25.73), pre(66.8, 25.73)], opts(), NOW, s);
@@ -208,7 +208,7 @@ test('järjestys pilvettömyyden mukaan, prosentti kuten ennen; yön otsikko (p�
   assert.ok(r.head.dark && r.head.dark.to > NOW && r.head.moon >= 0 && r.head.moon <= 100);
 });
 
-test('paras aika vain saapumisesta eteenpäin (päätös 126, B5)', () => {
+test('paras aika vain saapumisesta eteenpäin (päätös 128, B5)', () => {
   // Selkeää vain ikkunan ensimmäisen tunnin; sen jälkeen pilvistä. Paikka on 1,5 h ajon päässä.
   const first = A.guideWindow('dark', NOW, ROV.lat, ROV.lon).hours[0].getTime();
   const s = {cloudsAt: (lat, lon, at) => ({vals: [at.getTime() < first + 3600e3 ? 0 : 70], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
@@ -229,7 +229,7 @@ test('paras aika vain saapumisesta eteenpäin (päätös 126, B5)', () => {
   assert.deepEqual(r2.ownFar.map(c => [c.name, c.best, c.peak]), [['Kaukana', null, null]]);
 });
 
-test('talvitiesuodatus (päätös 128): oletuksena piilossa, kytkin näyttää, omat aina, vanha tiedosto ilman kenttää ei suodatu', () => {
+test('talvitiesuodatus (päätös 130): oletuksena piilossa, kytkin näyttää, omat aina, vanha tiedosto ilman kenttää ei suodatu', () => {
   const gj = (tv) => ({features: [0, 1, 2].map(i => ({geometry: {type: 'Point', coordinates: [25.73, 66.65 + i * 0.07]},
     properties: {pisteet: 50, tieyhteys: i === 1 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', ...(tv ? {talvitie: i === 1 ? 1 : 0} : {})}}))});
   const neu = A.guideParsePlaces(gj(true)), vanha = A.guideParsePlaces(gj(false));
@@ -249,7 +249,7 @@ test('talvitiesuodatus (päätös 128): oletuksena piilossa, kytkin näyttää, 
   assert.equal(old.roadFilter, false);
 });
 
-test('omat paikat kilpailevat (päätös 127): katto ja 5 km, tasatilanteessa oma voittaa, omat aina omassa osiossaan', () => {
+test('omat paikat kilpailevat (päätös 129): katto ja 5 km, tasatilanteessa oma voittaa, omat aina omassa osiossaan', () => {
   const own = [{id: 'a', name: 'Oma', lat: 66.70, lon: 25.73}, {id: 'b', name: 'Kaukana', lat: 68.9, lon: 25.73}, {id: 'c', name: 'Pilvessä', lat: 66.3, lon: 25.73}];
   const list = [pre(66.7018, 25.73, {pts: 99}), pre(66.72, 25.73), pre(66.80, 25.73)];   // 200 m, 2,2 km ja 11 km omasta
   const r = A.guideAnalyze(ROV, own, list, opts(), NOW, src());

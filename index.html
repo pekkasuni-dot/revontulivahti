@@ -2151,7 +2151,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.459';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.460';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -6628,10 +6628,9 @@ function ensureCameraIconVariant(name, ring, bg){
   const ctx = cv.getContext('2d');
   ctx.scale(PR, PR);
   ctx.translate(s/2, s/2);
-  ctx.beginPath(); ctx.arc(0,0,13,0,2*Math.PI);
-  ctx.fillStyle = bg; ctx.globalAlpha = 0.9; ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke();
+  // Pompahdus (2026-12-07): kiekko ja rengas piirtää circle-taso 'cameras-dot' (kasvaa pisteestä
+  // kiekoksi feature-statella), kuvaan vain kamerasymboli. Kuvan koko 32 px säilyy (napautusalue).
+  ctx.strokeStyle = ring;
   // Kuvake 24 yksikön ruudukossa (sama polku kuin #camerasBtn), skaala 15/24.
   ctx.save();
   ctx.scale(15/24, 15/24); ctx.translate(-12, -12);
@@ -6660,8 +6659,8 @@ function ensureCameraIconVariant(name, ring, bg){
 // kameralle lasketaan etukäteen zoom, josta lähtien se on iso (camBigZoom():
 // sama ahne sijoittelu kuin MapLibrellä, kuvakkeen laatikko + väli, zoomit
 // CAM_BIG.step välein, raja = pienin zoom, jonka jälkeen kamera on iso KAIKILLA
-// lähemmillä zoomeilla). Kuvake näkyy, kun zoom >= raja; häivytys omalla
-// animaatiolla (feature-state 'op', CAM_BIG.fadeMs), koska MapLibren oma
+// lähemmillä zoomeilla). Kuvake näkyy, kun zoom >= raja; pompahdus omalla
+// animaatiolla (feature-state 'op', CAM_BIG.popMs), koska MapLibren oma
 // häivytys toimii vain sen omalle törmäystarkistukselle. Kuvakkeet eivät
 // enää varaa tilaa paikannimiltä (icon-ignore-placement).
 // Pisteen ulkoasu säätövakiossa: samat värit kuin kuvakkeessa (karttamerkit
@@ -6691,8 +6690,19 @@ const CAM_BIG = {
   iconPx: 32,      // = camera-dot-kuvakkeen koko (ensureCameraIcon)
   padPx: 4,        // väli kuvakkeiden välissä
   step: 0.05,      // zoom-askel ennakkolaskennassa
-  fadeMs: 300,     // häivytys (= MapLibren fadeDuration)
+  // POMPAHDUS (2026-12-07, Pekan toive; KORVAA 300 ms ristihäivytyksen): piste kasvaa kiekoksi pienellä
+  // ylityksellä (easeOutBack) ja asettuu, kamerasymboli tulee esiin loppuosalla (glyphFrom).
+  // Edistymä p = feature-state 'op' (0 piste, 1 kiekko, ylitys > 1). Vain feature-statea -> kevyt
+  // (ei uudelleenasettelua). Vähennetty liike: lyhyt tasainen siirtymä ilman ylitystä.
+  popMs: 420,      // kasvu
+  overshoot: 1.6,  // easeOutBack-kerroin (~10 % ylitys)
+  shrinkMs: 200,   // kutistus takaisin pisteeksi (ei ylitystä)
+  reducedMs: 150,  // prefers-reduced-motion
+  discR: 12,       // kiekon säde px (+ rengas 2 px = 28 px kuten ennen)
+  ring: 2,         // renkaan leveys px
+  glyphFrom: 0.5,  // symboli alkaa näkyä tästä edistymästä
 };
+const camReducedMotion = () => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 // {kameran id: zoom, josta lähtien iso} - Infinity = aina piste.
 function camBigZoom(cams){
   const order = [...cams].sort((a, b) => a.id < b.id ? -1 : 1);
@@ -6717,27 +6727,42 @@ function camBigZoom(cams){
   }
   return Object.fromEntries(order.map((c, i) => [c.id, big[i]]));
 }
-let camBigZ = {}, camOp = {}, camAnim = null;
+let camBigZ = {}, camOp = {}, camTgt = {}, camAnim = null;
 function camIsBig(id){ return map && map.getZoom() >= (camBigZ[id] ?? Infinity) - 1e-6; }
-// Päivittää kuvakkeiden näkyvyyden zoomin mukaan; anim=false -> heti.
+function camEase(k, up, reduced){
+  if(reduced || !up) return 1 - Math.pow(1 - k, 3);   // easeOutCubic
+  const c = CAM_BIG.overshoot, x = k - 1;
+  return 1 + (c + 1) * x * x * x + c * x * x;         // easeOutBack: ylittää ja asettuu 1:een
+}
+// Päivittää kuvakkeiden koon zoomin mukaan; anim=false -> heti. Kameraa kohti oma animaatio, joka alkaa
+// VAIN kun tavoite vaihtuu (zoom-tapahtuma tulee joka ruudulla eikä saa aloittaa animaatiota alusta).
 function updateCameraIcons(anim = true){
   if(!map || !map.getSource('cameras') || !state.cameras) return;
-  const t0 = performance.now(), from = {}, to = {};
-  for(const c of state.cameras){ from[c.id] = camOp[c.id] ?? 0; to[c.id] = camIsBig(c.id) ? 1 : 0; }
-  if(camAnim) cancelAnimationFrame(camAnim);
-  const step = now => {
-    const k = anim ? Math.min(1, (now - t0) / CAM_BIG.fadeMs) : 1;
+  const now = performance.now(), reduced = camReducedMotion();
+  for(const c of state.cameras){
+    const to = camIsBig(c.id) ? 1 : 0, cur = camOp[c.id] ?? 0, a = camTgt[c.id];
+    if(!anim){
+      camTgt[c.id] = null; camOp[c.id] = to;
+      map.setFeatureState({source: 'cameras', id: c.id}, {op: to});
+    } else if(a ? a.to !== to : cur !== to){
+      camTgt[c.id] = {from: cur, to, t0: now, ms: reduced ? CAM_BIG.reducedMs : to ? CAM_BIG.popMs : CAM_BIG.shrinkMs, reduced};
+    }
+  }
+  if(camAnim || !anim) return;
+  const step = t => {
     let more = false;
     for(const c of state.cameras){
-      if(from[c.id] === to[c.id] && camOp[c.id] === to[c.id]) continue;
-      const v = from[c.id] + (to[c.id] - from[c.id]) * k;
+      const a = camTgt[c.id];
+      if(!a) continue;
+      const k = Math.min(1, (t - a.t0) / a.ms);
+      const v = k >= 1 ? a.to : a.from + (a.to - a.from) * camEase(k, a.to > a.from, a.reduced);
       camOp[c.id] = v;
       map.setFeatureState({source: 'cameras', id: c.id}, {op: v});
-      if(k < 1) more = true;
+      if(k < 1) more = true; else camTgt[c.id] = null;
     }
     camAnim = more ? requestAnimationFrame(step) : null;
   };
-  step(t0);
+  camAnim = requestAnimationFrame(step);
 }
 // Tila (2026-10): ominaisuus `status` ('live' | 'offline')
 // GeoJSONissa (datalähtöinen, markkereita ei poisteta eikä lisätä); harmaa-
@@ -6788,15 +6813,17 @@ function cameraAtPoint(pt){
 function camerasGeoJSON(){
   const feats = (state.cameras||[]).map(c=>({
     type:'Feature',
-    properties:{id:c.id, name:c.name, status: camStatusOf(c), type: camType(c), prio: camOrder(c), dev: c.devOnly ? 1 : 0},
+    properties:{id:c.id, name:c.name, status: camStatusOf(c), type: camType(c), prio: camOrder(c), dev: c.devOnly ? 1 : 0,
+      bz: Math.min(99, camBigZ[c.id] ?? 99)},
     geometry:{type:'Point', coordinates:[c.lon, c.lat]}
   }));
   return {type:'FeatureCollection', features:feats};
 }
 
-function renderCameraLayer(){
+function renderCameraLayer(pop = false){
   if(!map || !state.cameras) return;
   ensureCameraIcon();
+  camBigZ = camBigZoom(state.cameras);   // ennen GeoJSONia: bz = piirtojärjestys
   const geojson = camerasGeoJSON();
   if(map.getSource('cameras')){
     map.getSource('cameras').setData(geojson);
@@ -6806,20 +6833,31 @@ function renderCameraLayer(){
     const g = ['coalesce', ['feature-state', 'g'], ['case', ['==', ['get', 'status'], 'offline'], 1, 0]];
     const mix = (a, b) => ['interpolate', ['linear'], g, 0, a, 1, b];
     const isDev = ['==', ['get', 'dev'], 1];
-    map.addLayer({id:'cameras-dot', type:'circle', source:'cameras',
-      paint:{'circle-radius':['interpolate', ['linear'], ['zoom'], ...CAM_DOT.radius.flat()],
-        'circle-color':['case', isDev, mix(CAM_DOT.devColor, CAM_DOT.offColor), mix(CAM_DOT.color, CAM_DOT.offColor)],
-        'circle-stroke-color':['case', isDev, mix(CAM_DOT.devStroke, CAM_DOT.offStroke), mix(CAM_DOT.stroke, CAM_DOT.offStroke)],
-        'circle-stroke-width':CAM_DOT.strokeWidth,
-        'circle-opacity':CAM_DOT.opacity, 'circle-stroke-opacity':CAM_DOT.opacity}});
-    // Kuvake: normaali ja harmaa päällekkäin, ristihäivytys g:llä; näkyvyys camBigZ:n mukaan (feature-state 'op').
+    // Pompahdus (2026-12-07): sama circle-taso on pieni piste (p 0) ja kuvakkeen kiekko (p 1); p = 'op'.
+    // Säde lineaarisesti p:n mukaan ILMAN rajausta -> easeOutBackin ylitys näkyy kiekon kasvuna.
+    // Väri: piste täytetty renkaan värillä, kiekko tumma pohja + värillinen rengas.
     const op = ['coalesce', ['feature-state', 'op'], 0];
+    const pc = (a, b) => ['interpolate', ['linear'], op, 0, a, 1, b];   // rajattu 0..1
+    const R = d => ['+', d, ['*', CAM_BIG.discR - d, op]];
+    const ringCol = ['case', isDev, mix(CAM_DOT.devColor, CAM_DOT.offColor), mix(CAM_DOT.color, CAM_DOT.offColor)];
+    const darkCol = ['case', isDev, mix(CAM_DOT.devStroke, CAM_DOT.offStroke), mix(CAM_DOT.stroke, CAM_DOT.offStroke)];
+    // Järjestys: aiemmin isoksi muuttuva päällimmäiseksi -> iso kiekko peittää naapurin pienen pisteen
+    // (isona olevan raja on aina pienempi kuin sen peittämän pisteen raja).
+    map.addLayer({id:'cameras-dot', type:'circle', source:'cameras',
+      layout:{'circle-sort-key':['-', 0, ['get', 'bz']]},
+      paint:{'circle-radius':['interpolate', ['linear'], ['zoom'], ...CAM_DOT.radius.flatMap(([z, d]) => [z, R(d)])],
+        'circle-color':pc(ringCol, darkCol),
+        'circle-stroke-color':pc(darkCol, ringCol),
+        'circle-stroke-width':pc(CAM_DOT.strokeWidth, CAM_BIG.ring),
+        'circle-opacity':pc(CAM_DOT.opacity, 0.9), 'circle-stroke-opacity':CAM_DOT.opacity}});
+    // Kamerasymboli: normaali ja harmaa päällekkäin, ristihäivytys g:llä; esiin pompahduksen loppuosalla.
+    const glyph = ['interpolate', ['linear'], op, CAM_BIG.glyphFrom, 0, 1, 1];
     for(const [id, img, w] of [['cameras', ['case', isDev, 'camera-dot-dev', 'camera-dot'], ['-', 1, g]], ['cameras-off', 'camera-dot-off', g]])
       map.addLayer({id, type:'symbol', source:'cameras',
         layout:{'icon-image':img, 'icon-size':1, 'icon-allow-overlap':true,
           'icon-ignore-placement':true, 'symbol-sort-key':['get', 'prio']},
-        paint:{'icon-opacity':['*', op, w]}});
-    camOp = {}; camG = {};   // uusi lähde (myös tyylinvaihdon jälkeen) -> tilat alusta
+        paint:{'icon-opacity':['*', glyph, w]}});
+    camOp = {}; camTgt = {}; camG = {};   // uusi lähde (myös tyylinvaihdon jälkeen) -> tilat alusta
     if(!renderCameraLayer.zoomHook){ renderCameraLayer.zoomHook = true; map.on('zoom', () => updateCameraIcons(true)); }
     // Klikkaus käsitellään kartan YLEISESSÄ click-kuuntelijassa (queryRenderedFeatures),
     // EI täällä erillisenä delegoituna kuuntelijana - ks. perustelu siellä.
@@ -6829,8 +6867,10 @@ function renderCameraLayer(){
     }
   }
   for(const id of CAM_LAYERS) map.setLayoutProperty(id, 'visibility', state.camerasOn ? 'visible' : 'none');
-  camBigZ = camBigZoom(state.cameras);
-  updateCameraIcons(false);
+  if(pop){   // kamerat kytkettiin päälle: kuvakkeet pompahtavat pisteestä
+    for(const c of state.cameras){ camOp[c.id] = 0; camTgt[c.id] = null; map.setFeatureState({source: 'cameras', id: c.id}, {op: 0}); }
+    updateCameraIcons(true);
+  } else updateCameraIcons(false);
   updateCameraStatusStyle(false);
   reorderAllLayers();
 }
@@ -6891,7 +6931,7 @@ async function toggleCameras(){
   if(state.camerasOn){
     ytPreconnect();   // päätös 80: yhteys soittimen palvelimiin valmiiksi
     await ensureCamerasLoaded();
-    renderCameraLayer();
+    renderCameraLayer(true);
   } else if(map && map.getLayer('cameras')){
     for(const id of CAM_LAYERS) if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   }

@@ -38,6 +38,7 @@ from model_areas import EDITED_BBOX
 import run_guard
 import cloud_png
 from grid_resample import Resampler
+import data_schema   # kenttä schema (päätös 126)
 
 try:
     import cfgrib
@@ -204,6 +205,7 @@ for i in range(ntimes):
         json.dump({"t0": origin_ms, "vals": cloud_png.encode_masked(data[i])}, f)   # t0 = ajon tunniste (origintime)
     sizes.append(os.path.getsize(p) / 1024)
 meta = {
+    "schema": data_schema.CLOUDS,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "producer": PRODUCER,
@@ -231,7 +233,7 @@ if wind:
             json.dump({"t0": origin_ms, "u": q(wind[0][i]), "v": q(wind[1][i])}, f)
         wsz.append(os.path.getsize(p) / 1024)
     with open(f"{OUT_DIR}/wind-{MODEL}-surface-meta.json", "w") as f:
-        json.dump({"generated": int(time.time() * 1000), "model": MODEL, "level": "surface", "run": origin_ms,
+        json.dump({"schema": data_schema.WIND, "generated": int(time.time() * 1000), "model": MODEL, "level": "surface", "run": origin_ms,
                    **RS.meta(), "vmin": VRANGE[0], "vmax": VRANGE[1], "times": times_ms, "stepCount": ntimes}, f)
     print(f"Tuuli: {len(RS.lat)}x{len(RS.lon)}, ~{sum(wsz)/ntimes:.0f} kt/askel")
 with open(f"{OUT_DIR}/clouds-{MODEL}-meta.json", "w") as f:

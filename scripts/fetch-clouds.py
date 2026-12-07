@@ -13,6 +13,7 @@ import numpy as np
 from model_areas import ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import cloud_png   # askelkentät PNG:nä (2026-10-24)
+import data_schema   # kenttä schema (päätös 126)
 
 STEPS = list(range(0, 49, 3))  # [0, 3, 6, ..., 48] -> 17 aikahorisonttia
 
@@ -132,6 +133,7 @@ for i_step in range(len(STEPS)):
 
 # Kirjoita JSON
 result = {
+    "schema": data_schema.CLOUDS,
     "generated": int(time.time() * 1000),
     "source": used_source,   # mista lahteesta data todella haettiin (ecmwf/aws)
     "lat0": float(lats_NS[-1]),   # 55.0

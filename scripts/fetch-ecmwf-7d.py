@@ -31,6 +31,7 @@ import base64, json, os, sys, tempfile, time
 import numpy as np
 from model_areas import ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
+import data_schema   # kenttä schema (päätös 126)
 
 STEPS = list(range(0, 145, 3)) + list(range(150, 217, 6))   # 49 + 12 = 61 askelta
 TILE = 2.5
@@ -81,7 +82,7 @@ def write_tiles(b_tcc, b_t2m, b_ws, lats, lons, times_ms, run_ms, src, outdir="d
             i0, j0 = r * (N - 1), c * (N - 1)
             sl = (slice(None), slice(i0, i0 + N), slice(j0, j0 + N))
             tile = {
-                "run": run_ms, "generated": int(time.time() * 1000), "source": src,
+                "schema": data_schema.CLOUDS, "run": run_ms, "generated": int(time.time() * 1000), "source": src,
                 "lat0": float(lats[i0]), "lon0": float(lons[j0]), "d": D, "n": N,
                 "times": times_ms,
                 "t2mOff": T2M_OFF, "t2mScale": T2M_SCALE, "wsScale": WS_SCALE,

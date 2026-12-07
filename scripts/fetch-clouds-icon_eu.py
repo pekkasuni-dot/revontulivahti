@@ -69,6 +69,7 @@ from model_areas import ICON_EU_LAT0, ICON_EU_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import cloud_png   # sumun näkyvyyskoodaus (2026-10-25)
 import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
+import data_schema   # kenttä schema (päätös 126)
 FIELDS = {"vals": "CLCT", "valsLow": "CLCL", "valsMid": "CLCM", "valsHigh": "CLCH"}
 STEPS = list(range(0, 31))         # 0-30 h tunneittain (ks. docstring: 24 h nayttokatto + ~6 h marginaali)
 RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]   # DWD julkaisee ICON-EU:n 8x vrk (todennettu hakemistolistauksella)
@@ -278,6 +279,7 @@ for step_idx, step in enumerate(STEPS):
 times_ms = [int(run.timestamp() * 1000) + s * 3_600_000 for s in STEPS]
 
 meta = {
+    "schema": data_schema.CLOUDS,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "run": run.isoformat(),

@@ -41,6 +41,7 @@ from model_areas import ICON_EU_LAT0, ICON_EU_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
 import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
+import data_schema   # kenttä schema (päätös 126)
 STEPS = list(range(0, 31))         # 0-30 h tunneittain, sama kuin pilvi-ICON-EU
 RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]
 
@@ -202,6 +203,7 @@ for step_idx, step in enumerate(STEPS):
 times_ms = [int(run.timestamp() * 1000) + s * 3_600_000 for s in STEPS]
 
 meta = {
+    "schema": data_schema.WIND,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "level": level_key,

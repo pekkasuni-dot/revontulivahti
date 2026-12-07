@@ -340,8 +340,11 @@
     background:color-mix(in srgb,var(--night) 40%,transparent)}
   .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
-  .rv-cam-sort{display:flex;margin:0 0 12px}
-  .rv-cam-sort button{flex:1}
+  /* Järjestysnappi (8.12.2026): X:n vasemmalla samalla rivillä, sama lasinappi; lista avautuu napin alle. */
+  #cameraGridSheet .sheet-head{padding-right:calc(var(--sheet-close-inset) + 96px)}
+  .rv-cam-sortbtn{position:absolute;top:var(--sheet-close-inset);right:calc(var(--sheet-close-inset) + 48px);z-index:3;-webkit-tap-highlight-color:transparent}
+  .rv-cam-sortbtn svg{position:relative;z-index:1}
+  #camSortList{min-width:180px;z-index:4}
   .rv-cam-grid-item.off .rv-cam-live{opacity:.4}
   .rv-cam-grid-item.off .rv-cam-live img{opacity:1}
   .rv-cam-grid-item.off .label{color:var(--dim)}
@@ -1787,10 +1790,11 @@
     <div class="panel-head sheet-head">
       <div class="is-grip-zone" role="button" tabindex="0" aria-label="Sulje" data-i18n-aria="common.close"><div class="is-grip"></div></div>
       <h3 class="panel-title" data-i18n="cam.all">Kaikki kamerat</h3>
+      <button class="gbtn-sm rv-cam-sortbtn" id="camSortBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Järjestys" data-i18n-aria="cam.sort"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg></button>
+      <div class="opt-pop opt-list" id="camSortList" role="listbox" aria-label="Järjestys" data-i18n-aria="cam.sort"></div>
       <button class="panel-close sheet-close gbtn-sm" id="cameraGridClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
     </div>
     <div class="rv-modal-body">
-    <div class="seg rv-cam-sort" id="camSortSeg" role="radiogroup" aria-label="Järjestys" data-i18n-aria="cam.sort"></div>
     <div id="cameraGrid"></div>
     <div id="cameraGridOthers"></div>
     </div>
@@ -2165,7 +2169,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.470';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.471';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3521,7 +3525,7 @@ function drawOwnMarker(){
   state.ownMarker.setLngLat([state.ownLoc.lon, state.ownLoc.lat]).addTo(map);
 }
 // fly: siirrä kartta sijaintiin. showMsg: virheet myös viestiriville.
-function requestOwnLocation({fly = false, showMsg = false} = {}){
+function requestOwnLocation({fly = false, showMsg = false, onOk = null} = {}){
   const failWith = (st, key) => { setOwnLocState(st, key); if(showMsg) note(locateText(key), true); };
   if(!window.isSecureContext) return failWith('unsupported', 'insecure');
   if(!navigator.geolocation) return failWith('unsupported', 'unsupported');
@@ -3540,6 +3544,7 @@ function requestOwnLocation({fly = false, showMsg = false} = {}){
     if(fly && map) map.flyTo({center:[state.ownLoc.lon, state.ownLoc.lat], zoom: Math.max(map.getZoom(), LOCATE.zoom)});
     renderInfo();
     try{ alertsOwnLocChanged(); }catch(e){}   // hälytysten oma sijainti (päätös 30)
+    if(onOk) try{ onOk(); }catch(e){ console.warn(e); }
   };
   const fail = err=>{
     if(finished) return;
@@ -7636,6 +7641,25 @@ function moveGridItemToOthers(cam, item){
   row.addEventListener('click', ev=>{ ev.preventDefault(); closeCameraGrid(); openCameraCard(cam.id); });
   others.appendChild(row);
 }
+function renderCamSortList(){
+  const list = $('camSortList'), cur = camSortMode();
+  list.innerHTML = '';
+  for(const [v, key] of [['near', 'cam.sortNear'], ['name', 'cam.sortName']]){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt-item'; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(v === cur));
+    b.innerHTML = '<span></span><svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    b.firstChild.textContent = t(key);
+    b.addEventListener('click', () => { closePop(true);
+      // Lähin ensin ilman tunnettua sijaintia: lupaa kysytään vasta tästä valinnasta (ei ruudukon avautuessa,
+      // Pekka 8.12.2026); onnistuessa järjestys päivittyy, kiellettynä jää kartan keskipisteen mukaiseksi.
+      const askLoc = v === 'near' && !state.ownLoc;
+      if(askLoc) requestOwnLocation({onOk: () => { if($('cameraGridBackdrop').classList.contains('open') && camSortMode() === 'near') openCameraGrid(); }});
+      if(v === cur) return;
+      try{ localStorage.setItem('rv-cam-sort', v); }catch(e){} try{ haptic.selection(); }catch(e){} openCameraGrid(); });
+    list.appendChild(b);
+  }
+}
 function camSortMode(){ try{ return localStorage.getItem('rv-cam-sort') === 'name' ? 'name' : 'near'; }catch(e){ return 'near'; } }
 async function openCameraGrid(){
   ytPreconnect();
@@ -7645,12 +7669,11 @@ async function openCameraGrid(){
   const others = $('cameraGridOthers');
   grid.innerHTML = '';
   others.innerHTML = '';
-  // Järjestys (8.12.2026, Pekan toive): valinta ikkunan yläreunassa (`#camSortSeg`, `rv-cam-sort`):
+  // Järjestys (8.12.2026, Pekan toive): lajittelunappi otsikkorivillä X:n vasemmalla + pudotuslista (`#camSortBtn` + `#camSortList`, `rv-cam-sort`):
   // 'near' = lähin ensin omasta sijainnista, ilman sijaintia kartan keskipisteestä (oletus); 'name' = aakkosittain.
   // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun kummassakin.
   const sort = camSortMode();
-  renderSeg($('camSortSeg'), [['near', t('cam.sortNear')], ['name', t('cam.sortName')]], sort,
-    v => { try{ localStorage.setItem('rv-cam-sort', v); }catch(e){} haptic.selection && haptic.selection(); openCameraGrid(); });
+  $('camSortBtn').setAttribute('aria-label', t('cam.sort') + ': ' + t(sort === 'name' ? 'cam.sortName' : 'cam.sortNear'));
   const ref = state.ownLoc || (map ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : null);
   const camDist = c => ref && Number.isFinite(c.lat) && Number.isFinite(c.lon)
     ? AuroraCore.distKm(ref.lat, ref.lon, c.lat, c.lon) : Infinity;
@@ -7711,7 +7734,7 @@ async function openCameraGrid(){
   });
   $('cameraGridBackdrop').classList.add('open');
 }
-function closeCameraGrid(){ $('cameraGridBackdrop').classList.remove('open'); }
+function closeCameraGrid(){ closePop(); $('cameraGridBackdrop').classList.remove('open'); }
 $('cameraGridClose').addEventListener('click', closeCameraGrid);
 $('cameraGridBackdrop').addEventListener('click', e=>{ if(e.target.id==='cameraGridBackdrop') closeCameraGrid(); });
 $('cameraGridOpenBtn').addEventListener('click', ()=>{ closeMenu(); openCameraGrid(); });
@@ -8953,7 +8976,7 @@ function renderLangList(){
 // state.openMenu-arvoja (muuten asetusikkuna sulkeutuisi). Sulkeutuvat
 // valinnasta, Esc:stä, napista, ulkoklikkauksesta ja kun asetusikkuna
 // suljetaan (closeMenu). Vain yksi auki kerrallaan.
-const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}};
+const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}, camSortList:{btn:'camSortBtn', render:()=>renderCamSortList()}};
 let openPopId = null;
 function openPop(id){
   closePop();

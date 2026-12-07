@@ -35,6 +35,7 @@ Käytössä (SVG-polut upotettu `index.html`:ään):
 | `chevron-down`, `check` | pudotusvalikot |
 | `chevron-left` | paluunuoli "‹ Tasot" (`map` poistettu 20.11., Karttapohja-valinta poistui päätöksellä 44) |
 | `navigation` | Reittiohjeet-nappi (lippu, Omat paikat) |
+| `arrow-down-wide-narrow` | Kaikki kamerat -ikkunan järjestysnappi |
 
 Lucide on Feather-kuvakkeiden jatkokehitys; Featherista periytyvät
 kuvakkeet (mm. `video`, `settings`) ovat MIT-lisenssillä, muut

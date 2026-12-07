@@ -2178,18 +2178,30 @@ const STATES = {
     }
     // Valikko: Aakkosittain-napautus järjestää nimen mukaan (ei lähetystä -kamerat lopussa), valinta muistetaan.
     await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(600);
-    await page.click('#camSortSeg button:nth-child(2)'); await page.waitForTimeout(900);
+    await page.click('#camSortBtn'); await page.waitForTimeout(300);
+    await page.screenshot({path: page.__shot ? page.__shot('valikko') : undefined}).catch(() => {});
+    await page.click('#camSortList .opt-item:nth-child(2)'); await page.waitForTimeout(900);
     await page.screenshot({path: page.__shot ? page.__shot('aakkoset') : undefined}).catch(() => {});
     const n = await page.evaluate(() => {
       const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
       const cams = ids.map(id => state.cameras.find(c => c.id === id)), coll = new Intl.Collator(langLocale());
       const ok = cams.every((c, i) => !i || (camOffline(cams[i-1]) ? 1 : 0) < (camOffline(c) ? 1 : 0)
         || ((camOffline(cams[i-1]) ? 1 : 0) === (camOffline(c) ? 1 : 0) && coll.compare(camName(cams[i-1]), camName(c)) <= 0));
-      return {ok, saved: localStorage.getItem('rv-cam-sort'), sel: $('camSortSeg').querySelector('[aria-checked=true]').textContent,
-        h: $('camSortSeg').getBoundingClientRect().height, first: cams.slice(0, 3).map(camName)};
+      return {ok, saved: localStorage.getItem('rv-cam-sort'), sel: $('camSortBtn').getAttribute('aria-label'), xGap: $('cameraGridClose').getBoundingClientRect().left - $('camSortBtn').getBoundingClientRect().right, open: $('camSortList').classList.contains('open'),
+        h: $('camSortBtn').getBoundingClientRect().height, first: cams.slice(0, 3).map(camName)};
     });
-    if(!n.ok || n.saved !== 'name' || n.h < 30) throw new Error('ruudukko-lahin: aakkoset ' + JSON.stringify(n));
-    console.log('ruudukko-lahin: aakkoset OK ' + JSON.stringify(n)); },
+    if(!n.ok || n.saved !== 'name' || n.h < 44 || n.open || !n.sel.endsWith(await page.evaluate(() => t('cam.sortName'))) || n.xGap < 0) throw new Error('ruudukko-lahin: aakkoset ' + JSON.stringify(n));
+    console.log('ruudukko-lahin: aakkoset OK ' + JSON.stringify(n));
+    // Lähin ensin ilman sijaintia: valinta kysyy sijainnin (simuloitu), järjestys päivittyy Kilpisjärven mukaan.
+    const q = await page.evaluate(async () => {
+      let asked = 0; state.ownLoc = null;
+      navigator.geolocation.getCurrentPosition = ok => { asked++; setTimeout(() => ok({coords: {latitude: 69.06, longitude: 20.79}}), 50); };
+      $('camSortBtn').click(); await new Promise(r => setTimeout(r, 200));
+      $('camSortList').querySelector('.opt-item').click(); await new Promise(r => setTimeout(r, 1500));
+      return {asked, mode: localStorage.getItem('rv-cam-sort'), first: $('cameraGrid').querySelector('.rv-cam-grid-item').dataset.id};
+    });
+    if(q.asked !== 1 || q.mode !== 'near' || q.first !== 'kilpisjarvi') throw new Error('ruudukko-lahin: sijainnin kysely ' + JSON.stringify(q));
+    console.log('ruudukko-lahin: sijainnin kysely OK ' + JSON.stringify(q)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
   'ikkuna-kaavio': async page => { await glassMap(page); await openSheet(page, 'info', true);
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };

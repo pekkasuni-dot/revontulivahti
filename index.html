@@ -331,6 +331,13 @@
   .rv-cam-grid-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
   .rv-cam-grid-item .label{padding:6px 8px;font-size:11.5px;color:var(--ink);font-weight:600}
   .rv-cam-grid-item.off img{opacity:.4}
+  /* Videokamera ruudukossa (päätös 141): kiinteän kansikuvan tilalla tekstiruutu "Avaa live", sama 16:9-koko. */
+  .rv-cam-live{aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:linear-gradient(160deg,var(--surface-raised),var(--night));color:var(--accent);font-size:12px;font-weight:600}
+  .rv-cam-live svg{width:30px;height:30px;padding:6px 5px 6px 7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}
+  .rv-cam-live span{color:var(--ink)}
+  .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
+  .rv-cam-grid-item.off .rv-cam-live{opacity:.4}
   .rv-cam-grid-item.off .label{color:var(--dim)}
   .rv-cam-grid-item .label .nb{display:block;font-weight:400;font-size:10.5px;color:var(--info)}
   #cameraGridOthers{margin-top:14px}
@@ -2151,7 +2158,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.463';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.464';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7639,7 +7646,7 @@ async function openCameraGrid(){
     item.insertAdjacentHTML('beforeend', '<span class="rv-cam-type"></span>');
     item.querySelector('.rv-cam-type').textContent = t('cam.type.' + type);
     const video = type === 'video';
-    const img = document.createElement('img');
+    let img = document.createElement('img');
     img.alt = camName(cam);
     img.loading = 'lazy';
     if(type === 'still' && (stillHeavy(cam) || stillPlaceholder(cam))){
@@ -7651,10 +7658,14 @@ async function openCameraGrid(){
       img.removeAttribute('src');   // ei lähetystä: ei vanhaa kuvaa ilman aikaleimaa
       item.classList.add('failed');
     } else if(video){
-      // Videokamera: kansikuva + toistomerkki, napautus avaa kortin.
-      img.onerror = ()=>{ moveGridItemToOthers(cam, item); };
-      // Ei toistomerkkiä (päätös 66): Video-merkintä kulmassa riittää tunnisteeksi.
-      img.src = cameraThumbFallbackUrl(camVideoId(cam));
+      // Videokamera (päätös 141, 7.12.2026): kanavan kansikuva on kiinteä (usein mainoskuva), joten sen
+      // tilalle tekstiruutu "Avaa live" (YouTuben kuvaa ei näytetä eikä muokata). Napautus avaa kortin ja
+      // virallisen upotuksen kuten ennen (päätökset 66 ja 76).
+      item.classList.add('live-tile');
+      img = document.createElement('div');
+      img.className = 'rv-cam-live';
+      img.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span></span>';
+      img.querySelector('span').textContent = t('cam.openLive');
     } else {
       img.onerror = ()=>{
         img.onerror = ()=>{ moveGridItemToOthers(cam, item); };  // molemmat epäonnistuivat

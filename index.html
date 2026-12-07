@@ -335,7 +335,7 @@
   .rv-cam-live{position:relative;aspect-ratio:16/9;background:linear-gradient(160deg,var(--surface-raised),var(--night))}
   .rv-cam-live img{position:absolute;inset:0;height:100%}
   .rv-cam-live-cta{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-    background:color-mix(in srgb,var(--night) 62%,transparent);color:var(--accent);font-size:12px;font-weight:600}
+    background:color-mix(in srgb,var(--night) 70%,transparent);color:var(--accent);font-size:12px;font-weight:600}
   .rv-cam-live-cta svg{width:30px;height:30px;padding:6px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;
     background:color-mix(in srgb,var(--night) 40%,transparent)}
   .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -2162,7 +2162,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.466';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.467';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

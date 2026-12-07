@@ -336,7 +336,7 @@
   .rv-cam-live img{position:absolute;inset:0;height:100%}
   .rv-cam-live-cta{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
     background:color-mix(in srgb,var(--night) 62%,transparent);color:var(--accent);font-size:12px;font-weight:600}
-  .rv-cam-live-cta svg{width:30px;height:30px;padding:6px 5px 6px 7px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;
+  .rv-cam-live-cta svg{width:30px;height:30px;padding:6px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;
     background:color-mix(in srgb,var(--night) 40%,transparent)}
   .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
   .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
@@ -2162,7 +2162,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.465';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.466';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7671,7 +7671,7 @@ async function openCameraGrid(){
       img.onerror = ()=>{ img.remove(); };
       img.src = cameraThumbFallbackUrl(camVideoId(cam));
       tile.appendChild(img);
-      tile.insertAdjacentHTML('beforeend', '<div class="rv-cam-live-cta"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg><span></span></div>');
+      tile.insertAdjacentHTML('beforeend', '<div class="rv-cam-live-cta"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7.75 5.5v13l10.5-6.5z"/></svg><span></span></div>');
       tile.querySelector('span').textContent = t('cam.openLive');
       img = tile;
     } else {

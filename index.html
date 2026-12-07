@@ -2147,7 +2147,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.456';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.457';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10306,18 +10306,18 @@ document.addEventListener('visibilitychange', ()=>{
 const haptic = SuniUI.createHaptics({isEnabled: () => hapticsOn, tickMinMs: 25});
 const HAPTICS_SUPPORTED = haptic.supported;
 /* Androidin haptiikka (päätös 127, 6.12.2026; korjattu 7.12.2026 Pekan Galaxy A51 -testin perusteella):
-   KAIKKI palaute Androidilla = Capacitor Hapticsin impact LIGHT (50 ms, voimakkuus 110/255; Haptiikkatestin rivi 1,
-   "hyvä voimakkuus"). Ennen: aikajana selectionChanged = 100 ms värinä, joka nopeassa vedossa surisi yhtenäisesti
+   KAIKKI palaute Androidilla = Capacitor Hapticsin vibrate 30 ms (laitteen oletusvoimakkuus; Haptiikkatestin 2. kierros
+   7.12.: 30 ms parempi kuin impact LIGHT 50 ms / 110, 20 ms ja lyhyemmät eivät tuntuneet A51:llä). Ennen: aikajana selectionChanged = 100 ms värinä, joka nopeassa vedossa surisi yhtenäisesti
    (liian voimakas vanhalla Samsungilla). Järjestelmän oma kosketuspalaute (AppSettings.feedback, performHapticFeedback)
    KOKEILTU 6.12. ja HYLÄTTY: Galaxy A51 ei värissyt lainkaan (Haptiikkatestin rivit 5-7), vaikka Kosketustoiminnot päällä.
    Tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (värinä ei mene päällekkäin). iPhone ennallaan.
    Haptiikkatesti (Kehittäjä) kutsuu lisäosia suoraan, ei tätä. */
-const HAPTIC_ANDROID = {tickMinMs: 80, style: 'LIGHT'};
+const HAPTIC_ANDROID = {tickMinMs: 80, durationMs: 30};
 (function androidHaptics(){
   const cap = window.Capacitor;
   if(!haptic.supported || !(cap && cap.getPlatform && cap.getPlatform() === 'android')) return;
   const call0 = haptic.call.bind(haptic);
-  const fire = () => call0('impact', {style: HAPTIC_ANDROID.style});
+  const fire = () => call0('vibrate', {duration: HAPTIC_ANDROID.durationMs});
   Object.assign(haptic, {
     android: true,
     start(){ this.started = true; },
@@ -10411,7 +10411,7 @@ function renderHapticTest(){
   const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
   let on = true; try{ on = hapticsOn; }catch(e){}
   $('hapticTestSum').textContent = plat + ' · ' + (hapticPlugin() ? 'tuki' : 'ei tukea')
-    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · Android: impact LIGHT' : '');
+    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · Android: vibrate ' + HAPTIC_ANDROID.durationMs + ' ms' : '');
 }
 async function hapticTest(){
   const p = hapticPlugin(), log = $('hapticTestLog'), lines = [];
@@ -10420,11 +10420,11 @@ async function hapticTest(){
   if(!p){ lines.push('Haptics-lisäosa ei käytössä (selain tai lisäosa puuttuu).'); show(); return; }
   const as = typeof appSettingsPlugin === 'function' ? appSettingsPlugin() : null;
   const isAndroid = hapticIsAndroidSystem();
-  // 7.12.2026: Androidilla hennompia vaihtoehtoja nykyisen (1 = impact LIGHT, 50 ms) rinnalle.
+  // 7.12.2026: Androidilla vaihtoehdot; käytössä 2 = vibrate 30 ms (Pekan valinta, A51).
   // vibrate = laitteen oletusvoimakkuus, vain kesto muuttuu (Capacitor ei anna säätää amplitudia).
   const steps = isAndroid ? [
-    ['nykyinen: impact LIGHT (50 ms)', () => p.impact({style: 'LIGHT'})],
-    ['vibrate 30 ms', () => p.vibrate({duration: 30})],
+    ['impact LIGHT (50 ms)', () => p.impact({style: 'LIGHT'})],
+    ['nykyinen: vibrate 30 ms', () => p.vibrate({duration: 30})],
     ['vibrate 20 ms', () => p.vibrate({duration: 20})],
     ['vibrate 15 ms', () => p.vibrate({duration: 15})],
     ['vibrate 10 ms', () => p.vibrate({duration: 10})],

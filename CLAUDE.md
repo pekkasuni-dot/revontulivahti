@@ -588,6 +588,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
       `meteorologit-kartta` (ilman `--time`: simuloitu kello + tuuli + pilvet jumittaa kuvauksen), `meteorologit-lippu`,
       `malli-yo`, `malli-viikko`, `--model=edited`.
       **Kalibrointiloki (päätös 47) omana työnkulkunaan `kpcal-loki.yml` -> haara `kpcal-loki` (23.11.2026, jatkuu 15.12. jälkeen).**
+      **R-lukuloki (päätös 125, 6.12.2026):** `rindeksi-loki.yml` (ajastin 10 min, vain kun jollain R-asemalla pimeää, `schedule.js` `darkOnly: 'r'`/`R_POINTS`)
+      -> `scripts/rindeksi-log.mjs` -> haara `rindeksi-loki` (Ilmatieteen laitoksen R-luku + RX, CC BY 4.0; rivi vain päivittyneestä arvosta, kenttärakenne luetaan
+      yleisesti `scripts/vertailu/rindeksi.mjs`, raakatiedosto kerran vrk `raw/`). Totuusaineisto yhteiselle mahdollisuusprosentille. Testi `tests/rindeksi.test.mjs`.
       **Ennustevertailuloki (2026-10-27, väliaikainen):** `ennustevertailu.yml` (ajastin xx.30) kirjaa tunneittain
       testipaikoille IL editoitu / HARMONIE / ECMWF 1-72 h etukäteen + havainnot (FMI n_man, Lyngen METAR ENSR)
       haaraan `ennuste-loki` (RAPORTTI.md, status.json); 17.11.-15.12.2026, ks. MUISTIO-selvitykset.md "Ennustevertailuloki".

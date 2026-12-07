@@ -1,0 +1,92 @@
+name: R-lukuloki (Ilmatieteen laitos)
+
+# Päätös 125 (2026-12-06): Ilmatieteen laitoksen R-luku (revontulien todennäköisyys asemittain, CC BY 4.0) ja RX talteen
+# 10 min välein, kun jollain R-asemalla on pimeää (Cloudflare-ajastin, workers/ajastin/src/schedule.js darkOnly 'r').
+# scripts/rindeksi-log.mjs -> haara rindeksi-loki (rindeksi/VVVV-KK-PP.jsonl, stations.json, raw/) yhtenä orpokommittina,
+# joka korvaa edellisen (sama tapa kuin kpcal-loki.yml). Rinnakkainen OVATION ja Kp: haara kpcal-loki.
+# Tarkoitus: totuusaineisto yhteiselle mahdollisuusprosentille (Nyt / Tänä yönä / 7 vrk). Ei vaikutusta sovellukseen.
+on:
+  schedule:
+    # VARAJASTUS (pääajastin Cloudflare Worker 10 min): vain, jos ajastin ei ole käynnistänyt työnkulkua 40 min sisällä.
+    - cron: '25 * * * *'   # varalla tunnin välein
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LOKI: rindeksi-loki
+
+concurrency:
+  group: rindeksi-loki
+  cancel-in-progress: false
+
+jobs:
+  vahti:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/ajastin-vahti
+          persist-credentials: false
+      - id: v
+        uses: ./.github/actions/ajastin-vahti
+        with:
+          max-age-min: '40'
+
+  log:
+    needs: vahti
+    # Vain mainista: haara-ajo ei kirjoita lokihaaraan (koeajo: node scripts/rindeksi-log.mjs --dry).
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts
+          filter: blob:none   # vain sparse-tiedostojen sisältö (ilman tätä koko main ~10 Mt)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Edellinen loki (haara ${{ env.LOKI }})
+        run: |
+          set -e
+          LOG="$RUNNER_TEMP/loki"; mkdir -p "$LOG"
+          echo "LOG=$LOG" >> "$GITHUB_ENV"
+          if git fetch -q --no-tags --depth=1 origin "+refs/heads/$LOKI:refs/remotes/origin/$LOKI" 2>/dev/null; then
+            echo "BASE=$(git rev-parse "origin/$LOKI")" >> "$GITHUB_ENV"
+            git archive "origin/$LOKI" | tar -x -C "$LOG"
+          else
+            echo "Ensimmäinen ajo, ei aiempaa lokia."
+          fi
+      - name: R-lukuloki
+        run: node scripts/rindeksi-log.mjs --out "$LOG"
+      - name: Tallenna loki (orpokommitti, korvaa edellisen)
+        run: |
+          set -e
+          cd "$LOG"
+          printf '%s\n' '# R-lukuloki (päätös 125)' '' \
+            'Tämän haaran tekee `.github/workflows/rindeksi-loki.yml` (main), 10 min välein pimeällä. Jokainen ajo korvaa' \
+            'haaran yhdellä commitilla. **rindeksi/VVVV-KK-PP.jsonl**: rivi aina, kun R-luku (src r) tai RX (src rx) päivittyi;' \
+            'st = asemakohtaiset numeroarvot polkuineen. **stations.json**: asemien koordinaatit. **raw/**: raakatiedostot kerran vrk.' '' \
+            'Lähde: Ilmatieteen laitoksen avaruussäähavainnot, CC BY 4.0 (rwc-finland.fmi.fi).' > README.md
+          git init -q . && git add -A
+          # Ei uutta riviä (R-luku ei päivittynyt) -> sama puu kuin haarassa -> ei pushia.
+          if [ -n "${BASE:-}" ] && [ "$(git write-tree)" = "$(git -C "$GITHUB_WORKSPACE" rev-parse "$BASE^{tree}")" ]; then echo "Ei muutoksia."; exit 0; fi
+          git -c user.name=vertailubotti -c user.email=actions@users.noreply.github.com commit -q -m "R-lukuloki $(date -u +'%Y-%m-%d %H:%M') UTC"
+          URL="$(git -C "$GITHUB_WORKSPACE" config --get remote.origin.url)"
+          AUTH="$(git -C "$GITHUB_WORKSPACE" config --get http.https://github.com/.extraheader)"
+          for i in 1 2 3; do
+            if git -c http.https://github.com/.extraheader="$AUTH" push -q --force-with-lease="$LOKI:${BASE:-}" "$URL" "HEAD:refs/heads/$LOKI"; then exit 0; fi
+            sleep $((i * 5))
+          done
+          exit 1

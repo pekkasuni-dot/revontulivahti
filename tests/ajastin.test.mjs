@@ -175,3 +175,15 @@ test('valvonta: viestin teksti ja MIME (UTF-8-otsikko, ei osoitteita tekstissä)
   assert.ok(body.split('\r\n').every(l => l.length <= 76));
   assert.ok(!/[^\x00-\x7f]/.test(raw), 'vain ASCII-merkkejä raakaviestissä');
 });
+
+// Päätös 125 (2026-12-06): R-lukuloki 10 min välein vain, kun jollain R-asemalla on pimeää.
+import {R_POINTS} from '../workers/ajastin/src/schedule.js';
+test('R-lukuloki: 10 min pimeällä, keskikesällä lähes ei lainkaan', () => {
+  const runs = d => { const out = []; for(let m = 0; m < 1440; m += 5) if(dueWorkflows(Date.parse(d + 'T00:00:00Z') + m * 60e3).includes('rindeksi-loki.yml')) out.push(m); return out; };
+  const dec = runs('2026-12-21');
+  assert.ok(dec.every(m => m % 10 === 0));
+  assert.ok(dec.length >= 100, 'joulukuu: ' + dec.length);
+  assert.ok(dec.includes(21 * 60), 'klo 21 UTC ajetaan');
+  assert.ok(runs('2026-06-21').length < 24, 'juhannus: vain Tarton lyhyt hämärä');
+  for(const t of [Date.parse('2026-12-21T21:00:00Z')]) assert.ok(R_POINTS.some(([a, o]) => sunAltitude(t, a, o) < CAMERA_DARK_DEG));
+});

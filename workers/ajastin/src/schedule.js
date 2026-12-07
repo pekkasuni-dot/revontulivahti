@@ -43,6 +43,9 @@ export const SCHEDULE = [
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25 (ainoa haku; xx.50 poistettu 25.11., päätös 86 kohta 3)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
+  // Päätös 125 (2026-12-06): FMI:n R-luku (päivittyy 5 min, 10 min ikkuna) talteen 10 min välein, VAIN kun jollain
+  // R-asemalla on pimeää (darkOnly: R_POINTS, aurinko < -6°); keskikesällä vain Tarton lyhyt hämärä. Loki haaraan rindeksi-loki.
+  {wf: 'rindeksi-loki.yml',      every: 10, offset: 0, darkOnly: 'r'},                         // R-lukuloki xx.00, xx.10, ...
   {wf: 'r2-valvonta.yml',        every: 60, offset: 50},                                      // R2-varajakelun valvonta xx.50 (Julkaisutarkastus 3, V1; vain lukee)
 ];
 
@@ -109,6 +112,11 @@ export const CAMERA_POINTS = [
   [67.841, 20.411],   // kiruna-irf
 ];
 
+// R-lukulokin asemat (päätös 125): Ilmatieteen laitoksen R-luvun asemat pohjoisimmasta eteläisimpään
+// (Kevo, Kilpisjärvi, Nurmijärvi, Tartto). Pimeää jollain näistä -> rindeksi-loki.yml ajetaan.
+export const R_POINTS = [[69.76, 27.01], [69.02, 20.79], [60.51, 24.66], [58.26, 26.46]];
+const DARK_ONLY = {r: R_POINTS};
+
 // Auringon korkeus asteina (sama kaava kuin aurora-core.js sunAltitude, testi vertaa).
 export function sunAltitude(date, lat, lon){
   const rad = Math.PI / 180;
@@ -136,9 +144,10 @@ export function dueWorkflows(timeMs, schedule = SCHEDULE){
   const nominal = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m);
   let dark;   // lasketaan vain tarvittaessa
   const every = s => s.lightEvery && !(dark ??= cameraAreaDark(nominal)) ? s.lightEvery : s.every;
-  return schedule.filter(s => s.every
+  const darkOk = s => !s.darkOnly || DARK_ONLY[s.darkOnly].some(([lat, lon]) => sunAltitude(nominal, lat, lon) < CAMERA_DARK_DEG);
+  return schedule.filter(s => darkOk(s) && (s.every
     ? (mod - (s.offset || 0)) % every(s) === 0 && mod >= (s.offset || 0)
-    : s.hours.includes(h) && s.minute === m).map(s => s.wf);
+    : s.hours.includes(h) && s.minute === m)).map(s => s.wf);
 }
 
 // Ajossa oleva tai jonossa oleva ajo (mainilla) -> ei käynnistetä uutta

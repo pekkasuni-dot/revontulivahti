@@ -2888,7 +2888,7 @@ const STATES = {
     if(LANG !== 'fi' || (await page.evaluate(() => innerWidth)) >= 700){
       await page.click('#guideBtn'); await page.waitForTimeout(450); await shot('syotteet');
       await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
-      await page.waitForTimeout(1100);
+      await page.waitForFunction(() => !guideAnim, null, {timeout: 8000}); await page.waitForTimeout(350);
       if(await page.evaluate(() => !guide.markers.length || $('guideBody').scrollWidth > $('guideBody').clientWidth + 1)) fail('savutesti');
       await page.evaluate(() => document.querySelector('#guideReport .gd-rowh').click()); await page.waitForTimeout(400);
       return;
@@ -2929,7 +2929,13 @@ const STATES = {
     await page.evaluate(() => { window.__hap.length = 0; });
     await page.click('#guideRun');
     await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
-    await page.waitForTimeout(1100);
+    // Päätös 139: skannausanimaatio käynnissä (paneeli pieni, helmet piilossa), sitten lopputila.
+    await page.waitForTimeout(400);
+    const an = await page.evaluate(() => ({on: !!guideAnim, hid: guide.markers.filter(m => m.getElement().classList.contains('gd-pre')).length, snap: guide.snap, h: $('guideSheet').offsetHeight}));
+    console.log('    guide animaatio: ' + JSON.stringify(an));
+    if(!an.on || an.hid < 1) fail('animaatio ei käynnistynyt ' + JSON.stringify(an));
+    await shot('skannaus');
+    await page.waitForFunction(() => !guideAnim, null, {timeout: 8000}); await page.waitForTimeout(350);
     const r = await page.evaluate(() => { const g = guide.res, sh = $('guideSheet').getBoundingClientRect(), mb = $('menuBtn').getBoundingClientRect();
       const mk = guide.markers.map(m => { const b = m.getElement().getBoundingClientRect(); return {x: b.left + b.width / 2, y: b.top + b.height / 2, t: m.getElement().textContent.trim(), sel: m.getElement().classList.contains('sel'), w: b.width,
         cls: [...m.getElement().classList].find(c => c.startsWith('gd-cls-')), wedge: !!m.getElement().querySelector('.gd-wedge'), star: !!m.getElement().querySelector('.gd-own')}; });
@@ -2938,7 +2944,11 @@ const STATES = {
         counts: g.counts, ms: Math.round(guide.ms), hap: window.__hap.join(), snap: guide.snap, sheetTop: sh.top, H: innerHeight, W: innerWidth, top: mb.bottom, mk, origin: {x: ob.left + 11, y: ob.top + 11},
         pos: $('guidePos').textContent, nav: !$('guideNav').hidden, dirs: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent),
         minSep: Math.min(...g.places.flatMap((a, i) => g.places.slice(i + 1).filter(b => a.kind === 'pre' && b.kind === 'pre').map(b => AuroraCore.distKm(a.lat, a.lon, b.lat, b.lon)))),
-        maxDrive: Math.max(...g.places.map(c => c.driveMin)), ranks: g.places.map(c => c.best ? c.best.rank : -1)}; });
+        maxDrive: Math.max(...g.places.map(c => c.driveMin)), nums: g.places.map(c => c.num), alt: g.places.filter(c => c.alt).length,
+        card: (document.querySelector('#guideReport .gd-card') || {}).innerText || '', pre_: guide.markers.filter(m => m.getElement().classList.contains('gd-pre')).length,
+        anim: (() => { const d = map.getSource('guide-anim'), q = map.getSource('guide-plan'); const f = d && d._data && d._data.features || [], h = q && q._data && q._data.features || [];
+          return {view: f.filter(x => x.properties.kind === 'view').length, transit: f.filter(x => x.properties.kind === 'transit').length, branch: f.filter(x => x.properties.kind === 'branch').length,
+            dots: h.filter(x => x.properties.kind === 'dot').length, dim: h.filter(x => x.properties.kind === 'dim').length, sweep: f.filter(x => x.properties.kind === 'sweep').length}; })()}; });
     console.log('    guide: ' + JSON.stringify({...r, mk: r.mk.length}));
     if(err){ if(r.pre !== 0 || !r.own.length) fail('tiedostovirhe: ' + JSON.stringify(r.counts)); }
     else{
@@ -2952,7 +2962,10 @@ const STATES = {
     if(r.snap !== 'half' || Math.abs(r.sheetTop - r.H * 0.5) > 3) fail('paneeli ei puolivälissä ' + r.snap + ' ' + r.sheetTop);
     if(r.mk.length !== r.n || r.mk.map(m => m.t).join() !== r.mk.map((m, i) => i + 1).join() || !r.mk[0].sel || r.mk.filter(m => m.sel).length !== 1) fail('merkit ' + JSON.stringify(r.mk.map(m => [m.t, m.sel])));
     if(r.mk[0].w <= r.mk[1].w) fail('valittu merkki ei ole isompi');
-    if(r.ranks.some((v, i) => i && v > r.ranks[i - 1] + 1e-9 && r.own.length === 0)) fail('numerot eivät ole paremmuusjärjestyksessä ' + r.ranks);
+    if(r.nums.join() !== r.nums.map((x, i) => i + 1).join()) fail('numerot eivät ole kokeilujärjestyksessä ' + r.nums);
+    if(r.pre_) fail('helmiä piilossa animaation jälkeen ' + r.pre_);
+    if(!r.anim.view || r.anim.sweep || r.anim.dots < r.n || r.anim.dim < 5 || (r.alt > 0) !== (r.anim.branch > 0)) fail('reittinauha ' + JSON.stringify(r.anim));
+    for(const w of ['mallia näyttää ainakin yhden selkeän paikan', 'Viiva ei ole ajoreitti', 'Selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
     if(r.mk.filter(m => m.star).length !== r.own.length) fail('oman paikan tähti puuttuu');
     if(!real && !err && !r.mk.some(m => m.wedge)) fail('kiila puuttuu (synteettisessä aineistossa on sektori_suunta)');
     for(const m of [...r.mk, r.origin]) if(m.x < 8 || m.x > r.W - 8 || m.y < r.top || m.y > r.sheetTop - 4) fail('merkki paneelin alla tai näkymän ulkopuolella ' + JSON.stringify(m) + ' top ' + r.top + ' sheet ' + r.sheetTop);
@@ -2998,37 +3011,33 @@ const STATES = {
       await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').click()); await page.waitForTimeout(250);
       if(await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').textContent) !== 'Kopioitu') fail('kopiointinappi ei vastannut');
       // 6b) Versio 3 (päätökset 128–132): yön otsikko, mallien yksimielisyys, Omat paikat -osio, talvitiesuodatus ja kokeilukerrokset.
-      const v3 = () => page.evaluate(() => { const r = guide.res, c = guideOpenPlace(), src = map.getSource('guide-dbg'), d = src && src._data, det = document.querySelector('#guideReport .gd-det:not([hidden])');
+      const v3 = () => page.evaluate(() => { const r = guide.res, src = map.getSource('guide-dbg'), d = src && src._data, det = document.querySelector('#guideReport .gd-det:not([hidden])');
         return {head: (document.querySelector('.gd-headline') || {}).textContent || '', models: r.models, blocks: r.blocks.length, used: r.counts.blocks, road: r.counts.road, roadFilter: r.roadFilter,
-          ownIn: r.ownIn.map(c => [c.name, c.num]), agree: document.querySelectorAll('.gd-agree').length, full: document.querySelectorAll('.gd-agree.full').length, unan: r.places.map(c => c.unanimous ? 1 : 0).join(''), sky: c && c.sky ? c.sky.cells.length : 0, feats: d && d.features ? d.features.length : -1,
+          ownIn: r.ownIn.map(c => [c.name, c.num]), agree: document.querySelectorAll('.gd-agree').length, full: document.querySelectorAll('.gd-agree.full').length, unan: r.places.map(c => c.unanimous ? 1 : 0).join(''), skySw: !!document.getElementById('guideDbgSkySwitch'), feats: d && d.features ? d.features.length : -1,
           areaBtn: !$('guideArea').hidden, det: det ? det.innerText : '', sw: $('guideRoadsSwitch').getAttribute('aria-checked'), winterOnly: r.places.filter(c => c.kind === 'pre').every(c => c.winter),
           sections: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent), wide: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1}; });
       let v = await v3();
       console.log('    guide v3: ' + JSON.stringify({...v, det: undefined}));
       if(!/Revontulet \d+ %/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää/.test(v.head)) fail('yön otsikko "' + v.head + '"');
       if(v.models < 1 || v.agree < 1 || !/Selkeää saapuessa: \d\/\d mallia/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
-      // päätös 134: täysin yksimieliset ensin ja merkittyinä (ei suodatin)
-      if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length)) || /01/.test(v.unan)) fail('yksimielisyysmerkki tai -järjestys ' + JSON.stringify([v.full, v.unan]));
+      // päätös 134: täysin yksimieliset merkittyinä (ei suodatin); järjestys on kokeilujärjestys (päätös 139)
+      if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length))) fail('yksimielisyysmerkki ' + JSON.stringify([v.full, v.unan]));
       if(v.blocks !== 8 || v.used < 1 || v.used > 7) fail('aluetaso ' + JSON.stringify([v.blocks, v.used]));
-      if(!v.sections.includes('Omat paikat') || !v.ownIn.some(o => o[0] === 'Oma kota, Norvajärvi')) fail('Omat paikat -osio ' + JSON.stringify([v.sections, v.ownIn]));
+      if(!v.sections.includes('Paikat kokeilujärjestyksessä') || !v.sections.includes('Omat paikat') || !v.ownIn.some(o => o[0] === 'Oma kota, Norvajärvi')) fail('Omat paikat -osio ' + JSON.stringify([v.sections, v.ownIn]));
       if(!real && (v.road < 1 || !v.roadFilter || !v.winterOnly || v.sw !== 'false')) fail('talvitiesuodatus ' + JSON.stringify([v.road, v.roadFilter, v.winterOnly, v.sw]));
       if(real && v.roadFilter) fail('vanha tiedosto ilman talvitie-kenttää ei saa suodattua');
-      if(v.sky !== 16 || !v.areaBtn || v.feats !== v.blocks + 16) fail('kokeilukerrokset ' + JSON.stringify([v.sky, v.areaBtn, v.feats]));
-      for(const w of ['Pilvisyys katselusuunnassa', 'Pilvisyys paikalla']) if(!v.det.includes(w)) fail('pilvisektorin rivit puuttuvat: ' + w);
-      if(!/Lähin pilvireuna|Ei pilvireunaa|Pilviä paikan päällä/.test(v.det)) fail('pilvireuna puuttuu');
+      if(v.skySw || !v.areaBtn || v.feats !== v.blocks || /Pilvisyys katselusuunnassa/.test(v.det)) fail('kokeilukerrokset (pilvisektori poistettu, päätös 139) ' + JSON.stringify([v.skySw, v.areaBtn, v.feats]));
+      if(r.n > 1 && !/Lähin varapaikka: \d+/.test(v.det)) fail('lähin varapaikka puuttuu');
       if(v.wide) fail('raportti leveämpi kuin paneeli');
-      await shot('pilvisektori');
+      await shot('aluekartta');
       await page.click('#guideArea'); await page.waitForTimeout(150);
-      if((v = await v3()).feats !== 16) fail('aluekartta ei sammunut ' + v.feats);
-      await page.evaluate(() => $('guideDbgSkySwitch').click()); await page.waitForTimeout(150);
-      v = await v3();
-      if(v.feats !== 0 || /Pilvisyys katselusuunnassa/.test(await page.evaluate(() => { const c = guideOpenPlace(); return guideDetailHTML(c); }))) fail('pilvisektori ei sammunut kehitysasetuksesta ' + v.feats);
-      await page.evaluate(() => { $('guideDbgSkySwitch').click(); $('guideArea').click(); }); await page.waitForTimeout(150);
+      if((v = await v3()).feats !== 0) fail('aluekartta ei sammunut ' + v.feats);
+      await page.click('#guideArea'); await page.waitForTimeout(150);
       if(!real){   // kytkin "Näytä myös yksityis- ja metsäautotiet": muistetaan ja näyttää kaikki
         await page.click('#guideBack'); await page.waitForTimeout(300);
         await page.click('#guideRoadsSwitch'); await page.waitForTimeout(100);
         const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('rv-guide')).allRoads);
-        await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000}); await page.waitForTimeout(900);
+        await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000}); await page.waitForFunction(() => !guideAnim, null, {timeout: 8000}); await page.waitForTimeout(350);
         v = await v3();
         if(saved !== true || v.road !== 0 || v.sw !== 'true') fail('talvitiekytkin ' + JSON.stringify([saved, v.road, v.sw]));
       }
@@ -3058,6 +3067,30 @@ const STATES = {
     await page.evaluate(() => { guide.res && (guide.resAt = Date.now()); }); await page.click('#guideBtn'); await page.waitForTimeout(900);
     if(await page.evaluate(() => guide.mode !== 'results' || !guide.markers.length)) fail('uusi avaus ei näyttänyt tuloksia');
     if(rows.pre != null){ await openRow(rows.pre); await page.waitForTimeout(500); }
+    if(real || err) return;
+    // 9) Päätös 139: kolme tilannetta synteettisillä pilvillä (kaikki mallit samassa järjestyksessä, null = malli puuttuu).
+    //    Laaja käytävä luoteessa / kauas ajettava pohjoisessa / pieni aukko idässä + varasuunnitelma luoteesta (sininen).
+    await page.evaluate(() => { guide.o.places = 'pre'; guide.o.driveMin = 120; guide.o.allRoads = true; guide.o.start = {kind: 'own'}; guideSave(); });
+    const scen = [
+      ['kaytava', `(lat, lon) => { const b = AuroraCore.guideBearing(66.5, 25.73, lat, lon); return b > 285 && b < 345 ? [12, 18, 22, 30] : [85, 90, 95, 80]; }`, r => r.dir === 'nw' && r.k === 4 && !r.backup && r.beads >= 2],
+      ['kaukana', `(lat, lon) => { const b = AuroraCore.guideBearing(66.5, 25.73, lat, lon), km = AuroraCore.distKm(66.5, 25.73, lat, lon); return (b > 320 || b < 40) && km > 30 ? [10, 15, 20, 70] : [90, 90, 95, 85]; }`, r => r.dir === 'n' && r.far && r.transit],
+      ['aukko', `(lat, lon) => { const b = AuroraCore.guideBearing(66.5, 25.73, lat, lon), km = AuroraCore.distKm(66.5, 25.73, lat, lon);
+        if(b > 84 && b < 96 && km > 30 && km < 37) return [8, 10, 12, 15]; return b > 285 && b < 345 ? [20, 25, 80, 90] : [90, 92, 95, 88]; }`, r => r.backup && r.branch && r.beads === 1]];
+    for(const [name, fn, ok] of scen){
+      await page.evaluate(fn => { window.__guideSky = eval(fn); if(!window.__guideCloudsReal) window.__guideCloudsReal = guideCloudsAt;
+        guideCloudsAt = (lat, lon) => ({vals: window.__guideSky(lat, lon), loading: false}); }, fn);
+      await page.click('#guideBack'); await page.waitForTimeout(250);
+      await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+      await page.waitForTimeout(1300); await shot('tilanne-' + name + '-skannaus');
+      await page.waitForFunction(() => !guideAnim, null, {timeout: 8000}); await page.waitForTimeout(350);
+      const s = await page.evaluate(() => { const p = guide.res.plan, f = map.getSource('guide-anim')._data.features;
+        return p ? {dir: p.dir, k: p.k, n: p.n, ring: p.ring, far: p.far, backup: !!p.backup, beads: p.beads.length, transit: f.some(x => x.properties.kind === 'transit'), branch: f.some(x => x.properties.kind === 'branch'),
+          card: document.querySelector('#guideReport .gd-card').innerText.replace(/\n/g, ' | ')} : null; });
+      console.log('    guide tilanne ' + name + ': ' + JSON.stringify(s));
+      if(!s || !ok(s)) fail('tilanne ' + name + ' ' + JSON.stringify(s));
+      await shot('tilanne-' + name);
+    }
+    await page.evaluate(() => { guideCloudsAt = window.__guideCloudsReal; });
   },
   'halytysasetukset': async page => {
     const fail = m => { throw new Error('halytysasetukset: ' + m); };

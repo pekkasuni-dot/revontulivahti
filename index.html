@@ -2162,7 +2162,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.468';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.469';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7641,12 +7641,18 @@ async function openCameraGrid(){
   const others = $('cameraGridOthers');
   grid.innerHTML = '';
   others.innerHTML = '';
-  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun.
-  [...(state.cameras||[])].sort((a, b)=> camOffline(a) - camOffline(b)).forEach(cam=>{
+  // Järjestys (8.12.2026, Pekan toive): lähin ensin oma sijainnista, ilman sijaintia kartan keskipisteestä.
+  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun (lähin ensin nekin).
+  const ref = state.ownLoc || (map ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : null);
+  const camDist = c => ref && Number.isFinite(c.lat) && Number.isFinite(c.lon)
+    ? AuroraCore.distKm(ref.lat, ref.lon, c.lat, c.lon) : Infinity;
+  [...(state.cameras||[])].map(c => [c, camOffline(c) ? 1 : 0, camDist(c)])
+    .sort((a, b)=> a[1] - b[1] || a[2] - b[2]).map(x => x[0]).forEach(cam=>{
     const item = document.createElement('div');
     const type = camType(cam);
     item.className = 'rv-cam-grid-item' + (camOffline(cam) ? ' off' : '');
     item.dataset.type = type;
+    item.dataset.id = cam.id;
     item.insertAdjacentHTML('beforeend', '<span class="rv-cam-type"></span>');
     item.querySelector('.rv-cam-type').textContent = t('cam.type.' + type);
     const video = type === 'video';

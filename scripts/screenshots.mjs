@@ -2161,6 +2161,21 @@ const STATES = {
     if(r.text !== await page.evaluate(() => t('cam.openLive')) || r.badge !== 'none') throw new Error('ruudukko-avaa-live: teksti/merkki ' + JSON.stringify(r));
     if(Math.abs(r.w / r.h - 16/9) > .05) throw new Error('ruudukko-avaa-live: mittasuhde ' + JSON.stringify(r));
     console.log('ruudukko-avaa-live: OK ' + JSON.stringify(r)); },
+  // Ruudukon järjestys (8.12.2026): lähin ensin omasta sijainnista, ei lähetystä -kamerat lopussa.
+  'ruudukko-lahin': async page => { await kokeiluCams(page);
+    const check = async (loc) => page.evaluate(async (loc) => {
+      state.ownLoc = loc; await openCameraGrid();
+      const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
+      const cams = ids.map(id => state.cameras.find(c => c.id === id));
+      const d = cams.map(c => [camOffline(c) ? 1 : 0, AuroraCore.distKm(loc.lat, loc.lon, c.lat, c.lon)]);
+      const ok = d.every((x, i) => !i || d[i-1][0] < x[0] || (d[i-1][0] === x[0] && d[i-1][1] <= x[1]));
+      closeCameraGrid(); return {ok, first: ids.slice(0, 3), n: ids.length};
+    }, loc);
+    for(const loc of [{lat: 60.17, lon: 24.94}, {lat: 69.06, lon: 20.79}, {lat: 64.15, lon: -21.94}]){
+      const r = await check(loc);
+      if(!r.ok || !r.n) throw new Error('ruudukko-lahin: ' + JSON.stringify({loc, r}));
+      console.log('ruudukko-lahin: OK ' + JSON.stringify({loc, first: r.first}));
+    } },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
   'ikkuna-kaavio': async page => { await glassMap(page); await openSheet(page, 'info', true);
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };

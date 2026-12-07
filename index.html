@@ -1606,6 +1606,10 @@
       <span class="al-nav-l" data-i18n="dev.hapticTest">Haptiikkatesti</span><span class="al-sum" id="hapticTestSum"></span>
     </button>
     <div class="al-note" id="hapticTestLog" hidden style="white-space:pre-wrap;margin:0 0 6px"></div>
+    <!-- Android-haptiikan tapa (7.12.2026, kääntämätön testiteksti, vain DEV_UI + Android): Auto = natiivi kevyt palaute, jos puhelin
+         tukee (ja säätää voimakkuutta), muuten 30 ms; Natiivi = pakota natiivi, jos tuettu; 30 ms = pakota varatapa. rv-haptic-android. -->
+    <div class="set-row" id="hapticAndroidRow" hidden><span id="hapticAndroidLabel">Android-haptiikka</span>
+      <div class="seg" id="hapticAndroidSeg" role="radiogroup" aria-labelledby="hapticAndroidLabel"></div></div>
     <!-- Päätös 84: koevirhe virhe-Workerille (perillemeno: Actions > JS-virheiden yhteenveto). -->
     <button class="set-row al-nav" id="errTestRow" type="button" hidden>
       <span class="al-nav-l" data-i18n="dev.errTest">Lähetä koevirhe</span><span class="al-sum" id="errTestSum"></span>
@@ -2147,7 +2151,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.457';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.458';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5976,6 +5980,10 @@ function renderProTest(){
   $('devToolsSwitch').setAttribute('aria-checked', String(DEV_TOOLS));
   $('devNavRow').hidden = !DEV_UI;
   $('hapticTestRow').hidden = !DEV_UI;
+  $('hapticAndroidRow').hidden = !(DEV_UI && hapticIsAndroidSystem());
+  if(!$('hapticAndroidRow').hidden) renderSeg($('hapticAndroidSeg'), [['auto', 'Auto'], ['native', 'Natiivi'], ['vibrate', '30 ms']],
+    HAPTIC_ANDROID.pref, v => { HAPTIC_ANDROID.pref = v; try{ localStorage.setItem('rv-haptic-android', v); }catch(e){}
+      hapticAndroidResolve(); renderProTest(); haptic.impact(); });
   $('errTestRow').hidden = !DEV_UI;
   $('dataMirrorDiag').hidden = !DEV_UI;
   if(DEV_UI){ renderHapticTest(); renderDataMirrorDiag(); }
@@ -10306,30 +10314,64 @@ document.addEventListener('visibilitychange', ()=>{
 const haptic = SuniUI.createHaptics({isEnabled: () => hapticsOn, tickMinMs: 25});
 const HAPTICS_SUPPORTED = haptic.supported;
 /* Androidin haptiikka (päätös 127, 6.12.2026; korjattu 7.12.2026 Pekan Galaxy A51 -testin perusteella):
-   KAIKKI palaute Androidilla = Capacitor Hapticsin vibrate 30 ms (laitteen oletusvoimakkuus; Haptiikkatestin 2. kierros
-   7.12.: 30 ms parempi kuin impact LIGHT 50 ms / 110, 20 ms ja lyhyemmät eivät tuntuneet A51:llä). Ennen: aikajana selectionChanged = 100 ms värinä, joka nopeassa vedossa surisi yhtenäisesti
-   (liian voimakas vanhalla Samsungilla). Järjestelmän oma kosketuspalaute (AppSettings.feedback, performHapticFeedback)
-   KOKEILTU 6.12. ja HYLÄTTY: Galaxy A51 ei värissyt lainkaan (Haptiikkatestin rivit 5-7), vaikka Kosketustoiminnot päällä.
-   Tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs (värinä ei mene päällekkäin). iPhone ennallaan.
+   VARATAPA (kaikki Android-puhelimet) = Capacitor Hapticsin vibrate 30 ms (laitteen oletusvoimakkuus; Haptiikkatestin
+   2. kierros 7.12.: 30 ms parempi kuin impact LIGHT 50 ms / 110, 20 ms ja lyhyemmät eivät tuntuneet A51:llä). Ennen: aikajana
+   selectionChanged = 100 ms värinä, joka nopeassa vedossa surisi yhtenäisesti. Järjestelmän kosketuspalaute
+   (AppSettings.feedback, performHapticFeedback) KOKEILTU 6.12. ja HYLÄTTY: Galaxy A51 ei värissyt lainkaan.
+   NATIIVI KEVYT PALAUTE (jatkoparannus 7.12.2026, vaatii uuden APK:n): laitevalmistajan virittämät primitiivit
+   (AppSettings.haptic kind primitive: tikitys ja kytkimet TICK, X/isku CLICK; Android 11+). Käytössä vain, kun puhelin
+   ilmoittaa tuen (AppSettings.hapticCaps: areAllPrimitivesSupported + Android 12+:ssa kesto > 0) JA sillä on voimakkuuden
+   säätö (amplitude): halvat puhelimet voivat ilmoittaa tuen, vaikka palaute ei tunnu (A51:llä kevyin ei tuntunut), ja niiltä
+   puuttuu yleensä voimakkuuden säätö. Natiivi kutsu epäonnistuu / ok false -> 30 ms värinä heti ja loppuistunnon ajan,
+   joten käyttäjä ei jää ilman palautetta. Kehittäjä > Android-haptiikka (`rv-haptic-android`): Auto | Natiivi (pakota, jos
+   tuettu) | 30 ms (pakota varatapa). Tikitys enintään 1 / HAPTIC_ANDROID.tickMinMs. iPhone ennallaan.
    Haptiikkatesti (Kehittäjä) kutsuu lisäosia suoraan, ei tätä. */
-const HAPTIC_ANDROID = {tickMinMs: 80, durationMs: 30};
+const HAPTIC_ANDROID = {tickMinMs: 80, durationMs: 30, prim: {tick: 'TICK', select: 'TICK', impact: 'CLICK', scale: 1},
+  pref: 'auto', mode: 'vibrate', caps: null};
+try{ const v = localStorage.getItem('rv-haptic-android'); if(v === 'native' || v === 'vibrate') HAPTIC_ANDROID.pref = v; }catch(e){}
+function hapticAndroidNativeOk(caps, pref){
+  const p = caps && caps.primitives;
+  if(!p || !p.TICK || !p.CLICK || !caps.hasVibrator) return false;
+  if(pref === 'native') return true;
+  if(pref === 'vibrate') return false;
+  return !!caps.amplitude && caps.sdk >= 30;
+}
+function hapticAndroidResolve(){
+  HAPTIC_ANDROID.mode = hapticAndroidNativeOk(HAPTIC_ANDROID.caps, HAPTIC_ANDROID.pref) ? 'native' : 'vibrate';
+}
 (function androidHaptics(){
   const cap = window.Capacitor;
   if(!haptic.supported || !(cap && cap.getPlatform && cap.getPlatform() === 'android')) return;
   const call0 = haptic.call.bind(haptic);
-  const fire = () => call0('vibrate', {duration: HAPTIC_ANDROID.durationMs});
+  const H = HAPTIC_ANDROID;
+  const vib = () => call0('vibrate', {duration: H.durationMs});
+  const fire = role => {
+    const as = H.mode === 'native' ? appSettingsPlugin() : null;
+    if(!as || !as.haptic) return vib();
+    const fail = () => { H.mode = 'vibrate'; H.failed = true; vib(); };
+    try{
+      Promise.resolve(as.haptic({kind: 'primitive', name: H.prim[role] || 'TICK', scale: H.prim.scale}))
+        .then(r => { if(!r || !r.ok) fail(); }, fail);
+    }catch(e){ fail(); }
+  };
   Object.assign(haptic, {
     android: true,
     start(){ this.started = true; },
-    tick(){ const now = Date.now(); if(now - this.last < HAPTIC_ANDROID.tickMinMs) return; this.last = now; this.started = true; fire(); },
+    tick(){ if(!hapticsOn) return; const now = Date.now(); if(now - this.last < H.tickMinMs) return; this.last = now; this.started = true; fire('tick'); },
     end(){ this.started = false; },
-    impact(){ fire(); },
-    selection(){ this.started = false; fire(); },
+    impact(){ if(hapticsOn) fire('impact'); },
+    selection(){ this.started = false; if(hapticsOn) fire('select'); },
     call(fn, arg){
-      if(fn === 'impact' || fn === 'selectionChanged') fire();
+      if(fn === 'impact') { if(hapticsOn) fire('impact'); }
+      else if(fn === 'selectionChanged') { if(hapticsOn) fire('select'); }
       else if(fn !== 'selectionStart' && fn !== 'selectionEnd') call0(fn, arg);
     },
   });
+  // Tuki kerran käynnistyksessä; vanha käännös (ei hapticCaps-metodia) -> hylätään -> 30 ms.
+  const as = appSettingsPlugin();
+  if(as && as.hapticCaps){
+    try{ Promise.resolve(as.hapticCaps()).then(c => { H.caps = c || null; hapticAndroidResolve(); }, () => {}); }catch(e){}
+  }
 })();
 /* Haptiikka (päätös 25, laajennettu 2026-10-31): YKSI paikka napeille, ettei uutta kytkintä tarvitse muistaa erikseen.
    - KAIKKI kytkimet ([role=switch]): valinta muuttui -palaute, kun napautus on tunnistettu (click). Ennen vain Pilvet ja
@@ -10411,7 +10453,7 @@ function renderHapticTest(){
   const cap = window.Capacitor, plat = cap && cap.getPlatform ? cap.getPlatform() : 'web';
   let on = true; try{ on = hapticsOn; }catch(e){}
   $('hapticTestSum').textContent = plat + ' · ' + (hapticPlugin() ? 'tuki' : 'ei tukea')
-    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · Android: vibrate ' + HAPTIC_ANDROID.durationMs + ' ms' : '');
+    + ' · ' + (cap && cap.isPluginAvailable && cap.isPluginAvailable('Haptics') ? 'lisäosa' : 'ei lisäosaa') + ' · asetus ' + (on ? 'päällä' : 'pois') + (hapticIsAndroidSystem() ? ' · Android: ' + (HAPTIC_ANDROID.mode === 'native' ? 'natiivi' : 'vibrate ' + HAPTIC_ANDROID.durationMs + ' ms') : '');
 }
 async function hapticTest(){
   const p = hapticPlugin(), log = $('hapticTestLog'), lines = [];
@@ -10420,15 +10462,29 @@ async function hapticTest(){
   if(!p){ lines.push('Haptics-lisäosa ei käytössä (selain tai lisäosa puuttuu).'); show(); return; }
   const as = typeof appSettingsPlugin === 'function' ? appSettingsPlugin() : null;
   const isAndroid = hapticIsAndroidSystem();
-  // 7.12.2026: Androidilla vaihtoehdot; käytössä 2 = vibrate 30 ms (Pekan valinta, A51).
-  // vibrate = laitteen oletusvoimakkuus, vain kesto muuttuu (Capacitor ei anna säätää amplitudia).
+  // 7.12.2026: Androidilla nykyinen varatapa (1 = vibrate 30 ms) + natiivit kevyet palautteet (uusi APK, AppSettings.haptic).
+  // "ei tuettu" = puhelin ei tarjoa kyseistä palautetta; "ei käännöksessä" = vanha APK ilman metodia.
+  const nat = (arg) => async () => {
+    if(!as || !as.haptic) return {ok: false, why: 'ei käännöksessä'};
+    const r = await as.haptic(arg); return r && r.ok ? r : {ok: false, why: 'ei tuettu'};
+  };
+  if(isAndroid && as && as.hapticCaps){
+    try{ const c = await as.hapticCaps(); HAPTIC_ANDROID.caps = c; hapticAndroidResolve();
+      lines.push('Laite: ' + c.model + ' · Android SDK ' + c.sdk + ' · voimakkuuden säätö ' + (c.amplitude ? 'kyllä' : 'ei')
+        + ' · primitiivit ' + (Object.keys(c.primitives || {}).filter(k => c.primitives[k]).join(', ') || 'ei')); }
+    catch(e){ lines.push('Laitteen tukea ei voitu lukea (vanha käännös?)'); }
+    show();
+  }
+  const head = lines.length;
   const steps = isAndroid ? [
-    ['impact LIGHT (50 ms)', () => p.impact({style: 'LIGHT'})],
-    ['nykyinen: vibrate 30 ms', () => p.vibrate({duration: 30})],
-    ['vibrate 20 ms', () => p.vibrate({duration: 20})],
-    ['vibrate 15 ms', () => p.vibrate({duration: 15})],
-    ['vibrate 10 ms', () => p.vibrate({duration: 10})],
-    ['vibrate 5 ms', () => p.vibrate({duration: 5})],
+    ['nykyinen varatapa: vibrate 30 ms', () => p.vibrate({duration: 30})],
+    ['natiivi TICK (kevyt tikitys)', nat({kind: 'primitive', name: 'TICK'})],
+    ['natiivi CLICK (napsahdus)', nat({kind: 'primitive', name: 'CLICK'})],
+    ['natiivi LOW_TICK (matala tikitys)', nat({kind: 'primitive', name: 'LOW_TICK'})],
+    ['valmis efekti TICK', nat({kind: 'predefined', name: 'TICK'})],
+    ['valmis efekti CLICK', nat({kind: 'predefined', name: 'CLICK'})],
+    ['30 ms heikompi (voimakkuus 80/255)', nat({kind: 'oneShot', ms: 30, amplitude: 80})],
+    ['30 ms keskivahva (voimakkuus 160/255)', nat({kind: 'oneShot', ms: 30, amplitude: 160})],
   ] : [
     ['impact LIGHT', () => p.impact({style: 'LIGHT'})],
     ['impact MEDIUM', () => p.impact({style: 'MEDIUM'})],
@@ -10440,11 +10496,12 @@ async function hapticTest(){
     const [name, fn] = steps[i], t0 = performance.now();
     lines.push((i + 1) + '/' + steps.length + ' ' + name + ' …'); show();
     let res;
-    try{ const r = await fn(); res = 'ok ' + Math.round(performance.now() - t0) + ' ms' + (r && 'ok' in r ? (r.ok ? '' : ' (järjestelmä ei antanut palautetta)') : ''); }
+    try{ const r = await fn(); res = r && r.why ? r.why : 'ok ' + Math.round(performance.now() - t0) + ' ms' + (r && 'ok' in r ? (r.ok ? '' : ' (järjestelmä ei antanut palautetta)') : ''); }
     catch(e){ res = 'virhe: ' + (e && (e.code || e.message) || e); }
-    lines[i] = (i + 1) + '/' + steps.length + ' ' + name + ': ' + res; show();
+    lines[head + i] = (i + 1) + '/' + steps.length + ' ' + name + ': ' + res; show();
     await new Promise(r => setTimeout(r, 1200));
   }
+  if(isAndroid) lines.push('Sovelluksessa käytössä nyt: ' + (HAPTIC_ANDROID.mode === 'native' ? 'natiivi (TICK/CLICK)' : 'vibrate 30 ms'));
   lines.push('Kerro, mitkä tuntuivat (numerot).'); show();
 }
 $('hapticsSwitch').addEventListener('click', ()=>{

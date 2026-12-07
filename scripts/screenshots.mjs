@@ -1145,9 +1145,12 @@ const STATES = {
     await page.screenshot({path: page.__shot('nakyma')});
     await page.click('#devSeg .dev-opt:nth-child(2)'); await page.waitForTimeout(200);
     if(await page.evaluate(() => window.__devSet) !== 'claude/esim-a') fail('lähteen vaihto ei kutsunut RV_DEV.set');
-    await page.click('#hapticTestRow'); await page.waitForTimeout(6500);
+    // Android (7.12.2026): haptiikan tapa Auto | Natiivi | 30 ms; testi = varatapa + natiivit rivit (vanha APK: "ei käännöksessä").
+    const seg = await page.evaluate(() => $('hapticAndroidRow').hidden ? null : [...$('hapticAndroidSeg').children].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join());
+    if(seg !== 'Auto:true,Natiivi:false,30 ms:false') fail('Android-haptiikan valinta: ' + seg);
+    await page.click('#hapticTestRow'); await page.waitForTimeout(11000);
     const hl = await page.evaluate(() => [$('hapticTestLog').textContent, window.__hap.join(',')]);
-    if(!/4\/4 vibrate 300 ms: ok/.test(hl[0]) || hl[1] !== 'impact,impact,selectionStart,selectionChanged,selectionEnd,vibrate') fail('haptiikkatesti: ' + JSON.stringify(hl));
+    if(!/1\/8 nykyinen varatapa: vibrate 30 ms: ok/.test(hl[0]) || !/8\/8 .*: ei käännöksessä/.test(hl[0]) || !/käytössä nyt: vibrate 30 ms/.test(hl[0]) || hl[1] !== 'vibrate') fail('haptiikkatesti: ' + JSON.stringify(hl));
     await page.screenshot({path: page.__shot('haptiikka')});
     // Kehittäjä-näkymän siivous (22.11.2026): ei natiivin tasovalikon, napautusalueiden, turva-alueiden eikä YouTube-keinojen kytkimiä.
     const gone = await page.evaluate(() => ['lmSheetSwitch', 'tap44Switch', 'insetDiag', 'ytOpt_pre', 'ytOpt_early', 'ytOpt_reuse', 'ytOpt_api'].filter(id => document.getElementById(id)));
@@ -2895,6 +2898,34 @@ const STATES = {
     h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
     console.log('haptiikka-android OK');
   },
+  // Jatkoparannus 7.12.2026: natiivi kevyt palaute (primitiivi) tukevilla puhelimilla, 30 ms varalla.
+  'haptiikka-android-natiivi': async page => {
+    const fail = m => { throw new Error('haptiikka-android-natiivi: ' + m); };
+    const hap = () => page.evaluate(() => { const h = window.__hap.slice(); window.__hap.length = 0; return h; });
+    const tick = () => page.evaluate(() => { haptic.last = 0; haptic.tick(); });
+    await page.waitForFunction(() => HAPTIC_ANDROID.caps, null, {timeout: 5000});
+    if(await page.evaluate(() => HAPTIC_ANDROID.mode) !== 'native') fail('tuettu puhelin ei käytä natiivia');
+    await hap();
+    await tick(); await page.evaluate(() => { haptic.impact(); haptic.selection(); haptic.call('impact', {style: 'MEDIUM'}); });
+    await page.waitForTimeout(50);
+    let h = await hap(); if(h.join(',') !== 'p:TICK,p:CLICK,p:TICK,p:CLICK') fail('natiivi ' + h.join(','));
+    // Halpa puhelin: ilmoittaa primitiivit, mutta ei voimakkuuden säätöä -> Auto = 30 ms; pakotus Natiivi -> natiivi.
+    await page.evaluate(() => { HAPTIC_ANDROID.caps = Object.assign({}, window.__caps, {amplitude: false}); hapticAndroidResolve(); });
+    await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('halpa auto ' + h.join(','));
+    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'native'; hapticAndroidResolve(); });
+    await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'p:TICK') fail('pakotus natiivi ' + h.join(','));
+    // Pakotus 30 ms tukevallakin puhelimella.
+    await page.evaluate(() => { HAPTIC_ANDROID.caps = window.__caps; HAPTIC_ANDROID.pref = 'vibrate'; hapticAndroidResolve(); });
+    await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('pakotus 30 ms ' + h.join(','));
+    // Natiivi ei onnistu (ok false) -> heti 30 ms ja loppuistunto 30 ms.
+    await page.evaluate(() => { HAPTIC_ANDROID.pref = 'auto'; hapticAndroidResolve(); window.__hapOk = false; });
+    await tick(); await page.waitForTimeout(50); h = await hap(); if(h.join(',') !== 'vibrate:30') fail('varalle ' + h.join(','));
+    if(await page.evaluate(() => HAPTIC_ANDROID.mode) !== 'vibrate') fail('ei jäänyt varatapaan');
+    // Haptiikka pois -> ei mitään.
+    await page.evaluate(() => { window.__hapOk = true; HAPTIC_ANDROID.mode = 'native'; hapticsOn = false; haptic.last = 0; haptic.tick(); haptic.impact(); haptic.selection(); });
+    await page.waitForTimeout(50); h = await hap(); if(h.length) fail('kytkin pois, silti ' + h.join(','));
+    console.log('haptiikka-android-natiivi OK');
+  },
   'yo-kaavio':     async page => {
     await page.click('#infoBar');
     await page.waitForTimeout(500);
@@ -3584,6 +3615,18 @@ for(const size of sizes){
       const rec = new Proxy({}, {get: (o, fn) => async () => { window.__hap.push(fn); }});
       window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: n => n === 'Haptics',
         Plugins: {Haptics: rec}, registerPlugin: name => name === 'Haptics' ? rec : name !== 'Preferences' ? {} : {
+        get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
+        set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
+    });
+    if(state === 'haptiikka-android-natiivi') await ctx.addInitScript(() => {
+      // Android-sovellus uudella APK:lla: AppSettings.hapticCaps + haptic (natiivi primitiivi). window.__caps / __hapOk säädettävissä.
+      window.__hap = []; window.__hapOk = true;
+      window.__caps = {sdk: 34, model: 'Test Phone', hasVibrator: true, amplitude: true, primitives: {TICK: true, CLICK: true, LOW_TICK: false}};
+      const rec = new Proxy({}, {get: (o, fn) => async arg => { window.__hap.push(fn + ':' + (arg && (arg.style || arg.duration) || '')); }});
+      const as = {feedback: async () => ({ok: true}), insets: async () => ({bottom: 0}), hapticCaps: async () => window.__caps,
+        haptic: async a => { if(!window.__hapOk) return {ok: false}; window.__hap.push('p:' + a.name); return {ok: true}; }};
+      window.Capacitor = {isNativePlatform: () => true, getPlatform: () => 'android', isPluginAvailable: n => n === 'Haptics' || n === 'AppSettings',
+        registerPlugin: name => name === 'Haptics' ? rec : name === 'AppSettings' ? as : name !== 'Preferences' ? {} : {
         get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
         set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });

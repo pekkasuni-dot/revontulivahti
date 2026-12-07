@@ -2143,6 +2143,65 @@ const STATES = {
     await page.click('#cameraGridSheet .is-grip-zone'); await page.waitForTimeout(700);
     if(await page.evaluate(() => $('cameraGridBackdrop').classList.contains('open'))) throw new Error('ikkuna-ruudukko: kahva ei sulkenut');
     console.log('ikkuna-ruudukko: OK'); },
+  // Päätös 141 (7.12.2026): videokameroilla (liveImage:false) kansikuva tummennetun verhon takana, päällä "Avaa live".
+  'ruudukko-avaa-live': async page => { await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')];
+      const video = items.filter(i => i.dataset.type === 'video');
+      return {video: video.length, tiles: video.filter(i => i.querySelector('.rv-cam-live')).length,
+        videoImgs: video.filter(i => i.querySelector('.rv-cam-live img')).length,
+        scrim: video[0] && getComputedStyle(video[0].querySelector('.rv-cam-live-cta')).backgroundColor,
+        otherTiles: items.filter(i => i.dataset.type !== 'video' && i.querySelector('.rv-cam-live')).length,
+        text: video[0] && video[0].querySelector('.rv-cam-live span').textContent,
+        badge: video[0] && getComputedStyle(video[0].querySelector('.rv-cam-type')).display,
+        h: video[0] && video[0].querySelector('.rv-cam-live').getBoundingClientRect().height,
+        w: video[0] && video[0].querySelector('.rv-cam-live').getBoundingClientRect().width};
+    });
+    if(!r.video || r.tiles !== r.video || r.videoImgs !== r.video || r.otherTiles) throw new Error('ruudukko-avaa-live: ' + JSON.stringify(r));
+    if(r.text !== await page.evaluate(() => t('cam.openLive')) || r.badge !== 'none') throw new Error('ruudukko-avaa-live: teksti/merkki ' + JSON.stringify(r));
+    if(Math.abs(r.w / r.h - 16/9) > .05) throw new Error('ruudukko-avaa-live: mittasuhde ' + JSON.stringify(r));
+    console.log('ruudukko-avaa-live: OK ' + JSON.stringify(r)); },
+  // Ruudukon järjestys (8.12.2026): lähin ensin omasta sijainnista, ei lähetystä -kamerat lopussa.
+  'ruudukko-lahin': async page => { await kokeiluCams(page);
+    const check = async (loc) => page.evaluate(async (loc) => {
+      localStorage.setItem('rv-cam-sort', 'near'); state.ownLoc = loc; await openCameraGrid();
+      const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
+      const cams = ids.map(id => state.cameras.find(c => c.id === id));
+      const d = cams.map(c => [camOffline(c) ? 1 : 0, AuroraCore.distKm(loc.lat, loc.lon, c.lat, c.lon)]);
+      const ok = d.every((x, i) => !i || d[i-1][0] < x[0] || (d[i-1][0] === x[0] && d[i-1][1] <= x[1]));
+      closeCameraGrid(); return {ok, first: ids.slice(0, 3), n: ids.length};
+    }, loc);
+    for(const loc of [{lat: 60.17, lon: 24.94}, {lat: 69.06, lon: 20.79}, {lat: 64.15, lon: -21.94}]){
+      const r = await check(loc);
+      if(!r.ok || !r.n) throw new Error('ruudukko-lahin: ' + JSON.stringify({loc, r}));
+      console.log('ruudukko-lahin: OK ' + JSON.stringify({loc, first: r.first}));
+    }
+    // Valikko: Aakkosittain-napautus järjestää nimen mukaan (ei lähetystä -kamerat lopussa), valinta muistetaan.
+    await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(600);
+    await page.click('#camSortBtn'); await page.waitForTimeout(300);
+    await page.screenshot({path: page.__shot ? page.__shot('valikko') : undefined}).catch(() => {});
+    await page.click('#camSortList .opt-item:nth-child(2)'); await page.waitForTimeout(900);
+    await page.screenshot({path: page.__shot ? page.__shot('aakkoset') : undefined}).catch(() => {});
+    const n = await page.evaluate(() => {
+      const ids = [...document.querySelectorAll('#cameraGrid .rv-cam-grid-item')].map(i => i.dataset.id);
+      const cams = ids.map(id => state.cameras.find(c => c.id === id)), coll = new Intl.Collator(langLocale());
+      const ok = cams.every((c, i) => !i || (camOffline(cams[i-1]) ? 1 : 0) < (camOffline(c) ? 1 : 0)
+        || ((camOffline(cams[i-1]) ? 1 : 0) === (camOffline(c) ? 1 : 0) && coll.compare(camName(cams[i-1]), camName(c)) <= 0));
+      return {ok, saved: localStorage.getItem('rv-cam-sort'), sel: $('camSortBtn').getAttribute('aria-label'), xGap: $('cameraGridClose').getBoundingClientRect().left - $('camSortBtn').getBoundingClientRect().right, open: $('camSortList').classList.contains('open'),
+        h: $('camSortBtn').getBoundingClientRect().height, first: cams.slice(0, 3).map(camName)};
+    });
+    if(!n.ok || n.saved !== 'name' || n.h < 44 || n.open || !n.sel.endsWith(await page.evaluate(() => t('cam.sortName'))) || n.xGap < 0) throw new Error('ruudukko-lahin: aakkoset ' + JSON.stringify(n));
+    console.log('ruudukko-lahin: aakkoset OK ' + JSON.stringify(n));
+    // Lähin ensin ilman sijaintia: valinta kysyy sijainnin (simuloitu), järjestys päivittyy Kilpisjärven mukaan.
+    const q = await page.evaluate(async () => {
+      let asked = 0; state.ownLoc = null;
+      navigator.geolocation.getCurrentPosition = ok => { asked++; setTimeout(() => ok({coords: {latitude: 69.06, longitude: 20.79}}), 50); };
+      $('camSortBtn').click(); await new Promise(r => setTimeout(r, 200));
+      $('camSortList').querySelector('.opt-item').click(); await new Promise(r => setTimeout(r, 1500));
+      return {asked, mode: localStorage.getItem('rv-cam-sort'), first: $('cameraGrid').querySelector('.rv-cam-grid-item').dataset.id};
+    });
+    if(q.asked !== 1 || q.mode !== 'near' || q.first !== 'kilpisjarvi') throw new Error('ruudukko-lahin: sijainnin kysely ' + JSON.stringify(q));
+    console.log('ruudukko-lahin: sijainnin kysely OK ' + JSON.stringify(q)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
   'ikkuna-kaavio': async page => { await glassMap(page); await openSheet(page, 'info', true);
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };

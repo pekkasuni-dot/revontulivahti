@@ -677,6 +677,21 @@
   .gd-chev{flex:none;color:var(--dim);transition:transform .2s}
   .gd-rowh[aria-expanded="true"] .gd-chev{transform:rotate(90deg)}
   .gd-det{padding:0 0 12px 38px;font-size:13.5px;line-height:1.4}
+  /* Paikan tiedot taulukkona (8.12.2026). */
+  .gd-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  .gd-tab th{width:1%;padding:5px 12px 5px 0;font-weight:400;color:var(--dim);text-align:left;vertical-align:middle;white-space:nowrap;font-size:12.5px}
+  .gd-tab td{padding:5px 0;vertical-align:middle}
+  .gd-tab tr + tr > *{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .gd-tab td:has(.gd-ico){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0}
+  .gd-co{font-size:12.5px;white-space:nowrap}
+  .gd-ico{flex:none;width:44px;height:44px;display:grid;place-items:center;margin:-4px -10px -4px 0;border:0;border-radius:10px;background:none;color:var(--info);cursor:pointer}
+  .gd-ico.done{color:var(--aurora)}
+  .gd-ico:active{background:color-mix(in srgb,var(--pal-text) 8%,transparent)}
+  .gd-navb{width:100%;justify-content:center;margin-top:10px}
+  .gd-pct{flex:none;font-size:16px;font-variant-numeric:tabular-nums;text-align:right;min-width:44px}
+  .gd-pct b{font-weight:600}
+  .gd-pct b.good{color:var(--aurora)}
+  .gd-line svg{vertical-align:-2px;margin-right:4px;color:var(--aurora)}
   .gd-det[hidden]{display:none}
   .gd-det p{margin:0 0 7px}
   .gd-det .dim{color:var(--dim)}
@@ -696,7 +711,6 @@
   .gd-headline{margin:2px 0 10px;font-size:12.5px;line-height:1.45;color:var(--dim);font-variant-numeric:tabular-nums}
   .gd-headline b{color:var(--ink);font-weight:600}
   .gd-unan{color:var(--aurora);font-weight:600}
-  #guideArea[aria-pressed="true"]{color:var(--aurora)}
   /* Päätös 139: suosituskortti, varasuunnitelma (sininen) ja animaation piilossa olevat helmet. */
   .gd-card{margin:4px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(17,31,63,.55)}
   .gd-card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
@@ -720,15 +734,16 @@
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
   .gd-mk.gd-pre{opacity:0 !important;pointer-events:none}
-  .gd-mk{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--night);background:var(--mk);color:var(--mk-ink);
-    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;display:grid;place-items:center;cursor:pointer;opacity:.8;
-    box-shadow:0 2px 6px rgba(0,0,0,.45);-webkit-tap-highlight-color:transparent}
-  .gd-mk::after{content:"";position:absolute;inset:-8px;border-radius:50%}
-  .gd-mk.sel{width:38px;height:38px;font-size:16px;opacity:1;border-color:#F4F7FF;box-shadow:0 0 0 4px rgba(244,247,255,.38),0 2px 8px rgba(0,0,0,.5)}
-  .gd-wedge{position:absolute;inset:-11px;pointer-events:none}
-  .gd-wedge::before{content:"";position:absolute;left:50%;top:0;margin-left:-6px;border:6px solid transparent;border-top:0;border-bottom:9px solid var(--mk);
-    filter:drop-shadow(0 0 1px var(--night))}
-  .gd-mk.sel .gd-wedge{inset:-14px}
+  /* Nuppineula (Pekka 8.12.2026, korvasi ympyrän): kärki = paikan tarkka sijainti (Marker anchor bottom). --d = pään halkaisija. */
+  .gd-mk{--d:28px;width:calc(var(--d) + 2px);height:calc(var(--d) * 1.24 + 1px);padding:0;border:0;background:none;color:var(--mk-ink);
+    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;
+    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+  .gd-mk::before{content:"";position:absolute;left:1px;top:1px;width:var(--d);height:var(--d);box-sizing:border-box;border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);background:var(--mk);border:2px solid var(--night)}
+  .gd-mk span{position:relative;display:block;height:calc(var(--d) + 2px);line-height:calc(var(--d) + 2px);text-align:center}
+  .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
+  .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
+  .gd-mk.sel::before{border-color:#F4F7FF}
   .gd-mk .gd-own{position:absolute;right:-7px;top:-7px;filter:drop-shadow(0 0 1.5px #000)}
   .gd-origin{width:22px;height:22px;pointer-events:none}
   .gd-origin i{display:block;width:14px;height:14px;margin:4px;transform:rotate(45deg);background:var(--night);border:3px solid #F4F7FF;box-shadow:0 2px 6px rgba(0,0,0,.5);box-sizing:border-box;border-radius:2px}
@@ -1695,8 +1710,6 @@
       <button class="as-nav" id="guidePrev" type="button" aria-label="Edellinen" data-i18n-aria="guide.prev"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
       <span id="guidePos" aria-live="polite"></span>
       <button class="as-nav" id="guideNext" type="button" aria-label="Seuraava" data-i18n-aria="guide.next"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
-      <!-- Aluekartta (kokeilu, päätös 132): näkyy vain kun kehitysasetus guide.debug.aluekartta on päällä. -->
-      <button class="as-nav" id="guideArea" type="button" hidden aria-pressed="false" aria-label="Aluekartta" data-i18n-aria="guide.area"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/></svg></button>
     </div>
     <h3 class="panel-title" id="guideTitle"></h3>
     <button class="panel-close sheet-close gbtn-sm" id="guideClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
@@ -1833,12 +1846,6 @@
     <!-- Aurora Atlas Guide (§9): sama kuin pikapalkin Guide-nappi (avaa syötteet #guideSheet), vain DEV_TOOLS + Guide-taso (guideOnSync). -->
     <button class="set-row al-nav" id="guideNavRow" type="button">
       <span class="al-nav-l" data-i18n="guide.title">Aurora Atlas Guide</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-    </button>
-    <!-- Guiden kokeilukerros (päätös 132): kehitysasetus guide.debug.aluekartta (rv-guide-debug), oletuksena päällä Dev-versiossa.
-         Pilvisektori poistettu (päätös 139). Kääntämätön testiteksti, vain DEV_TOOLS. -->
-    <button class="sw-row" id="guideDbgAreaSwitch" type="button" role="switch" aria-checked="false">
-      <span class="sw-txt">Guide: aluekartta (kokeilu)</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
     <!-- Pro-tila, kolme tilaa (2026-10-28; 2026-11-15 päätös 53): vain kehittäjätyökalut päällä (DEV_TOOLS). -->
     <div class="set-label" id="testLabel" data-i18n="settings.testing" hidden>Testaus</div>
@@ -2417,7 +2424,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.467';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.468';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3754,8 +3761,17 @@ function openViewTool(lat, lon){
   viewFit();
   viewLoad();
 }
+// Guiden paikan tiedoista (8.12.2026): näkyvyysanalyysi ilmakuvan päällä; sulkiessa ilmakuva palautuu entiseksi ja Guide aukeaa uudelleen.
+function guideViewOpen(c){
+  view.fromGuide = {base: state.basemap};
+  if(state.basemap !== 'aerial') setBasemap('aerial');
+  guideCloseSheet();
+  openViewTool(c.lat, c.lon);
+}
 function closeViewTool(){
   if(!view.on) return;
+  const fg = view.fromGuide; view.fromGuide = null;
+  if(fg){ setTimeout(() => { if(fg.base !== state.basemap) setBasemap(fg.base); if(!guide.open) guideOpen(); }, 0); }
   view.on = false; view.res = null; view.seq++;
   viewSweepStop();
   document.body.classList.remove('view-on');
@@ -9946,13 +9962,8 @@ function goToPlace(p){
 const GUIDE_DATA = {url: 'https://data.suniapps.com/guide/kohdepaikat_test.geojson', version: 'test1'};
 const GUIDE_KEY = 'rv-guide';
 const GUIDE_UI = {small: 0.2, smallMin: 120, half: 0.5, fitMaxZoom: 11, swipePx: 40, flick: 0.5, staleMs: 30 * 60e3};
-/* Kokeilukerros (päätös 132): kehitysasetus guide.debug.aluekartta. Oletuksena päällä vain Dev-versiossa; kytkin Kehittäjä-näkymässä.
-   Pilvisektori poistettu (päätös 139). Kokeilun voi poistaa: GUIDE_DBG, guideDebugDraw:n aluekartta, #guideArea ja kytkin.
-   var: addOverlays() (tyylin lataus) voi kutsua guideDebugDraw():ia ennen tätä lohkoa. */
-var GUIDE_DBG = {aluekartta: DEV_BUILD};
-try{ const d = JSON.parse(localStorage.getItem('rv-guide-debug') || 'null'); if(d) for(const k in GUIDE_DBG) if(typeof d[k] === 'boolean') GUIDE_DBG[k] = d[k]; }catch(e){}
-const GUIDE_AREA_COL = {good: '#3DF2A0', mid: '#1E8F68', weak: '#5B6785', none: '#3A4560'};
-var guide = {o: {driveMin: 60, window: 'dark', places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}, grids: {}, gridsNow: [], areaOn: true, wait: 0, pre: null, preErr: false, res: null, resAt: 0,
+/* Aluekartta- ja pilvisektorikokeilut (päätökset 132, 139) POISTETTU 8.12.2026 (Pekka: kartalle vain reittinauha). Vanha avain rv-guide-debug jää vaarattomana. */
+var guide = {o: {driveMin: 60, window: 'dark', places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}, grids: {}, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
   busy: false, ms: 0, open: false, mode: 'form', snap: 'full', hPx: 0, sel: 0, openRow: null, markers: [], originMk: null, listOpen: false,
   locTimer: 0, pickLL: null, mapBound: false};
 try{
@@ -10042,7 +10053,6 @@ function guideSetMode(m, snap){
   $('guideBack').hidden = m === 'form';
   $('guideNav').hidden = !(m === 'results' && guideHasList());
   $('guideTitle').hidden = !$('guideNav').hidden;
-  $('guideArea').hidden = !GUIDE_DBG.aluekartta; $('guideArea').setAttribute('aria-pressed', String(guide.areaOn));
   $('guideTitle').textContent = t(m === 'pick' ? 'guide.pick.title' : m === 'results' ? 'guide.results' : 'guide.title');
   $('guideCross').hidden = m !== 'pick';
   if(m !== 'results') guideMarkersClear();
@@ -10229,10 +10239,9 @@ function guideMarkersDraw(hidden){
     const el = document.createElement('button');
     el.type = 'button'; el.className = 'gd-mk gd-cls-' + guideCls(c) + (c.alt ? ' gd-alt' : '') + (hidden ? ' gd-pre' : '');
     el.setAttribute('aria-label', (c.num || i + 1) + ': ' + guidePlaceName(c));
-    el.innerHTML = (c.sectorDir != null ? '<i class="gd-wedge" style="transform:rotate(' + Math.round(c.sectorDir) + 'deg)"></i>' : '')
-      + '<span>' + (c.num || i + 1) + '</span>' + (c.kind === 'own' ? GUIDE_STAR : '');
+    el.innerHTML = '<span>' + (c.num || i + 1) + '</span>' + (c.kind === 'own' ? GUIDE_STAR : '');
     el.addEventListener('click', ev => { ev.stopPropagation(); guideSelect(i); haptic.selection(); });   // ei valitse pistettä kartalta
-    guide.markers.push(new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([c.lon, c.lat]).addTo(map));
+    guide.markers.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([c.lon, c.lat]).addTo(map));
   });
 }
 /* Kokeilukerros (päätös 132): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko). Arvot analyysin tuloksesta (r.blocks).
@@ -10244,19 +10253,9 @@ function guideRingPoly(lat, lon, k0, k1, b0, b1){
   pts.push(pts[0]);
   return {type: 'Polygon', coordinates: [pts]};
 }
-function guideDebugDraw(){
+function guideDebugDraw(){   // nimi historiallinen: piirtää nyt vain reittinauhan lopputilan (tai tyhjän)
   if(typeof guide === 'undefined' || !guide || !map || !map.getStyle || !map.isStyleLoaded()) return;
-  const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok', f = [];
-  if(on && GUIDE_DBG.aluekartta && guide.areaOn) for(const b of r.blocks)
-    f.push({type: 'Feature', geometry: guideRingPoly(r.origin.lat, r.origin.lon, b.k0, b.k1, b.b0, b.b1),
-      properties: {col: GUIDE_AREA_COL[AuroraCore.visClass(b.pct) || 'none'], op: b.used ? 0.3 : 0.14, line: 0.35}});
-  const fc = {type: 'FeatureCollection', features: f}, src = map.getSource('guide-dbg');
-  if(src) src.setData(fc);
-  else if(f.length){
-    map.addSource('guide-dbg', {type: 'geojson', data: fc});
-    map.addLayer({id: 'guide-dbg-fill', type: 'fill', source: 'guide-dbg', paint: {'fill-color': ['get', 'col'], 'fill-opacity': ['get', 'op']}});
-    map.addLayer({id: 'guide-dbg-line', type: 'line', source: 'guide-dbg', paint: {'line-color': '#F4F7FF', 'line-opacity': ['get', 'line'], 'line-width': 1}});
-  }
+  const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok';
   if(!guideAnim) guidePlanDraw(on ? GUIDE_ANIM_END : null);
 }
 
@@ -10268,7 +10267,7 @@ function guideDebugDraw(){
    Ajat GUIDE_ANIM (OLETUS). Lähteet guide-plan (pisteet, himmennys, kerran tulosta kohden) ja guide-anim (pyyhkäisy, kaiku, nauha). */
 const GUIDE_ANIM = {sweepMs: 1000, dimMs: 500, ribbonMs: 1000, echoMs: 450, sweepDeg: 40, dimOp: 0.55, cloudDot: [0.5, 0.18],
   col: {ribbon: '#3DF2A0', branch: '#5CB8FF', dim: '#070E20', ink: '#F4F7FF', cloudDot: '#A3AFCB'}};
-const GUIDE_ANIM_END = {ang: 360, dim: 1, rib: 1, echoes: []};
+const GUIDE_ANIM_END = {ang: 360, dim: 0, dots: 0, rib: 1, echoes: []};   // 8.12.: lopputilassa vain nauha (ei himmennystä eikä pisteitä)
 var guideAnim = null;
 function guideRadiusKm(r){ return r.blocks.length ? Math.max(...r.blocks.map(b => b.k1)) : 0; }
 // Nauhan geometria: polut [lon, lat] ja kunkin helmen kohta polulla (km).
@@ -10320,12 +10319,11 @@ function guidePlanLayers(){
     paint: {'line-color': C.ribbon, 'line-opacity': 0.95, 'line-width': 4}});
   map.addLayer({id: 'guide-echo', type: 'circle', source: 'guide-anim', filter: k('echo'), paint: {'circle-radius': ['get', 'r'], 'circle-color': 'rgba(0,0,0,0)',
     'circle-stroke-color': C.ribbon, 'circle-stroke-width': 2, 'circle-stroke-opacity': ['get', 'op']}});
-  map.addLayer({id: 'guide-single', type: 'circle', source: 'guide-anim', filter: k('single'), paint: {'circle-radius': 21, 'circle-color': 'rgba(0,0,0,0)',
-    'circle-stroke-color': C.ink, 'circle-stroke-width': 1.5, 'circle-stroke-opacity': 0.55}});
 }
 /* st = {ang (pyyhkäisyn kulma 0–360), dim (0–1), rib (0–1), echoes: [{lat, lon, u}]} tai null (tyhjä). */
 function guidePlanDraw(st){
-  if(typeof guide === 'undefined' || !map || !map.getStyle || !map.isStyleLoaded()) return;
+  // isStyleLoaded() on false myös tiilien latautuessa -> lopputila jäi asettamatta; riittää, että tyyli on ladattu (8.12.2026).
+  if(typeof guide === 'undefined' || !map || !map.style || !map.style._loaded) return;
   const r = guide.res, p = st && r && r.kind === 'ok' ? r.plan : null;
   if(!map.getSource('guide-plan')){ if(!p) return; guide.planFor = null; }   // tyylin uudelleenlataus hävitti lähteet
   guidePlanLayers();
@@ -10343,9 +10341,9 @@ function guidePlanDraw(st){
     map.getSource('guide-plan').setData({type: 'FeatureCollection', features: f});
   }
   map.setPaintProperty('guide-dim', 'fill-opacity', A.dimOp * st.dim);
-  const cloudOp = A.cloudDot[0] + (A.cloudDot[1] - A.cloudDot[0]) * st.dim;
-  map.setPaintProperty('guide-dot', 'circle-opacity', st.ang >= 360 ? ['case', ['==', ['get', 'clear'], 1], 0.9, cloudOp]
-    : ['case', ['>', ['get', 'b'], st.ang], 0, ['==', ['get', 'clear'], 1], 0.9, cloudOp]);
+  const dk = st.dots == null ? 1 : st.dots, cloudOp = (A.cloudDot[0] + (A.cloudDot[1] - A.cloudDot[0]) * Math.min(1, st.dim * 2)) * dk;
+  map.setPaintProperty('guide-dot', 'circle-opacity', st.ang >= 360 ? ['case', ['==', ['get', 'clear'], 1], 0.9 * dk, cloudOp]
+    : ['case', ['>', ['get', 'b'], st.ang], 0, ['==', ['get', 'clear'], 1], 0.9 * dk, cloudOp]);
   const f = [];
   if(st.ang < 360) f.push(F(guideRingPoly(o.lat, o.lon, 0, R, Math.max(0, st.ang - A.sweepDeg), Math.max(0.5, st.ang)), {kind: 'sweep', op: 0.2}));
   for(const e of st.echoes) f.push(F({type: 'Point', coordinates: [e.lon, e.lat]}, {kind: 'echo', r: 7 + 20 * e.u, op: 0.95 * (1 - e.u)}));
@@ -10357,7 +10355,6 @@ function guidePlanDraw(st){
     if(vw) f.push(F({type: 'LineString', coordinates: vw}, {kind: 'view'}));
     if(g.branch){ const br = guideSlice(g.branch, AuroraCore.distKm(o.lat, o.lon, p.backup.place.lat, p.backup.place.lon) * st.rib); if(br) f.push(F({type: 'LineString', coordinates: br}, {kind: 'branch'})); }
   }
-  if(st.rib >= 1 && p.single && !p.single.here) f.push(F({type: 'Point', coordinates: [p.single.place.lon, p.single.place.lat]}, {kind: 'single'}));
   map.getSource('guide-anim').setData({type: 'FeatureCollection', features: f});
 }
 function guideReveal(i, on){ const m = guide.markers[i]; if(m) m.getElement().classList.toggle('gd-pre', !on); }
@@ -10376,18 +10373,19 @@ function guideAnimStart(){
     if(guideAnim !== run) return;
     const t = now - run.t0, ang = Math.min(360, 360 * t / A.sweepMs), dim = Math.max(0, Math.min(1, (t - A.sweepMs) / A.dimMs));
     const rib = Math.max(0, Math.min(1, (t - A.sweepMs - A.dimMs) / A.ribbonMs)), echoes = [];
+    const fade = Math.max(0, Math.min(1, (t - A.sweepMs - A.dimMs - A.ribbonMs) / A.dimMs));   // 8.12.: himmennys ja pisteet häipyvät nauhan jälkeen
     r.places.forEach(c => {
       if(!echoed.has(c) && c.bearing != null && c.bearing <= ang) echoed.set(c, t);
       const u = echoed.has(c) ? (t - echoed.get(c)) / A.echoMs : 1;
       if(u < 1) echoes.push({lat: c.lat, lon: c.lon, u});
     });
-    guidePlanDraw({ang, dim, rib, echoes});
+    guidePlanDraw({ang, dim: dim * (1 - fade), dots: 1 - fade, rib, echoes});
     r.places.forEach((c, i) => {
       if(shown.has(i)) return;
       const f = g ? g.frac.get(c) : null;
       if(rib >= 1 || (f != null && rib >= f - 1e-6 && rib > 0)){ shown.add(i); guideReveal(i, true); haptic.selection(); }
     });
-    if(t >= A.sweepMs + A.dimMs + A.ribbonMs && !echoes.length){ guideAnimFinish(); return; }
+    if(t >= A.sweepMs + 2 * A.dimMs + A.ribbonMs && !echoes.length){ guideAnimFinish(); return; }
     run.raf = requestAnimationFrame(frame);
   };
   run.raf = requestAnimationFrame(frame);
@@ -10410,7 +10408,7 @@ function guideAnimFinish(){
 // Kartan alue paneelin ja nappien ulkopuolella (tietokoneella paneeli on vasemmassa reunassa).
 function guideMapPad(){
   const cv = map.getCanvas(), H = cv.clientHeight, wide = window.innerWidth >= 700;
-  const top = ($('menuBtn') ? Math.max(0, $('menuBtn').getBoundingClientRect().bottom) : 0) + 16;
+  const top = ($('menuBtn') ? Math.max(0, $('menuBtn').getBoundingClientRect().bottom) : 0) + 16 + 36;   // + nuppineulan korkeus (kärki = paikka)
   const pad = {top, bottom: wide ? 40 : guide.hPx + 28, left: wide ? 430 : 28, right: 88};   // oikealla pikapalkin napit
   if(pad.top + pad.bottom > H - 80) pad.bottom = Math.max(0, H - 80 - pad.top);
   return pad;
@@ -10463,43 +10461,53 @@ function guideCompassSVG(dir, w){
     + '<path d="M20,20 L' + pt(dir - w / 2) + ' A17,17 0 ' + (w > 180 ? 1 : 0) + ' 1 ' + pt(dir + w / 2) + ' Z" fill="var(--aurora)" fill-opacity=".45" stroke="var(--aurora)" stroke-width="1.2" stroke-linejoin="round"/>'
     + '<path d="M20 1v5" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>';
 }
+/* Paikan tiedot minimaalisena taulukkona (Pekka 8.12.2026): nimike | arvo. Koordinaatit ja kopiointikuvake samalla rivillä, avoimen näkymän
+   rivillä näkyvyystyökalun nappi (ilmakuva päälle, päätös 135). */
+const GUIDE_ICO = {
+  copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
+  ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  view: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+};
 function guideDetailHTML(c){
-  const b = c.best, G = AuroraCore.GUIDE, L = [], p = s => '<p>' + s + '</p>', dim = s => '<br><span class="dim">' + escHtml(s) + '</span>';
-  if(b) L.push(p(escHtml(b.pct1 != null ? t('guide.detPct', {p: b.pct, q: b.pct1}) : t('guide.detPct0', {p: b.pct}))
-    + (c.peak ? dim(t('guide.peak', {a: fmtClock(c.peak.t), b: fmtClock(new Date(c.peak.t.getTime() + 3600e3)), p: c.peak.pct})) : '')));
-  else L.push(p(escHtml(NO_DATA())));
-  if(b && b.agree) L.push(p((c.unanimous ? '<b class="gd-unan">' : '') + escHtml(t('guide.agree', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : '')));
-  if(c.nearest) L.push(p(escHtml(t('guide.plan.nearest', {n: c.nearest.num, t: guideDur(c.nearest.min)}))));
-  if(c.alt) L.push(p('<span style="color:var(--info)">' + escHtml(t('guide.plan.alt')) + '</span>'));
+  const b = c.best, G = AuroraCore.GUIDE, R = [], row = (k, v, btn) => R.push('<tr><th>' + escHtml(t(k)) + '</th><td>' + v + (btn || '') + '</td></tr>'), e = escHtml;
+  if(b){
+    row('guide.t.arrive', e(t('guide.t.arriveVal', {a: fmtClock(b.at), t: guideDur(c.driveMin)})));
+    row('guide.t.chance', b.pct == null ? e(NO_DATA()) : e(b.pct1 != null ? t('guide.t.chanceVal', {p: b.pct, q: b.pct1}) : b.pct + ' %'));
+    if(c.peak && c.peak.pct > (b.pct || 0) && c.peak.t.getTime() !== new Date(b.at).setMinutes(0, 0, 0))
+      row('guide.t.peak', e(fmtClock(c.peak.t) + '–' + fmtClock(new Date(c.peak.t.getTime() + 3600e3)) + ': ' + c.peak.pct + ' %'));
+    if(b.agree) row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.agreeShort', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : ''));
+  }else row('guide.t.chance', e(NO_DATA()));
+  if(c.nearest) row('guide.t.nearest', e(t('guide.t.nearestVal', {n: c.nearest.num, t: guideDur(c.nearest.min)})));
   if(c.kind === 'pre'){
     if(c.sector != null){
-      const dk = c.sectorDir == null ? null : ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'][Math.round(c.sectorDir / 45) % 8];
-      L.push('<p class="gd-sec">' + (dk ? guideCompassSVG(c.sectorDir, c.sector) : '') + '<span>'
-        + escHtml(dk ? t('guide.sectorDir', {w: c.sector, d: t('guide.dir.' + dk)}) : t('guide.sector', {w: c.sector})) + '</span></p>');
+      const dk = c.sectorDir == null ? null : AuroraCore.GUIDE_DIR8[Math.round(c.sectorDir / 45) % 8];
+      const vb = Features.canUse('visibilityTool') && MML_API ? '<button type="button" class="gd-ico" data-act="view" aria-label="' + e(t('guide.t.showView')) + '">' + GUIDE_ICO.view + '</button>' : '';
+      row('guide.t.view', e(c.sector + '°' + (dk ? ' · ' + t('guide.dir.' + dk) : '')), vb);
     }
     const ty = guideTypeText(c);
-    if(ty) L.push(p(escHtml(ty)));
-    L.push(p(escHtml(c.laavuM != null && c.laavuM <= G.laavuMaxM ? t('guide.laavu', {d: guideM(c.laavuM)}) : t('guide.noLaavu'))));
+    if(ty) row('guide.t.type', e(ty));
+    row('guide.t.laavu', e(c.laavuM != null && c.laavuM <= G.laavuMaxM ? t('guide.t.laavuVal', {d: guideM(c.laavuM)}) : t('guide.t.laavuNo')));
     const pk = AuroraCore.guideParking(c);
-    L.push(p(escHtml(pk === 'yes' ? t('guide.park') : pk ? t('guide.parkDist', {d: guideM(pk.m)}) : t('guide.parkNo'))));
-    L.push(p(escHtml(t(c.winter ? 'guide.roadWinter' : 'guide.roadPrivate')) + (c.roadM != null ? dim(t('guide.toRoad', {d: guideM(c.roadM)})) : '')));
-    if(c.lit) L.push(p(escHtml(t('guide.lit'))));
-    L.push(p(escHtml(t('guide.glow.' + AuroraCore.guideGlowClass(c.glow)))));
-  }else L.push(p(escHtml(t('guide.own'))));
+    row('guide.t.park', e(pk === 'yes' ? t('guide.t.parkYes') : pk ? t('guide.t.parkDist', {d: guideM(pk.m)}) : t('guide.t.parkNo')));
+    row('guide.t.road', e(t(c.winter ? 'guide.t.roadWinter' : 'guide.t.roadPrivate') + (c.roadM != null ? ' · ' + t('guide.t.toRoad', {d: guideM(c.roadM)}) : '')));
+    if(c.lit) row('guide.t.lit', e(t('guide.t.litVal')));
+    row('guide.t.glow', e(t('guide.t.glow.' + AuroraCore.guideGlowClass(c.glow))));
+  }
   const co = c.lat.toFixed(5) + ', ' + c.lon.toFixed(5);
-  L.push('<div class="gd-act"><span>' + escHtml(t('guide.driveEst', {t: guideDur(c.driveMin)})) + '</span><button type="button" class="gd-btn primary" data-act="nav">' + PL_ICO.nav + escHtml(t('guide.navigate')) + '</button></div>');
-  L.push('<div class="gd-act"><span>' + co + '</span><button type="button" class="gd-btn" data-act="copy" data-co="' + co + '">' + escHtml(t('guide.copy')) + '</button></div>');
-  return L.join('');
+  row('guide.t.coords', '<span class="gd-co">' + co + '</span>', '<button type="button" class="gd-ico" data-act="copy" data-co="' + co + '" aria-label="' + e(t('guide.copy')) + '">' + GUIDE_ICO.copy + '</button>');
+  return '<table class="gd-tab">' + R.join('') + '</table>'
+    + '<button type="button" class="gd-btn primary gd-navb" data-act="nav">' + PL_ICO.nav + e(t('guide.navigate')) + '</button>';
 }
 function guideItemHTML(c, i, list){
   const b = c.best, key = list + ':' + i, open = guide.openRow === key, far = list === 'ownFar', num = list === 'places' ? c.num || i + 1 : list === 'ownIn' ? c.num : null;
   const sum = [t('guide.driveShort', {t: guideDur(c.driveMin)})];
-  if(b && c.inRange) sum.push(t('guide.arrive', {t: fmtClock(b.at)}));
+  if(b && c.inRange && !b.fixed) sum.push(t('guide.arrive', {t: fmtClock(b.at)}));   // nauhan helmet: sama tunti, näkyy otsikossa
+  if(b && b.agree && c.inRange) sum.push(t('guide.rowClear', {k: b.agree.k, n: b.agree.n}));
   return '<div class="gd-item" data-list="' + list + '" data-i="' + i + '"><button type="button" class="gd-rowh" data-act="toggle" aria-expanded="' + open + '">'
     + '<span class="gd-num ' + (far ? 'far' : 'gd-cls-' + guideCls(c) + (list === 'places' && c.alt ? ' gd-alt' : '')) + '">' + (num || '–') + '</span>'
     + '<span class="gd-rmain"><span class="gd-name">' + (c.kind === 'own' ? GUIDE_STAR : '') + '<span>' + escHtml(guidePlaceName(c)) + '</span>'
-    + (b && b.agree && c.inRange ? '<span class="gd-agree' + (c.unanimous ? ' full' : '') + '">' + (c.unanimous ? GUIDE_CHECK : '') + escHtml(t('guide.agreeShort', {k: b.agree.k, n: b.agree.n})) + '</span>' : '') + '</span>'
-    + '<span class="gd-line">' + escHtml(sum.join(' · ')) + ' · ' + (b && b.pct != null ? '<b' + (AuroraCore.visClass(b.pct) === 'good' ? ' class="good"' : '') + '>' + b.pct + ' %</b>' : escHtml(NO_DATA())) + '</span></span>'
+    + '</span><span class="gd-line">' + (c.unanimous && c.inRange ? GUIDE_CHECK : '') + escHtml(sum.join(' · ')) + '</span></span>'
+    + '<span class="gd-pct">' + (b && b.pct != null ? '<b' + (AuroraCore.visClass(b.pct) === 'good' ? ' class="good"' : '') + '>' + b.pct + ' %</b>' : escHtml(NO_DATA())) + '</span>'
     + '<svg class="gd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
     + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideDetailHTML(c) : '') + '</div></div>';
 }
@@ -10510,7 +10518,7 @@ function renderGuideReport(){
   let h = '';
   const hd = r.head, hl = [];   // yön otsikko (päätös 128): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kpPct != null) hl.push(escHtml(t('guide.head.aurora', {p: '\u0001' + hd.kpPct + ' %\u0002', k: fmtNum(hd.kp, 1)})).replace('\u0001', '<b>').replace('\u0002', '</b>'));
-  if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));
+  if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
   h += '<p class="gd-headline">' + hl.join(' · ') + '</p>';
   if(guide.preErr && guide.o.places !== 'own') h += '<p class="gd-note" style="color:var(--danger)">' + escHtml(t('guide.dataErr')) + '</p>';
@@ -10519,7 +10527,8 @@ function renderGuideReport(){
   if(pl) h += guidePlanCardHTML(r);
   const beads = r.places.filter(c => !c.alt), alt = r.places.find(c => c.alt);
   if(beads.length){
-    h += '<div class="gd-dir"><h4>' + escHtml(t('guide.plan.order')) + '</h4><span></span></div>';
+    const fx = beads[0].best && beads[0].best.fixed ? beads[0].best.at : null;
+    h += '<div class="gd-dir"><h4>' + escHtml(t('guide.plan.order')) + '</h4><span>' + (fx ? escHtml(t('guide.plan.at', {t: fmtClock(new Date(Math.max(new Date(fx).setMinutes(0, 0, 0), pl.window.from.getTime())))})) : '') + '</span></div>';
     for(const c of beads) h += guideItemHTML(c, r.places.indexOf(c), 'places');
   }
   if(alt){
@@ -10551,18 +10560,16 @@ function guidePlanCardHTML(r){
   if(p.none) return '<div class="gd-card none"><div class="gd-big"><b>0/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div></div>';
   const first = p.beads.length ? p.beads.reduce((m, c) => c.driveMin < m.driveMin ? c : m) : null;
   const gap = p.cnt < P.backupBelow && p.beads.length <= 1;
-  let h = '<div class="gd-card"><h3>' + escHtml(p.far ? d(p.dir) : t('guide.plan.title', {dir: d(p.dir), t: guideDur(first ? first.driveMin : p.transitMin)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>';
-  const sub = [];
-  if(p.far) sub.push(t('guide.plan.far', {t: guideDur(p.transitMin)}));
-  sub.push(t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)}));
+  let h = '<div class="gd-card"><h3>' + escHtml(t('guide.plan.title', {dir: d(p.dir)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>';
+  const sub = [p.far ? t('guide.plan.far', {t: guideDur(p.transitMin)}) : t('guide.plan.drive', {t: guideDur(first ? first.driveMin : p.transitMin)}),
+    t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)})];
   h += '<p class="gd-sub">' + escHtml(guideCap(sub.join(' · '))) + '</p>';
   h += '<div class="gd-big"><b>' + p.k + '/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div>';
-  h += '<p>' + escHtml(p.beads.length > 1 ? t('guide.plan.beads', {n: p.beads.length, t: guideDur(p.maxStepMin)}) : t('guide.plan.one')) + '</p>';
-  if(p.single && !p.single.here)
-    h += '<p><em>' + escHtml(t('guide.plan.cmp')) + ':</em> ' + escHtml(t('guide.plan.single', {dir: d(p.single.dir), t: guideDur(p.single.driveMin), k: p.single.k, n: p.single.n})) + '</p>';
+  // Paras yksittäinen paikka (vertailu, päätös 139) vain, jos se on numeroitu (helmi tai varapaikka) eikä nro 1.
+  const sn = p.single && p.single.place.num;
+  if(sn && sn !== 1) h += '<p>' + escHtml(t('guide.plan.bestIs', {n: sn})) + '</p>';
   if(p.backup)
-    h += '<p class="gd-ifc"><em>' + escHtml(t('guide.plan.ifCloudy')) + ':</em> ' + escHtml(t('guide.plan.backup', {dir: d(p.backup.dir), t: guideDur(p.backup.driveMin), k: p.backup.k, n: p.backup.n,
-      k2: p.either ? p.either.k : p.k, n2: p.either ? p.either.n : p.n})) + '</p>';
+    h += '<p class="gd-ifc"><em>' + escHtml(t('guide.plan.ifCloudy')) + ':</em> ' + escHtml(t('guide.plan.backup', {dir: d(p.backup.dir), t: guideDur(p.backup.driveMin), k: p.backup.k, n: p.backup.n, m: p.backup.place.num})) + '</p>';
   return h + '<p class="gd-tiny">' + escHtml(t('guide.plan.note')) + '</p></div>';
 }
 async function guideCopy(btn){
@@ -10576,8 +10583,8 @@ async function guideCopy(btn){
     ta.remove();
   }
   haptic.selection();
-  btn.textContent = t('guide.copied');
-  setTimeout(() => { if(btn.isConnected) btn.textContent = t('guide.copy'); }, 1600);
+  btn.innerHTML = GUIDE_ICO.ok; btn.classList.add('done'); btn.setAttribute('aria-label', t('guide.copied'));
+  setTimeout(() => { if(btn.isConnected){ btn.innerHTML = GUIDE_ICO.copy; btn.classList.remove('done'); btn.setAttribute('aria-label', t('guide.copy')); } }, 1600);
 }
 $('guideReport').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'), it = e.target.closest('.gd-item');
@@ -10586,6 +10593,7 @@ $('guideReport').addEventListener('click', e => {
   if(!c) return;
   if(b.dataset.act === 'nav') return openDirections(c.lat, c.lon, guidePlaceName(c));
   if(b.dataset.act === 'copy') return guideCopy(b);
+  if(b.dataset.act === 'view') return guideViewOpen(c);
   // Avattava rivi: vain yksi auki kerrallaan; avaus valitsee tuloksen myös kartalta.
   const key = list + ':' + i, open = guide.openRow !== key;
   guide.openRow = open ? key : null;
@@ -10620,17 +10628,6 @@ $('guideNext').addEventListener('click', () => guideStep(1));
 $('guidePickOk').addEventListener('click', guidePickOk);
 $('guideRun').addEventListener('click', guideRun);
 $('guideRoadsSwitch').addEventListener('click', () => guideSet('allRoads', !guide.o.allRoads));
-$('guideArea').addEventListener('click', () => { guide.areaOn = !guide.areaOn; $('guideArea').setAttribute('aria-pressed', String(guide.areaOn)); haptic.selection(); guideDebugDraw(); });
-for(const [id, k] of [['guideDbgAreaSwitch', 'aluekartta']]){
-  $(id).setAttribute('aria-checked', String(GUIDE_DBG[k]));
-  $(id).addEventListener('click', () => {
-    GUIDE_DBG[k] = !GUIDE_DBG[k]; $(id).setAttribute('aria-checked', String(GUIDE_DBG[k]));
-    try{ localStorage.setItem('rv-guide-debug', JSON.stringify(GUIDE_DBG)); }catch(e){}
-    $('guideArea').hidden = !GUIDE_DBG.aluekartta;
-    if(guide.mode === 'results' && guide.res){ renderGuideReport(); guideSelect(guide.sel, {map: false, scroll: false}); }
-    guideDebugDraw();
-  });
-}
 // Ajoajan liukusäädin: kevyt valintanapautus jokaisella askeleella.
 $('guideDrive').addEventListener('input', e => {
   const v = +e.target.value;

@@ -381,3 +381,14 @@ test('suorituskyky: 60 000 paikkaa (koko Lapin arvio), 6 h ja 4 mallia alle 4 s 
   assert.equal(A.hourCloudPct(g, getStep, () => false, 65, 25, NOW), undefined);
   console.log('    60 025 paikkaa: ' + ms + ' ms, pisteytetty ' + r.counts.scored + ', näytteitä ' + r.counts.samples);
 });
+
+test('helmet (korjaus 8.12.2026): vain malleissa selkeät paikat, kaikki samalle aukon tunnille', () => {
+  // A: paras laatu, mutta yksikään malli ei näytä selkeää (52/55/58 %); B: heikompi laatu, yksi malli selkeä (40 %). Mediaanit 55 ja 60 -> molemmat cloudMarginin sisällä.
+  const a = pre(66.75, 25.73, {pts: 99}), b = pre(66.75, 25.95, {pts: 50});
+  const s = {cloudsAt: (lat, lon) => ({vals: lat > 66.6 ? (lon < 25.8 ? [52, 55, 58] : [40, 60, 65]) : [95, 95, 95], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const r = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre'}), NOW, s);
+  const beads = r.places.filter(c => !c.alt);
+  assert.ok(r.plan && !r.plan.none);
+  assert.deepEqual(beads.map(c => c.pts), [50]);
+  assert.ok(beads.every(c => c.best.fixed && c.best.i === r.plan.hi && c.best.agree.k >= 1));
+});

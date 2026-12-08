@@ -98,13 +98,13 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   renkaat, parhaat 6 lohkoa + omien paikkojen lohkot), pilvisyys = KAIKKIEN mallien mediaani (`guideSky`, sovelluksessa `guideLoadGrids`/`guideCloudsAt`,
   yksimielisyys "x/N mallia"), paikan pilvialue 1/3 oma ruutu + 2/3 sektori (`GUIDE.cloud`, arvot VAIN sieltä; ei säädetä ilman jälkitarkistusta
   `docs/raportit/GUIDE-JALKITARKISTUS.md` + `pipeline/guide_backtest.py`), järjestys taivaan selkeyden mukaan (Kp ja pimeys otsikossa), omat paikat
-  kilpailevat (`ownIn`), talvitiesuodatus (`talvitie`, `guide.o.allRoads`), laskenta-ajan katto `GUIDE.scoreMax`. Kokeilukerrokset `GUIDE_DBG`
-  (`rv-guide-debug`, pilvisektori + aluekartta, `guideDebugDraw`) poistettavissa erikseen. Testit `tests/guide.test.mjs`, `--states=guide`,
+  kilpailevat (`ownIn`), talvitiesuodatus (`talvitie`, `guide.o.allRoads`), laskenta-ajan katto `GUIDE.scoreMax`. Kokeilukerrokset (pilvisektori, aluekartta, `GUIDE_DBG`)
+  POISTETTU (8.12.2026); `guideDebugDraw` piirtää vain reittinauhan lopputilan. Testit `tests/guide.test.mjs`, `--states=guide`,
   `--states=guide-nopeus --guide=iso`. **Päätös 134:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
   ensin + merkki `.gd-agree.full`; yksimielisyys EI ole suodatin.
   **Päätös 139 (7.12.2026, KORVAA järjestyksen ja pilvisektorin):** `guidePlan` (suunta = varasuunnitelma, varapaikat ≥ 15 km malleittain,
   `GUIDE.plan` OLETUS-arvot), `places` = helmet kokeilujärjestyksessä + varasuunnitelma (`c.alt`); `guideCloudsAt` palauttaa arvot AINA mallijärjestyksessä (null = puuttuu).
-  UI: suosituskortti `guidePlanCardHTML`, reittinauha + skannausanimaatio `guidePlanDraw`/`guideAnimStart` (lähteet `guide-plan`/`guide-anim`). ARCHITECTURE.md §9.12. **TAUOLLA (Pekka 1.12.):** `GUIDE_DATA.url` ei vaihdu v3-tiedostoon eikä koko Lappia ajeta
+  **Korjaus 8.12.:** helmet vain malleissa selkeistä paikoista ja kaikki aukon tunnille (`guideAtHour`, `best.fixed`), merkki nuppineulana (anchor bottom), paikan tiedot taulukkona `.gd-tab` (`guide.t.*`), näkyvyysanalyysi ilmakuvalla `guideViewOpen`. UI: suosituskortti `guidePlanCardHTML`, reittinauha + skannausanimaatio `guidePlanDraw`/`guideAnimStart` (lähteet `guide-plan`/`guide-anim`). ARCHITECTURE.md §9.12. **TAUOLLA (Pekka 1.12.):** `GUIDE_DATA.url` ei vaihdu v3-tiedostoon eikä koko Lappia ajeta
   ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.

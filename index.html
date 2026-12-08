@@ -2424,7 +2424,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.468';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.469';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10517,7 +10517,7 @@ function renderGuideReport(){
   if(r.kind === 'nowindow'){ box.innerHTML = '<p class="gd-none">' + escHtml(t('guide.noWindow')) + '</p>'; return; }
   let h = '';
   const hd = r.head, hl = [];   // yön otsikko (päätös 128): Kp-pohjainen %, pimeä aika ja kuu
-  if(hd.kpPct != null) hl.push(escHtml(t('guide.head.aurora', {p: '\u0001' + hd.kpPct + ' %\u0002', k: fmtNum(hd.kp, 1)})).replace('\u0001', '<b>').replace('\u0002', '</b>'));
+  if(hd.kp != null) hl.push(escHtml(t('guide.head.aurora', {k: fmtNum(hd.kp, 1)})));   // 8.12.: vain Kp, ei Tänä yönä -prosenttia (Pekka)
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
   h += '<p class="gd-headline">' + hl.join(' · ') + '</p>';

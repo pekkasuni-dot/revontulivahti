@@ -3025,7 +3025,7 @@ const STATES = {
           sections: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent), wide: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1}; });
       let v = await v3();
       console.log('    guide v3: ' + JSON.stringify({...v, det: undefined}));
-      if(!/Kp \d+(,\d)? \(selkeällä \d+ %\)/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää (\d|koko)/.test(v.head)) fail('yön otsikko "' + v.head + '"');
+      if(!/Kp \d+(,\d)? \(yön huippu\)/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää (\d|koko)/.test(v.head)) fail('yön otsikko "' + v.head + '"');
       if(v.models < 1 || v.agree < 1 || !/Selkeää\s+\d\/\d mallia/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
       // päätös 134: täysin yksimieliset merkittyinä (ei suodatin); järjestys on kokeilujärjestys (päätös 139)
       if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length))) fail('yksimielisyysmerkki ' + JSON.stringify([v.full, v.unan]));

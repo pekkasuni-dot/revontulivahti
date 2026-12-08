@@ -1,0 +1,54 @@
+name: Julkaise reitti-Worker
+
+# Julkaisee workers/reitti-Workerin Cloudflareen (8.12.2026): Guiden reittinauha oikeana ajoreittinä (openrouteservice / HeiGIT).
+# Avain: GitHubin salaisuus ORS_API_KEY -> Workerin salaisuus ORS_API_KEY (ei koskaan repoon eikä sovellukseen).
+# Jos salaisuutta ei ole, Worker julkaistaan silti (vastaa 503) ja sovellus piirtää linnuntieviivan.
+# Käynnistys: käsin mainista TAI haaralla claude/guide, kun .github/reitti-worker.env muuttuu (Guide ei ole mainissa).
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/guide', 'claude/project-thread-n12eh1']   # jälkimmäinen = Guide-koekäytön haara (PR #353), poistetaan yhdistettäessä
+    paths: ['.github/reitti-worker.env']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-reitti
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/guide' || github.ref == 'refs/heads/claude/project-thread-n12eh1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testit
+        run: node --test tests/reitti-worker.test.mjs
+      - name: Julkaise (wrangler deploy)
+        working-directory: workers/reitti
+        run: npx --yes wrangler@3 deploy
+      - name: Avain Workerin salaisuudeksi (jos GitHubin salaisuus ORS_API_KEY on asetettu)
+        working-directory: workers/reitti
+        env:
+          ORS_API_KEY: ${{ secrets.ORS_API_KEY }}
+        run: |
+          if [ -z "$ORS_API_KEY" ]; then echo "::warning title=ORS_API_KEY::GitHubin salaisuus puuttuu. Lisää se ja aja uudelleen (tai wrangler secret put ORS_API_KEY)."; exit 0; fi
+          printf '%s' "$ORS_API_KEY" | npx --yes wrangler@3 secret put ORS_API_KEY
+      - name: Tarkista (tila + Rovaniemi -> Kielijärvi)
+        run: |
+          sleep 5
+          B=https://aurora-reitti.pekka-suni.workers.dev
+          echo "tila: $(curl -s $B/tila || true)"
+          code=$(curl -s -o r.json -w '%{http_code}' "$B/reitti?p=25.7294,66.5039;25.8,66.75" || true)
+          echo "reitti: $code $(head -c 200 r.json)"
+          if [ "$code" = "200" ]; then echo "::notice title=reitti-Worker::reitti toimii"; else echo "::warning title=reitti-Worker::reitti palautti $code (503 = avain puuttuu tai kiintiö, 502 = HeiGIT hylkäsi avaimen)"; fi

@@ -2424,7 +2424,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.469';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.470';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3159,6 +3159,7 @@ const GUIDE_SOURCES = [
   ['Luonnonvarakeskus (Luke)', 'about.lukeVmi', 'CC BY 4.0', 'https://kartta.luke.fi/'],
   ['Maanmittauslaitos', 'about.mml', 'CC BY 4.0', 'https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40'],
   ['CSC Paituli', 'about.paituli', 'CC BY 4.0', 'https://paituli.csc.fi/'],
+  ['openrouteservice.org by HeiGIT', 'about.ors', 'CC BY 4.0', 'https://openrouteservice.org/'],
 ];
 function renderAbout(){
   const ul = $('aboutList');
@@ -3654,6 +3655,8 @@ const VIEW_SRC = {
 };
 // Ilmakuvatiilet MML:n WMTS:stä oman Workerin kautta (workers/mml): avain on VAIN Workerin salaisuutena. Tyhjä = ilmakuva pois.
 const MML_API = 'https://aurora-mml.pekka-suni.workers.dev';
+// Guiden ajoreitit (workers/reitti, 8.12.2026; openrouteservice/HeiGIT, avain vain Workerissa). Tyhjä = linnuntieviiva.
+const ROUTE_API = 'https://aurora-reitti.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 5, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
 /* Päätös 138: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
    Arvot PÄÄTETTY; vain tekstien kynnykset (VIEW_TXT) ovat lähtöarvoja. */
@@ -10185,6 +10188,7 @@ function guideCompute(partial){
   finally{ nightPinning = false; }
   if(r.kind === 'loading') return false;
   r.origin = o; guide.res = r; guide.resAt = Date.now(); guide.ms = performance.now() - t0;
+  guideRouteLoad(r);   // oikea ajoreitti taustalla (8.12.2026)
   return true;
 }
 async function guideRun(){
@@ -10276,6 +10280,8 @@ function guideRibbonGeom(r){
   if(!p || p.none || !p.beads.length) return null;
   const d = (a, b) => AuroraCore.distKm(a[1], a[0], b[1], b[0]), o = [r.origin.lon, r.origin.lat];
   const bs = p.beads.slice().sort((a, b) => a.num - b.num), pts = bs.map(c => [c.lon, c.lat]);
+  const rt = r.route && r.route.main;
+  if(rt && rt.w.length === bs.length + 1) return guideRouteGeom(r, rt, bs, d);
   const transit = p.far ? [o, pts[0]] : null, view = p.far ? pts : [o].concat(pts);
   const tl = transit ? d(transit[0], transit[1]) : 0;
   let acc = tl;
@@ -10288,6 +10294,52 @@ function guideRibbonGeom(r){
   for(const [c, km] of at) g.frac.set(c, km / total);
   if(p.backup) g.frac.set(p.backup.place, 1);
   return g;
+}
+/* Oikea ajoreitti (workers/reitti, 8.12.2026): sama rakenne kuin linnuntiellä. Reitti päättyy lähimmälle tielle ->
+   loppumatka paikalle katkoviivana (walk), jos yli GUIDE_ROUTE.walkMinM. */
+const GUIDE_ROUTE = {timeoutMs: 8000, walkMinM: 60, originDec: 3};
+function guideRouteGeom(r, rt, bs, d){
+  const p = r.plan, c = rt.c, w = rt.w, len = path => { let s = 0; for(let i = 1; i < path.length; i++) s += d(path[i - 1], path[i]); return s; };
+  const transit = p.far ? c.slice(0, w[1] + 1) : null, view = p.far ? c.slice(w[1]) : c;
+  const tl = transit ? len(transit) : 0, total = Math.max(len(c), 1e-6);
+  const g = {transit, view, total, tl, frac: new Map(), walks: [], route: true};
+  bs.forEach((b, i) => {
+    const q = c[w[i + 1]], f = len(c.slice(0, w[i + 1] + 1)) / total;
+    g.frac.set(b, f);
+    if(d(q, [b.lon, b.lat]) * 1000 > GUIDE_ROUTE.walkMinM) g.walks.push({path: [q, [b.lon, b.lat]], f});
+  });
+  const br = r.route.branch;
+  if(p.backup){
+    const bp = [p.backup.place.lon, p.backup.place.lat];
+    g.branch = br ? br.c : [[r.origin.lon, r.origin.lat], bp];
+    if(br && d(br.c[br.c.length - 1], bp) * 1000 > GUIDE_ROUTE.walkMinM) g.walks.push({path: [br.c[br.c.length - 1], bp], f: 1, alt: true});
+    g.frac.set(p.backup.place, 1);
+  }
+  return g;
+}
+async function guideRouteGet(pts){
+  if(!ROUTE_API) return null;
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), GUIDE_ROUTE.timeoutMs);
+  try{
+    const res = await fetch(ROUTE_API + '/reitti?p=' + pts.map(q => q[0].toFixed(4) + ',' + q[1].toFixed(4)).join(';'), {signal: ac.signal});
+    if(!res.ok) return null;
+    const j = await res.json();
+    return j && Array.isArray(j.c) && j.c.length > 1 && Array.isArray(j.w) && j.w.length === pts.length ? j : null;
+  }catch(e){ return null; }
+  finally{ clearTimeout(to); }
+}
+// Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara. Epäonnistuessa jää linnuntie (ja vanha huomautus).
+function guideRouteLoad(r){
+  if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || r.plan.none || !r.plan.beads.length) return;
+  const p = r.plan, k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];   // lähtö ~100 m tarkkuudella
+  const main = [o].concat(p.beads.slice().sort((a, b) => a.num - b.num).map(c => [c.lon, c.lat]));
+  Promise.all([guideRouteGet(main), p.backup ? guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null]).then(([m, b]) => {
+    if(guide.res !== r || !m) return;
+    r.route = {main: m, branch: b};
+    if(!guideAnim) guidePlanDraw(GUIDE_ANIM_END);
+    const card = document.querySelector('#guideReport .gd-card');
+    if(card) card.outerHTML = guidePlanCardHTML(r);
+  });
 }
 // Polun alku pituuteen len (km) asti, loppupiste interpoloituna.
 function guideSlice(path, len){
@@ -10313,6 +10365,8 @@ function guidePlanLayers(){
     paint: {'line-color': C.ink, 'line-opacity': 0.85, 'line-width': 2, 'line-dasharray': [2, 2]}});
   map.addLayer({id: 'guide-branch', type: 'line', source: 'guide-anim', filter: k('branch'), layout: {'line-cap': 'round'},
     paint: {'line-color': C.branch, 'line-opacity': 0.95, 'line-width': 3, 'line-dasharray': [2, 1.6]}});
+  map.addLayer({id: 'guide-walk', type: 'line', source: 'guide-anim', filter: k('walk'), layout: {'line-cap': 'round'},
+    paint: {'line-color': ['case', ['==', ['get', 'alt'], 1], C.branch, C.ink], 'line-opacity': 0.8, 'line-width': 1.5, 'line-dasharray': [1, 2]}});
   map.addLayer({id: 'guide-view-glow', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': C.ribbon, 'line-opacity': 0.22, 'line-width': 16, 'line-blur': 3}});
   map.addLayer({id: 'guide-view', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},
@@ -10353,7 +10407,11 @@ function guidePlanDraw(st){
     const tr = g.transit ? guideSlice(g.transit, len) : null, vw = guideSlice(g.view, len - g.tl);
     if(tr) f.push(F({type: 'LineString', coordinates: tr}, {kind: 'transit'}));
     if(vw) f.push(F({type: 'LineString', coordinates: vw}, {kind: 'view'}));
-    if(g.branch){ const br = guideSlice(g.branch, AuroraCore.distKm(o.lat, o.lon, p.backup.place.lat, p.backup.place.lon) * st.rib); if(br) f.push(F({type: 'LineString', coordinates: br}, {kind: 'branch'})); }
+    if(g.branch){
+      let bl = 0; for(let i = 1; i < g.branch.length; i++) bl += AuroraCore.distKm(g.branch[i - 1][1], g.branch[i - 1][0], g.branch[i][1], g.branch[i][0]);
+      const br = guideSlice(g.branch, bl * st.rib); if(br) f.push(F({type: 'LineString', coordinates: br}, {kind: 'branch'}));
+    }
+    for(const wk of g.walks || []) if(st.rib >= wk.f - 1e-6) f.push(F({type: 'LineString', coordinates: wk.path}, {kind: 'walk', alt: wk.alt ? 1 : 0}));
   }
   map.getSource('guide-anim').setData({type: 'FeatureCollection', features: f});
 }
@@ -10559,9 +10617,10 @@ function guidePlanCardHTML(r){
   const p = r.plan, P = AuroraCore.GUIDE.plan, d = k => t('guide.dir.' + k);
   if(p.none) return '<div class="gd-card none"><div class="gd-big"><b>0/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div></div>';
   const first = p.beads.length ? p.beads.reduce((m, c) => c.driveMin < m.driveMin ? c : m) : null;
+  const rt = r.route && r.route.main, leg0 = rt && rt.legs[0] && rt.legs[0].min, brMin = r.route && r.route.branch && r.route.branch.min;   // ajoreitin ajat, kun saatu
   const gap = p.cnt < P.backupBelow && p.beads.length <= 1;
   let h = '<div class="gd-card"><h3>' + escHtml(t('guide.plan.title', {dir: d(p.dir)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>';
-  const sub = [p.far ? t('guide.plan.far', {t: guideDur(p.transitMin)}) : t('guide.plan.drive', {t: guideDur(first ? first.driveMin : p.transitMin)}),
+  const sub = [p.far ? t('guide.plan.far', {t: guideDur(leg0 != null ? leg0 : p.transitMin)}) : t('guide.plan.drive', {t: guideDur(leg0 != null ? leg0 : first ? first.driveMin : p.transitMin)}),
     t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)})];
   h += '<p class="gd-sub">' + escHtml(guideCap(sub.join(' · '))) + '</p>';
   h += '<div class="gd-big"><b>' + p.k + '/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div>';
@@ -10569,8 +10628,8 @@ function guidePlanCardHTML(r){
   const sn = p.single && p.single.place.num;
   if(sn && sn !== 1) h += '<p>' + escHtml(t('guide.plan.bestIs', {n: sn})) + '</p>';
   if(p.backup)
-    h += '<p class="gd-ifc"><em>' + escHtml(t('guide.plan.ifCloudy')) + ':</em> ' + escHtml(t('guide.plan.backup', {dir: d(p.backup.dir), t: guideDur(p.backup.driveMin), k: p.backup.k, n: p.backup.n, m: p.backup.place.num})) + '</p>';
-  return h + '<p class="gd-tiny">' + escHtml(t('guide.plan.note')) + '</p></div>';
+    h += '<p class="gd-ifc"><em>' + escHtml(t('guide.plan.ifCloudy')) + ':</em> ' + escHtml(t('guide.plan.backup', {dir: d(p.backup.dir), t: guideDur(brMin != null ? brMin : p.backup.driveMin), k: p.backup.k, n: p.backup.n, m: p.backup.place.num})) + '</p>';
+  return h + '<p class="gd-tiny">' + escHtml(t(rt ? 'guide.plan.noteRoute' : 'guide.plan.note')) + '</p></div>';
 }
 async function guideCopy(btn){
   const txt = btn.dataset.co;

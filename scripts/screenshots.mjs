@@ -2948,8 +2948,10 @@ const STATES = {
         card: (document.querySelector('#guideReport .gd-card') || {}).innerText || '', pre_: guide.markers.filter(m => m.getElement().classList.contains('gd-pre')).length,
         anim: (() => { const d = map.getSource('guide-anim'), q = map.getSource('guide-plan'); const f = d && d._data && d._data.features || [], h = q && q._data && q._data.features || [];
           return {view: f.filter(x => x.properties.kind === 'view').length, transit: f.filter(x => x.properties.kind === 'transit').length, branch: f.filter(x => x.properties.kind === 'branch').length,
-            dots: h.filter(x => x.properties.kind === 'dot').length, dim: h.filter(x => x.properties.kind === 'dim').length, sweep: f.filter(x => x.properties.kind === 'sweep').length}; })()}; });
+            dots: h.filter(x => x.properties.kind === 'dot').length, dim: h.filter(x => x.properties.kind === 'dim').length, sweep: f.filter(x => x.properties.kind === 'sweep').length,
+            walk: f.filter(x => x.properties.kind === 'walk').length, viewPts: f.filter(x => x.properties.kind === 'view').reduce((n, x) => n + x.geometry.coordinates.length, 0), route: !!(guide.res && guide.res.route)}; })()}; });
     console.log('    guide: ' + JSON.stringify({...r, mk: r.mk.length}));
+    if(!err && r.anim && r.n && (!r.anim.route || r.anim.walk < 1 || r.anim.viewPts < 20)) fail('ajoreitti ei piirtynyt: ' + JSON.stringify(r.anim));
     if(err){ if(r.pre !== 0 || !r.own.length) fail('tiedostovirhe: ' + JSON.stringify(r.counts)); }
     else{
       if(r.kind !== 'ok' || r.pre < 2 || r.pre > 8) fail('tulos ' + JSON.stringify(r.counts));
@@ -2965,7 +2967,7 @@ const STATES = {
     if(r.nums.join() !== r.nums.map((x, i) => i + 1).join()) fail('numerot eivät ole kokeilujärjestyksessä ' + r.nums);
     if(r.pre_) fail('helmiä piilossa animaation jälkeen ' + r.pre_);
     if(!r.anim.view || r.anim.sweep || r.anim.dots < r.n || r.anim.dim < 5 || (r.alt > 0) !== (r.anim.branch > 0)) fail('reittinauha ' + JSON.stringify(r.anim));
-    for(const w of ['Suunta: ', 'mallia näyttää suunnalla selkeää', 'Viiva ei ole ajoreitti', 'selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
+    for(const w of ['Suunta: ', 'mallia näyttää suunnalla selkeää', 'Viiva on ajoreitti', 'selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
     // 8.12.2026: lopputilassa vain nauha (himmennys ja pisteet läpinäkyviä), helmet selkeistä paikoista samalle tunnille, nuppineulan kärki paikassa.
     const fin = await page.evaluate(() => { const p = guide.res.plan, b = p ? p.beads : [];
       return {dim: map.getPaintProperty('guide-dim', 'fill-opacity'), dbg: !!map.getSource('guide-dbg') || !!document.getElementById('guideArea'),
@@ -4002,6 +4004,18 @@ function routeOffline(route){
     if(VIEW_FX.scene === 'virhe') return route.fulfill({status: 500, body: 'virhe'});
     const buf = fx.viewWcsFixture(url, VIEW_FX.scene, VIEW_FX.origin);
     return buf ? route.fulfill({body: buf, contentType: 'image/tiff', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
+  }
+  // Reitti-Worker (8.12.2026): synteettinen ajoreitti, joka mutkittelee pisteiden välillä ja päättyy 200 m paikan viereen (loppumatka katkoviivana).
+  if(/aurora-reitti\./.test(url)){
+    const q = decodeURIComponent((url.split('p=')[1] || '')).split(';').map(x => x.split(',').map(Number));
+    const c = [q[0]], w = [0];
+    for(let i = 1; i < q.length; i++){
+      const a = q[i - 1], b = [q[i][0] + 0.004, q[i][1]];
+      for(let k = 1; k <= 12; k++){ const f = k / 12; c.push([a[0] + (b[0] - a[0]) * f + Math.sin(f * Math.PI * 3) * 0.01, a[1] + (b[1] - a[1]) * f]); }
+      c[c.length - 1] = b; w.push(c.length - 1);
+    }
+    const legs = w.slice(1).map(() => ({km: 10, min: 17}));
+    return route.fulfill({body: JSON.stringify({c, w, km: 10 * legs.length, min: 17 * legs.length, legs}), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   }
   if(/aurora-mml\./.test(url)){
     const m = url.match(/\/orto\/(\d+)\/(\d+)\/(\d+)\.jpg/);

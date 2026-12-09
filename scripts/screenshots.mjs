@@ -4005,7 +4005,7 @@ function routeOffline(route){
     const buf = fx.viewWcsFixture(url, VIEW_FX.scene, VIEW_FX.origin);
     return buf ? route.fulfill({body: buf, contentType: 'image/tiff', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
   }
-  // Reitti-Worker (8.12.2026): synteettinen ajoreitti, joka mutkittelee pisteiden välillä ja päättyy 200 m paikan viereen (loppumatka katkoviivana).
+  // Reitti-Worker (8.12.2026): synteettinen ajoreitti, joka mutkittelee pisteiden välillä ja päättyy 200 m paikan viereen (loppumatka ohuena viivana).
   if(/aurora-reitti\./.test(url)){
     const q = decodeURIComponent((url.split('p=')[1] || '')).split(';').map(x => x.split(',').map(Number));
     const c = [q[0]], w = [0];

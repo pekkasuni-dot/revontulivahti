@@ -2424,7 +2424,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.470';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.471';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10265,8 +10265,8 @@ function guideDebugDraw(){   // nimi historiallinen: piirtää nyt vain reittina
 
 /* ── Reittinauha ja skannausanimaatio (päätös 139, ARCHITECTURE.md §9.12) ──
    Kaikki piirretään analyysin tuloksesta (r.plan), ei omaa laskentaa. Nauha EI ole ajoreitti (ei reititystä): suora viiva lähtöpaikasta
-   helmien kautta; kaukana (plan.far) ajomatka katkoviivana ja katselualue paksuna nauhana; varasuunnitelma sinisenä
-   katkoviivana. Nauha kulkee helmien kokeilujärjestyksessä (1 -> 2 -> ...). Animaatio: tutka pyyhkäisee (pisteet syttyvät, helmet välähtävät kaikuna) -> heikot suunnat himmenevät -> nauha piirtyy ja
+   helmien kautta; kaukana (plan.far) ajomatka ja katselualue yhtenäisenä vihreänä (9.12.; katselualueella hehku), varasuunnitelma sinisenä
+   yhtenäisenä. Nauha kulkee helmien kokeilujärjestyksessä (1 -> 2 -> ...). Animaatio: tutka pyyhkäisee (pisteet syttyvät, helmet välähtävät kaikuna) -> heikot suunnat himmenevät -> nauha piirtyy ja
    helmet ilmestyvät numeroineen (haptiikka) -> paneeli nousee puoliväliin. Napautus ohittaa; reduced motion ja uudelleen avattu tulos = lopputila.
    Ajat GUIDE_ANIM (OLETUS). Lähteet guide-plan (pisteet, himmennys, kerran tulosta kohden) ja guide-anim (pyyhkäisy, kaiku, nauha). */
 const GUIDE_ANIM = {sweepMs: 1000, dimMs: 500, ribbonMs: 1000, echoMs: 450, sweepDeg: 40, dimOp: 0.55, cloudDot: [0.5, 0.18],
@@ -10296,7 +10296,7 @@ function guideRibbonGeom(r){
   return g;
 }
 /* Oikea ajoreitti (workers/reitti, 8.12.2026): sama rakenne kuin linnuntiellä. Reitti päättyy lähimmälle tielle ->
-   loppumatka paikalle katkoviivana (walk), jos yli GUIDE_ROUTE.walkMinM. */
+   loppumatka paikalle ohuena yhtenäisenä viivana (walk), jos yli GUIDE_ROUTE.walkMinM. */
 const GUIDE_ROUTE = {timeoutMs: 8000, walkMinM: 60, originDec: 3};
 function guideRouteGeom(r, rt, bs, d){
   const p = r.plan, c = rt.c, w = rt.w, len = path => { let s = 0; for(let i = 1; i < path.length; i++) s += d(path[i - 1], path[i]); return s; };
@@ -10362,11 +10362,11 @@ function guidePlanLayers(){
   map.addLayer({id: 'guide-dot', type: 'circle', source: 'guide-plan', filter: k('dot'), paint: {'circle-radius': ['case', ['==', ['get', 'clear'], 1], 2.6, 2],
     'circle-color': ['case', ['==', ['get', 'clear'], 1], C.ribbon, C.cloudDot], 'circle-opacity': 0}});
   map.addLayer({id: 'guide-transit', type: 'line', source: 'guide-anim', filter: k('transit'), layout: {'line-cap': 'round'},
-    paint: {'line-color': C.ink, 'line-opacity': 0.85, 'line-width': 2, 'line-dasharray': [2, 2]}});
+    paint: {'line-color': C.ribbon, 'line-opacity': 0.95, 'line-width': 4}});   // Pekka 9.12.: koko reitti vihreänä, ei katkoviivaa
   map.addLayer({id: 'guide-branch', type: 'line', source: 'guide-anim', filter: k('branch'), layout: {'line-cap': 'round'},
-    paint: {'line-color': C.branch, 'line-opacity': 0.95, 'line-width': 3, 'line-dasharray': [2, 1.6]}});
+    paint: {'line-color': C.branch, 'line-opacity': 0.95, 'line-width': 3}});
   map.addLayer({id: 'guide-walk', type: 'line', source: 'guide-anim', filter: k('walk'), layout: {'line-cap': 'round'},
-    paint: {'line-color': ['case', ['==', ['get', 'alt'], 1], C.branch, C.ink], 'line-opacity': 0.8, 'line-width': 1.5, 'line-dasharray': [1, 2]}});
+    paint: {'line-color': ['case', ['==', ['get', 'alt'], 1], C.branch, C.ribbon], 'line-opacity': 0.95, 'line-width': 2}});
   map.addLayer({id: 'guide-view-glow', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': C.ribbon, 'line-opacity': 0.22, 'line-width': 16, 'line-blur': 3}});
   map.addLayer({id: 'guide-view', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},

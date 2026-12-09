@@ -355,14 +355,14 @@ export function guidePlacesFixture(){
     pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukean reuna', nimi: '', sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'avosuo' : 'pelto',
       tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: k % 9 ? 3000 : 120 + (k * 7) % 600,
       pysakointi_m: k % 6 ? 3000 : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: k % 17,
-      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 128): joka neljäs paikka ilman talvihoidettua tietä
+      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 144): joka neljäs paikka ilman talvihoidettua tietä
       ...(k % 3 ? {sektori_suunta: (k * 23) % 121 - 60} : {})});   // sektori_suunta puuttuu osalta (kuten 1. testitiedostosta kokonaan)
   }
   pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: 340, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', talvitie: 1, laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
   pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, sektori_suunta: 30, aukea: 'vesistö', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', talvitie: 0, laavu_m: 40, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
   return JSON.stringify({type: 'FeatureCollection', name: 'ehdokaspaikat_v2', features: f});
 }
-// ── Näkyvyystyökalu (päätös 133): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
+// ── Näkyvyystyökalu (päätös 149): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
 // Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 120° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
 function geoTiff(w, h, type, vals, e0, n1, px){
   const f32 = type === 'f32', bytes = f32 ? 4 : 2, img = Buffer.alloc(w * h * bytes);
@@ -394,16 +394,16 @@ export function viewWcsFixture(url, scene, origin){
     else if(!trees){   // maanpinta: loiva aaltoilu + vaara koillisessa
       v = 100 + 3 * Math.sin(de / 400) + 2 * Math.cos(dn / 300);
       if(brg > 22 && brg < 78 && d > 450) v += 70 * Math.min(1, (d - 450) / 300) * Math.sin((brg - 22) / 56 * Math.PI);
-      // Päätös 129/134: kiinteä raja 10° -> rajallinen kohtaus tarvitsee korkeamman esteen: harju pohjoisessa 300–900 m:n päässä
+      // Päätös 145/150: kiinteä raja 10° -> rajallinen kohtaus tarvitsee korkeamman esteen: harju pohjoisessa 300–900 m:n päässä
       // (n. 15°), kumpikin avoin puoli jää alle 120°:n eikä 30 m:n siirto muuta sitä (ei siirtoehdotusta).
       if(scene === 'rajallinen' && brg > -30 && brg < 18 && d > 300 && d < 900) v += 80;
-      // Päätös 136: Pekan saaritapaus - paikka järven rannalla, saari 500–700 m pohjoisessa (maa +2 m), muuten tasainen vesi.
+      // Päätös 152: Pekan saaritapaus - paikka järven rannalla, saari 500–700 m pohjoisessa (maa +2 m), muuten tasainen vesi.
       if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 102 : 100;
     }else{         // puusto (dm): metsä luoteessa, kohtauksen mukaan lisää
       v = 32767;
       if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;
       if(scene !== 'avoin' && brg > -24 && brg < 12 && d > 110 && d < 900) v = 190;
-      if(scene === 'avoin' && brg > 80 && brg < 89 && d > 45 && d < 85) v = 70;       // matala (7 m) puuryhmä idässä: sulkee 3°:ssa alle 100 m:ssä (ei piirretä, päätös 135), ei 10°:n sääntöä
+      if(scene === 'avoin' && brg > 80 && brg < 89 && d > 45 && d < 85) v = 70;       // matala (7 m) puuryhmä idässä: sulkee 3°:ssa alle 100 m:ssä (ei piirretä, päätös 151), ei 10°:n sääntöä
       if(scene === 'siirto' && de > -70 && de < 26 && dn > 18 && dn < 70) v = 210;   // puurivi heti pohjoispuolella, itäpää 26 m
       if(scene === 'siirto' && brg > -24 && brg < 12 && d > 110) v = 32767;          // takana aukeaa
       if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 150 : (d > 40 && Math.abs(brg) > 100 ? 180 : 32767);   // saaressa 15 m puut, takana metsä

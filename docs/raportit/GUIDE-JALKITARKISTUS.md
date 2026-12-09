@@ -1,6 +1,7 @@
-# Aurora Atlas Guide – pilviennusteen jälkitarkistus (päätös 131)
+# Aurora Atlas Guide – pilviennusteen jälkitarkistus (päätös 145)
 
-> Päätösnumerot päivitetty 4.12.2026 (päätös 134): tämän raportin päätökset 126–132 olivat ennen 115–121.
+> Päätösnumerot päivitetty 4.12.2026 (päätös 148): tämän raportin päätökset 126–132 olivat ennen 115–121.
+> Päätösnumerot päivitetty uudelleen 7.12.2026 (päätös 150): raportin Guide-päätökset 126–132 ovat nyt 128–134.
 
 Tehty 1.12.2026. Skripti `pipeline/guide_backtest.py`, data Open-Meteosta (haettu GitHub Actionsissa työnkululla
 `guide-backtest.yml`, tallessa haarassa `guide-backtest-data`). Ei kuulu sovellukseen.

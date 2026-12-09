@@ -43,6 +43,9 @@ export const SCHEDULE = [
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25 (ainoa haku; xx.50 poistettu 25.11., päätös 86 kohta 3)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
+  // Päätös 125 (2026-12-06): FMI:n R-luku (päivittyy 5 min, 10 min ikkuna) talteen 10 min välein, VAIN kun jollain
+  // R-asemalla on pimeää (darkOnly: R_POINTS, aurinko < -6°); keskikesällä vain Tarton lyhyt hämärä. Loki haaraan rindeksi-loki.
+  {wf: 'rindeksi-loki.yml',      every: 10, offset: 0, darkOnly: 'r'},                         // R-lukuloki xx.00, xx.10, ...
   {wf: 'r2-valvonta.yml',        every: 60, offset: 50},                                      // R2-varajakelun valvonta xx.50 (Julkaisutarkastus 3, V1; vain lukee)
 ];
 
@@ -66,7 +69,7 @@ export const PAGES_MAX_PER_HOUR = 13;
 // (tests/ajastin.test.mjs tarkistaa, että ne täsmäävät). Uusi kamera -> lisää tähän.
 export const CAMERA_DARK_DEG = -6;
 export const CAMERA_POINTS = [
-  [67.8, 24.8],   // levi,
+  [67.888, 24.882],   // levi,
   [69.05, 20.79],   // kilpisjarvi,
   [66.578, 26.015],   // apukka,
   [66.08, 28.17],   // posio,
@@ -76,7 +79,7 @@ export const CAMERA_POINTS = [
   [67.139, 26.896],   // luosto,
   [64.26, 23.95],   // kalajoki,
   [65.03, 25.41],   // oulu-nallikari,
-  [69.908, 27.027],   // utsjoki,
+  [69.9418, 27.2102],   // utsjoki,
   [64.19, -51.68],   // nuuk,
   [72.79, -56.13],   // upernavik,
   [69.24, -51.06],   // ilulissat,
@@ -89,15 +92,15 @@ export const CAMERA_POINTS = [
   [62.45, -114.37],   // yellowknife-auroramax,
   [48.0, -88.9],   // isle-royale,
   [68.3617, 18.7234],   // abisko-aurora-sky-station,
-  [67.79, 24.86],   // levi-iglut,
+  [67.7871, 24.8911],   // levi-iglut,
   [69.65, 18.96],   // tromso,
   [66.33, 22.84],   // overkalix,
   [65.87, -17.42],   // adaldalshraun,
   [64.26, -21.13],   // golden-circle,
-  [69.87, 27.02],   // utsjoki-2,
+  [69.908, 27.027],   // utsjoki-2,
   [58.73, -93.82],   // churchill,
-  [64.84, -147.72],   // fairbanks-explore,
-  [64.9, -147.5],   // fairbanks-aurora-camp,
+  [64.878, -147.8662],   // fairbanks-explore,
+  [64.9406, -147.9906],   // fairbanks-aurora-camp,
   [60.72, -135.05],   // yukon-kaleido,
   [65.73, -19.11],   // holar,
   [66.8247, 24.8734],   // rattosjarvi,
@@ -108,6 +111,11 @@ export const CAMERA_POINTS = [
   [45.63, -72.96],   // st-hyacinthe,
   [67.841, 20.411],   // kiruna-irf
 ];
+
+// R-lukulokin asemat (päätös 125): Ilmatieteen laitoksen R-luvun asemat pohjoisimmasta eteläisimpään
+// (Kevo, Kilpisjärvi, Nurmijärvi, Tartto). Pimeää jollain näistä -> rindeksi-loki.yml ajetaan.
+export const R_POINTS = [[69.76, 27.01], [69.02, 20.79], [60.51, 24.66], [58.26, 26.46]];
+const DARK_ONLY = {r: R_POINTS};
 
 // Auringon korkeus asteina (sama kaava kuin aurora-core.js sunAltitude, testi vertaa).
 export function sunAltitude(date, lat, lon){
@@ -136,9 +144,10 @@ export function dueWorkflows(timeMs, schedule = SCHEDULE){
   const nominal = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m);
   let dark;   // lasketaan vain tarvittaessa
   const every = s => s.lightEvery && !(dark ??= cameraAreaDark(nominal)) ? s.lightEvery : s.every;
-  return schedule.filter(s => s.every
+  const darkOk = s => !s.darkOnly || DARK_ONLY[s.darkOnly].some(([lat, lon]) => sunAltitude(nominal, lat, lon) < CAMERA_DARK_DEG);
+  return schedule.filter(s => darkOk(s) && (s.every
     ? (mod - (s.offset || 0)) % every(s) === 0 && mod >= (s.offset || 0)
-    : s.hours.includes(h) && s.minute === m).map(s => s.wf);
+    : s.hours.includes(h) && s.minute === m)).map(s => s.wf);
 }
 
 // Ajossa oleva tai jonossa oleva ajo (mainilla) -> ei käynnistetä uutta

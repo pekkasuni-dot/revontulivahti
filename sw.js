@@ -1,7 +1,7 @@
-/* Revontulivahti service worker — v463
+/* Revontulivahti service worker — v472
    Sovelluksen runko välimuistiin. Data haetaan sivulta suoraan verkosta;
    sivu tallentaa sen itse omaan 'rv-data'-välimuistiinsa (ks. index.html NET). */
-const CACHE = 'revontulivahti-v463';
+const CACHE = 'revontulivahti-v472';
 const SHELL = ['./', 'index.html', 'i18n.js', 'alert-texts.js', 'aurora-core.js', 'features.js', 'manifest.webmanifest',
                'icons/icon-192.png', 'icons/icon-512.png', 'icons/logo.png',
                'lib/maplibre-gl.js', 'lib/maplibre-gl.css',   // MapLibre omana (2026-10)
@@ -37,7 +37,7 @@ self.addEventListener('activate', e => {
 // TILE_MAX palaa (n. 50 Mt), vanhimmat poistetaan ensin.
 const TILE_CACHE = 'rv-tiles-v1', TILE_MAX = 1500;
 // Esrin ilmakuvatiilet poistettu 2026-11-11 (päätös 44).
-// + MML:n ortokuvatiilet oman Workerin kautta (päätös 133, ilmakuvapohja; CC BY 4.0).
+// + MML:n ortokuvatiilet oman Workerin kautta (päätös 147, ilmakuvapohja; CC BY 4.0).
 const TILE_HOSTS = ['tiles.openfreemap.org', 's3.amazonaws.com', 'aurora-mml.pekka-suni.workers.dev',
                     'fonts.googleapis.com', 'fonts.gstatic.com'];
 let tilePuts = 0;

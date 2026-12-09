@@ -59,6 +59,7 @@ import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import grib_run    # ajon tunniste GRIB-viiteajasta (2026-11-12)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
 import cloud_png   # askelkentät PNG:nä (2026-10-24)
+import data_schema   # kenttä schema (päätös 126)
 
 try:
     import cfgrib
@@ -298,6 +299,7 @@ for i_step in range(ntimes):
             json.dump({"t0": t0, **t0_kind, "vis": cloud_png.encode(fog[i_step])}, f)
 
 meta = {
+    "schema": data_schema.CLOUDS,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     **({"run": grib_run.run_iso(run_ms)} if run_ms is not None else {}),   # ajo ISO (2026-11-12), = askelten t0

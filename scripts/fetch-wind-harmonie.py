@@ -55,6 +55,7 @@ from model_areas import HARMONIE_BBOX
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import grib_run    # ajon tunniste GRIB-viiteajasta (vaihe 3, 2026-11-23)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
+import data_schema   # kenttä schema (päätös 126)
 
 try:
     import cfgrib
@@ -209,6 +210,7 @@ for i_step in range(ntimes):
     print(f"Askel {i_step:02d} ...")
 
 meta = {
+    "schema": data_schema.WIND,
     "generated": int(time.time() * 1000),
     "model": MODEL,
     "level": level_key,

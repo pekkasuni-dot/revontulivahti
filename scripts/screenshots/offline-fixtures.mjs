@@ -334,3 +334,105 @@ export function bigHarmonie(){
     return {t0: run, u: u.toString('base64'), v: v.toString('base64')}; };   // tuulella ei runKeytä -> t0 = 1. aika-askel
   return {meta, step, layers, fog, windMeta, windStep};
 }
+
+// Aurora Atlas Guide (30.11.2026): SYNTEETTISET kohdepaikat Rovaniemen ympärille (ei oikeaa aineistoa; kentät kuten
+// GeoPackagen tasossa ehdokaspaikat_v2). Tasainen ruudukko ~3 km välein + muutama nimetty pysähdyspaikka.
+// Koko Lapin kokoinen synteettinen tiedosto (n. 60 000 paikkaa, 1,7 km välein 65,8–70 N / 21–30 E) laskenta-ajan mittaukseen.
+export function guidePlacesBig(){
+  const f = [];
+  let k = 0;
+  for(let lat = 65.8; lat < 70; lat += 0.0157) for(let lon = 21; lon < 30; lon += 0.04, k++)
+    f.push({type: 'Feature', geometry: {type: 'Point', coordinates: [+lon.toFixed(5), +lat.toFixed(5)]}, properties: {pisteet: 20 + (k * 37) % 70, lahde: 'aukean reuna', nimi: '',
+      sektori_deg: 120 + (k * 11) % 60, sektori_suunta: (k * 23) % 61 + (k % 2 ? 0 : 300), aukea: k % 3 ? 'avosuo' : 'vesistö', tie_m: (k * 17) % 300,
+      tieyhteys: k % 4 ? 'Yksityistie tai metsäautotie – aurauksesta ei tietoa' : 'Talvihoidettu tie', talvitie: k % 4 ? 0 : 1, laavu_m: 3000, pysakointi_m: 3000, asunto_m: 2000, katuvaloalue: 0, kajo: 1, kajo_vahennys: 0}});
+  return JSON.stringify({type: 'FeatureCollection', name: 'kohdepaikat_lappi_synteettinen', features: f});
+}
+export function guidePlacesFixture(){
+  const f = [], pt = (lat, lon, p) => f.push({type: 'Feature', geometry: {type: 'Point', coordinates: [+lon.toFixed(5), +lat.toFixed(5)]}, properties: p});
+  let k = 0;
+  for(let i = -14; i <= 14; i++) for(let j = -14; j <= 14; j++, k++){
+    if((i * 7 + j * 13) % 5 === 0) continue;
+    pt(66.5 + i * 0.027, 25.73 + j * 0.068, {pisteet: 40 + (k * 37) % 55, lahde: 'aukean reuna', nimi: '', sektori_deg: 60 + (k * 11) % 120, aukea: k % 3 ? 'avosuo' : 'pelto',
+      tie_m: (k * 17) % 300, tieyhteys: k % 4 ? 'Talvihoidettu tie' : 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', laavu_m: k % 9 ? 3000 : 120 + (k * 7) % 600,
+      pysakointi_m: k % 6 ? 3000 : (k * 5) % 140, katuvaloalue: k % 11 === 0 ? 1 : 0, kajo_vahennys: k % 17,
+      talvitie: k % 4 ? 1 : 0,   // v3 (päätös 144): joka neljäs paikka ilman talvihoidettua tietä
+      ...(k % 3 ? {sektori_suunta: (k * 23) % 121 - 60} : {})});   // sektori_suunta puuttuu osalta (kuten 1. testitiedostosta kokonaan)
+  }
+  pt(66.83, 25.95, {pisteet: 88, lahde: 'levähdysalue', nimi: 'Vikajärven levähdysalue', sektori_deg: 140, sektori_suunta: 340, aukea: '-', tie_m: 20, tieyhteys: 'Talvihoidettu tie', talvitie: 1, laavu_m: 80, pysakointi_m: 10, katuvaloalue: 1, kajo_vahennys: 2});
+  pt(66.62, 26.40, {pisteet: 76, lahde: 'laavu', nimi: 'Olkkajärven laavu', sektori_deg: 95, sektori_suunta: 30, aukea: 'vesistö', tie_m: 240, tieyhteys: 'Yksityistie tai metsäautotie – aurauksesta ei tietoa', talvitie: 0, laavu_m: 40, pysakointi_m: 220, katuvaloalue: 0, kajo_vahennys: 4});
+  return JSON.stringify({type: 'FeatureCollection', name: 'ehdokaspaikat_v2', features: f});
+}
+// ── Näkyvyystyökalu (päätös 149): synteettinen maasto ja puusto WCS-vastauksena (pakkaamaton GeoTIFF, yksi nauha) ──
+// Kohtaukset: 'avoin' (leveä avoin sektori), 'rajallinen' (alle 120° -> huomautus), 'siirto' (puurivi vieressä -> siirtoehdotus).
+function geoTiff(w, h, type, vals, e0, n1, px){
+  const f32 = type === 'f32', bytes = f32 ? 4 : 2, img = Buffer.alloc(w * h * bytes);
+  for(let i = 0; i < w * h; i++) f32 ? img.writeFloatLE(vals[i], i * 4) : img.writeUInt16LE(vals[i], i * 2);
+  const nd = (f32 ? '-9999' : '32767') + '\0';
+  const E = [[256, 3, [w]], [257, 3, [h]], [258, 3, [bytes * 8]], [259, 3, [1]], [273, 4, [0]], [277, 3, [1]], [278, 3, [h]], [279, 4, [img.length]],
+    [339, 3, [f32 ? 3 : 1]], [33550, 12, [px, px, 0]], [33922, 12, [0, 0, 0, e0, n1, 0]], [42113, 2, [...nd].map(c => c.charCodeAt(0))]];
+  const SZ = {2: 1, 3: 2, 4: 4, 12: 8}, head = 8, ifd = 2 + E.length * 12 + 4;
+  let ext = head + ifd; const off = E.map(([, t, v]) => { const s = SZ[t] * v.length; if(s <= 4) return 0; const o = ext; ext += s + (s % 2); return o; });
+  const out = Buffer.alloc(ext + img.length); out.write('II'); out.writeUInt16LE(42, 2); out.writeUInt32LE(head, 4); out.writeUInt16LE(E.length, head);
+  E.forEach(([tag, t, v], i) => {
+    const p = head + 2 + i * 12, vv = tag === 273 ? [ext] : v, wr = (o, x) => t === 3 ? out.writeUInt16LE(x, o) : t === 4 ? out.writeUInt32LE(x, o) : t === 12 ? out.writeDoubleLE(x, o) : out.writeUInt8(x, o);
+    out.writeUInt16LE(tag, p); out.writeUInt16LE(t, p + 2); out.writeUInt32LE(v.length, p + 4);
+    if(off[i]) out.writeUInt32LE(off[i], p + 8);
+    vv.forEach((x, k) => wr((off[i] || p + 8) + k * SZ[t], x));
+  });
+  img.copy(out, ext);
+  return out;
+}
+export function viewWcsFixture(url, scene, origin){
+  const m = /subset=E\(([\d.]+),([\d.]+)\).*subset=N\(([\d.]+),([\d.]+)\)/.exec(decodeURIComponent(url)); if(!m) return null;
+  const [e0, e1, n0, n1] = m.slice(1).map(Number), trees = /keskipituus/.test(url), px = trees ? 16 : 10;
+  const w = Math.floor((e1 - e0) / px) + 1, h = Math.floor((n1 - n0) / px) + 1, vals = new Array(w * h);
+  const O = origin || {e: (e0 + e1) / 2, n: n0 + 90};
+  for(let y = 0; y < h; y++) for(let x = 0; x < w; x++){
+    const de = e0 + (x + 0.5) * px - O.e, dn = n1 - (y + 0.5) * px - O.n, d = Math.hypot(de, dn), brg = Math.atan2(de, dn) * 180 / Math.PI;
+    let v;
+    if(scene === 'ulkona') v = trees ? 32767 : 0;   // aineiston ulkopuolella WCS palauttaa nollaa
+    else if(!trees){   // maanpinta: loiva aaltoilu + vaara koillisessa
+      v = 100 + 3 * Math.sin(de / 400) + 2 * Math.cos(dn / 300);
+      if(brg > 22 && brg < 78 && d > 450) v += 70 * Math.min(1, (d - 450) / 300) * Math.sin((brg - 22) / 56 * Math.PI);
+      // Päätös 145/150: kiinteä raja 10° -> rajallinen kohtaus tarvitsee korkeamman esteen: harju pohjoisessa 300–900 m:n päässä
+      // (n. 15°), kumpikin avoin puoli jää alle 120°:n eikä 30 m:n siirto muuta sitä (ei siirtoehdotusta).
+      if(scene === 'rajallinen' && brg > -30 && brg < 18 && d > 300 && d < 900) v += 80;
+      // Päätös 152: Pekan saaritapaus - paikka järven rannalla, saari 500–700 m pohjoisessa (maa +2 m), muuten tasainen vesi.
+      if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 102 : 100;
+    }else{         // puusto (dm): metsä luoteessa, kohtauksen mukaan lisää
+      v = 32767;
+      if(brg > -78 && brg < -42 && d > 140 && d < 1400) v = 170;
+      if(scene !== 'avoin' && brg > -24 && brg < 12 && d > 110 && d < 900) v = 190;
+      if(scene === 'avoin' && brg > 80 && brg < 89 && d > 45 && d < 85) v = 70;       // matala (7 m) puuryhmä idässä: sulkee 3°:ssa alle 100 m:ssä (ei piirretä, päätös 151), ei 10°:n sääntöä
+      if(scene === 'siirto' && de > -70 && de < 26 && dn > 18 && dn < 70) v = 210;   // puurivi heti pohjoispuolella, itäpää 26 m
+      if(scene === 'siirto' && brg > -24 && brg < 12 && d > 110) v = 32767;          // takana aukeaa
+      if(scene === 'saari') v = (brg > -15 && brg < 15 && d > 500 && d < 700) ? 150 : (d > 40 && Math.abs(brg) > 100 ? 180 : 32767);   // saaressa 15 m puut, takana metsä
+    }
+    vals[y * w + x] = v;
+  }
+  return geoTiff(w, h, trees ? 'u16' : 'f32', vals, e0, n1, px);
+}
+// Ilmakuvatiili (synteettinen): metsää, peltoa ja vettä, jotta tasojen luettavuutta voi arvioida. PNG (selain tunnistaa sisällöstä).
+export function aerialTile(z, x, y){
+  const S = 256, raw = Buffer.alloc(S * (S * 3 + 1)), n = 2 ** z;
+  const hash = (a, b) => { let v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const noise = (u, v) => { const iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv, s = t => t * t * (3 - 2 * t);
+    const a = hash(iu, iv), b = hash(iu + 1, iv), c = hash(iu, iv + 1), d = hash(iu + 1, iv + 1);
+    return a + (b - a) * s(fu) + (c - a) * s(fv) + (a - b - c + d) * s(fu) * s(fv); };
+  for(let py = 0; py < S; py++){
+    raw[py * (S * 3 + 1)] = 0;
+    for(let px = 0; px < S; px++){
+      const gx = (x + px / S) / n * 4096 * 16, gy = (y + py / S) / n * 4096 * 16;   // maailmankoordinaatti: kuvio jatkuu tiilestä toiseen
+      const big = noise(gx / 9, gy / 9), mid = noise(gx / 2.2, gy / 2.2), fine = hash(Math.floor(gx * 40), Math.floor(gy * 40));
+      let r, g, b;
+      if(big < 0.3){ r = 28; g = 44; b = 52; }                                          // vesi
+      else if(mid > 0.66 && big > 0.45){ r = 150 + fine * 30; g = 152 + fine * 26; b = 98 + fine * 20; }   // pelto
+      else { const k = 0.75 + mid * 0.5 + fine * 0.25; r = 44 * k; g = 66 * k; b = 40 * k; }               // metsä
+      const o = py * (S * 3 + 1) + 1 + px * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;
+    }
+  }
+  const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length);
+    const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(zlib.crc32(td) >>> 0); return Buffer.concat([len, td, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(S, 0); ihdr.writeUInt32BE(S, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}

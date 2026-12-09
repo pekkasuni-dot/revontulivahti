@@ -20,3 +20,20 @@
   avain kuten `kunnat-v<N>` (uusi vuosiaineisto = uusi versio).
 - **Lähteet:** `ABOUT_SOURCES` + `about.*` kaikille viidelle kielelle; ODbL-tietokanta pyydettäessä (päätös 114).
 - **Uudet tekstit** kaikille viidelle kielelle heti (check-i18n).
+
+## 1. versio Dev-versioon (30.11.2026)
+Toteutettu haaraan `feature/guide`; ratkaisut, tulkinnat ja testausohje ARCHITECTURE.md §9.9. Yllä olevista huomioista toteutumatta: `features.js`-taso ja osto, reitityspalvelu, "Sopii bussille", lähteet `ABOUT_SOURCES`iin, versioitu avain (nyt `GUIDE_DATA.version` välimuistiavaimessa).
+
+## Versio 2 (1.12.2026)
+Pikapalkin nappi, lähtöpaikan valinta, ajoneuvovalinta pois, tulokset kartalla ja vedettävässä paneelissa, haptiikka. Ratkaisut ARCHITECTURE.md §9.9. Viennistä puuttuu kenttä `sektori_suunta` (sektorin keskisuunta) -> lisättävä Python-skriptiin ja QGIS-vientiin.
+
+## Versio 3 (1.12.2026, päätökset 142–147)
+Aluetaso, mallien mediaani ja yksimielisyys, paikan pilvialue, omat paikat kilpailevat, talvitiesuodatus, kokeilukerrokset pilvisektori ja aluekartta.
+Ratkaisut ja tulkinnat ARCHITECTURE.md §9.10, jälkitarkistus `docs/raportit/GUIDE-JALKITARKISTUS.md`.
+- Jälkitarkistuksen opit: mediaani paransi paikan valintaa selvästi; sektorin ja säteen vaikutusta ei voi mitata ERA5:llä (ruutu 28 × 11 km).
+  Seuraavaksi satelliitin pilvimaski tai IL:n asemahavainnot vertailuaineistoksi.
+- Open-Meteo ei vastaa Claude-ympäristön jaetusta osoitteesta luotettavasti (vuorokausiraja täynnä) -> haut GitHub Actionsissa, yksi malli jobia kohden.
+- Mallien mediaani lataa kaikkien neljän mallin askeleet aikaikkunalle. ICON-EU on suurin (noin 0,5 Mt askelta kohden); latausaika oikealla
+  datalla on mittaamatta. Jos se on liian pitkä, vaihtoehdot: ICON-EU pois Guiden mediaanista tai Guidelle oma harvennettu pilvitiedosto.
+- `sektori_suunta` on nyt esilaskennan viennissä (haara `feature/kohdepaikat-lappi`), samoin `talvitie`.
+

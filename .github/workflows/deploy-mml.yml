@@ -1,0 +1,62 @@
+name: Julkaise MML-ilmakuva-Worker
+
+# Julkaisee workers/mml-Workerin Cloudflareen (päätös 149, 3.12.2026): MML:n ortokuvatiilet ilmakuvapohjaksi (Guide, vaihe 1 = Dev).
+# MML:n API-avain: GitHubin salaisuus MML_API_KEY -> Workerin salaisuus MML_API_KEY (ei koskaan repoon eikä sovellukseen).
+# Jos GitHubin salaisuutta ei ole, Worker julkaistaan silti ja avain viedään käsin: cd workers/mml && npx wrangler secret put MML_API_KEY
+# Käynnistys: käsin mainista TAI haaralla claude/guide (Guiden esikatseluhaara, päätös 150; ennen claude/nakyvyystyokalu), kun
+# .github/mml-worker.env muuttuu (Guide ei ole mainissa,
+# ja workflow_dispatch toimii vain oletushaaran työnkuluille). Worker on sovelluksesta erillinen: julkaisu ei muuta kauppaversiota.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/guide']
+    paths: ['.github/mml-worker.env']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-mml
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/guide'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testit
+        run: node --test tests/mml-worker.test.mjs
+      - name: Julkaise (wrangler deploy)
+        working-directory: workers/mml
+        run: npx --yes wrangler@3 deploy
+      - name: Avain Workerin salaisuudeksi (jos GitHubin salaisuus MML_API_KEY on asetettu)
+        working-directory: workers/mml
+        env:
+          MML_API_KEY: ${{ secrets.MML_API_KEY }}
+        run: |
+          if [ -z "$MML_API_KEY" ]; then echo "::warning title=MML_API_KEY::GitHubin salaisuus puuttuu. Avain viedään käsin (wrangler secret put MML_API_KEY) tai lisätään salaisuus ja ajetaan uudelleen."; exit 0; fi
+          printf '%s' "$MML_API_KEY" | npx --yes wrangler@3 secret put MML_API_KEY
+      - name: Tarkista (tila + yksi tiili Rovaniemeltä + alueen ulkopuoli)
+        run: |
+          sleep 5
+          B=https://aurora-mml.pekka-suni.workers.dev
+          echo "tila: $(curl -s $B/tila || true)"
+          for z in 8 12 16; do
+            # Rovaniemi 66,50 N 25,73 E
+            read x y <<< "$(python3 -c "import math;z=$z;n=2**z;la=math.radians(66.5);print(int((25.73+180)/360*n), int((1-math.asinh(math.tan(la))/math.pi)/2*n))")"
+            curl -s -o tile.bin -w "z$z $x/$y: %{http_code} %{content_type} %{size_download} tavua\n" "$B/orto/$z/$x/$y.jpg" || true
+          done
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$B/orto/12/2200/1100.jpg" || true)
+          echo "ulkopuoli: $code (odotettu 404)"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "$B/orto/12/2340/1100.jpg" || true)
+          if [ "$code" = "200" ]; then echo "::notice title=MML-Worker::tiilet toimivat"; else echo "::warning title=MML-Worker::tiili palautti $code (503 = avain puuttuu, 502 = MML hylkäsi avaimen tai osoitteen)"; fi

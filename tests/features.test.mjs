@@ -9,7 +9,7 @@ test('maksumuuri pois, kunnes enablePaywall: kaikki auki, rajat Pron', () => {
   assert.equal(F.PAYWALL_ENABLED, true);   // päätös 68: kauppaversiossa maksumuuri
   assert.equal(F.paywallOn(), false);
   assert.equal(F.isPro(), true);
-  for(const {id} of F.list()) assert.equal(F.canUse(id), true, id);
+  for(const {id, tier} of F.list()) assert.equal(F.canUse(id), tier !== 'guide', id);   // Guide ei aukea ilman Guide-tasoa (päätös 149)
   for(const m of ['ecmwf', 'harmonie', 'icon_eu', 'edited']) assert.equal(F.canUseModel(m), true, m);
   assert.equal(F.limit('places'), 50);   // sama kuin AuroraCore.PLACES_CFG.max ennen
 });
@@ -40,7 +40,7 @@ test('maksumuuri päällä + Pro: kaikki auki', () => {
   F._setPaywallForTest(true);
   F.setEntitlement({pro: true, source: 'test'});
   try{
-    for(const {id} of F.list()) assert.equal(F.canUse(id), true, id);
+    for(const {id, tier} of F.list()) assert.equal(F.canUse(id), tier !== 'guide', id);
     assert.equal(F.limit('places'), 50);
   }finally{ F._setPaywallForTest(false); F.setEntitlement(null); }
 });
@@ -49,7 +49,7 @@ test('tuntematon tunniste ei lukitse, jokaisella ominaisuudella taso ja tila', (
   F._setPaywallForTest(true);
   try{ assert.equal(F.canUse('eiOle'), true); }finally{ F._setPaywallForTest(false); }
   for(const f of F.list()){
-    assert.ok(['free', 'pro'].includes(f.tier), f.id);
+    assert.ok(['free', 'pro', 'guide'].includes(f.tier), f.id);
     assert.ok(['live', 'planned', 'fieldtest'].includes(f.status), f.id);
   }
 });
@@ -330,4 +330,36 @@ test('Pro-näkymä: ostot omina ryhminään (tilaus ensin, passi perässä)', ()
     expirationDateMillis: NOW + 6 * D}), NOW);
   assert.equal(g.items.length, 1); assert.equal(g.items[0].product, 'pro_pass_7d');
   assert.deepEqual(F.proStatusFromCustomerInfo(null, NOW).items, []);
+});
+
+// Guide-taso (päätös 149, 3.12.2026): sisältää Pron, ei koskaan auki oletuksena (kaupoissa ei vielä Guide-tuotetta).
+test('Guide: vain testitilassa guide tai oikeudella; sisältää Pron; kauppaversiossa kiinni', () => {
+  const G = ['guideAnalysis', 'visibilityTool', 'basemapAerial'];
+  try{
+    for(const id of G) assert.equal(F.tierOf(id), 'guide');
+    // Maksut pois (verkko, testit): Pro auki, Guide kiinni.
+    assert.equal(F.isPro(), true); assert.equal(F.isGuide(), false);
+    for(const id of G) assert.equal(F.canUse(id), false, id);
+    // Dev-version testitilat.
+    F.setTestMode('free'); assert.equal(F.isGuide(), false); assert.equal(F.isPro(), false);
+    F.setTestMode('pro'); assert.equal(F.isGuide(), false); assert.equal(F.isPro(), true);
+    for(const id of G) assert.equal(F.canUse(id), false, id);
+    assert.equal(F.setTestMode('guide'), 'guide');
+    assert.equal(F.isGuide(), true); assert.equal(F.isPro(), true); assert.equal(F.hasProSubscription(), true);
+    for(const {id} of F.list()) assert.equal(F.canUse(id), true, id);
+    assert.equal(F.limit('places'), 50);
+    // Kauppaversio (maksumuuri päällä, ei testitilaa): Pro-oikeus ei avaa Guidea.
+    F.setTestMode('open'); F._setPaywallForTest(true);
+    F.setEntitlement({pro: true, source: 'test'});
+    assert.equal(F.isPro(), true); assert.equal(F.isGuide(), false);
+    for(const id of G) assert.equal(F.canUse(id), false, id);
+    F.setEntitlement({pro: false, guide: true});
+    assert.equal(F.isGuide(), false, 'guide ilman voimassa olevaa oikeutta');
+    F.setEntitlement({pro: true, guide: true, expires: Date.now() - 1000});
+    assert.equal(F.isGuide(), false, 'päättynyt');
+    F.setEntitlement({pro: true, guide: true, source: 'test'});
+    assert.equal(F.isGuide(), true);
+    // Guide-ominaisuudet eivät näy Pron etuluettelossa.
+    for(const id of G) assert.equal(F.proBenefits().includes(id), false);
+  }finally{ F.setTestMode('open'); F._setPaywallForTest(false); F.setEntitlement(null); }
 });

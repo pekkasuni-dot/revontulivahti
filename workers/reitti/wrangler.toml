@@ -1,0 +1,11 @@
+# Aurora-reitti (Cloudflare Worker, 8.12.2026): ajoreitit Guiden nauhaksi openrouteservicesta (HeiGIT).
+# Avain VAIN tämän Workerin salaisuutena ORS_API_KEY (päätökset 18 ja 33: ei repoon eikä sovellukseen;
+# HeiGITin ehdot kieltävät avaimen käytön sovelluksessa suoraan). Ks. README.md.
+name = "aurora-reitti"
+main = "src/index.js"
+compatibility_date = "2024-09-23"
+workers_dev = true
+
+# K7: Workers Logs POIS (kutsulokiin tallentuisivat koordinaatit ja mahdollisesti IP-osoite).
+[observability]
+enabled = false

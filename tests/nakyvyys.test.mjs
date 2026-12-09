@@ -1,4 +1,4 @@
-// Näkyvyystyökalun laskenta (päätös 135, §9.11): keinotekoiset pinnat.
+// Näkyvyystyökalun laskenta (päätös 149, §9.11): keinotekoiset pinnat.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -17,7 +17,7 @@ function raster(res, fn, Arr = Float32Array, nodata = -9999){
 }
 const flat = () => raster(10, () => 100);
 const noTrees = () => raster(16, () => V.treeNoForest, Uint16Array, 32767);
-const NORTH = 90, EAST = 180;   // suuntaindeksit puolikehällä (181 suuntaa 1°:n välein, päätös 137)
+const NORTH = 90, EAST = 180;   // suuntaindeksit puolikehällä (181 suuntaa 1°:n välein, päätös 151)
 const at = (p, i, dist) => p.prof[i * p.bands + Math.round(dist / V.bandM) - 1];
 
 test('tm35fin: tunnetut pisteet metrin tarkkuudella', () => {
@@ -71,7 +71,7 @@ test('puusto: metsän reuna nostaa horisonttia, ei metsämaata = 0 m, kuvapeitot
   const p = C.viewProfile(flat(), trees, LAT, LON);
   assert.ok(at(p, NORTH, 300) > 4.5 && at(p, NORTH, 300) < 5.6, String(at(p, NORTH, 300)));
   assert.ok(at(p, NORTH, 100) < 0);
-  assert.equal(C.viewFixed(p).ok, true);   // 5,2° < 10° (päätös 131); vanhalla 3°:n säännöllä hylättiin
+  assert.equal(C.viewFixed(p).ok, true);   // 5,2° < 10° (päätös 145); vanhalla 3°:n säännöllä hylättiin
   assert.equal(p.treeGap, false);
   const gap = raster(16, (de, dn) => dn > 200 ? V.treeNoImage : V.treeNoForest, Uint16Array, 32767);
   assert.equal(C.viewProfile(flat(), gap, LAT, LON).treeGap, true);
@@ -90,7 +90,7 @@ test('sektorit: leveys, piirtorajat ja alle 10°:n karsinta', () => {
   assert.equal(C.viewWidest(s), 35);
 });
 
-test('kiinteä sääntö = esilaskennan sääntö (päätös 131/136): 124° riittää, 114° ei; horisontti 10°', () => {
+test('kiinteä sääntö = esilaskennan sääntö (päätös 145/150): 124° riittää, 114° ei; horisontti 10°', () => {
   assert.deepEqual([V.fixed.angle, V.fixed.dist, V.fixed.minDeg], [10, 3000, 120]);
   // 300 m korkea seinä 1 km:n päässä (horisontti n. 11°) kaikkialla paitsi aukossa pohjoisen ympärillä.
   const wall = (half, hgt = 400) => raster(10, (de, dn) => {
@@ -274,7 +274,7 @@ test('laskenta-aika: profiili ja siirtoehdokkaat alle sekunnin (tavoite 3 s puhe
   console.log('viewAnalyze (profiili + 28 siirtoehdokasta): ' + ms.toFixed(1) + ' ms');
 });
 
-// Pohjoinen (päätös 131, työkaluun päätöksellä 136): 68° N pohjoispuolella koko kehä 360 suuntaa (1°, päätös 137), sektori mihin suuntaan tahansa.
+// Pohjoinen (päätös 145, työkaluun päätöksellä 150): 68° N pohjoispuolella koko kehä 360 suuntaa (1°, päätös 151), sektori mihin suuntaan tahansa.
 function rasterAt(lat, lon, res, fn, Arr = Float32Array, nodata = -9999){
   const f = C.viewFrame(lat, lon), half = 3400, w = Math.ceil(2 * half / res) + 1, h = w;
   const e0 = Math.round(f.e) - half, n1 = Math.round(f.n) + half, data = new Arr(w * h);
@@ -312,7 +312,7 @@ test('koko kehän sektorit kiertävät 359° -> 0° ja kaikki auki = 360°', () 
   assert.equal(s.length, 1); assert.deepEqual([s[0].from, s[0].to, s[0].width], [339.5, 380.5, 41]);
 });
 
-// ── Jatko 1 (päätös 137, 4.12.2026): 1°:n suunnat ja sulkeutumisetäisyys ──
+// ── Jatko 1 (päätös 151, 4.12.2026): 1°:n suunnat ja sulkeutumisetäisyys ──
 // Tosi suunta hilan siirtymästä (karttapohjoisen kiertymä ~1° testipisteessä huomioitu).
 const FR = C.viewFrame(LAT, LON), CONV = Math.atan2(FR.north[0], FR.north[1]) * 180 / Math.PI;
 const brg = (de, dn) => Math.atan2(de, dn) * 180 / Math.PI - CONV;
@@ -378,7 +378,7 @@ test('Pekan tapaus 4.12.: puustoinen saari 500–600 m päässä vedellä, 0° /
   const secs = C.viewFilter(p, 0, 1000);
   assert.ok(secs.length === 2 && secs.every(s => s.i1 < 90 || s.i0 > 90), 'saaren suunnat eivät kuulu ääriviivallisiin sektoreihin');
   assert.ok(secs.every(s => s.width >= 70), JSON.stringify(secs.map(s => s.width)));
-  // Ennen (päätös 135): saaren suuntaan ei syntynyt mitään. Nyt yksi yhtenäinen täyttöalue, jonka ulkoreuna käy rannassa.
+  // Ennen (päätös 149): saaren suuntaan ei syntynyt mitään. Nyt yksi yhtenäinen täyttöalue, jonka ulkoreuna käy rannassa.
   const rings = C.viewReachRings(LAT, LON, reach);
   assert.equal(rings.length, 1);
   const q = rings[0][1 + 2 * 90];   // suunnan 0° alkukulma (−0,5°)
@@ -429,8 +429,8 @@ test('laskenta-aika koko kehällä (360 suuntaa) siirtoehdokkaineen (tavoite < 3
   assert.ok(ms < 3000, ms + ' ms');
 });
 
-// ── Päätös 138: yksi alue, erotinviivat, renkaat, työkalu aina 180° ──
-test('päätös 138 (korjaus 4.12.): alue erillisinä monikulmioina, kärki kehällä vain alussa ja lopussa', () => {
+// ── Päätös 152: yksi alue, erotinviivat, renkaat, työkalu aina 180° ──
+test('päätös 152 (korjaus 4.12.): alue erillisinä monikulmioina, kärki kehällä vain alussa ja lopussa', () => {
   // Yksi kärjen kautta monesti kulkeva kehä hävitti kolmioinnissa (MapLibre/earcut) 15-25 % alasta.
   const N = 181, reach = new Array(N).fill(1000);
   for(let i = 40; i <= 50; i++) reach[i] = 0;
@@ -448,7 +448,7 @@ test('päätös 138 (korjaus 4.12.): alue erillisinä monikulmioina, kärki keh�
   assert.equal(C.viewReachRings(69.05, 20.8, two, true).length, 2);
 });
 
-test('päätös 138: erotinviivat vain koko etäisyyden >= 10° sektoreille, sama reuna kerran, ei puolikehän rajoilla', () => {
+test('päätös 152: erotinviivat vain koko etäisyyden >= 10° sektoreille, sama reuna kerran, ei puolikehän rajoilla', () => {
   // Seinä 1 km:n päässä suunnissa −30…+5°; aukko 3° kohdassa +40°.
   const dem = raster(5, (de, dn) => { const d = Math.hypot(de, dn), b = brg(de, dn); return d > 600 && d < 640 && ((b > -30 && b < 5) || (b > 38.5 && b < 80)) ? 200 : 100; });
   const p = C.viewProfile(dem, noTrees(), LAT, LON), secs = C.viewFilter(p, 3, 1000);
@@ -467,7 +467,7 @@ test('päätös 138: erotinviivat vain koko etäisyyden >= 10° sektoreille, sam
   assert.equal(C.viewSeparators(69, 20, [{from: 350, to: 360, width: 10}, {from: 0, to: 40, width: 40}], 1000, true).length, 3);
 });
 
-test('päätös 138: renkaat 200 m välein, lukemat suoraan pohjoisessa; jalat 500 ft välein', () => {
+test('päätös 152: renkaat 200 m välein, lukemat suoraan pohjoisessa; jalat 500 ft välein', () => {
   const r = C.viewRingLines(LAT, LON, 1000, 200, false);
   assert.deepEqual(r.map(x => x.d), [200, 400, 600, 800, 1000]);
   for(const x of r){
@@ -480,7 +480,7 @@ test('päätös 138: renkaat 200 m välein, lukemat suoraan pohjoisessa; jalat 5
   assert.equal(ft.length, 6); assert.ok(Math.abs(ft[5].d - 914.4) < 1e-6);
 });
 
-test('päätös 138: viewFilter sulkeutumisetäisyyksistä = viewOpen metreinä; toimii jaloilla', () => {
+test('päätös 152: viewFilter sulkeutumisetäisyyksistä = viewOpen metreinä; toimii jaloilla', () => {
   const dem = raster(5, (de, dn) => { const d = Math.hypot(de, dn), b = brg(de, dn); return d > 700 && d < 740 && b > -40 && b < 20 ? 140 : 100; });
   const p = C.viewProfile(dem, noTrees(), LAT, LON);
   for(const k of [0, 3, 6]) for(const e of [500, 700, 1000, 1500])
@@ -490,7 +490,7 @@ test('päätös 138: viewFilter sulkeutumisetäisyyksistä = viewOpen metreinä;
   assert.ok(!C.viewFilter(p, 3, 2500 * 0.3048).some(s => s.from <= 0 && s.to >= 0));
 });
 
-test('päätös 138: työkalu laskee 68° N pohjoispuolellakin puolikehän (full = false)', () => {
+test('päätös 152: työkalu laskee 68° N pohjoispuolellakin puolikehän (full = false)', () => {
   const N = 69.05, E = 20.8;
   assert.equal(C.viewFrame(N, E).full, true, 'oletus (esilaskennan sääntö) ennallaan');
   assert.equal(C.viewFrame(N, E, false).full, false);

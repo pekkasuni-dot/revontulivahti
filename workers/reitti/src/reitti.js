@@ -1,4 +1,4 @@
-// Aurora-reitti (8.12.2026, Guide päätös 139 jatko): ajoreitti openrouteservicesta (HeiGIT) Guiden nauhaksi.
+// Aurora-reitti (8.12.2026, Guide päätös 153 jatko): ajoreitti openrouteservicesta (HeiGIT) Guiden nauhaksi.
 // Puhtaat apufunktiot (testattavissa ilman verkkoa). Avain VAIN Workerin salaisuutena ORS_API_KEY.
 export const REITTI = {
   upstream: 'https://api.heigit.org/openrouteservice/v2/directions/driving-car/geojson',

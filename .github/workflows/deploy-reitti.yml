@@ -3,11 +3,11 @@ name: Julkaise reitti-Worker
 # Julkaisee workers/reitti-Workerin Cloudflareen (8.12.2026): Guiden reittinauha oikeana ajoreittinä (openrouteservice / HeiGIT).
 # Avain: GitHubin salaisuus ORS_API_KEY -> Workerin salaisuus ORS_API_KEY (ei koskaan repoon eikä sovellukseen).
 # Jos salaisuutta ei ole, Worker julkaistaan silti (vastaa 503) ja sovellus piirtää linnuntieviivan.
-# Käynnistys: käsin mainista TAI haaralla claude/guide, kun .github/reitti-worker.env muuttuu (Guide ei ole mainissa).
+# Käynnistys: käsin mainista TAI haaralla claude/guide, kun .github/reitti-worker.env muuttuu. Mainista käsiajolla.
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/guide', 'claude/project-thread-n12eh1']   # jälkimmäinen = Guide-koekäytön haara (PR #353), poistetaan yhdistettäessä
+    branches: ['claude/guide']
     paths: ['.github/reitti-worker.env']
 
 permissions:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/guide' || github.ref == 'refs/heads/claude/project-thread-n12eh1'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/guide'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:

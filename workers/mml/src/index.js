@@ -1,4 +1,4 @@
-// Aurora-mml (päätös 135): GET /orto/{z}/{x}/{y}.jpg -> MML:n ortokuvatiili (WMTS, WGS84_Pseudo-Mercator).
+// Aurora-mml (päätös 149): GET /orto/{z}/{x}/{y}.jpg -> MML:n ortokuvatiili (WMTS, WGS84_Pseudo-Mercator).
 // Avain salaisuudesta MML_API_KEY, lähetetään HTTP Basic -otsakkeessa (käyttäjätunnus = avain) -> ei osoitteeseen eikä lokiin.
 // Tiilet ovat julkista aineistoa (CC BY 4.0), joten vastaus saa olla välimuistissa pitkään (selain + Cloudflaren reuna).
 // caches.default tehoaa vain omalla verkkotunnuksella (workers.dev:llä ei) - selaimen välimuisti toimii silti.

@@ -331,6 +331,22 @@
   .rv-cam-grid-item img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
   .rv-cam-grid-item .label{padding:6px 8px;font-size:11.5px;color:var(--ink);font-weight:600}
   .rv-cam-grid-item.off img{opacity:.4}
+  /* Videokamera ruudukossa (päätös 141): kiinteä kansikuva tummennetun verhon takana, päällä "Avaa live". */
+  .rv-cam-live{position:relative;aspect-ratio:16/9;background:linear-gradient(160deg,var(--surface-raised),var(--night))}
+  .rv-cam-live img{position:absolute;inset:0;height:100%}
+  .rv-cam-live-cta{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+    background:color-mix(in srgb,var(--night) 70%,transparent);color:var(--accent);font-size:12px;font-weight:600}
+  .rv-cam-live-cta svg{width:30px;height:30px;padding:6px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box;
+    background:color-mix(in srgb,var(--night) 40%,transparent)}
+  .rv-cam-live-cta span{color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  .rv-cam-grid-item.live-tile .rv-cam-type{display:none}
+  /* Järjestysnappi (8.12.2026): X:n vasemmalla samalla rivillä, sama lasinappi; lista avautuu napin alle. */
+  #cameraGridSheet .sheet-head{padding-right:calc(var(--sheet-close-inset) + 96px)}
+  .rv-cam-sortbtn{position:absolute;top:var(--sheet-close-inset);right:calc(var(--sheet-close-inset) + 48px);z-index:3;-webkit-tap-highlight-color:transparent}
+  .rv-cam-sortbtn svg{position:relative;z-index:1}
+  #camSortList{min-width:180px;z-index:4}
+  .rv-cam-grid-item.off .rv-cam-live{opacity:.4}
+  .rv-cam-grid-item.off .rv-cam-live img{opacity:1}
   .rv-cam-grid-item.off .label{color:var(--dim)}
   .rv-cam-grid-item .label .nb{display:block;font-weight:400;font-size:10.5px;color:var(--info)}
   #cameraGridOthers{margin-top:14px}
@@ -711,7 +727,7 @@
   .gd-headline{margin:2px 0 10px;font-size:12.5px;line-height:1.45;color:var(--dim);font-variant-numeric:tabular-nums}
   .gd-headline b{color:var(--ink);font-weight:600}
   .gd-unan{color:var(--aurora);font-weight:600}
-  /* Päätös 139: suosituskortti, varasuunnitelma (sininen) ja animaation piilossa olevat helmet. */
+  /* Päätös 153: suosituskortti, varasuunnitelma (sininen) ja animaation piilossa olevat helmet. */
   .gd-card{margin:4px 0 6px;padding:12px 14px;border:1px solid var(--line);border-radius:18px;background:rgba(17,31,63,.55)}
   .gd-card h3{margin:0;font-size:17px;font-weight:600;line-height:1.3}
   .gd-card p{margin:6px 0 0;font-size:13.5px;line-height:1.45}
@@ -934,7 +950,7 @@
      .26 s kuin ikkunan liike). Värit: vain korostus (--aurora) INFO_BAR-
      kynnysten mukaan, muuten neutraali. Kosketusalue 44 px. */
 
-  /* ── Näkyvyystyökalu (päätös 135, §9.11; Guide, vain Dev vaiheessa 1) ──────────────────────────────
+  /* ── Näkyvyystyökalu (päätös 149, §9.11; Guide, vain Dev vaiheessa 1) ──────────────────────────────
      Paneeli alareunassa: korkeus --vp-h 64 px + turva-alue (enintään n. 72 pt + turva-alue), kaksi säädintä
      rinnakkain (kulma, etäisyys) + X. Säädin = natiivi range (ruudunlukija, näppäimet), kosketusalue 48 px,
      piirretty ympyrä 22 px, arvo ympyrän yläpuolella. Työkalun aikana aikajana, alapalkki ja lippu ovat piilossa;
@@ -950,7 +966,7 @@
     border:1px solid var(--glass-border);border-bottom:0;color:var(--ink);touch-action:none}
   #viewPanel[hidden],#viewTip[hidden]{display:none}
   @media (min-width:700px){ #viewPanel{left:50%;right:auto;width:440px;transform:translateX(-50%)} }
-  /* Päätös 138: nimi vasemmalla, arvo oikealla säätimen yläpuolella; ei rivitystä 360 px:llä millään kielellä (testi). */
+  /* Päätös 152: nimi vasemmalla, arvo oikealla säätimen yläpuolella; ei rivitystä 360 px:llä millään kielellä (testi). */
   .vp-s{position:relative;flex:1 1 0;min-width:0;padding-top:12px}
   .vp-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;height:18px;
     font:500 12px/18px var(--font-sans);white-space:nowrap;pointer-events:none}
@@ -990,7 +1006,7 @@
   .rv-cloudflag .cf-view{width:44px;height:var(--cf-h);flex:none;position:relative;border:0;background:none;padding:0;color:inherit;
     display:flex;align-items:center;justify-content:center;cursor:pointer}
   .rv-cloudflag .cf-view::after{content:'';position:absolute;inset:-8px 0}
-  /* Ilmakuvapohja (MML, päätös 135): maininta kartalla aina, kun ilmakuva on valittuna (myös puhelimella). */
+  /* Ilmakuvapohja (MML, päätös 149): maininta kartalla aina, kun ilmakuva on valittuna (myös puhelimella). */
   #mapCredit .mc-mml{display:none}
   body.aerial #mapCredit .mc-mml{display:inline}
   @media (min-width:700px){ body.aerial #mapCredit .mc-osm::after{content:' · '} }
@@ -1147,7 +1163,7 @@
   .gl-sec h3{font-size:14px;font-weight:700;color:var(--ink)}
   .gl-sec p{margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink)}
   .gl-sec.flash h3{color:var(--aurora)}
-  /* Näkyvyystyökalun ohjeen kaaviokuva (päätös 138). */
+  /* Näkyvyystyökalun ohjeen kaaviokuva (päätös 152). */
   .vh-fig{margin:10px 0 4px;display:grid;gap:10px}
   .vh-svg{display:block;width:100%;height:auto;background:rgba(255,255,255,.04);border-radius:12px}
   .vh-svg text{font-family:var(--font-sans);fill:var(--ink)}
@@ -1693,7 +1709,7 @@
 <!-- Pilvet (2026-10-24, pikapalkki): kuvake näyttää valitun kerroksen (cloudLayerIcon). -->
 <button id="cloudsBtn" class="fab gbtn" aria-label="Pilvet päälle tai pois" data-i18n-aria="btn.clouds" aria-pressed="false"></button>
 
-<!-- Aurora Atlas Guide (versio 2, §9.9): pikapalkin nappi Oma sijainti -napin alla, näkyy vain Guide-tasolla (guideOn(), päätös 136).
+<!-- Aurora Atlas Guide (versio 2, §9.9): pikapalkin nappi Oma sijainti -napin alla, näkyy vain Guide-tasolla (guideOn(), päätös 150).
      Kuvake: oma piirros (neljännesympyrän sektori, pyyhkäisyviiva ja kaksi kohdetta). -->
 <button id="guideBtn" class="fab gbtn" type="button" hidden aria-label="Aurora Atlas Guide" data-i18n-aria="guide.title" aria-expanded="false">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1726,7 +1742,7 @@
       <div class="seg gd-seg" id="guideWinSeg" role="radiogroup" aria-labelledby="guideWinLabel"></div>
       <div class="set-sub" id="guidePlacesLabel" data-i18n="guide.places">Paikat</div>
       <div class="seg gd-seg" id="guidePlacesSeg" role="radiogroup" aria-labelledby="guidePlacesLabel"></div>
-      <!-- Päätös 130: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
+      <!-- Päätös 144: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
       <button class="sw-row gd-sw" id="guideRoadsSwitch" type="button" role="switch" aria-checked="false">
         <span class="sw-txt" data-i18n="guide.roads">Näytä myös yksityis- ja metsäautotiet</span>
         <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
@@ -1819,7 +1835,7 @@
       <span class="sw-txt" data-i18n="settings.proTest">Pro-tila (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
-    <!-- Guide-tila (testi) (2026-12-03, päätös 135): sama periaate kuin Pro-tila (testi): vain Dev-käännös, oletus pois.
+    <!-- Guide-tila (testi) (2026-12-03, päätös 149): sama periaate kuin Pro-tila (testi): vain Dev-käännös, oletus pois.
          Päällä = Guide (sisältää Pron): näkyvyystyökalu ja ilmakuvapohja. Kaupoissa ei vielä Guide-tuotetta. -->
     <button class="sw-row" id="guideTestSwitch" type="button" role="switch" aria-checked="false" hidden>
       <span class="sw-txt" data-i18n="settings.guideTest">Guide-tila (testi)</span>
@@ -2034,6 +2050,8 @@
     <div class="panel-head sheet-head">
       <div class="is-grip-zone" role="button" tabindex="0" aria-label="Sulje" data-i18n-aria="common.close"><div class="is-grip"></div></div>
       <h3 class="panel-title" data-i18n="cam.all">Kaikki kamerat</h3>
+      <button class="gbtn-sm rv-cam-sortbtn" id="camSortBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Järjestys" data-i18n-aria="cam.sort"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 16 4 4 4-4"/><path d="M7 20V4"/><path d="M11 4h10"/><path d="M11 8h7"/><path d="M11 12h4"/></svg></button>
+      <div class="opt-pop opt-list" id="camSortList" role="listbox" aria-label="Järjestys" data-i18n-aria="cam.sort"></div>
       <button class="panel-close sheet-close gbtn-sm" id="cameraGridClose" type="button" aria-label="Sulje" data-i18n-aria="common.close"><svg width="14" height="14" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
     </div>
     <div class="rv-modal-body">
@@ -2163,7 +2181,7 @@
   </span>
 </button>
 <!-- Satelliittikuvan aika ja lähdemaininta (2026-10-30): "Satelliitti 11.50 · 25 min sitten" + "Sisältää muokattua EUMETSAT Meteosat -dataa 2026". -->
-<!-- Näkyvyystyökalu (päätös 135, §9.11): huomautus / siirtoehdotus lasikuplana ja matala paneeli alareunassa. -->
+<!-- Näkyvyystyökalu (päätös 149, §9.11): huomautus / siirtoehdotus lasikuplana ja matala paneeli alareunassa. -->
 <div id="viewTip" role="status" aria-live="polite" hidden></div>
 <div id="viewPanel" role="group" aria-label="Näkyvyys pohjoiseen" data-i18n-aria="view.title" hidden>
   <div class="vp-s"><div class="vp-head" aria-hidden="true"><span class="vp-name" data-i18n="view.angle.aria">Katselukulma</span><span class="vp-val" id="vpAngleVal"></span></div>
@@ -2424,7 +2442,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.471';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.472';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2922,7 +2940,7 @@ const DEFAULT_CLOUD_MODEL = 'ecmwf';
    Latain lisää osoitteeseen ?debug (rv-dev-debug, oletus päällä) -> se poistetaan tässä, ellei DEV_TOOLS ole päällä,
    ENNEN kuin mikään lukee location.searchia. Vaihto tallentaa ja lataa sovelluksen uudelleen. */
 // Aurora Atlas Guide käytössä (nyt: kehittäjätyökalut päällä; myöhemmin Guide-tilaus). Määritellään DEV_TOOLSin jälkeen.
-// Aurora Atlas Guide (päätös 136): parhaat paikat -analyysi, näkyvyystyökalu ja ilmakuva samalla Guide-tasolla
+// Aurora Atlas Guide (päätös 150): parhaat paikat -analyysi, näkyvyystyökalu ja ilmakuva samalla Guide-tasolla
 // (features.js 'guideAnalysis', 'visibilityTool', 'basemapAerial'; Dev: kytkin "Guide-tila (testi)"). ÄLÄ kirjoita omia ehtoja.
 const guideOn = () => Features.canUse('guideAnalysis');
 const DEV_TOOLS_KEY = 'rv-dev-tools', DEV_UNLOCK_KEY = 'rv-dev-unlock';
@@ -3154,7 +3172,7 @@ const ABOUT_SOURCES = [
   ['Lucide, Feather', 'about.icons', 'ISC, MIT', 'https://lucide.dev'],
   ['Sora', 'about.fonts', 'SIL OFL 1.1', 'https://fonts.google.com/specimen/Sora'],
 ];
-// Guide-ominaisuuksien lähteet (päätös 135, §9.6 ja §9.11): näkyvät vain, kun Guide-taso on käytössä.
+// Guide-ominaisuuksien lähteet (päätös 149, §9.6 ja §9.11): näkyvät vain, kun Guide-taso on käytössä.
 const GUIDE_SOURCES = [
   ['Luonnonvarakeskus (Luke)', 'about.lukeVmi', 'CC BY 4.0', 'https://kartta.luke.fi/'],
   ['Maanmittauslaitos', 'about.mml', 'CC BY 4.0', 'https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40'],
@@ -3267,7 +3285,37 @@ function worldLabelsGeoJSON(){
     type:'Feature', properties:{kind, name: t('geo.' + id)}, geometry:{type:'Point', coordinates:[lon, lat]}}))};
 }
 const WORLD_LABEL_SOURCE = () => ({type:'geojson', data: worldLabelsGeoJSON()});
-const GENERAL_VT_LABEL_IDS = ['vt-road-name','vt-label-lake','vt-label-river','vt-road-ref2','vt-road-ref','vt-label-hamlet','vt-label-village','vt-label-sea','vt-label-country','vt-label-city','vt-label-ocean','vt-label-continent'];
+// Revontulimatkailun paikkakunnat aiemmin näkyviin (7.12.2026, päätös 128, Pekan toive: "Pello voisi näkyä samaan aikaan kuin
+// Rovaniemi"). OpenFreeMapin tiilissä nämä ovat town/village-luokkaa ja tulevat mukaan vasta tiilitasolta 7-8 (mitattu 7.12.,
+// Rovaniemi jo tasolta 4), joten tiilien zoomrajaa ei voi aikaistaa -> oma pieni pisteaineisto, näkyy zoomista
+// AURORA_PLACES.fromZoom. Sijainnit OpenFreeMapin place-pisteistä (Levi = Sirkka, Abisko OSM). Samat nimet suodatetaan
+// tiilitasoista ALUEEN sisällä (AURORA_PLACES.bbox), ettei nimi näy kahdesti. Törmätessä kaupungit (vt-label-city) voittavat,
+// tämän listan sisällä pienempi prio. [nimi, lon, lat, prio, kiinaksi (OSM name:zh, jos on), tiilinimi jos eri]
+const AURORA_PLACES = {fromZoom: 5.5, bbox: [12.5, 65.5, 31, 71.1], points: [
+  ['Sodankylä', 26.5897, 67.4191, 1, '索丹屈莱'], ['Kittilä', 24.9094, 67.6521, 1], ['Levi', 24.8058, 67.8077, 1, null, 'Sirkka'],
+  ['Inari', 27.0264, 68.9063, 1, '伊纳里'], ['Saariselkä', 27.4178, 68.4214, 2, '萨里塞尔凯'], ['Ivalo', 27.5345, 68.6588, 3, '伊瓦洛'],
+  ['Utsjoki', 27.025, 69.9077, 2, '烏茨約基'], ['Kilpisjärvi', 20.8733, 69.0165, 1, '基尔皮斯耶尔维'], ['Abisko', 18.8316, 68.3495, 1],
+  ['Muonio', 23.6776, 67.9594, 2], ['Enontekiö', 23.644, 68.3855, 2, '埃農泰基厄'], ['Pello', 23.9674, 66.7749, 2],
+  ['Salla', 28.6668, 66.8319, 2], ['Luosto', 26.9182, 67.1582, 3],
+  // Ruotsi ja Norja (7.12.2026, Pekan jatkotoive). Tromssa, Kiiruna, Alta, Narvik, Svolvær, Hammerfest, Kirkenes ym. ovat
+  // tiilissä jo tasolta 3-5 -> EIVÄT tässä (siirto tänne myöhentäisi niitä). Kautokeino/Karasjok: tiilinimi kaksikielinen.
+  ['Jukkasjärvi', 20.6053, 67.8504, 2], ['Gällivare', 20.6605, 67.1353, 2, '耶利瓦勒'], ['Jokkmokk', 19.8379, 66.6059, 3, '约克莫克'],
+  ['Kautokeino', 23.0411, 69.0123, 2, null, 'Guovdageaidnu - Kautokeino'], ['Karasjok', 25.5109, 69.4718, 2, null, 'Kárášjohka - Karasjok'],
+  ['Lyngseidet', 20.219, 69.5763, 2], ['Skibotn', 20.2679, 69.3908, 3, null, 'Skibotn - Ivgobahta - Yykeänperä'], ['Finnsnes', 17.9812, 69.2296, 3, '芬斯內斯'],
+  ['Andenes', 16.1248, 69.3218, 2], ['Leknes', 13.6114, 68.1475, 2, '萊克內斯'], ['Reine', 13.0888, 67.9325, 3, '雷纳'],
+  ['Honningsvåg', 25.9779, 70.9803, 2, '洪寧斯沃格'], ['Lakselv', 24.9609, 70.0525, 3],
+]};
+const AURORA_PLACES_SRC = 'aurora-places';
+const AURORA_PLACES_SOURCE = () => ({type:'geojson', data: {type:'FeatureCollection',
+  features: AURORA_PLACES.points.map(([name, lon, lat, prio, zh]) => ({type:'Feature',
+    properties: {name, prio, ...(zh ? {'name:zh': zh} : {})}, geometry: {type:'Point', coordinates: [lon, lat]}}))}});
+// Tiilitasojen suodatin: sama nimi listan alueella pois (myös Levin tiilinimi Sirkka).
+function auroraPlacesTileFilter(){
+  const names = AURORA_PLACES.points.map(p => p[5] || p[0]), [w, s, e, n] = AURORA_PLACES.bbox;
+  return ['!', ['all', ['in', ['get','name'], ['literal', names]],
+    ['within', {type:'Polygon', coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}]]];
+}
+const GENERAL_VT_LABEL_IDS = ['vt-road-name','vt-label-lake','vt-label-river','vt-road-ref2','vt-road-ref','vt-label-hamlet','vt-label-village','vt-label-sea','vt-label-country','vt-label-aurora','vt-label-city','vt-label-ocean','vt-label-continent'];
 // Paikannimien kieli (2026-10, uusi sääntö - korvaa "kaikki valitulla
 // kielellä"): kiina = KAIKKI nimet kiinaksi (name:zh-Hans -> name:zh),
 // varalla paikallinen nimi. Suomi/englanti = maat ja meret valitulla
@@ -3275,7 +3323,7 @@ const GENERAL_VT_LABEL_IDS = ['vt-road-name','vt-label-lake','vt-label-river','v
 // (kaupungit ym.) paikallisella nimellä. Kiinan merkit piirtää MapLibren
 // localIdeographFontFamily (laitteen oma fontti), koska OpenFreeMapin
 // Noto Sans ei sisällä niitä. kind: 'country' | 'sea' | 'place'.
-const LABEL_KIND = {'vt-label-sea':'sea', 'vt-label-country':'country', 'vt-label-city':'place',
+const LABEL_KIND = {'vt-label-sea':'sea', 'vt-label-country':'country', 'vt-label-city':'place', 'vt-label-aurora':'place',
   'vt-label-village':'place', 'vt-label-hamlet':'place', 'vt-road-name':'place', 'vt-label-lake':'place', 'vt-label-river':'place'};
 function labelTextField(kind){
   const sel = LANG_META[LANG].mapName.map(k => ['get', k]);
@@ -3415,7 +3463,7 @@ function buildGeneralVectorLayers(){
     ...[['vt-label-hamlet', c.hamletFromZoom, ['hamlet','suburb','neighbourhood','locality','isolated_dwelling'], 9.5],
         ['vt-label-village', c.villageFromZoom, ['village'], 10]].map(([id, minzoom, cls, size]) => (
     {id, type:'symbol', source:'openfreemap', 'source-layer':'place', minzoom,
-      filter:['match',['get','class'], cls, true, false],
+      filter:['all', ['match',['get','class'], cls, true, false], auroraPlacesTileFilter()],
       layout:{'text-field': labelTextField('place'),
         'text-font':['Noto Sans Regular'], 'text-max-width': 8, 'symbol-sort-key':['coalesce',['get','rank'],20],
         'text-size':['interpolate',['linear'],['zoom'], 11,size, 15,size+2.5]},
@@ -3448,8 +3496,15 @@ function buildGeneralVectorLayers(){
         'text-opacity':['interpolate',['linear'],['zoom'], WORLD_LABELS.switchZoom,0, WORLD_LABELS.countryFull,1]}},
     {id:'vt-label-city', type:'symbol', source:'openfreemap', 'source-layer':'place',
       minzoom:3,
-      filter:['match',['get','class'],['city','town'],true,false],
+      filter:['all', ['match',['get','class'],['city','town'],true,false], auroraPlacesTileFilter()],
       layout:{'text-field': labelTextField('place'), 'symbol-sort-key':['coalesce',['get','rank'],20],
+        'text-font':['Noto Sans Regular'],
+        'text-size':['interpolate',['linear'],['zoom'], 4,10, 10,14]},
+      paint:{'text-color': c.labelColor, 'text-halo-color': c.labelHaloColor, 'text-halo-width':1.2}},
+    // Revontulimatkailun paikkakunnat (AURORA_PLACES): sama ilme kuin kaupungeilla, piirto-/törmäysjärjestyksessä
+    // kaupunkien alla (GENERAL_VT_LABEL_IDS) -> Rovaniemi ym. voittavat päällekkäin osuessa.
+    {id:'vt-label-aurora', type:'symbol', source: AURORA_PLACES_SRC, minzoom: AURORA_PLACES.fromZoom,
+      layout:{'text-field': labelTextField('place'), 'symbol-sort-key':['get','prio'],
         'text-font':['Noto Sans Regular'],
         'text-size':['interpolate',['linear'],['zoom'], 4,10, 10,14]},
       paint:{'text-color': c.labelColor, 'text-halo-color': c.labelHaloColor, 'text-halo-width':1.2}},
@@ -3632,16 +3687,16 @@ const TERRAIN_DEM_SOURCE = () => ({type:'raster-dem', encoding:'terrarium', tile
   maxzoom: BASEMAP_GENERAL.hillshade.sourceMaxZoom,
   attribution:'Maasto: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen Terrain Tiles</a> (© Kartverket, Copernicus EU-DEM, ArcticDEM, USGS, NOAA)'});
 /* ══════════════════════════════════════════════════════════════
-   NÄKYVYYSTYÖKALU JA ILMAKUVAPOHJA (päätös 135, ARCHITECTURE.md §9.11; Guide, vaihe 1 = vain Dev)
+   NÄKYVYYSTYÖKALU JA ILMAKUVAPOHJA (päätös 149, ARCHITECTURE.md §9.11; Guide, vaihe 1 = vain Dev)
    ──────────────────────────────────────────────────────────────
    Laskenta: aurora-core.js (viewAnalyze, testit tests/nakyvyys.test.mjs). Tässä vain haku, säie, piirto ja säätimet.
    Aineistot haetaan pisteelle kerran (pohjoinen puolikiekko 3000 m + vara): maanpinta MML 10 m ja puuston
    keskipituus Luke VMI 16 m Paitulin WCS-rajapinnasta (ei avainta, CORS sallittu, DEFLATE-pakattu GeoTIFF).
    Purku ja laskenta Web Workerissa (Blob-URL + importScripts(aurora-core.js)); varalla pääsäie (laskenta ~20–60 ms).
    Säätimien veto vain suodattaa valmiista profiilista ja piirtää (viewReach + viewFilter) - ei uutta laskentaa.
-   Piirto (päätökset 137 ja 138): jokainen 1°:n suunta sulkeutumisetäisyyteensä asti (enintään valittu etäisyys) YHTENÄ
+   Piirto (päätökset 151 ja 152): jokainen 1°:n suunta sulkeutumisetäisyyteensä asti (enintään valittu etäisyys) YHTENÄ
    monikulmiona (täyttö + ulkoreuna); koko etäisyyden avoimet >= 10° sektorit erotinviivoilla ja asteluvulla; alle 100 m:ssä
-   sulkeutuvat pois. Työkalu laskee aina puolikehän −90…+90° (päätös 138), myös 68° N pohjoispuolella.
+   sulkeutuvat pois. Työkalu laskee aina puolikehän −90…+90° (päätös 152), myös 68° N pohjoispuolella.
    Säädinten arvoja EI tallenneta: työkalu aukeaa aina oletuksilla (3°, 1000 m).
    Taso: Features.canUse('visibilityTool') / ('basemapAerial') - ÄLÄ kirjoita omia tasoehtoja.
    ══════════════════════════════════════════════════════════════ */
@@ -3658,20 +3713,20 @@ const MML_API = 'https://aurora-mml.pekka-suni.workers.dev';
 // Guiden ajoreitit (workers/reitti, 8.12.2026; openrouteservice/HeiGIT, avain vain Workerissa). Tyhjä = linnuntieviiva.
 const ROUTE_API = 'https://aurora-reitti.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 5, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
-/* Päätös 138: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
+/* Päätös 152: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
    Arvot PÄÄTETTY; vain tekstien kynnykset (VIEW_TXT) ovat lähtöarvoja. */
 const VIEW_STYLE = {
   fill: '#00c8ff', fillOpacity: 0.27, line: '#00c8ff', lineWidth: 2, sep: '#00c8ff', sepWidth: 1, sepDash: [4, 3],
   ring: '#FFFFFF', ringOpacity: 0.6, ringWidth: 1.2, ringDash: [0, 2.5], halo: 'rgba(4,14,30,.9)', pt: '#FFFFFF', ptStroke: '#04211D', move: '#3DF2A0',
 };
-/* Tekstien säännöt (päätös 138, LÄHTÖARVOJA): kaikki tekstit pois, kun valittu etäisyys on ruudulla alle hideRadiusPx;
+/* Tekstien säännöt (päätös 152, LÄHTÖARVOJA): kaikki tekstit pois, kun valittu etäisyys on ruudulla alle hideRadiusPx;
    asteluku vain, jos kaari nimiön kohdalla >= tekstin leveys + labMarginPx; metrilukema vain, jos renkaiden väli
    >= tekstin korkeus + ringGapPx. Koko seuraa zoomia (size: [zoom, px] -parit). Leveysarvio charW × koko × merkit. */
 const VIEW_TXT = {hideRadiusPx: 80, labMarginPx: 10, ringGapPx: 6, charW: 0.62, labR: 0.62,
   labSize: [[11, 10], [15, 15]], ringSize: [[11, 9], [15, 11]]};
-// Animaatio (päätös 138): tutkapyyhkäisy −90° -> +90°, sitten erotinviivat ja tekstit häivyttäen esiin.
+// Animaatio (päätös 152): tutkapyyhkäisy −90° -> +90°, sitten erotinviivat ja tekstit häivyttäen esiin.
 const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
-// Jalat (päätös 138): mailiasetuksella säädin 1500–5000 ft (askel 250, oletus 3000), renkaat 500 ft välein. Laskenta metreinä.
+// Jalat (päätös 152): mailiasetuksella säädin 1500–5000 ft (askel 250, oletus 3000), renkaat 500 ft välein. Laskenta metreinä.
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
@@ -3695,7 +3750,7 @@ function viewUnitSync(){
 }
 
 // Workeri: purkaa GeoTIFFit ja laskee profiilin + siirtoehdotuksen. Sama aurora-core.js kuin sivulla (versio-osoite mukaan).
-// Työkalu laskee aina puolikehän (päätös 138: full = false myös 68° N pohjoispuolella).
+// Työkalu laskee aina puolikehän (päätös 152: full = false myös 68° N pohjoispuolella).
 function viewWorkerGet(){
   if(view.worker || view.broken) return view.worker;
   try{
@@ -3749,7 +3804,7 @@ async function viewFetch(url){
 function viewInArea(lat, lon){ const a = VIEW_SRC.area; return lat >= a.lat0 && lat <= a.lat1 && lon >= a.lon0 && lon <= a.lon1; }
 const viewReduceMotion = () => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 
-// Kerrosten tila (kamerat, pilvet, tuuli, paikat ...) EI muutu työkalun avautuessa tai sulkeutuessa (päätös 138, testi --states=nakyvyys-kamera).
+// Kerrosten tila (kamerat, pilvet, tuuli, paikat ...) EI muutu työkalun avautuessa tai sulkeutuessa (päätös 152, testi --states=nakyvyys-kamera).
 function openViewTool(lat, lon){
   if(!Features.canUse('visibilityTool') || !map) return;
   if(state.openMenu) closeMenu();
@@ -3812,7 +3867,7 @@ async function viewLoad(){
     viewState('msg', t('view.err'), true);
   }
 }
-// Kartta: puolikiekko (aina, päätös 138) suurimmalle säätimen etäisyydelle paneelin ja kuplan yläpuolelle
+// Kartta: puolikiekko (aina, päätös 152) suurimmalle säätimen etäisyydelle paneelin ja kuplan yläpuolelle
 // (säätimen veto ei siirrä karttaa).
 function viewFit(){
   const d = view.ft ? VIEW_FT.max * VIEW_FT.m : VIEW.dist.max;
@@ -3823,7 +3878,7 @@ function viewFit(){
   try{ map.fitBounds([[w.lon, view.lat], [e.lon, n.lat]], Object.assign(o, viewReduceMotion() ? {animate: false} : {duration: 700})); }catch(x){}
 }
 const viewAngleTxt = v => fmtNum(v, v % 1 ? 1 : 0) + '°';
-// Paneeli (päätös 138): säätimen yläpuolella nimi vasemmalla, arvo oikealla ("Katselukulma 3°", "Etäisyys 1 000 m").
+// Paneeli (päätös 152): säätimen yläpuolella nimi vasemmalla, arvo oikealla ("Katselukulma 3°", "Etäisyys 1 000 m").
 function viewSliderSync(){
   const ang = fmtNum(view.angle, view.angle % 1 ? 1 : 0), du = viewDistU();
   $('vpAngleVal').textContent = viewAngleTxt(view.angle);
@@ -3845,8 +3900,8 @@ $('vpClose').addEventListener('click', closeViewTool);
 $('vpRetry').addEventListener('click', viewLoad);
 $('vpInfo').addEventListener('click', openViewHelp);
 
-// Huomautus ja siirtoehdotus yhtenä kuplana, vain tarvittaessa. Perustuu kiinteään sääntöön (10°, 3000 m, 120°; päätös 131/136), ei säätimiin.
-// Analyysi piirretään AINA lisäksi (päätös 138).
+// Huomautus ja siirtoehdotus yhtenä kuplana, vain tarvittaessa. Perustuu kiinteään sääntöön (10°, 3000 m, 120°; päätös 145/150), ei säätimiin.
+// Analyysi piirretään AINA lisäksi (päätös 152).
 function viewTip(){
   const el = $('viewTip'), r = view.res;
   if(!view.on || !r || !r.ok){ el.hidden = true; return; }
@@ -3868,7 +3923,7 @@ function viewTip(){
 // Ruudun metriä / pikseli nykyisellä zoomilla (MapLibre: 512 px:n tiilet).
 const viewMpp = z => 78271.517 * Math.cos(view.lat * Math.PI / 180) / Math.pow(2, z);
 const viewLerp = (pairs, z) => { const [[z0, a], [z1, b]] = pairs; const f = Math.max(0, Math.min(1, (z - z0) / (z1 - z0))); return a + (b - a) * f; };
-// Tekstien näkyvyys (päätös 138): pienin zoom, jolla nimiö mahtuu (laskettu valmiiksi, sama kaava kuin viewTxtShow).
+// Tekstien näkyvyys (päätös 152): pienin zoom, jolla nimiö mahtuu (laskettu valmiiksi, sama kaava kuin viewTxtShow).
 function viewTxtShow(kind, chars, spanM, z){
   const mpp = viewMpp(z);
   if(view.dist / mpp < VIEW_TXT.hideRadiusPx) return false;
@@ -3881,7 +3936,7 @@ function viewGeoJSON(){
     f.push({type: 'Feature', properties: {k: 'pt'}, geometry: {type: 'Point', coordinates: [view.lon, view.lat]}});
     if(r && r.ok){
       const sw = view.sweep, txt = !sw;   // pyyhkäisyn aikana vain alue ja ulkoreuna
-      // Etäisyysrenkaat 200 m / 500 ft välein, lukemat pohjoislinjalla joka toisessa (päätös 138).
+      // Etäisyysrenkaat 200 m / 500 ft välein, lukemat pohjoislinjalla joka toisessa (päätös 152).
       const step = view.ft ? VIEW_FT.ring * VIEW_FT.m : VIEW_RING_M;
       for(const g of AuroraCore.viewRingLines(view.lat, view.lon, view.dist, step, false)){
         f.push({type: 'Feature', properties: {k: 'ring'}, geometry: {type: 'LineString', coordinates: g.line}});
@@ -3967,7 +4022,7 @@ function viewFadeApply(){
   map.setPaintProperty('view-ring-lab', 'text-opacity', a);
   map.setPaintProperty('view-lab', 'text-opacity', a);
 }
-/* Tutkapyyhkäisy (päätös 138): lännestä itään VIEW_ANIM.sweepMs, jättää alueen ja ulkoreunan jälkeensä; sitten erotinviivat
+/* Tutkapyyhkäisy (päätös 152): lännestä itään VIEW_ANIM.sweepMs, jättää alueen ja ulkoreunan jälkeensä; sitten erotinviivat
    ja tekstit häivyttäen VIEW_ANIM.fadeMs. Vain uudesta analyysistä (avaus, siirto), ei säätimistä; liikkeen vähennys -> heti. */
 function viewSweepStop(){
   if(view.raf) cancelAnimationFrame(view.raf);
@@ -3993,14 +4048,14 @@ function viewSweepStart(){
   };
   view.raf = requestAnimationFrame(step);
 }
-// i-nappi (päätös 138): Selitykset-näkymä, Näkyvyystyökalu-osio näkyviin. Työkalu jää auki taakse; takaisin palaa työkaluun.
+// i-nappi (päätös 152): Selitykset-näkymä, Näkyvyystyökalu-osio näkyviin. Työkalu jää auki taakse; takaisin palaa työkaluun.
 function openViewHelp(){
   view.help = true;
   setInfoOpen(true, true);
   openGlossary('view');
 }
 
-// ── Ilmakuvapohja (päätös 135): MML ortokuva rasterina Yleiskartan päällä; tiet, rajat, ranta ja nimet jäävät sen päälle. ──
+// ── Ilmakuvapohja (päätös 149): MML ortokuva rasterina Yleiskartan päällä; tiet, rajat, ranta ja nimet jäävät sen päälle. ──
 const BASEMAP_KEY = 'rv-basemap';
 state.basemap = (() => { try{ return localStorage.getItem(BASEMAP_KEY) === 'aerial' ? 'aerial' : 'general'; }catch(e){ return 'general'; } })();
 const aerialOn = () => state.basemap === 'aerial' && !!MML_API && Features.canUse('basemapAerial');
@@ -4041,7 +4096,7 @@ function buildMapStyle(key){
   return {version:8,
     glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
     sources: {...detailSources(s.attribution), 'terrain-dem': TERRAIN_DEM_SOURCE(), [COAST_SRC]: COAST_SOURCE(),
-      [WORLD_LABEL_SRC]: WORLD_LABEL_SOURCE()},
+      [WORLD_LABEL_SRC]: WORLD_LABEL_SOURCE(), [AURORA_PLACES_SRC]: AURORA_PLACES_SOURCE()},
     layers: [...buildGeneralVectorLayers(), ...buildCoastBorderLayers()]};
 }
 
@@ -4096,10 +4151,10 @@ function initMap(){
       // Kamerat (2026-10): ensin näkyvä kuvake, sitten pieni piste
       // CAM_DOT.hitPx-kokoisella kosketusalueella (piste on pieni).
       const camId = cameraAtPoint(e.point);
-      if(camId){ openCameraCard(camId); return; }   // myös näkyvyystyökalun aikana (päätös 138): kortti työkalun päälle
+      if(camId){ openCameraCard(camId); return; }   // myös näkyvyystyökalun aikana (päätös 152): kortti työkalun päälle
       const pl = placeAtPoint(e.point);   // oma paikka (tähti) -> lippu tasan sen kohdalle
-      // Näkyvyystyökalu auki: oma paikka siirtää työkalun siihen (päätös 138); tyhjän kartan napautus ei tee mitään
-      // (lähtöpiste pysyy; kartta liikkuu vapaasti, päätös 135).
+      // Näkyvyystyökalu auki: oma paikka siirtää työkalun siihen (päätös 152); tyhjän kartan napautus ei tee mitään
+      // (lähtöpiste pysyy; kartta liikkuu vapaasti, päätös 149).
       if(view.on){ if(pl){ setPoint(pl.lat, pl.lon); view.lat = pl.lat; view.lon = pl.lon; viewFit(); viewLoad(); } return; }
       if(pl){ setPoint(pl.lat, pl.lon); return; }
       setPoint(e.lngLat.lat, e.lngLat.lng);
@@ -4163,7 +4218,7 @@ function drawOwnMarker(){
   state.ownMarker.setLngLat([state.ownLoc.lon, state.ownLoc.lat]).addTo(map);
 }
 // fly: siirrä kartta sijaintiin. showMsg: virheet myös viestiriville.
-function requestOwnLocation({fly = false, showMsg = false} = {}){
+function requestOwnLocation({fly = false, showMsg = false, onOk = null} = {}){
   const failWith = (st, key) => { setOwnLocState(st, key); if(showMsg) note(locateText(key), true); };
   if(!window.isSecureContext) return failWith('unsupported', 'insecure');
   if(!navigator.geolocation) return failWith('unsupported', 'unsupported');
@@ -4182,6 +4237,7 @@ function requestOwnLocation({fly = false, showMsg = false} = {}){
     if(fly && map) map.flyTo({center:[state.ownLoc.lon, state.ownLoc.lat], zoom: Math.max(map.getZoom(), LOCATE.zoom)});
     renderInfo();
     try{ alertsOwnLocChanged(); }catch(e){}   // hälytysten oma sijainti (päätös 30)
+    if(onOk) try{ onOk(); }catch(e){ console.warn(e); }
   };
   const fail = err=>{
     if(finished) return;
@@ -6673,7 +6729,7 @@ function renderProTest(){
   $('devRcSwitch').hidden = !(DEV_LOADER && RC_KEYS.test);
   $('devRcSwitch').setAttribute('aria-checked', String(RC_DEV_MODE));
   $('proTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'pro' || Features.getTestMode() === 'guide'));
-  // Guide-tila (testi) (päätös 135): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
+  // Guide-tila (testi) (päätös 149): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
   $('guideTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;
   $('guideTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'guide'));
   $('devToolsSwitch').hidden = !(DEV_LOADER && devUnlocked);
@@ -7234,7 +7290,7 @@ function layerModel(){
       // Puuttuvat korkeudet (meteorologien ennuste: vain pinta, 2026-10-27): yksi rivi pillerien alla.
       note: WIND_LEVELS.some(l => !windLevelAvailable(state.cloudModel, l)) ? t('wind.levelsNa') : ''},
     {id:'cameras', label:t('btnName.cameras'), icon:'cameras', on:!!state.camerasOn},
-    // Pohjakartta (päätös 135, osin korvaa päätöksen 44): Yleiskartta / Ilmakuva (MML), vain Guide-tasolla. Ei kytkintä.
+    // Pohjakartta (päätös 149, osin korvaa päätöksen 44): Yleiskartta / Ilmakuva (MML), vain Guide-tasolla. Ei kytkintä.
     ...(Features.canUse('basemapAerial') && MML_API ? [{id:'basemapGroup', label:t('lm.basemap'), icon:'basemap', noSwitch:true, act:'basemap',
       value:state.basemap, layout:'row', options:[{v:'general', label:t('style.general')}, {v:'aerial', label:t('style.aerial')}]}] : []),
   ];
@@ -7336,10 +7392,9 @@ function ensureCameraIconVariant(name, ring, bg){
   const ctx = cv.getContext('2d');
   ctx.scale(PR, PR);
   ctx.translate(s/2, s/2);
-  ctx.beginPath(); ctx.arc(0,0,13,0,2*Math.PI);
-  ctx.fillStyle = bg; ctx.globalAlpha = 0.9; ctx.fill();
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = ring; ctx.lineWidth = 2; ctx.stroke();
+  // Pompahdus (2026-12-07): kiekko ja rengas piirtää circle-taso 'cameras-dot' (kasvaa pisteestä
+  // kiekoksi feature-statella), kuvaan vain kamerasymboli. Kuvan koko 32 px säilyy (napautusalue).
+  ctx.strokeStyle = ring;
   // Kuvake 24 yksikön ruudukossa (sama polku kuin #camerasBtn), skaala 15/24.
   ctx.save();
   ctx.scale(15/24, 15/24); ctx.translate(-12, -12);
@@ -7368,8 +7423,8 @@ function ensureCameraIconVariant(name, ring, bg){
 // kameralle lasketaan etukäteen zoom, josta lähtien se on iso (camBigZoom():
 // sama ahne sijoittelu kuin MapLibrellä, kuvakkeen laatikko + väli, zoomit
 // CAM_BIG.step välein, raja = pienin zoom, jonka jälkeen kamera on iso KAIKILLA
-// lähemmillä zoomeilla). Kuvake näkyy, kun zoom >= raja; häivytys omalla
-// animaatiolla (feature-state 'op', CAM_BIG.fadeMs), koska MapLibren oma
+// lähemmillä zoomeilla). Kuvake näkyy, kun zoom >= raja; pompahdus omalla
+// animaatiolla (feature-state 'op', CAM_BIG.popMs), koska MapLibren oma
 // häivytys toimii vain sen omalle törmäystarkistukselle. Kuvakkeet eivät
 // enää varaa tilaa paikannimiltä (icon-ignore-placement).
 // Pisteen ulkoasu säätövakiossa: samat värit kuin kuvakkeessa (karttamerkit
@@ -7399,8 +7454,19 @@ const CAM_BIG = {
   iconPx: 32,      // = camera-dot-kuvakkeen koko (ensureCameraIcon)
   padPx: 4,        // väli kuvakkeiden välissä
   step: 0.05,      // zoom-askel ennakkolaskennassa
-  fadeMs: 300,     // häivytys (= MapLibren fadeDuration)
+  // POMPAHDUS (2026-12-07, Pekan toive; KORVAA 300 ms ristihäivytyksen): piste kasvaa kiekoksi pienellä
+  // ylityksellä (easeOutBack) ja asettuu, kamerasymboli tulee esiin loppuosalla (glyphFrom).
+  // Edistymä p = feature-state 'op' (0 piste, 1 kiekko, ylitys > 1). Vain feature-statea -> kevyt
+  // (ei uudelleenasettelua). Vähennetty liike: lyhyt tasainen siirtymä ilman ylitystä.
+  popMs: 420,      // kasvu
+  overshoot: 1.6,  // easeOutBack-kerroin (~10 % ylitys)
+  shrinkMs: 200,   // kutistus takaisin pisteeksi (ei ylitystä)
+  reducedMs: 150,  // prefers-reduced-motion
+  discR: 12,       // kiekon säde px (+ rengas 2 px = 28 px kuten ennen)
+  ring: 2,         // renkaan leveys px
+  glyphFrom: 0.5,  // symboli alkaa näkyä tästä edistymästä
 };
+const camReducedMotion = () => { try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } };
 // {kameran id: zoom, josta lähtien iso} - Infinity = aina piste.
 function camBigZoom(cams){
   const order = [...cams].sort((a, b) => a.id < b.id ? -1 : 1);
@@ -7425,27 +7491,42 @@ function camBigZoom(cams){
   }
   return Object.fromEntries(order.map((c, i) => [c.id, big[i]]));
 }
-let camBigZ = {}, camOp = {}, camAnim = null;
+let camBigZ = {}, camOp = {}, camTgt = {}, camAnim = null;
 function camIsBig(id){ return map && map.getZoom() >= (camBigZ[id] ?? Infinity) - 1e-6; }
-// Päivittää kuvakkeiden näkyvyyden zoomin mukaan; anim=false -> heti.
+function camEase(k, up, reduced){
+  if(reduced || !up) return 1 - Math.pow(1 - k, 3);   // easeOutCubic
+  const c = CAM_BIG.overshoot, x = k - 1;
+  return 1 + (c + 1) * x * x * x + c * x * x;         // easeOutBack: ylittää ja asettuu 1:een
+}
+// Päivittää kuvakkeiden koon zoomin mukaan; anim=false -> heti. Kameraa kohti oma animaatio, joka alkaa
+// VAIN kun tavoite vaihtuu (zoom-tapahtuma tulee joka ruudulla eikä saa aloittaa animaatiota alusta).
 function updateCameraIcons(anim = true){
   if(!map || !map.getSource('cameras') || !state.cameras) return;
-  const t0 = performance.now(), from = {}, to = {};
-  for(const c of state.cameras){ from[c.id] = camOp[c.id] ?? 0; to[c.id] = camIsBig(c.id) ? 1 : 0; }
-  if(camAnim) cancelAnimationFrame(camAnim);
-  const step = now => {
-    const k = anim ? Math.min(1, (now - t0) / CAM_BIG.fadeMs) : 1;
+  const now = performance.now(), reduced = camReducedMotion();
+  for(const c of state.cameras){
+    const to = camIsBig(c.id) ? 1 : 0, cur = camOp[c.id] ?? 0, a = camTgt[c.id];
+    if(!anim){
+      camTgt[c.id] = null; camOp[c.id] = to;
+      map.setFeatureState({source: 'cameras', id: c.id}, {op: to});
+    } else if(a ? a.to !== to : cur !== to){
+      camTgt[c.id] = {from: cur, to, t0: now, ms: reduced ? CAM_BIG.reducedMs : to ? CAM_BIG.popMs : CAM_BIG.shrinkMs, reduced};
+    }
+  }
+  if(camAnim || !anim) return;
+  const step = t => {
     let more = false;
     for(const c of state.cameras){
-      if(from[c.id] === to[c.id] && camOp[c.id] === to[c.id]) continue;
-      const v = from[c.id] + (to[c.id] - from[c.id]) * k;
+      const a = camTgt[c.id];
+      if(!a) continue;
+      const k = Math.min(1, (t - a.t0) / a.ms);
+      const v = k >= 1 ? a.to : a.from + (a.to - a.from) * camEase(k, a.to > a.from, a.reduced);
       camOp[c.id] = v;
       map.setFeatureState({source: 'cameras', id: c.id}, {op: v});
-      if(k < 1) more = true;
+      if(k < 1) more = true; else camTgt[c.id] = null;
     }
     camAnim = more ? requestAnimationFrame(step) : null;
   };
-  step(t0);
+  camAnim = requestAnimationFrame(step);
 }
 // Tila (2026-10): ominaisuus `status` ('live' | 'offline')
 // GeoJSONissa (datalähtöinen, markkereita ei poisteta eikä lisätä); harmaa-
@@ -7496,15 +7577,17 @@ function cameraAtPoint(pt){
 function camerasGeoJSON(){
   const feats = (state.cameras||[]).map(c=>({
     type:'Feature',
-    properties:{id:c.id, name:c.name, status: camStatusOf(c), type: camType(c), prio: camOrder(c), dev: c.devOnly ? 1 : 0},
+    properties:{id:c.id, name:c.name, status: camStatusOf(c), type: camType(c), prio: camOrder(c), dev: c.devOnly ? 1 : 0,
+      bz: Math.min(99, camBigZ[c.id] ?? 99)},
     geometry:{type:'Point', coordinates:[c.lon, c.lat]}
   }));
   return {type:'FeatureCollection', features:feats};
 }
 
-function renderCameraLayer(){
+function renderCameraLayer(pop = false){
   if(!map || !state.cameras) return;
   ensureCameraIcon();
+  camBigZ = camBigZoom(state.cameras);   // ennen GeoJSONia: bz = piirtojärjestys
   const geojson = camerasGeoJSON();
   if(map.getSource('cameras')){
     map.getSource('cameras').setData(geojson);
@@ -7514,20 +7597,31 @@ function renderCameraLayer(){
     const g = ['coalesce', ['feature-state', 'g'], ['case', ['==', ['get', 'status'], 'offline'], 1, 0]];
     const mix = (a, b) => ['interpolate', ['linear'], g, 0, a, 1, b];
     const isDev = ['==', ['get', 'dev'], 1];
-    map.addLayer({id:'cameras-dot', type:'circle', source:'cameras',
-      paint:{'circle-radius':['interpolate', ['linear'], ['zoom'], ...CAM_DOT.radius.flat()],
-        'circle-color':['case', isDev, mix(CAM_DOT.devColor, CAM_DOT.offColor), mix(CAM_DOT.color, CAM_DOT.offColor)],
-        'circle-stroke-color':['case', isDev, mix(CAM_DOT.devStroke, CAM_DOT.offStroke), mix(CAM_DOT.stroke, CAM_DOT.offStroke)],
-        'circle-stroke-width':CAM_DOT.strokeWidth,
-        'circle-opacity':CAM_DOT.opacity, 'circle-stroke-opacity':CAM_DOT.opacity}});
-    // Kuvake: normaali ja harmaa päällekkäin, ristihäivytys g:llä; näkyvyys camBigZ:n mukaan (feature-state 'op').
+    // Pompahdus (2026-12-07): sama circle-taso on pieni piste (p 0) ja kuvakkeen kiekko (p 1); p = 'op'.
+    // Säde lineaarisesti p:n mukaan ILMAN rajausta -> easeOutBackin ylitys näkyy kiekon kasvuna.
+    // Väri: piste täytetty renkaan värillä, kiekko tumma pohja + värillinen rengas.
     const op = ['coalesce', ['feature-state', 'op'], 0];
+    const pc = (a, b) => ['interpolate', ['linear'], op, 0, a, 1, b];   // rajattu 0..1
+    const R = d => ['+', d, ['*', CAM_BIG.discR - d, op]];
+    const ringCol = ['case', isDev, mix(CAM_DOT.devColor, CAM_DOT.offColor), mix(CAM_DOT.color, CAM_DOT.offColor)];
+    const darkCol = ['case', isDev, mix(CAM_DOT.devStroke, CAM_DOT.offStroke), mix(CAM_DOT.stroke, CAM_DOT.offStroke)];
+    // Järjestys: aiemmin isoksi muuttuva päällimmäiseksi -> iso kiekko peittää naapurin pienen pisteen
+    // (isona olevan raja on aina pienempi kuin sen peittämän pisteen raja).
+    map.addLayer({id:'cameras-dot', type:'circle', source:'cameras',
+      layout:{'circle-sort-key':['-', 0, ['get', 'bz']]},
+      paint:{'circle-radius':['interpolate', ['linear'], ['zoom'], ...CAM_DOT.radius.flatMap(([z, d]) => [z, R(d)])],
+        'circle-color':pc(ringCol, darkCol),
+        'circle-stroke-color':pc(darkCol, ringCol),
+        'circle-stroke-width':pc(CAM_DOT.strokeWidth, CAM_BIG.ring),
+        'circle-opacity':pc(CAM_DOT.opacity, 0.9), 'circle-stroke-opacity':CAM_DOT.opacity}});
+    // Kamerasymboli: normaali ja harmaa päällekkäin, ristihäivytys g:llä; esiin pompahduksen loppuosalla.
+    const glyph = ['interpolate', ['linear'], op, CAM_BIG.glyphFrom, 0, 1, 1];
     for(const [id, img, w] of [['cameras', ['case', isDev, 'camera-dot-dev', 'camera-dot'], ['-', 1, g]], ['cameras-off', 'camera-dot-off', g]])
       map.addLayer({id, type:'symbol', source:'cameras',
         layout:{'icon-image':img, 'icon-size':1, 'icon-allow-overlap':true,
           'icon-ignore-placement':true, 'symbol-sort-key':['get', 'prio']},
-        paint:{'icon-opacity':['*', op, w]}});
-    camOp = {}; camG = {};   // uusi lähde (myös tyylinvaihdon jälkeen) -> tilat alusta
+        paint:{'icon-opacity':['*', glyph, w]}});
+    camOp = {}; camTgt = {}; camG = {};   // uusi lähde (myös tyylinvaihdon jälkeen) -> tilat alusta
     if(!renderCameraLayer.zoomHook){ renderCameraLayer.zoomHook = true; map.on('zoom', () => updateCameraIcons(true)); }
     // Klikkaus käsitellään kartan YLEISESSÄ click-kuuntelijassa (queryRenderedFeatures),
     // EI täällä erillisenä delegoituna kuuntelijana - ks. perustelu siellä.
@@ -7537,8 +7631,10 @@ function renderCameraLayer(){
     }
   }
   for(const id of CAM_LAYERS) map.setLayoutProperty(id, 'visibility', state.camerasOn ? 'visible' : 'none');
-  camBigZ = camBigZoom(state.cameras);
-  updateCameraIcons(false);
+  if(pop){   // kamerat kytkettiin päälle: kuvakkeet pompahtavat pisteestä
+    for(const c of state.cameras){ camOp[c.id] = 0; camTgt[c.id] = null; map.setFeatureState({source: 'cameras', id: c.id}, {op: 0}); }
+    updateCameraIcons(true);
+  } else updateCameraIcons(false);
   updateCameraStatusStyle(false);
   reorderAllLayers();
 }
@@ -7599,7 +7695,7 @@ async function toggleCameras(){
   if(state.camerasOn){
     ytPreconnect();   // päätös 80: yhteys soittimen palvelimiin valmiiksi
     await ensureCamerasLoaded();
-    renderCameraLayer();
+    renderCameraLayer(true);
   } else if(map && map.getLayer('cameras')){
     for(const id of CAM_LAYERS) if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
   }
@@ -8253,6 +8349,26 @@ function moveGridItemToOthers(cam, item){
   row.addEventListener('click', ev=>{ ev.preventDefault(); closeCameraGrid(); openCameraCard(cam.id); });
   others.appendChild(row);
 }
+function renderCamSortList(){
+  const list = $('camSortList'), cur = camSortMode();
+  list.innerHTML = '';
+  for(const [v, key] of [['near', 'cam.sortNear'], ['name', 'cam.sortName']]){
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'opt-item'; b.setAttribute('role', 'option');
+    b.setAttribute('aria-selected', String(v === cur));
+    b.innerHTML = '<span></span><svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    b.firstChild.textContent = t(key);
+    b.addEventListener('click', () => { closePop(true);
+      // Lähin ensin ilman tunnettua sijaintia: lupaa kysytään vasta tästä valinnasta (ei ruudukon avautuessa,
+      // Pekka 8.12.2026); onnistuessa järjestys päivittyy, kiellettynä jää kartan keskipisteen mukaiseksi.
+      const askLoc = v === 'near' && !state.ownLoc;
+      if(askLoc) requestOwnLocation({onOk: () => { if($('cameraGridBackdrop').classList.contains('open') && camSortMode() === 'near') openCameraGrid(); }});
+      if(v === cur) return;
+      try{ localStorage.setItem('rv-cam-sort', v); }catch(e){} try{ haptic.selection(); }catch(e){} openCameraGrid(); });
+    list.appendChild(b);
+  }
+}
+function camSortMode(){ try{ return localStorage.getItem('rv-cam-sort') === 'name' ? 'name' : 'near'; }catch(e){ return 'near'; } }
 async function openCameraGrid(){
   ytPreconnect();
   await ensureCamerasLoaded();
@@ -8261,16 +8377,26 @@ async function openCameraGrid(){
   const others = $('cameraGridOthers');
   grid.innerHTML = '';
   others.innerHTML = '';
-  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun.
-  [...(state.cameras||[])].sort((a, b)=> camOffline(a) - camOffline(b)).forEach(cam=>{
+  // Järjestys (8.12.2026, Pekan toive): lajittelunappi otsikkorivillä X:n vasemmalla + pudotuslista (`#camSortBtn` + `#camSortList`, `rv-cam-sort`):
+  // 'near' = lähin ensin omasta sijainnista, ilman sijaintia kartan keskipisteestä (oletus); 'name' = aakkosittain.
+  // Kamerat, joilla ei ole lähetystä, himmeinä listan loppuun kummassakin.
+  const sort = camSortMode();
+  $('camSortBtn').setAttribute('aria-label', t('cam.sort') + ': ' + t(sort === 'name' ? 'cam.sortName' : 'cam.sortNear'));
+  const ref = state.ownLoc || (map ? {lat: map.getCenter().lat, lon: map.getCenter().lng} : null);
+  const camDist = c => ref && Number.isFinite(c.lat) && Number.isFinite(c.lon)
+    ? AuroraCore.distKm(ref.lat, ref.lon, c.lat, c.lon) : Infinity;
+  const coll = new Intl.Collator(langLocale());
+  [...(state.cameras||[])].map(c => [c, camOffline(c) ? 1 : 0, sort === 'name' ? 0 : camDist(c), camName(c)])
+    .sort((a, b)=> a[1] - b[1] || a[2] - b[2] || coll.compare(a[3], b[3])).map(x => x[0]).forEach(cam=>{
     const item = document.createElement('div');
     const type = camType(cam);
     item.className = 'rv-cam-grid-item' + (camOffline(cam) ? ' off' : '');
     item.dataset.type = type;
+    item.dataset.id = cam.id;
     item.insertAdjacentHTML('beforeend', '<span class="rv-cam-type"></span>');
     item.querySelector('.rv-cam-type').textContent = t('cam.type.' + type);
     const video = type === 'video';
-    const img = document.createElement('img');
+    let img = document.createElement('img');
     img.alt = camName(cam);
     img.loading = 'lazy';
     if(type === 'still' && (stillHeavy(cam) || stillPlaceholder(cam))){
@@ -8282,10 +8408,18 @@ async function openCameraGrid(){
       img.removeAttribute('src');   // ei lähetystä: ei vanhaa kuvaa ilman aikaleimaa
       item.classList.add('failed');
     } else if(video){
-      // Videokamera: kansikuva + toistomerkki, napautus avaa kortin.
-      img.onerror = ()=>{ moveGridItemToOthers(cam, item); };
-      // Ei toistomerkkiä (päätös 66): Video-merkintä kulmassa riittää tunnisteeksi.
+      // Videokamera (päätös 141, 7.12.2026): kanavan kansikuva on kiinteä (usein mainoskuva). Kuva näkyy
+      // sellaisenaan tummennetun verhon takaa, verhon päällä toistokuvake ja "Avaa live". Napautus avaa kortin ja
+      // virallisen upotuksen kuten ennen (päätökset 66 ja 76). Kuva ei lataudu -> pelkkä tumma ruutu tekstillä.
+      item.classList.add('live-tile');
+      const tile = document.createElement('div');
+      tile.className = 'rv-cam-live';
+      img.onerror = ()=>{ img.remove(); };
       img.src = cameraThumbFallbackUrl(camVideoId(cam));
+      tile.appendChild(img);
+      tile.insertAdjacentHTML('beforeend', '<div class="rv-cam-live-cta"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M7.75 5.5v13l10.5-6.5z"/></svg><span></span></div>');
+      tile.querySelector('span').textContent = t('cam.openLive');
+      img = tile;
     } else {
       img.onerror = ()=>{
         img.onerror = ()=>{ moveGridItemToOthers(cam, item); };  // molemmat epäonnistuivat
@@ -8308,7 +8442,7 @@ async function openCameraGrid(){
   });
   $('cameraGridBackdrop').classList.add('open');
 }
-function closeCameraGrid(){ $('cameraGridBackdrop').classList.remove('open'); }
+function closeCameraGrid(){ closePop(); $('cameraGridBackdrop').classList.remove('open'); }
 $('cameraGridClose').addEventListener('click', closeCameraGrid);
 $('cameraGridBackdrop').addEventListener('click', e=>{ if(e.target.id==='cameraGridBackdrop') closeCameraGrid(); });
 $('cameraGridOpenBtn').addEventListener('click', ()=>{ closeMenu(); openCameraGrid(); });
@@ -9332,7 +9466,7 @@ const BTN_STACK = [
   {id:'cloudsBtn', name:'btnName.clouds'}, {id:'camerasBtn', name:'btnName.cameras'},
   {id:'placesBtn', name:'places.title'},   // Omat paikat (2026-10-25): avaa listan, ei ole taso
   {id:'locateBtn', name:'btnName.locate', fixed:true},
-  // Aurora Atlas Guide (versio 2): oma nappi Oma sijainti -napin alle, näkyy vain Guide-tasolla (guideOn(), päätös 136).
+  // Aurora Atlas Guide (versio 2): oma nappi Oma sijainti -napin alle, näkyy vain Guide-tasolla (guideOn(), päätös 150).
   // Aina pinossa viimeisenä: piilotus (hidden) ei siirrä muita nappeja.
   {id:'guideBtn', name:'guide.title', fixed:true},
 ];
@@ -9556,7 +9690,7 @@ function renderLangList(){
 // state.openMenu-arvoja (muuten asetusikkuna sulkeutuisi). Sulkeutuvat
 // valinnasta, Esc:stä, napista, ulkoklikkauksesta ja kun asetusikkuna
 // suljetaan (closeMenu). Vain yksi auki kerrallaan.
-const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}};
+const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}, camSortList:{btn:'camSortBtn', render:()=>renderCamSortList()}};
 let openPopId = null;
 function openPop(id){
   closePop();
@@ -9615,7 +9749,7 @@ function setLanguage(code){
   if(state.flagEl) state.flagEl.querySelector('.cf-close').setAttribute('aria-label', t('common.close'));
   if(!$('placesView').hidden) renderPlacesList();
   if(guide && guide.open) guideRender();
-  if(view.on){ viewUnitSync(); viewSliderSync(); viewRender(); viewTip(); }   // km/mi-vaihto kesken työkalun (päätös 138)
+  if(view.on){ viewUnitSync(); viewSliderSync(); viewRender(); viewTip(); }   // km/mi-vaihto kesken työkalun (päätös 152)
   renderProNav(); renderProChip(); if(!$('proView').hidden) renderProView();
   try{ renderAlerts(); alertsSync(); fbSyncNative(); }catch(e){}   // aiheessa kieli -> tilaukset ja painikkeiden otsikot uudelle kielelle
   update();
@@ -9957,15 +10091,15 @@ function goToPlace(p){
   setPoint(p.lat, p.lon);
 }
 /* ══ AURORA ATLAS GUIDE, versio 2 (1.12.2026, ARCHITECTURE.md §9 ja §9.9, päätökset 108–114) ══
-   Näkyy VAIN Guide-tasolla (guideOn() = Features.canUse('guideAnalysis'); Dev: Guide-tila (testi), myöhemmin Guide-tilaus; päätös 136); ei ostoa. Pikapalkin nappi #guideBtn avaa oman
+   Näkyy VAIN Guide-tasolla (guideOn() = Features.canUse('guideAnalysis'); Dev: Guide-tila (testi), myöhemmin Guide-tilaus; päätös 150); ei ostoa. Pikapalkin nappi #guideBtn avaa oman
    vedettävän alapaneelin #guideSheet (pieni / puoliväli / koko): syötteet -> (lähtöpaikan valinta kartalta) -> tulokset.
-   Laskenta AuroraCore.guideAnalyze (versio 3, päätökset 128–130): pilvet = KAIKKIEN mallien mediaani (guideCloudsAt), Kp kpNightBlockAt. Kohdepaikat GeoJSONina
+   Laskenta AuroraCore.guideAnalyze (versio 3, päätökset 142–144): pilvet = KAIKKIEN mallien mediaani (guideCloudsAt), Kp kpNightBlockAt. Kohdepaikat GeoJSONina
    R2:sta: koko Lapin tiedosto = GUIDE_DATA.url (+ version). Ajoaika on ARVIO linnuntiestä (ei reittihakua).
    var (ei const): openMenu / setInfoOpen / kartan click viittaavat tähän jo ennen kuin lohko on suoritettu. */
 const GUIDE_DATA = {url: 'https://data.suniapps.com/guide/kohdepaikat_test.geojson', version: 'test1'};
 const GUIDE_KEY = 'rv-guide';
 const GUIDE_UI = {small: 0.2, smallMin: 120, half: 0.5, fitMaxZoom: 11, swipePx: 40, flick: 0.5, staleMs: 30 * 60e3};
-/* Aluekartta- ja pilvisektorikokeilut (päätökset 132, 139) POISTETTU 8.12.2026 (Pekka: kartalle vain reittinauha). Vanha avain rv-guide-debug jää vaarattomana. */
+/* Aluekartta- ja pilvisektorikokeilut (päätökset 146, 153) POISTETTU 8.12.2026 (Pekka: kartalle vain reittinauha). Vanha avain rv-guide-debug jää vaarattomana. */
 var guide = {o: {driveMin: 60, window: 'dark', places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}, grids: {}, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
   busy: false, ms: 0, open: false, mode: 'form', snap: 'full', hPx: 0, sel: 0, openRow: null, markers: [], originMk: null, listOpen: false,
   locTimer: 0, pickLL: null, mapBound: false};
@@ -9997,7 +10131,7 @@ async function loadGuidePlaces(){
   }catch(e){ console.warn('Guide: kohdepaikat eivät latautuneet:', e && e.message); guide.preErr = true; return []; }
   return guide.pre;
 }
-/* Mallien mediaani (päätös 128): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
+/* Mallien mediaani (päätös 142): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
    tähän vain meta (askeleet tarpeen mukaan kuten Tänä yönä -hilalla, gridHourCloud). Malli, jonka meta ei lataudu, jää pois. */
 async function guideLoadGrids(){
   await Promise.all(Object.values(CLOUD_MODELS).map(async model => {
@@ -10012,7 +10146,7 @@ async function guideLoadGrids(){
   }));
 }
 function guideGridList(){ return Object.keys(CLOUD_MODELS).map(id => id === state.cloudModel && state.cloudGrid ? state.cloudGrid : guide.grids[id]).filter(Boolean); }
-// Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 139: varapaikat
+// Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
 function guideCloudsAt(lat, lon, at){
   const vals = [];
@@ -10214,7 +10348,7 @@ async function guideRun(){
     st.textContent = '';
     haptic.call('notification', {type: 'SUCCESS'});   // tulokset valmiit: kevyt onnistumisvärinä
     guide.sel = 0; guide.openRow = null;
-    const anim = guideAnimStart();   // ennen tilanvaihtoa, jotta lopputila ei välähdä (päätös 139)
+    const anim = guideAnimStart();   // ennen tilanvaihtoa, jotta lopputila ei välähdä (päätös 153)
     guideSetMode('results'); renderGuideReport(); guideFit();   // rajaus puolivälin paneelin mukaan
     if(anim) guideApplyHeight(guideSnapPx('small'));            // kortti nousee animaation lopuksi (guideAnimFinish)
     guideSelect(0, {map: false, scroll: false}); guideDebugDraw();   // kortti näkyy ensin
@@ -10223,7 +10357,7 @@ async function guideRun(){
 
 /* ── Tulokset kartalla: numeroidut merkit 1–8 paremmuusjärjestyksessä + lähtöpaikan merkki ── */
 const GUIDE_STAR = '<svg class="gd-own" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z"/></svg>';
-// Päätös 134: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
+// Päätös 148: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
 const GUIDE_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 function guideCls(c){ return (c.best && AuroraCore.visClass(c.best.pct)) || 'none'; }
 function guideMarkersClear(){
@@ -10231,7 +10365,7 @@ function guideMarkersClear(){
   guide.markers = [];
   if(guide.originMk){ guide.originMk.remove(); guide.originMk = null; }
 }
-// Merkit: helmet numeroituina kokeilujärjestyksessä (päätös 139), varasuunnitelman paikka sinisenä (.gd-alt). hidden = animaatio paljastaa ne.
+// Merkit: helmet numeroituina kokeilujärjestyksessä (päätös 153), varasuunnitelman paikka sinisenä (.gd-alt). hidden = animaatio paljastaa ne.
 function guideMarkersDraw(hidden){
   guideMarkersClear();
   const r = guide.res;
@@ -10248,7 +10382,7 @@ function guideMarkersDraw(hidden){
     guide.markers.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([c.lon, c.lat]).addTo(map));
   });
 }
-/* Kokeilukerros (päätös 132): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko). Arvot analyysin tuloksesta (r.blocks).
+/* Kokeilukerros (päätös 146): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko). Arvot analyysin tuloksesta (r.blocks).
    Yksi GeoJSON-lähde, tyhjä kun ei näytettävää. Kutsuu lopuksi reittinauhan piirron (tyylin latauksen jälkeen myös). */
 function guideRingPoly(lat, lon, k0, k1, b0, b1){
   const pts = [], n = Math.max(2, Math.ceil((b1 - b0) / 5)), at = (b, km) => { const p = AuroraCore.guideDest(lat, lon, b, km); return [+p.lon.toFixed(5), +p.lat.toFixed(5)]; };
@@ -10263,7 +10397,7 @@ function guideDebugDraw(){   // nimi historiallinen: piirtää nyt vain reittina
   if(!guideAnim) guidePlanDraw(on ? GUIDE_ANIM_END : null);
 }
 
-/* ── Reittinauha ja skannausanimaatio (päätös 139, ARCHITECTURE.md §9.12) ──
+/* ── Reittinauha ja skannausanimaatio (päätös 153, ARCHITECTURE.md §9.12) ──
    Kaikki piirretään analyysin tuloksesta (r.plan), ei omaa laskentaa. Nauha EI ole ajoreitti (ei reititystä): suora viiva lähtöpaikasta
    helmien kautta; kaukana (plan.far) ajomatka ja katselualue yhtenäisenä vihreänä (9.12.; katselualueella hehku), varasuunnitelma sinisenä
    yhtenäisenä. Nauha kulkee helmien kokeilujärjestyksessä (1 -> 2 -> ...). Animaatio: tutka pyyhkäisee (pisteet syttyvät, helmet välähtävät kaikuna) -> heikot suunnat himmenevät -> nauha piirtyy ja
@@ -10520,7 +10654,7 @@ function guideCompassSVG(dir, w){
     + '<path d="M20 1v5" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/></svg>';
 }
 /* Paikan tiedot minimaalisena taulukkona (Pekka 8.12.2026): nimike | arvo. Koordinaatit ja kopiointikuvake samalla rivillä, avoimen näkymän
-   rivillä näkyvyystyökalun nappi (ilmakuva päälle, päätös 135). */
+   rivillä näkyvyystyökalun nappi (ilmakuva päälle, päätös 149). */
 const GUIDE_ICO = {
   copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
   ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -10574,7 +10708,7 @@ function renderGuideReport(){
   if(!r) return;
   if(r.kind === 'nowindow'){ box.innerHTML = '<p class="gd-none">' + escHtml(t('guide.noWindow')) + '</p>'; return; }
   let h = '';
-  const hd = r.head, hl = [];   // yön otsikko (päätös 128): Kp-pohjainen %, pimeä aika ja kuu
+  const hd = r.head, hl = [];   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kp != null) hl.push(escHtml(t('guide.head.aurora', {k: fmtNum(hd.kp, 1)})));   // 8.12.: vain Kp, ei Tänä yönä -prosenttia (Pekka)
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
@@ -10598,7 +10732,7 @@ function renderGuideReport(){
     for(const x of pl.others) h += '<p><b>' + escHtml(t('guide.dir.' + x.dir)) + '</b><span>' + escHtml(t('guide.plan.otherRow', {k: x.k, n: x.n, t: guideDur(x.driveMin)})) + '</span></p>';
     h += '</div>';
   }
-  if(r.ownIn.length){   // päätös 129: kaikki ajoajan sisällä olevat omat paikat pisteytettyinä, myös kahdeksan ulkopuolelle jääneet
+  if(r.ownIn.length){   // päätös 143: kaikki ajoajan sisällä olevat omat paikat pisteytettyinä, myös kahdeksan ulkopuolelle jääneet
     h += '<div class="gd-dir"><h4>' + escHtml(t('guide.ownIn')) + '</h4><span></span></div>';
     r.ownIn.forEach((c, i) => { h += guideItemHTML(c, i, 'ownIn'); });
   }
@@ -10612,7 +10746,7 @@ function renderGuideReport(){
   box.innerHTML = h;
 }
 const guideCap = s => s ? s[0].toLocaleUpperCase(langLocale()) + s.slice(1) : s;
-// Suosituskortti (päätös 139): suunta ja ajoaika, aikaikkuna, varmuus x/N mallia, varapaikat, vertailu ja varasuunnitelma.
+// Suosituskortti (päätös 153): suunta ja ajoaika, aikaikkuna, varmuus x/N mallia, varapaikat, vertailu ja varasuunnitelma.
 function guidePlanCardHTML(r){
   const p = r.plan, P = AuroraCore.GUIDE.plan, d = k => t('guide.dir.' + k);
   if(p.none) return '<div class="gd-card none"><div class="gd-big"><b>0/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div></div>';
@@ -10624,7 +10758,7 @@ function guidePlanCardHTML(r){
     t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)})];
   h += '<p class="gd-sub">' + escHtml(guideCap(sub.join(' · '))) + '</p>';
   h += '<div class="gd-big"><b>' + p.k + '/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div>';
-  // Paras yksittäinen paikka (vertailu, päätös 139) vain, jos se on numeroitu (helmi tai varapaikka) eikä nro 1.
+  // Paras yksittäinen paikka (vertailu, päätös 153) vain, jos se on numeroitu (helmi tai varapaikka) eikä nro 1.
   const sn = p.single && p.single.place.num;
   if(sn && sn !== 1) h += '<p>' + escHtml(t('guide.plan.bestIs', {n: sn})) + '</p>';
   if(p.backup)
@@ -13259,7 +13393,7 @@ const glSectionHTML = g => '<section class="gl-sec" data-gl="' + g.id + '"><h3>'
 function renderGlossary(){
   $('glBody').innerHTML = GLOSSARY.map(glSectionHTML).join('') + (Features.canUse('visibilityTool') ? viewHelpHTML() : '');
 }
-/* Näkyvyystyökalun ohje (päätös 138): teksti + oma kaaviokuva (sivu- ja yläkuva). Kuvan tekstit i18n:stä, ei kiinteitä tekstejä.
+/* Näkyvyystyökalun ohje (päätös 152): teksti + oma kaaviokuva (sivu- ja yläkuva). Kuvan tekstit i18n:stä, ei kiinteitä tekstejä.
    Yksiköt asetuksen mukaan (mailit -> jalat: 100 ft ja 5,6 ft). */
 function viewHelpHTML(){
   const ft = UNITS.dist === 'mi';
@@ -13336,7 +13470,7 @@ function closeGlossary(fromPop){
   gl.open = false;
   $('glossary').hidden = true;
   infoSubSync();
-  if(view.help){ view.help = false; setInfoOpen(false); }   // ohje avattiin näkyvyystyökalusta: takaisin työkaluun (päätös 138)
+  if(view.help){ view.help = false; setInfoOpen(false); }   // ohje avattiin näkyvyystyökalusta: takaisin työkaluun (päätös 152)
   if(!fromPop && history.state && history.state.rvGloss){ gl.skipPop = true; try{ history.back(); }catch(e){ gl.skipPop = false; } }
   if(gl.from && gl.from.isConnected) gl.from.focus({preventScroll: true});
 }

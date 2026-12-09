@@ -9,7 +9,7 @@ test('maksumuuri pois, kunnes enablePaywall: kaikki auki, rajat Pron', () => {
   assert.equal(F.PAYWALL_ENABLED, true);   // päätös 68: kauppaversiossa maksumuuri
   assert.equal(F.paywallOn(), false);
   assert.equal(F.isPro(), true);
-  for(const {id, tier} of F.list()) assert.equal(F.canUse(id), tier !== 'guide', id);   // Guide ei aukea ilman Guide-tasoa (päätös 135)
+  for(const {id, tier} of F.list()) assert.equal(F.canUse(id), tier !== 'guide', id);   // Guide ei aukea ilman Guide-tasoa (päätös 149)
   for(const m of ['ecmwf', 'harmonie', 'icon_eu', 'edited']) assert.equal(F.canUseModel(m), true, m);
   assert.equal(F.limit('places'), 50);   // sama kuin AuroraCore.PLACES_CFG.max ennen
 });
@@ -332,7 +332,7 @@ test('Pro-näkymä: ostot omina ryhminään (tilaus ensin, passi perässä)', ()
   assert.deepEqual(F.proStatusFromCustomerInfo(null, NOW).items, []);
 });
 
-// Guide-taso (päätös 135, 3.12.2026): sisältää Pron, ei koskaan auki oletuksena (kaupoissa ei vielä Guide-tuotetta).
+// Guide-taso (päätös 149, 3.12.2026): sisältää Pron, ei koskaan auki oletuksena (kaupoissa ei vielä Guide-tuotetta).
 test('Guide: vain testitilassa guide tai oikeudella; sisältää Pron; kauppaversiossa kiinni', () => {
   const G = ['guideAnalysis', 'visibilityTool', 'basemapAerial'];
   try{

@@ -94,33 +94,33 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `proCheck()`/`proStateChanged` kautta (näytetty tila `proShown`; EI `was = Features.isPro()` päättymishetkellä). Pro-tekstit (`pro.*`)
   käännettävä kaikille kielille (check-i18n hylkää englanninkielisen). Testi `--states=kauppa-pro-nakyma`.
   **Aurora Atlas Guide (2026-11-30, päätökset 107–114, SUUNNITELMA, ei ennen julkaisua):** Pron yläpuolinen taso (14,99 €/kk, kausipassi 79,99 €)
-  **Guide v3 (2026-12-01, päätökset 128–133, haara `feature/guide`, ei mainissa):** `AuroraCore.guideAnalyze`: aluetaso (`guideBlocks`, 8 suuntaa × 1 h
+  **Guide v3 (2026-12-01, päätökset 142–147, haara `feature/guide`, ei mainissa):** `AuroraCore.guideAnalyze`: aluetaso (`guideBlocks`, 8 suuntaa × 1 h
   renkaat, parhaat 6 lohkoa + omien paikkojen lohkot), pilvisyys = KAIKKIEN mallien mediaani (`guideSky`, sovelluksessa `guideLoadGrids`/`guideCloudsAt`,
   yksimielisyys "x/N mallia"), paikan pilvialue 1/3 oma ruutu + 2/3 sektori (`GUIDE.cloud`, arvot VAIN sieltä; ei säädetä ilman jälkitarkistusta
   `docs/raportit/GUIDE-JALKITARKISTUS.md` + `pipeline/guide_backtest.py`), järjestys taivaan selkeyden mukaan (Kp ja pimeys otsikossa), omat paikat
   kilpailevat (`ownIn`), talvitiesuodatus (`talvitie`, `guide.o.allRoads`), laskenta-ajan katto `GUIDE.scoreMax`. Kokeilukerrokset (pilvisektori, aluekartta, `GUIDE_DBG`)
   POISTETTU (8.12.2026); `guideDebugDraw` piirtää vain reittinauhan lopputilan. Testit `tests/guide.test.mjs`, `--states=guide`,
-  `--states=guide-nopeus --guide=iso`. **Päätös 134:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
+  `--states=guide-nopeus --guide=iso`. **Päätös 148:** täysin yksimieliset paikat (`guideUnanimous`, `c.unanimous`, vähintään 2 mallia) järjestyksessä
   ensin + merkki `.gd-agree.full`; yksimielisyys EI ole suodatin.
-  **Päätös 139 (7.12.2026, KORVAA järjestyksen ja pilvisektorin):** `guidePlan` (suunta = varasuunnitelma, varapaikat ≥ 15 km malleittain,
+  **Päätös 153 (7.12.2026, KORVAA järjestyksen ja pilvisektorin):** `guidePlan` (suunta = varasuunnitelma, varapaikat ≥ 15 km malleittain,
   `GUIDE.plan` OLETUS-arvot), `places` = helmet kokeilujärjestyksessä + varasuunnitelma (`c.alt`); `guideCloudsAt` palauttaa arvot AINA mallijärjestyksessä (null = puuttuu).
   **Korjaus 8.12.:** helmet vain malleissa selkeistä paikoista ja kaikki aukon tunnille (`guideAtHour`, `best.fixed`), merkki nuppineulana (anchor bottom), paikan tiedot taulukkona `.gd-tab` (`guide.t.*`), näkyvyysanalyysi ilmakuvalla `guideViewOpen`. **Ajoreitti 8.12.:** `workers/reitti` (openrouteservice, salaisuus `ORS_API_KEY`, `deploy-reitti.yml`) -> `ROUTE_API`, `guideRouteLoad`/`guideRouteGeom`, loppumatka `guide-walk`; varalla linnuntie. UI: suosituskortti `guidePlanCardHTML`, reittinauha + skannausanimaatio `guidePlanDraw`/`guideAnimStart` (lähteet `guide-plan`/`guide-anim`). ARCHITECTURE.md §9.12. **TAUOLLA (Pekka 1.12.):** `GUIDE_DATA.url` ei vaihdu v3-tiedostoon eikä koko Lappia ajeta
-  ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` poistetaan ennen mainia.
+  ennen kuin parempi pintamalli on testattu. Ratkaisut ARCHITECTURE.md §9.10. Väliaikaiset työnkulut `guide-backtest*.yml` ja `nakyvyys-selvitys.yml` poistettu 9.12.2026 ennen mainia (data haarassa `guide-backtest-data`).
   + analyysityökalu oppaille (parhaat paikat ajoajan sisällä, reitti karttasovellukseen, esilasketut kohdepaikat). Määrittely ARCHITECTURE.md §9
   (päätökset 108–114, korvaavat 107:n eroavat kohdat); Dev-versioon vasta kauppajulkaisun jälkeen. MUISTIO-guide.md = toteutushuomiot.
-  **Guide-haarat yhdistetty (2026-12-04, päätös 136):** `feature/guide` = main + Guide v3 + näkyvyystyökalu; esikatselu VAIN haarasta `claude/guide` (samat commitit,
-  pushaa molempiin; peili `claude/funny-dirac-j0in1q` poistettu). Guide-päätökset 128–134 (ennen 115–121), näkyvyystyökalu 133 (ennen 121), §9.11 (ennen §9.9).
+  **Guide-haarat yhdistetty (2026-12-04, päätös 150):** `feature/guide` = main + Guide v3 + näkyvyystyökalu; esikatselu VAIN haarasta `claude/guide` (samat commitit,
+  pushaa molempiin; peili `claude/funny-dirac-j0in1q` poistettu). Guide-päätökset 142–148 (ennen 115–121), näkyvyystyökalu 133 (ennen 121), §9.11 (ennen §9.9).
   YKSI Guide-taso: `Features.canUse('guideAnalysis' | 'visibilityTool' | 'basemapAerial')`, Dev-kytkin "Guide-tila (testi)"; index.html `guideOn()` + `guideOnSync()`
-  (EI enää `GUIDE_ON` = DEV_TOOLS). Näkyvyystyökalun `VIEW.fixed` = esilaskennan sääntö (päätös 131: 120° / 10° / 3000 m), säädin 0–12°, >= 68° N koko kehä (`viewFrame().full`, `viewSectorsFull`, profiilin `p.n`). Kuvaustilat `guide*` alkavat testitilassa 'guide'.
-  **Guide, versio 2 (1.12.2026, haara `feature/guide`; EI mainiin ennen kuin Pekka sanoo kauppaversioiden lähteneen):**
-  näkyy vain Guide-tasolla (`guideOn()`, päätös 136; myöhemmin Guide-tilaus). Pikapalkin nappi `#guideBtn` (`BTN_STACK`, Oma sijainti -napin alla) avaa oman alapaneelin
+  (EI enää `GUIDE_ON` = DEV_TOOLS). Näkyvyystyökalun `VIEW.fixed` = esilaskennan sääntö (päätös 145: 120° / 10° / 3000 m), säädin 0–12°, >= 68° N koko kehä (`viewFrame().full`, `viewSectorsFull`, profiilin `p.n`). Kuvaustilat `guide*` alkavat testitilassa 'guide'.
+  **Guide, versio 2 (1.12.2026, haara `feature/guide`; **mainiin 9.12.2026 PR #355, Pekan päätös; kauppaversiossa kiinni, koska Guide-tuotetta ei ole**):**
+  näkyy vain Guide-tasolla (`guideOn()`, päätös 150; myöhemmin Guide-tilaus). Pikapalkin nappi `#guideBtn` (`BTN_STACK`, Oma sijainti -napin alla) avaa oman alapaneelin
   `#guideSheet` (`var guide`, tilat form / pick / results, pysähdyskohdat pieni / puoliväli / koko; EI tasovalikon näkymä). Lähtöpaikka `guide.o.start`
   (own / point / place), kartalta valinta tähtäimellä (`guidePickTap` kartan click-käsittelijässä). Tulokset: DOM-merkit `.gd-mk` (maplibregl.Marker, click
   stopPropagation), `guideFit`, `guideSelect`, avattavat rivit `guideDetailHTML`. Laskenta `AuroraCore.guideAnalyze` (+ `GUIDE`, `guideParking`, `guideGlowClass`;
   testit `tests/guide.test.mjs`); ajoneuvovalinta poistettu; ajoaika ARVIO linnuntiestä. Kohdepaikat `GUIDE_DATA.url` (R2 `guide/kohdepaikat_test.geojson`);
   kiila ja kompassi vaativat kentän `sektori_suunta` (puuttuu 1. testitiedostosta, suuntaa EI arvata). Tekstit `guide.*`. Ratkaisut ARCHITECTURE.md §9.9.
   Testi `screenshots.mjs --offline --states=guide [--guide-file=<tiedosto>]` (tarkat tarkistukset vain puhelinleveydellä ja suomeksi).
-  **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 135, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu` -> `feature/guide` 4.12., EI mainissa):**
+  **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 149, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu` -> `feature/guide` 4.12., EI mainissa):**
   taso `guide` features.js:ssä (`isGuide()`, sisältää Pron, EI aukea tilassa Auki), ominaisuudet `visibilityTool` ja `basemapAerial`; Dev-kytkin
   `#guideTestSwitch` (testitila `guide`, `guideSync()`). Laskenta VAIN aurora-core.js (`VIEW`, `viewAnalyze`, `viewFilter`, `parseGeoTiffAsync`;
   testit `tests/nakyvyys.test.mjs`), aineistot Paitulin WCS:stä ilman avainta (`VIEW_SRC`: MML korkeusmalli 10 m + Luke VMI keskipituus 16 m,
@@ -128,12 +128,12 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   (reorderAllLayersin lopussa), värit `VIEW_STYLE` (lähtöarvot). Säätimien arvoja EI tallenneta. Ilmakuva: `MML_API` -> Worker `workers/mml`
   (salaisuus `MML_API_KEY`, julkaisu `deploy-mml.yml`), taso `mml-orto`, valinta `rv-basemap`, `aerialSync()`; Esriä EI käytetä (testi hylkää
   `arcgisonline`-osoitteen). Testit `tests/mml-worker.test.mjs`, `--states=nakyvyys,nakyvyys-kauppa`. Raportti docs/raportit/NAKYVYYSTYOKALU-1.md.
-  **1° ja sulkeutuvat suunnat (2026-12-04, päätös 137; tehty ensin haarassa `claude/nakyvyystyokalu` numerolla 126, haara poistettu):**
+  **1° ja sulkeutuvat suunnat (2026-12-04, päätös 151; tehty ensin haarassa `claude/nakyvyystyokalu` numerolla 126, haara poistettu):**
   `VIEW.dirs` 181 / `fullDirs` 360, `stepDeg` 1; `viewProfile` laskee `close` (Uint16, suunta × säätimen kulma `viewAngles()` 0–12°, 10 m,
   `VIEW_OPEN_M` = ei sulkeudu). Piirto: täyttö `viewReach` + `viewReachRings(lat, lon, reach, full)` (alle `VIEW.minReachM` 100 m = ei piirretä,
   koko kehällä kierto 359° -> 0°), ääriviiva + asteluku vain `viewFilter`in koko etäisyyden >= 10° sektoreille. Kiinteä sääntö: widest − stepDeg >= 120.
   Säätimen kulma-alueen muutos -> `close` kasvaa automaattisesti. Esilaskenta (5°) siirretään 1°:een erikseen (skripti ei repossa).
-  **Ulkoasu, paneeli ja ohje (2026-12-04, päätös 138, KORVAA yllä olevan ääriviivan ja koko kehän työkalussa):** alue monikulmio per suuntajakso
+  **Ulkoasu, paneeli ja ohje (2026-12-04, päätös 152, KORVAA yllä olevan ääriviivan ja koko kehän työkalussa):** alue monikulmio per suuntajakso
   `viewReachRings` (EI yhtenä kärjen kautta kulkevana kehänä: earcut hävitti 15–25 % alasta, korjaus 4.12.; täyttö #00c8ff 27 % + ulkoreuna 2 px, `VIEW_STYLE` päätetty), erotinviivat `viewSeparators` (katko 1 px, >= 10° koko matkan
   sektorit, ei ±90°:ssa), renkaat `viewRingLines` 200 m / 500 ft pisteviivana, lukemat pohjoislinjalla joka toisessa; tekstien säännöt `VIEW_TXT` (LÄHTÖARVOT:
   alle 80 px -> ei tekstejä, asteluku vain jos mahtuu, ei päällekkäin). `viewFilter` sulkeutumisetäisyyksistä (close > dist). Työkalu AINA 180°
@@ -922,7 +922,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     `#mapStylePanel`, `#auroraMenu`, `body.settings-hidden`, `#aboutBtn`, `setAboutOpen`, `setHillshade`/`rv-hillshade`. Ks. MUISTIO-infoikkuna.md "Tasovalikko".
   - **Tiekartta lähellä (2026-10-28, Windyn tapaan):** Yleiskartan tyyliin zoomin mukaan tulevat tasot
     (`BASEMAP_GENERAL.roadDetail`/`roadRef`): z9- tienumerot (`vt-road-ref`, seututiet `vt-road-ref2` z11-),
-    z11- kylät (`vt-label-village`; 2026-11-14 z9-, pikkupaikat z11-, `symbol-sort-key` rank), järvien (`vt-label-lake`) ja z12- jokien nimet (`vt-label-river`),
+    z11- kylät (`vt-label-village`; 2026-11-14 z9-, pikkupaikat z11-, `symbol-sort-key` rank), järvien (`vt-label-lake`) ja z12- jokien nimet (`vt-label-river`); **7.12.2026 (päätös 128):** revontulimatkailun paikkakunnat (Pello, Kittilä, Levi, Inari, Abisko, Lyngseidet, Kautokeino ym.; tiilissä jo aikaiset Tromssa/Kiiruna/Alta EIVÄT listassa) omasta luettelosta `AURORA_PLACES` zoomista 5,5 (`vt-label-aurora`, kaupunkien alla törmäyksissä; samat nimet suodatetaan tiilitasoista alueella, `auroraPlacesTileFilter`),
     z12- paikallistiet (`vt-road-local`), z13- huoltotiet, metsäautotiet (katko), polut (piste), rakennukset,
     kylänosat (`vt-label-hamlet`), z14- kadunnimet (`vt-road-name`). Pienet tiet ja rakennukset PILVIEN ALLA
     (ei `VT_OVER_CLOUD_IDS`:ssä), pää- ja seututiet pilvien päällä kuten ennen; nimet `GENERAL_VT_LABEL_IDS`.
@@ -1445,7 +1445,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     avautuessa soitin upotetaan HETI (`openCameraCard` -> `playCameraVideo()`, ei jos
     `camNoBroadcast`), `embed/youtube.html`: `autoplay=1&mute=1&controls=0&playsinline=1&rel=0&fs=0`;
     iframe poistetaan kortin sulkiessa (`stopCameraVideo()`); soitinta ei peitetä, "Katso
-    YouTubessa" säilyy; ei tuoreustekstiä. Ruudukossa EI toistomerkkiä eikä soitinta (tyyppimerkki
+    YouTubessa" säilyy; ei tuoreustekstiä. (Päätös 141, 7.12.2026: ruudukon videokameroilla kansikuva tummennetun verhon takana + toistokuvake ja "Avaa live" `cam.openLive`, Video-merkki piilossa.) Ruudukossa EI toistomerkkiä eikä soitinta (tyyppimerkki
     "Video" riittää), kulmamerkki `.rv-cam-type` 10 px ilman lihavointia, tausta `--scrim` 78 %.
     Videokamerat 2026-10-17: Utsjoki, Posio, Aurora Reykjavík, Lyngen North,
     Oulu Nallikari (camera-status: kuva ei muuttunut vuorokausiin).
@@ -1526,7 +1526,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     aina näkyvissä, `CAM_DOT`) + `cameras` (symbol). Kaikki kamerat samanarvoisia
     (järjestys = tunnisteen aakkosjärjestys `camOrder`). Iso kuvake EI SAA vaihtua
     pieneksi lähemmäs zoomatessa -> raja-zoom lasketaan etukäteen (`camBigZoom()`,
-    `CAM_BIG`), näkyvyys feature-state `op` + oma 300 ms häivytys
+    `CAM_BIG`), koko feature-state `op` + pompahdus (päätös 139, 7.12.2026: kiekko = circle-taso `cameras-dot`, kuvakkeessa vain symboli, easeOutBack 420 ms, vähennetty liike 150 ms)
     (`updateCameraIcons()`); MapLibren oma törmäystarkistus antoi ketjureaktion
     takia vaihtoja. Napautus `cameraAtPoint()` (näkyvä kuvake, sitten piste
     44 px alueella). `queryRenderedFeatures` vaatii

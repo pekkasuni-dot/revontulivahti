@@ -1,8 +1,8 @@
-# Näkyvyystyökalu, vaihe 1 (päätös 133)
+# Näkyvyystyökalu, vaihe 1 (päätös 147)
 
 Päiväys 3.12.2026. Haara `claude/nakyvyystyokalu`. Ei mainissa, ei PR:ää (toimeksiannon kohta 0).
 
-> **4.12.2026 (päätös 134):** yhdistetty haaraan `feature/guide` (esikatselu `claude/guide`); päätös 121 → 133, §9.9 → §9.11.
+> **4.12.2026 (päätös 148):** yhdistetty haaraan `feature/guide` (esikatselu `claude/guide`); päätös 121 → 133, §9.9 → §9.11.
 > Kiinteä sääntö muutettu esilaskennan säännöksi (≥ 120°, horisontti ≤ 10°, 3000 m); alla olevat 60° / 3° -luvut ovat 3.12. tilanne.
 Kaikki muutokset ovat **verkkopuolta** (index.html, i18n.js, aurora-core.js, features.js, sw.js) ja uusi Cloudflare Worker.
 Natiivipuolelle ei muutoksia, uutta TestFlight- tai Android-käännöstä ei tarvita. Hälytyksiin ja Nyt / Tänä yönä / 7 vrk
@@ -107,7 +107,7 @@ niin ajan vertailun ja kirjaan erot.
    - tai koneelta: `cd workers/mml && npx wrangler secret put MML_API_KEY`
 3. **Julkaisu**: kerro, kun avain on asetettu. Käynnistän työnkulun `deploy-mml.yml` haaralta (muutos tiedostoon
    `.github/mml-worker.env`) ja luen lokista, toimivatko tiilet. Työnkulkua ei ole vielä ajettu.
-4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `guide` (4.12. alkaen, päätös 134; ennen `nakyvyystyokalu`), sitten Asetukset > Guide-tila (testi).
+4. **Puhelintesti Aurora Devissä**: Asetukset > Kehitysversio / Lähde > haara `guide` (4.12. alkaen, päätös 148; ennen `nakyvyystyokalu`), sitten Asetukset > Guide-tila (testi).
    Tarkistettavat: säätimen veto ja haptiikka, laskennan kesto, paneelin korkeus kotipalkin kanssa, kartan liikuttaminen
    työkalun aikana, ilmakuvan latautuminen ja värit.
 5. **MML-kysely** (§9.11): rajapinnan käyttö maksullisessa sovelluksessa ja hakumäärät. Avoimen rajapinnan ehdoissa
@@ -140,7 +140,7 @@ Avoimet:
 8. Ennen mainiin yhdistämistä poistettava: `.github/workflows/nakyvyys-selvitys.yml`, `.github/nakyvyys-selvitys.env`,
    `scripts/nakyvyys-probe.py`, `scripts/nakyvyys-probe.sh`. Raportin kuvat (`docs/raportit/kuvat-nakyvyys/`, 7,7 Mt) kannattaa poistaa tai pienentää ennen yhdistämistä.
 
-## Jatko 1 (4.12.): 1° ja sulkeutuvat suunnat (päätös 135)
+## Jatko 1 (4.12.): 1° ja sulkeutuvat suunnat (päätös 149)
 
 Peruste: Pekan puhelintesti 4.12. Kulma 0°, etäisyys 1000 m saaren suuntaan: sektoria ei näkynyt, vaikka ennen saarta oli
 noin 500 m avointa vettä. 5°:n suuntaväli oli myös karkea. Tehty ensin haarassa `claude/nakyvyystyokalu` (päätös 126),
@@ -148,7 +148,7 @@ siirretty Guide-haaraan (`claude/guide` = `feature/guide`) numerolla 135, koska 
 
 **Muutokset (kaikki verkkopuolta, ei natiivimuutoksia; näkyy Dev-versiossa esikatselusta `guide` heti)**
 - Laskenta: 181 suuntaa 1°:n välein (68,0° N pohjoispuolella koko kehä 360 suuntaa; ennen 37 / 72 suuntaa 5°:n välein).
-  Sektorin leveys = auki olevien suuntien määrä × 1°. Kiinteä sääntö (≥ 120°, horisontti ≤ 10°, 3000 m, päätös 129) ennallaan,
+  Sektorin leveys = auki olevien suuntien määrä × 1°. Kiinteä sääntö (≥ 120°, horisontti ≤ 10°, 3000 m, päätös 143) ennallaan,
   hyväksyntäleveys (suuntien määrä − 1) × 1°. Siirtoehdotus ja hyväksyntä käyttävät samaa 1°:n laskentaa.
 - Sulkeutumisetäisyys: profiili laskee jokaiselle suunnalle ja jokaiselle säätimen kulmalle (0–12°, 0,5°:n välein, 25 arvoa)
   ensimmäisen etäisyyden, jossa horisontti ylittää kulman (10 m:n tarkkuus). Säätimen veto ei käynnistä laskentaa.
@@ -183,7 +183,7 @@ Rovaniemen alue uudelleen ennen koko alueen ajoa (§9.7). Siihen asti työkalun 
 **Puhelimella tarkistettava:** saaren tapaus (vesi piirtyy rantaan asti), säätimen veto 1°:n piirrolla (sujuvuus), laskenta-aika
 myös 68° N pohjoispuolella (360 suuntaa).
 
-## Jatko (4.12., päätös 136): ulkoasu, paneeli, ohje ja kamerat
+## Jatko (4.12., päätös 150): ulkoasu, paneeli, ohje ja kamerat
 
 Peruste: Pekan puhelintesti 4.12. (erilliset kiilat irrallisen näköisiä, tekstit kasautuivat loitonnettaessa, säätimien merkitys
 ei selvinnyt, kameroita ei voinut avata, huonon näkyvyyden paikassa ei näkynyt analyysiä). Haara `claude/guide` = `feature/guide`,
@@ -224,9 +224,9 @@ pilvet, tuuli, paikat ja revontulet samat ennen ja jälkeen). Todennäköinen sy
 ohitti koko napautuksen), Pekka napautti pikapalkin Kamerat-nappia, joka kytkee tason ja avaa "Kaikki kamerat" -rivin. Napautus
 kartalla avaa nyt kortin suoraan.
 
-**Miksi huonon näkyvyyden paikassa ei näkynyt analyysiä:** Pekan testiversiossa (päätökset 133/134) täyttö piirrettiin vain
-≥ 10°:n koko matkan sektoreista. Kun kaikki sektorit olivat kapeampia, kartalle tuli vain huomautus. Päätös 135 korjasi täytön
-(kaikki suunnat sulkeutumisetäisyyteen), päätös 136 piirtää alueen aina ja kertoo, jos kaikki sulkeutuu alle 100 m:ssä.
+**Miksi huonon näkyvyyden paikassa ei näkynyt analyysiä:** Pekan testiversiossa (päätökset 147/148) täyttö piirrettiin vain
+≥ 10°:n koko matkan sektoreista. Kun kaikki sektorit olivat kapeampia, kartalle tuli vain huomautus. Päätös 149 korjasi täytön
+(kaikki suunnat sulkeutumisetäisyyteen), päätös 150 piirtää alueen aina ja kertoo, jos kaikki sulkeutuu alle 100 m:ssä.
 
 **Testit**
 - `tests/nakyvyys.test.mjs` 30/30 (5 uutta): yksi monikulmio myös aukkojen kanssa ja koko kehällä, erotinviivat vain ≥ 10° koko matkan

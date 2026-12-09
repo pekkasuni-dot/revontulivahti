@@ -1,6 +1,6 @@
 # Aurora-mml (Cloudflare Worker)
 
-Välittää Maanmittauslaitoksen ortokuvatiilet (WMTS `ortokuva`, CC BY 4.0) sovelluksen ilmakuvapohjaksi (päätös 133, Guide).
+Välittää Maanmittauslaitoksen ortokuvatiilet (WMTS `ortokuva`, CC BY 4.0) sovelluksen ilmakuvapohjaksi (päätös 147, Guide).
 MML:n rajapinta vaatii API-avaimen. Avain on vain tämän Workerin salaisuutena `MML_API_KEY`, ei repossa eikä sovelluksessa.
 
 - `GET /orto/{z}/{x}/{y}.jpg` -> tiili (zoom 5–18, vain Suomen alue; muu 404)

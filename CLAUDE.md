@@ -319,6 +319,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `runNeed`; alue kopioitu, testi vertaa), sähköposti Cloudflare `send_email` + tila KV `VALVONTA`, sidonnat julkaisussa vain kun repon muuttuja
   `AJASTIN_VALVONTA` = on; osoitteet Workerin salaisuuksina (`ALERT_MAIL_TO/FROM`), testi `ALERT_MAIL_TEST`. Simulaatio `scripts/halytys-simulaatio.mjs`,
   raportti docs/raportit/HALYTYSSIMULAATIO-1.md. Viestin muoto ja aiheet EIVÄT saa muuttua (kaupan 1.0 lukee ne).
+  **Bz vain tuoreena (2026-12-11, päätös 154):** Bz-hälytys lähtee vain, kun Bz on tuore samassa ajossa (`bzLv != null`); odottava tila säilyy katkon yli. Raportin `south` vain tuoreesta. Loki `diag.bzv.bzAt/btAt`. Testi `tests/fcm-alerts.test.mjs` "päätös 154".
   **Hälytysalue (2026-11-22, 4.9):** `AuroraCore.ALERT_REGION` = ainoa aluevakio (sovellus + `FCM_ALERT_CFG.region`); `alertTopicsFor`
   ohittaa alueen ulkopuoliset paikat, Hälytykset-näkymä näyttää `alerts.outside`/`alerts.region`. Laajennus = vakion muutos (MUISTIO-julkaisukorjaukset-5.md).
   **Hälytysajon vahti (2026-11-22, 4.14):** `FcmAlerts.dataWatch` -> `alert-fcm.yml` viimeinen vaihe punaiseksi, jos pimeällä kaikki mallit tai OVATION vanhoja.

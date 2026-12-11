@@ -471,7 +471,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   Sovelluksen rajat: `MONITORING_STALE_THRESHOLD_MS` 35 min, `STILL.maxAgeMs` 45 min. Peruste ja ajomäärät:
   OHJE-ajastin.md "Kameratarkistuksen tahti". - GitHubin oma `schedule`
   toteutui vain 3-5 h välein. Worker käynnistää työnkulut `workflow_dispatch`illa
-  ja ohittaa, jos edellinen ajo on kesken. GitHubin cronit varalla, harvennettu 2026-10-26 ja 2026-11-23
+  ja ohittaa, jos edellinen ajo on kesken (päätös 155: ei, jos ajo yli 3 h vanha = GitHubin haamuajo, `ACTIVE_MAX_AGE_MS`). GitHubin cronit varalla, harvennettu 2026-10-26 ja 2026-11-23
   (hälytykset, kamerat, ennustevertailu ja kpcal-loki 3 h, ECMWF 2x vrk, 7 vrk 1x vrk, ICON-EU/HARMONIE 6 h;
   OHJE-ajastin.md "Toimintavarmuus") + `vahti`-job (`.github/actions/ajastin-vahti`), joka ohittaa
   varaajon, jos ajastin ajoi hiljattain. Uusi ajastettu työnkulku -> lisää

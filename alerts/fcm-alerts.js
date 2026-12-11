@@ -280,6 +280,8 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     // Loki 13.11.: Bz-ehdon osat rajoineen (vain luku) ja Nyt-ehdon paras arvo koko alueelta.
     bzv: hint ? {mean: hint.trend ? r1(hint.trend.mean) : null, southMin: hint.trend ? hint.trend.southMin : null,
       bt: hint.btRow ? r1(hint.btRow.bt) : null, fresh: !!hint.fresh,
+      // Päätös 154: uusimman Bz- ja Bt-rivin aika (ISO) -> katkon pituus näkyy lokista.
+      bzAt: hint.magRow ? new Date(hint.magRow.t).toISOString() : null, btAt: hint.btRow ? new Date(hint.btRow.t).toISOString() : null,
       limits: {bzMax: cfg.coming.bzMax, southMin: cfg.coming.southMin}, old: cfg.coming.old} : null,
     nowMax: null, nowNear: 0,
     // Päätös 57/116: OVATION-raja luokittain; blocked = ruudut, joissa Bz-hälytys olisi lähtenyt (pimeä + pilvisääntö + aseistettu
@@ -353,7 +355,9 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       if(!on) c.armed = null;
     }
     // Aseistetut ja yhä voimassa olevat luokat. Päätös 116: lähetysluokka = niistä tiukin, jonka OVATION-raja täyttyy.
-    const armedLv = C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed && s.coming[l].on);
+    // Päätös 154 (11.12.2026): lähetys vain, kun Bz on tuore TÄSSÄ ajossa (bzLv != null). Tila (on/armed) säilyy katkon yli,
+    // mutta katkon aikana ei lähetetä: 11.12. klo 15.05 UTC NOAA:n magnetometrikatkossa lähti 57 Bz-hälytystä vanhalla tilalla.
+    const armedLv = bzLv == null ? [] : C.ALERT_SENS.levels.filter(l => s.coming[l] && s.coming[l].armed && s.coming[l].on);
     const ovLv = ovationLevel(C, p, cfg);
     let bzSendLv = null;
     for(const l of armedLv) if(ovLv && C.levelAtLeast(ovLv, l)) bzSendLv = l;
@@ -385,7 +389,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
           kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null,
           report: {...report(cell, mj, new Date(now.getTime() + (at[lead] || cfg.coming.leadMin[0]) * 60e3), comingModels, 'bz'),
             cloud: cj.value == null ? null : Math.round(cj.value),   // päätös 74: sama mediaani kuin ehdossa
-            ok: cj.count, avail: cj.avail, lv: bzSendLv, south: hint && hint.trend ? hint.trend.southMin : null}});
+            ok: cj.count, avail: cj.avail, lv: bzSendLv}});   // päätös 154: south = sw.south (vain tuoreesta, kuten bzm/bt)
       }
     }
     if(WATCH_CELLS.includes(cell.key)){

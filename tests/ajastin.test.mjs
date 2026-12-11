@@ -48,6 +48,11 @@ test('kesken oleva ajo estää uuden käynnistyksen', () => {
   assert.equal(hasActiveRun({workflow_runs: [{status: 'completed'}, {status: 'in_progress'}]}), true);
   assert.equal(hasActiveRun({workflow_runs: [{status: 'queued'}]}), true);
   assert.equal(hasActiveRun({}), false);
+  // päätös 155: haamuajo (jonossa yli 3 h) ei estä käynnistystä
+  const now = Date.parse('2026-12-11T17:45:00Z');
+  assert.equal(hasActiveRun({workflow_runs: [{status: 'queued', created_at: '2026-12-07T19:15:11Z'}]}, now), false);
+  assert.equal(hasActiveRun({workflow_runs: [{status: 'queued', created_at: '2026-12-11T17:40:00Z'}]}, now), true);
+  assert.equal(hasActiveRun({workflow_runs: [{status: 'in_progress', created_at: '2026-12-11T15:00:00Z'}]}, now), true);
 });
 
 // Päätös 55 (2026-11-15): kameratahti auringon korkeuden mukaan.

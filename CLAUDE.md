@@ -319,6 +319,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `runNeed`; alue kopioitu, testi vertaa), sähköposti Cloudflare `send_email` + tila KV `VALVONTA`, sidonnat julkaisussa vain kun repon muuttuja
   `AJASTIN_VALVONTA` = on; osoitteet Workerin salaisuuksina (`ALERT_MAIL_TO/FROM`), testi `ALERT_MAIL_TEST`. Simulaatio `scripts/halytys-simulaatio.mjs`,
   raportti docs/raportit/HALYTYSSIMULAATIO-1.md. Viestin muoto ja aiheet EIVÄT saa muuttua (kaupan 1.0 lukee ne).
+  **Bz vain tuoreena (2026-12-11, päätös 154):** Bz-hälytys lähtee vain, kun Bz on tuore samassa ajossa (`bzLv != null`); odottava tila säilyy katkon yli. Raportin `south` vain tuoreesta. Loki `diag.bzv.bzAt/btAt`. Testi `tests/fcm-alerts.test.mjs` "päätös 154".
   **Hälytysalue (2026-11-22, 4.9):** `AuroraCore.ALERT_REGION` = ainoa aluevakio (sovellus + `FCM_ALERT_CFG.region`); `alertTopicsFor`
   ohittaa alueen ulkopuoliset paikat, Hälytykset-näkymä näyttää `alerts.outside`/`alerts.region`. Laajennus = vakion muutos (MUISTIO-julkaisukorjaukset-5.md).
   **Hälytysajon vahti (2026-11-22, 4.14):** `FcmAlerts.dataWatch` -> `alert-fcm.yml` viimeinen vaihe punaiseksi, jos pimeällä kaikki mallit tai OVATION vanhoja.
@@ -470,7 +471,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   Sovelluksen rajat: `MONITORING_STALE_THRESHOLD_MS` 35 min, `STILL.maxAgeMs` 45 min. Peruste ja ajomäärät:
   OHJE-ajastin.md "Kameratarkistuksen tahti". - GitHubin oma `schedule`
   toteutui vain 3-5 h välein. Worker käynnistää työnkulut `workflow_dispatch`illa
-  ja ohittaa, jos edellinen ajo on kesken. GitHubin cronit varalla, harvennettu 2026-10-26 ja 2026-11-23
+  ja ohittaa, jos edellinen ajo on kesken (päätös 155: ei, jos ajo yli 3 h vanha = GitHubin haamuajo, `ACTIVE_MAX_AGE_MS`). GitHubin cronit varalla, harvennettu 2026-10-26 ja 2026-11-23
   (hälytykset, kamerat, ennustevertailu ja kpcal-loki 3 h, ECMWF 2x vrk, 7 vrk 1x vrk, ICON-EU/HARMONIE 6 h;
   OHJE-ajastin.md "Toimintavarmuus") + `vahti`-job (`.github/actions/ajastin-vahti`), joka ohittaa
   varaajon, jos ajastin ajoi hiljattain. Uusi ajastettu työnkulku -> lisää

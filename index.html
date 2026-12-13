@@ -1829,8 +1829,8 @@
       <span class="al-nav-l" data-i18n="settings.intro">Näytä opastus</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
     <!-- Dev-version testaustila (2026-11-15, päätös 53): Pro-tila (testi) näkyy VAIN Dev-käännöksessä (DEV_BUILD), oletus pois
-         (= kauppaversion näkymä, Ilmainen); Kehittäjätyökalut-kytkin vasta versionumeron viidellä napautuksella (rv-dev-unlock),
-         oletus pois (rv-dev-tools). Kauppaversiossa ei kumpaakaan. -->
+         (= kauppaversion näkymä, Ilmainen); Kehittäjätyökalut-kytkin näkyy ja on oletuksena päällä (päätös 156, rv-dev-tools '0' = pois);
+         versionumeron viisi napautusta piilottaa sen (rv-dev-unlock). Kauppaversiossa ei kumpaakaan. -->
     <button class="sw-row" id="proTestSwitch" type="button" role="switch" aria-checked="false" hidden>
       <span class="sw-txt" data-i18n="settings.proTest">Pro-tila (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
@@ -1872,7 +1872,7 @@
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
     <div id="devRow" hidden><div class="set-sub" id="devSrcLabel" data-i18n="dev.source">Lähde</div>
       <div class="dev-list" id="devSeg" role="radiogroup" aria-labelledby="devSrcLabel"></div></div>
-    <!-- Debug-tila (2026-10-31): kehitysversiossa ?debug oletuksena päällä, kytkin latainsivun kautta (rv-dev-debug). -->
+    <!-- Debug-tila (2026-10-31; päätös 156, 13.12.2026: oletus POIS): kytkin latainsivun kautta (rv-dev-debug '1' = päällä). -->
     <button class="sw-row" id="devDebugSwitch" type="button" role="switch" aria-checked="true" hidden>
       <span class="sw-txt" data-i18n="dev.debug">Debug-tila</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
@@ -2442,7 +2442,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.472';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.473';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2933,6 +2933,7 @@ const DEFAULT_CLOUD_MODEL = 'ecmwf';
    ?debug-osoitteella. Kauppaversiossa (data-native ilman data-dev) false: ei Pro-kytkintä, ei kehittäjätyökaluja.
    HUOM: data-testbuild (TestFlight / AAB) EI enää avaa testinäkymää: TestFlight-käännös on sama binääri, joka
    lähetetään kauppaan.
+   (Päätös 156, 13.12.2026, KORVAA oletukset: Dev-käännöksessä kehittäjätyökalut oletuksena päällä, Debug-tila pois.)
    DEV_TOOLS = kehittäjätyökalut (Kehittäjä-näkymä, ?debug-paneeli, kartan testitiedot, Pro-tilan kolme tilaa,
    napautusalueet, turva-alueet, natiivi tasovalikko, hälytysten kehitystiedot). Dev-käännöksessä tallennettu
    rv-dev-tools ('1' = päällä, oletus pois); kytkin #devToolsSwitch näkyy vasta, kun versionumeroa on napautettu
@@ -2946,11 +2947,16 @@ const guideOn = () => Features.canUse('guideAnalysis');
 const DEV_TOOLS_KEY = 'rv-dev-tools', DEV_UNLOCK_KEY = 'rv-dev-unlock';
 const DEV_LOADER = !!document.documentElement.dataset.dev;
 const DEV_BUILD = DEV_LOADER || (!document.documentElement.dataset.native && new URLSearchParams(location.search).has('debug'));
+// Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut oletuksena PÄÄLLÄ (rv-dev-tools '0' = pois) ja Debug-tila
+// oletuksena POIS (rv-dev-debug '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
+// -> poistetaan tässä, jos Debug-tilaa ei ole erikseen kytketty päälle. Uusi latain toimii samoin.
+const DEV_DEBUG_KEY = 'rv-dev-debug';
+let DEV_DEBUG = false;
 const DEV_TOOLS = (() => {
   if(!DEV_LOADER) return DEV_BUILD;
-  let on = false;
-  try{ on = localStorage.getItem(DEV_TOOLS_KEY) === '1'; }catch(e){}
-  if(!on && /[?&]debug\b/.test(location.search)){
+  let on = true;
+  try{ on = localStorage.getItem(DEV_TOOLS_KEY) !== '0'; DEV_DEBUG = on && localStorage.getItem(DEV_DEBUG_KEY) === '1'; }catch(e){}
+  if(!DEV_DEBUG && /[?&]debug\b/.test(location.search)){
     const q = new URLSearchParams(location.search); q.delete('debug');
     try{ history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }catch(e){}
   }
@@ -6755,7 +6761,7 @@ async function renderDevRow(){
   $('devLabel').hidden = $('devRow').hidden = !(dev && D);
   $('devDebugSwitch').hidden = !(dev && D && typeof D.setDebug === 'function');
   if(!(dev && D)) return;
-  $('devDebugSwitch').setAttribute('aria-checked', String(!!D.debug));
+  $('devDebugSwitch').setAttribute('aria-checked', String(DEV_DEBUG));
   if(!devSources){ devSources = await D.list(); if(!devSources.includes(dev) && dev !== 'main') devSources.push(dev); }
   // Valintarivit (11.11.2026): yksi haara per rivi, main ensin, valittu merkitty (role=radio, aria-checked).
   const opts = ['main', ...devSources.filter(n => n !== 'main')];
@@ -6781,9 +6787,10 @@ $('proTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSe
 // Guide pois -> Pro (Guide sisältää Pron; Pro-kytkin erikseen pois -> Ilmainen).
 $('guideTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'guide' ? 'pro' : 'guide'); } });
 // Kehittäjätyökalut päälle/pois: tallennus + uudelleenlataus (latain lisää/poistaa ?debug, DEV_TOOLS luetaan käynnistyksessä).
-function setDevTools(on){
+// keep = kytkin pysyy näkyvissä (päätös 156: kytkimestä pois kytketyn voi kytkeä takaisin); versionumeron napautukset piilottavat.
+function setDevTools(on, keep = true){
   if(!DEV_LOADER) return;
-  try{ localStorage.setItem(DEV_TOOLS_KEY, on ? '1' : '0'); if(on) localStorage.setItem(DEV_UNLOCK_KEY, '1'); }catch(e){}
+  try{ localStorage.setItem(DEV_TOOLS_KEY, on ? '1' : '0'); localStorage.setItem(DEV_UNLOCK_KEY, on || keep ? '1' : '0'); }catch(e){}
   location.reload();
 }
 $('devToolsSwitch').addEventListener('click', () => setDevTools(!DEV_TOOLS));
@@ -6796,7 +6803,7 @@ function devVersionTap(){
   DEV_TAP.n = now - DEV_TAP.last <= DEV_TAP.gapMs ? DEV_TAP.n + 1 : 1; DEV_TAP.last = now;
   if(DEV_TAP.n < DEV_TAP.need) return;
   DEV_TAP.n = 0;
-  if(DEV_TOOLS && devUnlocked){ try{ localStorage.setItem(DEV_UNLOCK_KEY, '0'); }catch(e){} setDevTools(false); return; }
+  if(DEV_TOOLS && devUnlocked){ setDevTools(false, false); return; }
   devUnlocked = !devUnlocked;
   try{ localStorage.setItem(DEV_UNLOCK_KEY, devUnlocked ? '1' : '0'); }catch(e){}
   try{ haptic.impact(); }catch(e){}
@@ -6854,7 +6861,7 @@ $('devBlockPrimarySwitch').addEventListener('click', () => {
   try{ if(dataMirror.block) localStorage.removeItem(DEV_BLOCK_PRIMARY_KEY); else localStorage.setItem(DEV_BLOCK_PRIMARY_KEY, '1'); }catch(e){}
   setTimeout(() => location.reload(), 150);
 });
-$('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!D.debug); });
+$('devDebugSwitch').addEventListener('click', ()=>{ const D = window.RV_DEV; if(D && D.setDebug) D.setDebug(!DEV_DEBUG); });
 // Korkeuden vaihto (tasovalikko). Tuuli kytkeytyy päälle.
 function setWindLevel(lvl){
   if(lvl !== 'surface' && !proGate('windLevels', () => setWindLevel(lvl))) return;

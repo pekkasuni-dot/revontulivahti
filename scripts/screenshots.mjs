@@ -4221,6 +4221,8 @@ for(const size of sizes){
     if(state === 'dev-testaustila' || state === 'dev-kauppa') await ctx.addInitScript(dev => {
       if(dev) window.RV_DEV = {source: 'main', debug: true, list: async () => [], set(){}, setDebug(){}};
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
+      // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
+      try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
     if(state === 'kehittaja') await ctx.addInitScript(() => {
       // Dev-latain simuloituna: 5 esikatseluhaaraa, valittuna claude/esim-c; Haptics kirjaa kutsut.

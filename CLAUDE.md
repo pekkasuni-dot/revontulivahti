@@ -47,7 +47,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `?v=<index.html:n tiiviste>` (index.html itse `no-store`) -> ei uutta index.html:ää + vanhaa i18n.js:ää (avaimet raakoina). **2026-10-31:** Xcode-konfiguraatio `Dev` +
   jaettu scheme "Aurora Dev" (tunniste, `APP_DISPLAY_NAME`, kuvake `AppIcon-Dev` = DEV-nauha, `app-icons.mjs --dev-only`),
   käännös `ios-dev.yml` (kutsuu ios-testflight.yml `dev: true`, build = 1000 + oma ajonumero), `?debug` oletuksena
-  päällä (latain, kytkin `#devDebugSwitch`, `rv-dev-debug`). **Android (2026-11-01):** `android-dev.yml` (kutsuu android-aab.yml
+  päällä (latain, kytkin `#devDebugSwitch`, `rv-dev-debug2`). **Android (2026-11-01):** `android-dev.yml` (kutsuu android-aab.yml
   `dev: true`) -> Gradle `-PappDev=1` (`applicationIdSuffix .dev`, manifestin `${appLabel}/${appIcon}/${appRoundIcon}`,
   `ic_launcher_dev*`), APK-artefakti `aurora-dev-apk-<1000+ajo>` + mainista Releases-esijulkaisu `aurora-dev` (pysyvä linkki
   `releases/download/aurora-dev/aurora-dev.apk`, release-job `contents: write`), allekirjoitus repon pysyvällä Dev-avaimella `android/app/aurora-dev.keystore`. **Raportoi jokaisesta muutoksesta, onko se
@@ -145,7 +145,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
   Pro-näkymän avautuessa; Applen hallinnassa tehty peruutus ei tuota ostotapahtumaa eikä kuuntelijakutsua.
-  **Dev-oletukset (2026-12-13, päätös 156, KORVAA alla olevat oletukset):** Dev-latainversiossa `DEV_TOOLS` oletuksena PÄÄLLÄ (`rv-dev-tools` '0' = pois, kytkin näkyy ilman napautuksia) ja Debug-tila `DEV_DEBUG` oletuksena POIS (`rv-dev-debug` '1' = päällä; index.html poistaa vanhan lataimen `?debug`in). Testi `--states=dev-testaustila`.
+  **Dev-oletukset (2026-12-13, päätös 156, KORVAA alla olevat oletukset):** Dev-latainversiossa `DEV_TOOLS` oletuksena PÄÄLLÄ (`rv-dev-tools` '0' = pois, kytkin näkyy ilman napautuksia) ja Debug-tila `DEV_DEBUG` oletuksena POIS (`rv-dev-debug2` '1' = päällä; vanhaa `rv-dev-debug`-avainta EI lueta, koska se voi olla '1' aiemmasta kytkennästä; index.html poistaa vanhan lataimen `?debug`in). Testi `--states=dev-testaustila`.
   **DEV-VERSION TESTAUSTILA (2026-11-15, päätös 53, KORVAA alla olevat PRO_TEST_UI/data-testbuild-ehdot):** `DEV_BUILD` =
   `<html data-dev>` (Dev-latain) tai selain ilman `data-native` + `?debug`; `DEV_TOOLS` = kehittäjätyökalut (Dev: `rv-dev-tools`, oletus
   pois; selain: `?debug`), `PRO_TEST_UI = DEV_TOOLS`, `DEV_UI = DEV_TOOLS`. Asetuksissa näkyvä `#proTestSwitch` "Pro-tila (testi)" vain
@@ -286,7 +286,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   vanha käännös ilman lisäosaa -> ohjeteksti). Kehitystiedot (aiheet, kokeiluvaihe) vain `PRO_TEST_UI`. Testi `--states=halytysasetukset`.
   **Kehittäjä-näkymä (2026-11-11, päätös 43):** Asetusten viimeinen rivi `#devNavRow` "Kehittäjä ›" (vain `DEV_UI` = PRO_TEST_UI tai
   `data-dev`) -> `#devView` (LM_VIEWS, takaisin Asetuksiin): Pro-tila, Lähde (valintarivit `.dev-opt` `#devSeg`:ssä, main ensin), Debug-tila
-  (Dev-latain `rv-dev-debug` -> `?debug`: säätöpaneeli + `#dbgMap`), Haptiikkatesti (`hapticTest`, suora Haptics + `AppSettings.feedback`), YouTube-mittari.
+  (Dev-latain `rv-dev-debug2` -> `?debug`: säätöpaneeli + `#dbgMap`), Haptiikkatesti (`hapticTest`, suora Haptics + `AppSettings.feedback`), YouTube-mittari.
   22.11.2026 (päätös 83) POISTETTU: Natiivi tasovalikko, Napautusalueet-kytkin, Turva-alueet (testi). Uusi testirivi ->
   `#devView`iin, EI Asetusten päänäkymään. Testi `--states=kehittaja`.
   **Androidin alareuna (2026-11-11, 2. korjaus):** `--sab = max(env, --safe-area-inset-bottom, --sab-native)`; `sabFix()` asettaa

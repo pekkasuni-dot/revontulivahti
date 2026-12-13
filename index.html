@@ -1828,19 +1828,8 @@
     <button class="set-row al-nav" id="introNavRow" type="button">
       <span class="al-nav-l" data-i18n="settings.intro">Näytä opastus</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
-    <!-- Dev-version testaustila (2026-11-15, päätös 53): Pro-tila (testi) näkyy VAIN Dev-käännöksessä (DEV_BUILD), oletus pois
-         (= kauppaversion näkymä, Ilmainen); Kehittäjätyökalut-kytkin näkyy ja on oletuksena päällä (päätös 156, rv-dev-tools '0' = pois);
-         versionumeron viisi napautusta piilottaa sen (rv-dev-unlock). Kauppaversiossa ei kumpaakaan. -->
-    <button class="sw-row" id="proTestSwitch" type="button" role="switch" aria-checked="false" hidden>
-      <span class="sw-txt" data-i18n="settings.proTest">Pro-tila (testi)</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
-    </button>
-    <!-- Guide-tila (testi) (2026-12-03, päätös 149): sama periaate kuin Pro-tila (testi): vain Dev-käännös, oletus pois.
-         Päällä = Guide (sisältää Pron): näkyvyystyökalu ja ilmakuvapohja. Kaupoissa ei vielä Guide-tuotetta. -->
-    <button class="sw-row" id="guideTestSwitch" type="button" role="switch" aria-checked="false" hidden>
-      <span class="sw-txt" data-i18n="settings.guideTest">Guide-tila (testi)</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
-    </button>
+    <!-- Pro-tila (testi) ja Guide-tila (testi) -kytkimet POISTETTU 13.12.2026 (päätös 156 täydennys, Pekka): sama valinta
+         Kehittäjä-näkymän Pro-tila-segmentissä (#proTestRow: Auki / Ilmainen / Pro / Guide). -->
     <!-- RevenueCat-testikauppa (2026-11-23, päätös 68): Dev-versiossa oikea ostopolku RevenueCatin Test Storella
          (RC_KEYS.test), vaihto lataa uudelleen. Näkyy vain Dev-käännöksessä, kun testiavain on olemassa. -->
     <button class="sw-row" id="devRcSwitch" type="button" role="switch" aria-checked="false" hidden>
@@ -2437,7 +2426,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.475';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.476';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -6723,14 +6712,8 @@ $('logoBtn').addEventListener('click', () => { if(Features.hasProSubscription())
 // Kehittäjä-rivi (11.11.2026; 2026-11-15 päätös 53): vain kun kehittäjätyökalut ovat päällä (DEV_TOOLS). Kauppaversiossa ei koskaan.
 const DEV_UI = DEV_TOOLS;
 function renderProTest(){
-  // Pro-tila (testi): näkyvä kytkin Dev-käännöksessä, päällä = Pro, pois = Ilmainen (kauppaversion näkymä).
-  $('proTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;   // testikaupassa oikea oikeus ratkaisee
   $('devRcSwitch').hidden = !(DEV_LOADER && RC_KEYS.test);
   $('devRcSwitch').setAttribute('aria-checked', String(RC_DEV_MODE));
-  $('proTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'pro' || Features.getTestMode() === 'guide'));
-  // Guide-tila (testi) (päätös 149): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
-  $('guideTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;
-  $('guideTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'guide'));
   $('devNavRow').hidden = !DEV_UI;
   $('hapticTestRow').hidden = !DEV_UI;
   $('hapticAndroidRow').hidden = !(DEV_UI && hapticIsAndroidSystem());
@@ -6740,9 +6723,12 @@ function renderProTest(){
   $('errTestRow').hidden = !DEV_UI;
   $('dataMirrorDiag').hidden = !DEV_UI;
   if(DEV_UI){ renderHapticTest(); renderDataMirrorDiag(); }
-  $('testLabel').hidden = $('proTestRow').hidden = !PRO_TEST_UI;
-  if(!PRO_TEST_UI) return;
-  renderSeg($('proTestSeg'), Features.TEST_MODES.map(m => [m, t('pro.mode.' + m)]), Features.getTestMode(), setProTestMode);
+  // Pro-tila (testi) (päätös 156 täydennys 13.12.): AINOA testivalinta, Kehittäjä-näkymässä. Testikaupassa (RC_DEV_MODE)
+  // oikea oikeus ratkaisee -> piilossa. Vaihto nollaa Dev-testioston (devProTestSet) kuten poistetut kytkimet.
+  $('testLabel').hidden = $('proTestRow').hidden = !PRO_TEST_UI || RC_DEV_MODE;
+  if(!PRO_TEST_UI || RC_DEV_MODE) return;
+  renderSeg($('proTestSeg'), Features.TEST_MODES.map(m => [m, t('pro.mode.' + m)]), Features.getTestMode(),
+    m => { if(DEV_BUILD) devProTestSet({}); setProTestMode(m); });
 }
 // Kehitysversio (2026-10-30): lähde main / esikatselu/<haara> (luettelo gh-pagesin esikatselu/luettelo.json).
 // Vaihto tallentaa rv-dev-source ja lataa sovelluksen uudelleen (latainsivu hakee uuden lähteen).
@@ -6774,9 +6760,6 @@ $('devRcSwitch').addEventListener('click', () => {
   try{ localStorage.setItem(RC_DEV_KEY, RC_DEV_MODE ? '0' : '1'); }catch(e){}
   location.reload();
 });
-$('proTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'free' || Features.getTestMode() === 'open' ? 'pro' : 'free'); } });
-// Guide pois -> Pro (Guide sisältää Pron; Pro-kytkin erikseen pois -> Ilmainen).
-$('guideTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'guide' ? 'pro' : 'guide'); } });
 $('hapticTestRow').addEventListener('click', () => hapticTest());
 // Koevirhe (päätös 84): sama lähetysmuoto kuin oikealla virheellä (AuroraCore.errReportDecide), ohittaa vain laitteen
 // istunto- ja vuorokausirajan (uusi laskuri joka kerta). Workerin IP- ja päiväraja koskevat sitäkin. Tulos rivillä: HTTP-koodi.

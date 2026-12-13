@@ -121,8 +121,8 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   kiila ja kompassi vaativat kentän `sektori_suunta` (puuttuu 1. testitiedostosta, suuntaa EI arvata). Tekstit `guide.*`. Ratkaisut ARCHITECTURE.md §9.9.
   Testi `screenshots.mjs --offline --states=guide [--guide-file=<tiedosto>]` (tarkat tarkistukset vain puhelinleveydellä ja suomeksi).
   **Näkyvyystyökalu ja ilmakuva (2026-12-03, päätös 149, vaihe 1 = vain Dev, haara `claude/nakyvyystyokalu` -> `feature/guide` 4.12., EI mainissa):**
-  taso `guide` features.js:ssä (`isGuide()`, sisältää Pron, EI aukea tilassa Auki), ominaisuudet `visibilityTool` ja `basemapAerial`; Dev-kytkin
-  `#guideTestSwitch` (testitila `guide`, `guideSync()`). Laskenta VAIN aurora-core.js (`VIEW`, `viewAnalyze`, `viewFilter`, `parseGeoTiffAsync`;
+  taso `guide` features.js:ssä (`isGuide()`, sisältää Pron, EI aukea tilassa Auki), ominaisuudet `visibilityTool` ja `basemapAerial`; Dev-valinta
+  Kehittäjä > Pro-tila "Guide" (`#proTestSeg`, testitila `guide`, `guideSync()`; Asetusten `#guideTestSwitch` poistettu 13.12.2026). Laskenta VAIN aurora-core.js (`VIEW`, `viewAnalyze`, `viewFilter`, `parseGeoTiffAsync`;
   testit `tests/nakyvyys.test.mjs`), aineistot Paitulin WCS:stä ilman avainta (`VIEW_SRC`: MML korkeusmalli 10 m + Luke VMI keskipituus 16 m,
   `scalefactor=1`), Web Worker `viewWorkerGet` (varalla pääsäie). UI index.html: `openViewTool`, `#viewPanel`, `#viewTip`, tasot `VIEW_LAYERS`
   (reorderAllLayersin lopussa), värit `VIEW_STYLE` (lähtöarvot). Säätimien arvoja EI tallenneta. Ilmakuva: `MML_API` -> Worker `workers/mml`
@@ -145,7 +145,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
   Pro-näkymän avautuessa; Applen hallinnassa tehty peruutus ei tuota ostotapahtumaa eikä kuuntelijakutsua.
-  **Dev-oletukset (2026-12-13, päätös 156, KORVAA alla olevat oletukset):** Dev-latainversiossa `DEV_TOOLS` AINA PÄÄLLÄ (täydennys 13.12.: kytkin `#devToolsSwitch` ja versionumeron 5 napautusta POISTETTU, vanhat `rv-dev-tools`/`rv-dev-unlock` eivät vaikuta) ja Debug-tila `DEV_DEBUG` oletuksena POIS (`rv-dev-debug2` '1' = päällä; vanhaa `rv-dev-debug`-avainta EI lueta, koska se voi olla '1' aiemmasta kytkennästä; index.html poistaa vanhan lataimen `?debug`in). Testi `--states=dev-testaustila`.
+  **Dev-oletukset (2026-12-13, päätös 156, KORVAA alla olevat oletukset):** Dev-latainversiossa `DEV_TOOLS` AINA PÄÄLLÄ (täydennys 13.12.: kytkin `#devToolsSwitch` ja versionumeron 5 napautusta POISTETTU, vanhat `rv-dev-tools`/`rv-dev-unlock` eivät vaikuta) ja Debug-tila `DEV_DEBUG` oletuksena POIS (`rv-dev-debug2` '1' = päällä; vanhaa `rv-dev-debug`-avainta EI lueta, koska se voi olla '1' aiemmasta kytkennästä; index.html poistaa vanhan lataimen `?debug`in). Testi `--states=dev-testaustila`. **Täydennys 2 (13.12., Pekka):** Asetusten Pro-tila (testi) `#proTestSwitch` ja Guide-tila (testi) `#guideTestSwitch` POISTETTU; AINOA testivalinta = Kehittäjä-näkymän `#proTestRow` (Auki / Ilmainen / Pro / Guide, oletus Ilmainen, piilossa RevenueCat-testikaupassa `RC_DEV_MODE`, vaihto nollaa Dev-testioston `devProTestSet`).
   **DEV-VERSION TESTAUSTILA (2026-11-15, päätös 53, KORVAA alla olevat PRO_TEST_UI/data-testbuild-ehdot):** `DEV_BUILD` =
   `<html data-dev>` (Dev-latain) tai selain ilman `data-native` + `?debug`; `DEV_TOOLS` = kehittäjätyökalut (Dev: `rv-dev-tools`, oletus
   pois; selain: `?debug`), `PRO_TEST_UI = DEV_TOOLS`, `DEV_UI = DEV_TOOLS`. Asetuksissa näkyvä `#proTestSwitch` "Pro-tila (testi)" vain

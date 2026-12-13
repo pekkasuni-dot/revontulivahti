@@ -1547,7 +1547,7 @@ const STATES = {
     const ev = (f, a) => page.evaluate(f, a);
     await page.waitForTimeout(500);
     const st = await ev(() => ({on: Features.paywallOn(), pro: Features.isPro(), known: RC.known, cl: Features.canUse('cloudLayers'),
-      cfg: window.__rc.calls.filter(c => c.fn === 'configure').length, dev: !$('proTestSwitch').hidden}));
+      cfg: window.__rc.calls.filter(c => c.fn === 'configure').length, dev: !$('proTestRow').hidden}));
     if(!st.on || st.pro || !st.known || st.cl || st.cfg !== 1 || st.dev) fail('käynnistys ' + JSON.stringify(st));
     await ev(() => openProSheet('cloudLayers')); await page.waitForTimeout(300);
     await page.click('#proSheetTry'); await page.waitForTimeout(400);
@@ -1749,13 +1749,17 @@ const STATES = {
     if(await ev(() => DEV_DEBUG)) fail('Debug-tila päällä oletuksena');
     if(await ev(() => !!document.getElementById('dbgMap') && document.getElementById('dbgMap').offsetHeight > 0)) fail('kartan testitiedot näkyvät');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    for(const id of ['proTestSwitch', 'devNavRow']) if(!await vis(id)) fail(id + ' ei näy oletuksena');
-    if(await ev(() => !!document.getElementById('devToolsSwitch'))) fail('Kehittäjätyökalut-kytkin on yhä olemassa');
-    if(await ev(() => $('proTestSwitch').getAttribute('aria-checked')) !== 'false') fail('Pro-kytkin päällä oletuksena');
-    if(await ev(() => $('devDebugSwitch').getAttribute('aria-checked')) !== 'false') fail('Debug-kytkin päällä oletuksena');
+    if(!await vis('devNavRow')) fail('devNavRow ei näy oletuksena');
+    // Päätös 156 täydennys: Kehittäjätyökalut-, Pro-tila (testi)- ja Guide-tila (testi) -kytkimet poistettu Asetuksista.
+    for(const id of ['devToolsSwitch', 'proTestSwitch', 'guideTestSwitch'])
+      if(await ev(i => !!document.getElementById(i), id)) fail(id + ' on yhä olemassa');
     await page.screenshot({path: page.__shot('oletus')});
-    await page.click('#proTestSwitch'); await page.waitForTimeout(400);
-    if(await ev(() => Features.getTestMode()) !== 'pro') fail('kytkin ei asettanut Pro-tilaa');
+    await page.click('#devNavRow'); await page.waitForTimeout(400);
+    if(!await vis('proTestRow')) fail('Pro-tila-valinta ei näy Kehittäjä-näkymässä');
+    if(await ev(() => $('devDebugSwitch').getAttribute('aria-checked')) !== 'false') fail('Debug-kytkin päällä oletuksena');
+    if(await ev(() => [...$('proTestSeg').children].map(b => b.getAttribute('aria-checked')).join()) !== await ev(() => Features.TEST_MODES.map(m => String(m === 'free')).join())) fail('valinta ei ole Ilmainen');
+    await page.click('#proTestSeg button:nth-child(' + (await ev(() => Features.TEST_MODES.indexOf('pro')) + 1) + ')'); await page.waitForTimeout(400);
+    if(await ev(() => Features.getTestMode()) !== 'pro') fail('valinta ei asettanut Pro-tilaa');
     if(await ev(() => $('proChip').hidden)) fail('PRO-kyltti ei näy');
     // Vanha tallennettu rv-dev-tools '0' (poistetusta kytkimestä) ei saa enää piilottaa työkaluja.
     await Promise.all([page.waitForEvent('load'), ev(() => { localStorage.setItem('rv-dev-tools', '0'); localStorage.setItem('rv-dev-unlock', '0'); location.reload(); })]);
@@ -1778,12 +1782,11 @@ const STATES = {
     if(await ev(() => Features.canUse('visibilityTool') || Features.canUse('basemapAerial'))) fail('Guide-ominaisuus auki ilman Guide-tasoa');
     await ev(() => setProTestMode('pro'));
     if(await ev(() => Features.canUse('visibilityTool'))) fail('näkyvyystyökalu auki Pro-tasolla');
-    // Guide-tila (testi) -kytkin Asetuksissa
+    // Guide Kehittäjä-näkymän Pro-tila-valinnasta (päätös 156 täydennys: Asetusten Guide-tila (testi) poistettu)
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    if(await ev(() => $('guideTestSwitch').hidden)) fail('Guide-tila (testi) ei näy Dev-versiossa');
-    await ev(() => $('guideTestSwitch').scrollIntoView({block: 'center'}));
-    await page.click('#guideTestSwitch'); await page.waitForTimeout(300);
-    if(await ev(() => Features.getTestMode()) !== 'guide') fail('kytkin ei asettanut Guide-tilaa');
+    await page.click('#devNavRow'); await page.waitForTimeout(400);
+    await page.click('#proTestSeg button:nth-child(' + (await ev(() => Features.TEST_MODES.indexOf('guide')) + 1) + ')'); await page.waitForTimeout(300);
+    if(await ev(() => Features.getTestMode()) !== 'guide') fail('valinta ei asettanut Guide-tilaa');
     await page.screenshot({path: page.__shot('kytkin')});
     await ev(() => closeMenu()); await page.waitForTimeout(300);
     await openLayers(page); await page.waitForTimeout(300);
@@ -1996,7 +1999,7 @@ const STATES = {
     await ev(() => { localStorage.setItem('rv-basemap', 'aerial'); localStorage.setItem('rv-pro-test', 'guide'); state.basemap = 'aerial'; aerialSync(); setPoint(66.52, 25.8); openViewTool(66.52, 25.8); });
     await page.waitForTimeout(600);
     if(await ev(() => DEV_BUILD || Features.isGuide() || Features.canUse('visibilityTool') || Features.canUse('basemapAerial'))) fail('Guide auki kauppaversiossa');
-    if(await ev(() => !$('guideTestSwitch').hidden)) fail('Guide-tila (testi) näkyy');
+    if(await ev(() => !$('proTestRow').hidden)) fail('Pro-tila-valinta näkyy');
     if(await ev(() => view.on || !$('viewPanel').hidden || !!document.querySelector('.cf-view') || !!map.getLayer('mml-orto') || document.body.classList.contains('aerial'))) fail('työkalu tai ilmakuva käytössä');
     await openLayers(page); await page.waitForTimeout(300);
     if(await ev(() => !!document.querySelector('#lmBody [data-act="basemap"]'))) fail('Pohjakartta näkyy tasovalikossa');
@@ -2011,7 +2014,7 @@ const STATES = {
     if(await ev(() => Features.getTestMode()) !== 'open') fail('Pro-tila ei ole Auki');
     await ev(() => { localStorage.setItem('rv-dev-tools', '1'); localStorage.setItem('rv-dev-unlock', '1'); for(let i = 0; i < 6; i++) $('setVersion').click(); });
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    for(const id of ['proTestSwitch', 'devNavRow'])
+    for(const id of ['proTestRow', 'devNavRow'])
       if(await ev(i => !document.getElementById(i).hidden, id)) fail(id + ' näkyy kauppaversiossa');
     console.log('dev-kauppa: OK');
   },

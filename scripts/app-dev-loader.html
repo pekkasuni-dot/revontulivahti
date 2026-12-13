@@ -36,7 +36,7 @@
   var base = src === 'main' ? PAGES + 'dev/' : PAGES + 'esikatselu/' + src + '/';
   // Debug-tila (2026-10-31; päätös 156, 13.12.2026: oletus POIS): ?debug (kehittäjäpaneeli, kartan testitiedot).
   // Sovellus lukee sen location.searchista -> asetetaan osoitteeseen ennen sivun kirjoitusta. '1' = päällä.
-  var DKEY = 'rv-dev-debug', debug = false;
+  var DKEY = 'rv-dev-debug2', debug = false;
   try{ debug = localStorage.getItem(DKEY) === '1'; }catch(e){}
   try{ history.replaceState(null, '', location.pathname + (debug ? '?debug' : '')); }catch(e){}
   // Sovelluksen asetusrivi (index.html #devRow) lukee tämän: nykyinen lähde, luettelo, vaihto.

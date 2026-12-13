@@ -2426,7 +2426,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.476';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.477';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2944,12 +2944,20 @@ const DEV_TOOLS = (() => {
     const q = new URLSearchParams(location.search); q.delete('debug');
     try{ history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }catch(e){}
   }
+  // Korjaus 2 (13.12.): vanha latain lukee rv-dev-debug ('0' = ei ?debugia) -> pidetään se kytkimen mukaisena,
+  // jotta vanha APK lakkaa lisäämästä ?debugia seuraavasta käynnistyksestä alkaen.
+  try{ localStorage.setItem('rv-dev-debug', DEV_DEBUG ? '1' : '0'); }catch(e){}
   return true;
 })();
+// Debug-näkymät (säätöpaneeli, #dbgMap, suojakaista, ?debug=44) lukevat VAIN tämän (korjaus 2, 13.12.2026):
+// Dev-lataimessa kytkin (rv-dev-debug2), muualla ?debug. ÄLÄ lue location.searchia suoraan: Android-puhelimella
+// vanhan lataimen ?debug jäi osoitteeseen, vaikka kytkin oli pois -> työkalut näkyivät kartalla.
+const DEBUG_UI = DEV_LOADER ? DEV_DEBUG : /[?&]debug\b/.test(location.search);
+window.RV_DEBUG_UI = DEBUG_UI;
 const PRO_TEST_UI = DEV_TOOLS;   // vanha nimi: testirivit Kehittäjä-näkymässä
 const PRO_TEST_KEY = 'rv-pro-test';
 // Suojakaista näkyviin testinäkymässä (?debug tai ?kaista).
-if(/[?&](debug|kaista)\b/.test(location.search)) document.body.classList.add('edge-guard-show');
+if(DEBUG_UI || /[?&]kaista\b/.test(location.search)) document.body.classList.add('edge-guard-show');
 // Pro-tila Dev-käännöksessä: tallennettu tila, oletus Ilmainen (= kauppaversion näkymä uudelle käyttäjälle).
 // Kauppaversiossa tilaa ei lueta (aina 'open' = features.js).
 if(DEV_BUILD){ let m = null; try{ m = localStorage.getItem(PRO_TEST_KEY);
@@ -14783,7 +14791,7 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !document.doc
      parametria. Kääntämättä tarkoituksella (kehittäjätyökalu). -->
 <script>
 (function(){
-  if(!new URLSearchParams(location.search).has('debug')) return;
+  if(!window.RV_DEBUG_UI) return;
   const LS = 'rv-debug-cloud-alpha', LS_MIN = 'rv-debug-min', LS_AUR = 'rv-debug-aurora-field';
   // Revontulikenttä (2026-10): kynnys ja porrasväli (porrastaulukon alarajat
   // tasavälein: kynnys + i * väli), peittävyys, ruudun koko, 12 väriä.
@@ -14908,7 +14916,7 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !document.doc
      HUOM: poistetaan tai piilotetaan pysyvästi ennen kauppajulkaisua (CLAUDE.md). -->
 <script>
 (function(){
-  if(!new URLSearchParams(location.search).has('debug')) return;
+  if(!window.RV_DEBUG_UI) return;
   const css = document.createElement('style');
   css.textContent = `
   #dbgMap{position:fixed;z-index:24;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 44px);
@@ -15097,7 +15105,7 @@ if('serviceWorker' in navigator && location.protocol==='https:' && !document.doc
     if(on){ paint(); timer = setInterval(paint, 800); } else if(layer){ layer.remove(); layer = null; }
   };
   window.tapOverlay.on = false;
-  if(new URLSearchParams(location.search).get('debug') === '44') setTimeout(() => window.tapOverlay(true), 1500);
+  if(window.RV_DEBUG_UI && new URLSearchParams(location.search).get('debug') === '44') setTimeout(() => window.tapOverlay(true), 1500);
 })();
 </script>
 </body>

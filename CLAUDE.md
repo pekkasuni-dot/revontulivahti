@@ -145,6 +145,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
   Pro-näkymän avautuessa; Applen hallinnassa tehty peruutus ei tuota ostotapahtumaa eikä kuuntelijakutsua.
+  **Dev-oletukset (2026-12-13, päätös 156, KORVAA alla olevat oletukset):** Dev-latainversiossa `DEV_TOOLS` oletuksena PÄÄLLÄ (`rv-dev-tools` '0' = pois, kytkin näkyy ilman napautuksia) ja Debug-tila `DEV_DEBUG` oletuksena POIS (`rv-dev-debug` '1' = päällä; index.html poistaa vanhan lataimen `?debug`in). Testi `--states=dev-testaustila`.
   **DEV-VERSION TESTAUSTILA (2026-11-15, päätös 53, KORVAA alla olevat PRO_TEST_UI/data-testbuild-ehdot):** `DEV_BUILD` =
   `<html data-dev>` (Dev-latain) tai selain ilman `data-native` + `?debug`; `DEV_TOOLS` = kehittäjätyökalut (Dev: `rv-dev-tools`, oletus
   pois; selain: `?debug`), `PRO_TEST_UI = DEV_TOOLS`, `DEV_UI = DEV_TOOLS`. Asetuksissa näkyvä `#proTestSwitch` "Pro-tila (testi)" vain

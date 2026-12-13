@@ -1744,28 +1744,29 @@ const STATES = {
     const vis = id => ev(i => { const e = document.getElementById(i); return !!e && !e.hidden && e.offsetHeight > 0; }, id);
     if(await ev(() => Features.getTestMode()) !== 'free') fail('Pro-tilan oletus ei ole Ilmainen');
     if(await ev(() => /debug/.test(location.search))) fail('?debug jäi osoitteeseen');
-    if(await ev(() => DEV_TOOLS)) fail('kehittäjätyökalut päällä oletuksena');
+    // Päätös 156 (13.12.2026): kehittäjätyökalut oletuksena päällä, Debug-tila pois (?debug poistettu yllä).
+    if(!await ev(() => DEV_TOOLS)) fail('kehittäjätyökalut eivät ole päällä oletuksena');
+    if(await ev(() => DEV_DEBUG)) fail('Debug-tila päällä oletuksena');
+    if(await ev(() => !!document.getElementById('dbgMap') && document.getElementById('dbgMap').offsetHeight > 0)) fail('kartan testitiedot näkyvät');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    if(!await vis('proTestSwitch')) fail('Pro-tila (testi) ei näy');
+    for(const id of ['proTestSwitch', 'devToolsSwitch', 'devNavRow']) if(!await vis(id)) fail(id + ' ei näy oletuksena');
     if(await ev(() => $('proTestSwitch').getAttribute('aria-checked')) !== 'false') fail('Pro-kytkin päällä oletuksena');
-    for(const id of ['devToolsSwitch', 'devNavRow']) if(await vis(id)) fail(id + ' näkyy ennen avausta');
+    if(await ev(() => $('devToolsSwitch').getAttribute('aria-checked')) !== 'true') fail('Kehittäjätyökalut-kytkin ei ole päällä');
+    if(await ev(() => $('devDebugSwitch').getAttribute('aria-checked')) !== 'false') fail('Debug-kytkin päällä oletuksena');
     await page.screenshot({path: page.__shot('oletus')});
     await page.click('#proTestSwitch'); await page.waitForTimeout(400);
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('kytkin ei asettanut Pro-tilaa');
     if(await ev(() => $('proChip').hidden)) fail('PRO-kyltti ei näy');
-    // 4 napautusta ei riitä, 5. avaa
-    await ev(() => { for(let i = 0; i < 4; i++) $('setVersion').click(); });
-    if(await ev(() => !$('devToolsSwitch').hidden)) fail('kytkin näkyi 4 napautuksella');
-    await ev(() => $('setVersion').click());
-    if(await ev(() => $('devToolsSwitch').hidden)) fail('5 napautusta ei avannut kytkintä');
-    await page.screenshot({path: page.__shot('avattu')});
+    // Kehittäjätyökalut pois kytkimestä -> tallentuu ('0') ja uudelleenlatauksen jälkeen pois.
     await Promise.all([page.waitForEvent('load'), ev(() => $('devToolsSwitch').click())]);
     await page.waitForFunction(() => typeof DEV_TOOLS !== 'undefined' && window.map && map.loaded && map.loaded(), null, {timeout: 20000});
-    if(!await ev(() => DEV_TOOLS)) fail('kehittäjätyökalut eivät tallentuneet');
+    if(await ev(() => DEV_TOOLS)) fail('kehittäjätyökalujen poisto ei tallentunut');
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('Pro-tila ei säilynyt');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    for(const id of ['proTestSwitch', 'devToolsSwitch', 'devNavRow']) if(!await vis(id)) fail(id + ' ei näy työkalujen ollessa päällä');
-    await page.screenshot({path: page.__shot('tyokalut')});
+    if(!await vis('proTestSwitch')) fail('Pro-tila (testi) ei näy työkalujen ollessa pois');
+    if(await vis('devNavRow')) fail('Kehittäjä-rivi näkyy työkalujen ollessa pois');
+    if(!await vis('devToolsSwitch')) fail('Kehittäjätyökalut-kytkin katosi pois kytkettäessä');
+    await page.screenshot({path: page.__shot('tyokalut-pois')});
     console.log('dev-testaustila: OK');
   },
   // Näkyvyystyökalu ja ilmakuva (päätös 149, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
@@ -4216,7 +4217,7 @@ for(const size of sizes){
     // Sovellus (Capacitor) simuloituna: Preferences-plugin tallentaa avaimeen 'cap-pref:<avain>'
     // (eri kuin sivun oma localStorage-avain) -> testi näkee, kumpaan tallennus menee.
     // Haptics-plugin kirjaa kutsut window.__hap-listaan (tila haptiikka).
-    // Dev-latain simuloituna (dev-testaustila, dev-kauppa): latain lisää osoitteeseen ?debug (rv-dev-debug oletus päällä).
+    // Dev-latain simuloituna (dev-testaustila, dev-kauppa): vanha latain lisää osoitteeseen ?debug (rv-dev-debug oletus päällä ennen päätöstä 156) -> sovellus poistaa sen.
     if(state === 'dev-testaustila' || state === 'dev-kauppa') await ctx.addInitScript(dev => {
       if(dev) window.RV_DEV = {source: 'main', debug: true, list: async () => [], set(){}, setDebug(){}};
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}

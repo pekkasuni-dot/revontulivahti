@@ -1847,10 +1847,6 @@
       <span class="sw-txt" data-i18n="settings.devRc">RevenueCat-testikauppa</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
-    <button class="sw-row" id="devToolsSwitch" type="button" role="switch" aria-checked="false" hidden>
-      <span class="sw-txt" data-i18n="settings.devTools">Kehittäjätyökalut</span>
-      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
-    </button>
     <!-- Kehittäjä (11.11.2026): testi- ja kehitysrivit omaan näkymään #devView; näkyy vain kun Kehittäjätyökalut päällä (DEV_TOOLS). -->
     <button class="set-row al-nav" id="devNavRow" type="button" hidden>
       <span class="al-nav-l" data-i18n="settings.developer">Kehittäjä</span><span class="al-sum"></span><svg class="lm-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
@@ -1917,7 +1913,6 @@
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
       <div data-i18n="settings.weatherSources">Säädata: ECMWF, DWD, Ilmatieteenlaitos · Revontulet: NOAA SWPC</div>
       <div id="setVersion"></div>
-      <div id="devUnlockMsg" hidden></div>
     </div>
     <ul class="about-list" id="aboutList"></ul>
     <!-- 4.15 (22.11.2026): avoimen lähdekoodin lisenssit lib/oss-licenses.json:sta (scripts/build-licenses.mjs), ladataan avattaessa. -->
@@ -2442,7 +2437,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.474';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.475';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2935,19 +2930,18 @@ const DEFAULT_CLOUD_MODEL = 'ecmwf';
    lähetetään kauppaan.
    (Päätös 156, 13.12.2026, KORVAA oletukset: Dev-käännöksessä kehittäjätyökalut oletuksena päällä, Debug-tila pois.)
    DEV_TOOLS = kehittäjätyökalut (Kehittäjä-näkymä, ?debug-paneeli, kartan testitiedot, Pro-tilan kolme tilaa,
-   napautusalueet, turva-alueet, natiivi tasovalikko, hälytysten kehitystiedot). Dev-käännöksessä tallennettu
-   rv-dev-tools ('1' = päällä, oletus pois); kytkin #devToolsSwitch näkyy vasta, kun versionumeroa on napautettu
-   viidesti (rv-dev-unlock). Selaimessa ?debug = työkalut päällä suoraan (kuvaukset, kehitys).
+   napautusalueet, turva-alueet, natiivi tasovalikko, hälytysten kehitystiedot). Dev-käännöksessä AINA päällä
+   (13.12.2026: kytkin ja versionumeron napautukset poistettu; vanhat rv-dev-tools/rv-dev-unlock eivät vaikuta).
+   Selaimessa ?debug = työkalut päällä suoraan (kuvaukset, kehitys).
    Latain lisää osoitteeseen ?debug (vanha latain: rv-dev-debug, oletus päällä) -> se poistetaan tässä, ellei Debug-tila ole päällä,
    ENNEN kuin mikään lukee location.searchia. Vaihto tallentaa ja lataa sovelluksen uudelleen. */
 // Aurora Atlas Guide käytössä (nyt: kehittäjätyökalut päällä; myöhemmin Guide-tilaus). Määritellään DEV_TOOLSin jälkeen.
 // Aurora Atlas Guide (päätös 150): parhaat paikat -analyysi, näkyvyystyökalu ja ilmakuva samalla Guide-tasolla
 // (features.js 'guideAnalysis', 'visibilityTool', 'basemapAerial'; Dev: kytkin "Guide-tila (testi)"). ÄLÄ kirjoita omia ehtoja.
 const guideOn = () => Features.canUse('guideAnalysis');
-const DEV_TOOLS_KEY = 'rv-dev-tools', DEV_UNLOCK_KEY = 'rv-dev-unlock';
 const DEV_LOADER = !!document.documentElement.dataset.dev;
 const DEV_BUILD = DEV_LOADER || (!document.documentElement.dataset.native && new URLSearchParams(location.search).has('debug'));
-// Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut oletuksena PÄÄLLÄ (rv-dev-tools '0' = pois) ja Debug-tila
+// Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
 // -> poistetaan tässä, jos Debug-tilaa ei ole erikseen kytketty päälle. Uusi latain toimii samoin.
 // Oma avain (korjaus 13.12.): vanha rv-dev-debug voi olla '1' aiemmasta kytkennästä tai palautetusta varmuuskopiosta -> ei lueta.
@@ -2955,16 +2949,14 @@ const DEV_DEBUG_KEY = 'rv-dev-debug2';
 let DEV_DEBUG = false;
 const DEV_TOOLS = (() => {
   if(!DEV_LOADER) return DEV_BUILD;
-  let on = true;
-  try{ on = localStorage.getItem(DEV_TOOLS_KEY) !== '0'; DEV_DEBUG = on && localStorage.getItem(DEV_DEBUG_KEY) === '1'; }catch(e){}
+  // Kytkin "Kehittäjätyökalut" ja versionumeron napautukset poistettu (13.12.2026, päätös 156 täydennys): Dev = työkalut aina.
+  try{ DEV_DEBUG = localStorage.getItem(DEV_DEBUG_KEY) === '1'; }catch(e){}
   if(!DEV_DEBUG && /[?&]debug\b/.test(location.search)){
     const q = new URLSearchParams(location.search); q.delete('debug');
     try{ history.replaceState(history.state, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); }catch(e){}
   }
-  return on;
+  return true;
 })();
-let devUnlocked = DEV_TOOLS;
-if(DEV_LOADER && !devUnlocked){ try{ devUnlocked = localStorage.getItem(DEV_UNLOCK_KEY) === '1'; }catch(e){} }
 const PRO_TEST_UI = DEV_TOOLS;   // vanha nimi: testirivit Kehittäjä-näkymässä
 const PRO_TEST_KEY = 'rv-pro-test';
 // Suojakaista näkyviin testinäkymässä (?debug tai ?kaista).
@@ -6739,8 +6731,6 @@ function renderProTest(){
   // Guide-tila (testi) (päätös 149): sama näkyvyys kuin Pro-tilan kytkimellä; päällä = Guide (sisältää Pron).
   $('guideTestSwitch').hidden = !DEV_BUILD || RC_DEV_MODE;
   $('guideTestSwitch').setAttribute('aria-checked', String(Features.getTestMode() === 'guide'));
-  $('devToolsSwitch').hidden = !(DEV_LOADER && devUnlocked);
-  $('devToolsSwitch').setAttribute('aria-checked', String(DEV_TOOLS));
   $('devNavRow').hidden = !DEV_UI;
   $('hapticTestRow').hidden = !DEV_UI;
   $('hapticAndroidRow').hidden = !(DEV_UI && hapticIsAndroidSystem());
@@ -6787,34 +6777,6 @@ $('devRcSwitch').addEventListener('click', () => {
 $('proTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'free' || Features.getTestMode() === 'open' ? 'pro' : 'free'); } });
 // Guide pois -> Pro (Guide sisältää Pron; Pro-kytkin erikseen pois -> Ilmainen).
 $('guideTestSwitch').addEventListener('click', () => { if(DEV_BUILD){ devProTestSet({}); setProTestMode(Features.getTestMode() === 'guide' ? 'pro' : 'guide'); } });
-// Kehittäjätyökalut päälle/pois: tallennus + uudelleenlataus (latain lisää/poistaa ?debug, DEV_TOOLS luetaan käynnistyksessä).
-// keep = kytkin pysyy näkyvissä (päätös 156: kytkimestä pois kytketyn voi kytkeä takaisin); versionumeron napautukset piilottavat.
-function setDevTools(on, keep = true){
-  if(!DEV_LOADER) return;
-  try{ localStorage.setItem(DEV_TOOLS_KEY, on ? '1' : '0'); localStorage.setItem(DEV_UNLOCK_KEY, on || keep ? '1' : '0'); }catch(e){}
-  location.reload();
-}
-$('devToolsSwitch').addEventListener('click', () => setDevTools(!DEV_TOOLS));
-// Versionumeron viisi napautusta (Tietoja ja lähteet, Nyt-välilehden alareuna): Kehittäjätyökalut-kytkin näkyviin
-// tai piiloon (piilotus kytkee työkalut myös pois). Vain Dev-käännös; napautusten väli enintään DEV_TAP.gapMs.
-const DEV_TAP = {need: 5, gapMs: 1500, n: 0, last: 0, msgT: 0};
-function devVersionTap(){
-  if(!DEV_LOADER) return;
-  const now = Date.now();
-  DEV_TAP.n = now - DEV_TAP.last <= DEV_TAP.gapMs ? DEV_TAP.n + 1 : 1; DEV_TAP.last = now;
-  if(DEV_TAP.n < DEV_TAP.need) return;
-  DEV_TAP.n = 0;
-  if(DEV_TOOLS && devUnlocked){ setDevTools(false, false); return; }
-  devUnlocked = !devUnlocked;
-  try{ localStorage.setItem(DEV_UNLOCK_KEY, devUnlocked ? '1' : '0'); }catch(e){}
-  try{ haptic.impact(); }catch(e){}
-  renderProTest();
-  const m = $('devUnlockMsg');
-  m.textContent = t(devUnlocked ? 'dev.unlocked' : 'dev.locked'); m.hidden = false;
-  clearTimeout(DEV_TAP.msgT); DEV_TAP.msgT = setTimeout(() => { m.hidden = true; }, 4000);
-}
-$('setVersion').addEventListener('click', devVersionTap);
-$('appVersion').addEventListener('click', devVersionTap);
 $('hapticTestRow').addEventListener('click', () => hapticTest());
 // Koevirhe (päätös 84): sama lähetysmuoto kuin oikealla virheellä (AuroraCore.errReportDecide), ohittaa vain laitteen
 // istunto- ja vuorokausirajan (uusi laskuri joka kerta). Workerin IP- ja päiväraja koskevat sitäkin. Tulos rivillä: HTTP-koodi.

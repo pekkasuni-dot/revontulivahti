@@ -1749,24 +1749,22 @@ const STATES = {
     if(await ev(() => DEV_DEBUG)) fail('Debug-tila päällä oletuksena');
     if(await ev(() => !!document.getElementById('dbgMap') && document.getElementById('dbgMap').offsetHeight > 0)) fail('kartan testitiedot näkyvät');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    for(const id of ['proTestSwitch', 'devToolsSwitch', 'devNavRow']) if(!await vis(id)) fail(id + ' ei näy oletuksena');
+    for(const id of ['proTestSwitch', 'devNavRow']) if(!await vis(id)) fail(id + ' ei näy oletuksena');
+    if(await ev(() => !!document.getElementById('devToolsSwitch'))) fail('Kehittäjätyökalut-kytkin on yhä olemassa');
     if(await ev(() => $('proTestSwitch').getAttribute('aria-checked')) !== 'false') fail('Pro-kytkin päällä oletuksena');
-    if(await ev(() => $('devToolsSwitch').getAttribute('aria-checked')) !== 'true') fail('Kehittäjätyökalut-kytkin ei ole päällä');
     if(await ev(() => $('devDebugSwitch').getAttribute('aria-checked')) !== 'false') fail('Debug-kytkin päällä oletuksena');
     await page.screenshot({path: page.__shot('oletus')});
     await page.click('#proTestSwitch'); await page.waitForTimeout(400);
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('kytkin ei asettanut Pro-tilaa');
     if(await ev(() => $('proChip').hidden)) fail('PRO-kyltti ei näy');
-    // Kehittäjätyökalut pois kytkimestä -> tallentuu ('0') ja uudelleenlatauksen jälkeen pois.
-    await Promise.all([page.waitForEvent('load'), ev(() => $('devToolsSwitch').click())]);
+    // Vanha tallennettu rv-dev-tools '0' (poistetusta kytkimestä) ei saa enää piilottaa työkaluja.
+    await Promise.all([page.waitForEvent('load'), ev(() => { localStorage.setItem('rv-dev-tools', '0'); localStorage.setItem('rv-dev-unlock', '0'); location.reload(); })]);
     await page.waitForFunction(() => typeof DEV_TOOLS !== 'undefined' && window.map && map.loaded && map.loaded(), null, {timeout: 20000});
-    if(await ev(() => DEV_TOOLS)) fail('kehittäjätyökalujen poisto ei tallentunut');
+    if(!await ev(() => DEV_TOOLS)) fail('vanha rv-dev-tools 0 piilotti työkalut');
+    if(await ev(() => DEV_DEBUG)) fail('Debug-tila päällä uudelleenlatauksen jälkeen');
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('Pro-tila ei säilynyt');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    if(!await vis('proTestSwitch')) fail('Pro-tila (testi) ei näy työkalujen ollessa pois');
-    if(await vis('devNavRow')) fail('Kehittäjä-rivi näkyy työkalujen ollessa pois');
-    if(!await vis('devToolsSwitch')) fail('Kehittäjätyökalut-kytkin katosi pois kytkettäessä');
-    await page.screenshot({path: page.__shot('tyokalut-pois')});
+    if(!await vis('devNavRow')) fail('Kehittäjä-rivi ei näy uudelleenlatauksen jälkeen');
     console.log('dev-testaustila: OK');
   },
   // Näkyvyystyökalu ja ilmakuva (päätös 149, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
@@ -2013,7 +2011,7 @@ const STATES = {
     if(await ev(() => Features.getTestMode()) !== 'open') fail('Pro-tila ei ole Auki');
     await ev(() => { localStorage.setItem('rv-dev-tools', '1'); localStorage.setItem('rv-dev-unlock', '1'); for(let i = 0; i < 6; i++) $('setVersion').click(); });
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
-    for(const id of ['proTestSwitch', 'devToolsSwitch', 'devNavRow'])
+    for(const id of ['proTestSwitch', 'devNavRow'])
       if(await ev(i => !document.getElementById(i).hidden, id)) fail(id + ' näkyy kauppaversiossa');
     console.log('dev-kauppa: OK');
   },
@@ -4448,7 +4446,7 @@ for(const size of sizes){
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
     const guideTier = state === 'guide' || state === 'guide-nopeus';
-    if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{ if(localStorage.getItem('rv-dev-tools') === null) localStorage.setItem('rv-dev-tools', '1');
+    if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', guideTier ? 'guide' : 'open'); }catch(e){} },
       [state === 'pro-toiminta', guideTier]);
     const htmlAttr = asDev ? ' data-testbuild="1" data-dev="claude/esim-c"' : state === 'dev-testaustila' ? ' data-testbuild="1" data-dev="claude/esim-c"'

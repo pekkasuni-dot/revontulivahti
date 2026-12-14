@@ -38,6 +38,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import run_guard
 import cloud_png
+import data_schema   # kenttä schema (päätös 126)
 import gfs_source as G
 from gfs_source import AREA, STEPS, file_url, candidate_runs   # testit ja sim-haku.py käyttävät näitä tämän moduulin kautta
 ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1 = AREA
@@ -114,6 +115,7 @@ def main():
 
     li, lo, _, lat_out, lon_out = geom
     meta = {
+        "schema": data_schema.CLOUDS,
         "generated": int(time.time() * 1000),
         "model": MODEL,
         "source": src,

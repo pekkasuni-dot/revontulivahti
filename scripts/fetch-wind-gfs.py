@@ -17,6 +17,7 @@ import base64, json, os, sys, time
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 import run_guard
+import data_schema   # kenttä schema (päätös 126)
 import gfs_source as G
 from gfs_source import STEPS
 
@@ -88,6 +89,7 @@ def main():
     li, lo, _, lat_out, lon_out = geom
     for key, cfg in LEVELS.items():
         meta = {
+            "schema": data_schema.WIND,
             "generated": int(time.time() * 1000),
             "model": MODEL,
             "source": src,

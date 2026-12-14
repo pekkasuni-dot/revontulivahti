@@ -1464,6 +1464,30 @@ function guideMoonFactor(date, lat, lon){
   return 1 - GUIDE.moonMaxCut * m.illum * clamp(m.alt / GUIDE.moonFullAlt, 0, 1);
 }
 function guideDriveEstMin(km){ return km * GUIDE.detour / GUIDE.kmh * 60; }
+/* Reitti osuuksittain (14.12.2026, Pekka): koko reitin haku kaatuu, jos yksikin piste on reitityspalvelulle liian kaukana tiestä
+   -> haetaan osuudet erikseen ja kootaan. pts [[lon, lat], ...]; legs[i] = osuuden pts[i] -> pts[i+1] vastaus {c, w, km, min} tai null.
+   Puuttuva osuus = suora viiva edellisen osuuden lopusta seuraavaan pisteeseen (straight: true). Palauttaa saman muodon kuin
+   reitti-Worker {c, w, km, min, legs: [{km, min, straight}]} + straight (osuuksien määrä) tai null, jos yksikään osuus ei onnistunut. */
+function guideRouteStitch(pts, legs){
+  if(!Array.isArray(pts) || pts.length < 2 || !Array.isArray(legs) || legs.length !== pts.length - 1 || !legs.some(Boolean)) return null;
+  const c = [], w = [0], out = [];
+  let km = 0, min = 0, minOk = true, straight = 0;
+  legs.forEach((l, i) => {
+    if(l && Array.isArray(l.c) && l.c.length > 1){
+      for(const q of l.c) c.push(q);   // osuus alkaa reitityspalvelun tiepisteestä (ei pts[i]:stä)
+      const lk = l.km != null ? l.km : 0;
+      km += lk; if(l.min != null) min += l.min; else minOk = false;
+      out.push({km: lk, min: l.min != null ? l.min : null});
+    }else{
+      if(!c.length) c.push(pts[i]);
+      const a = c[c.length - 1], b = pts[i + 1], lk = Math.round(distKm(a[1], a[0], b[1], b[0]) * 10) / 10;
+      c.push(b); km += lk; minOk = false; straight++;
+      out.push({km: lk, min: null, straight: true});
+    }
+    w.push(c.length - 1);
+  });
+  return {c, w, km: Math.round(km * 10) / 10, min: minOk ? min : null, legs: out, straight};
+}
 // Pysäköinti: 'yes' (lähde on parkkipaikka tai levähdysalue), {m} (pysäköinti enintään parkMaxM päässä) tai null (ei tietoa).
 function guideParking(c){
   if(GUIDE.parkSrc.includes(c.src)) return 'yes';
@@ -2307,7 +2331,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,

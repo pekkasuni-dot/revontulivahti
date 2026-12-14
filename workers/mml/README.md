@@ -8,7 +8,7 @@ MML:n rajapinta vaatii API-avaimen. Avain on vain tämän Workerin salaisuutena 
 - `GET /esri/{z}/{x}/{y}.jpg` -> Esri World Imagery (päätös 161, Pohjola −25…45° E, 54…81,5° N, zoom 3–17; avain `ESRI_API_KEY`)
 - `GET /esri/attr` -> kuvalähteiden maininta (copyrightText), `GET /esri/tila` -> `ok` tai `avain puuttuu`
 
-Esrin avain: ArcGIS Location Platform > Developer credentials > API key (Basemaps-oikeus) -> GitHubin salaisuus `ESRI_API_KEY`, `deploy-mml.yml` vie sen Workerille.
+Esrin avain: ArcGIS Location Platform > Developer credentials > API key (oikeus Taustakartat > Basemap Styles Service; ibasemaps-api vaatii avaimen `?token=`-parametrina, otsake antaa 499) -> GitHubin salaisuus `ESRI_API_KEY`, `deploy-mml.yml` vie sen Workerille.
 
 ## Käyttöönotto (Pekka)
 

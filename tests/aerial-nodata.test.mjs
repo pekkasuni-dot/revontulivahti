@@ -26,6 +26,12 @@ test('pieni valkoinen katto reunalla ja keskellä säilyy', () => {
   const px = tile((x, y) => (x < 4 && y > 10 && y < 14) || (x > 30 && x < 40 && y > 30 && y < 40) ? WHITE : FOREST);
   assert.equal(aerialNoData(px, W, W), 0);
 });
+test('ohut valkoinen kaistale ja kulma tiilirajalla poistuvat (14.12.)', () => {
+  const px = tile((x, y) => (y < 2 && x > 10 && x < 50) || (x > 56 && y > 56) ? WHITE : FOREST);
+  assert.ok(aerialNoData(px, W, W) >= 2 * 39 + 7 * 7);
+  assert.equal(alpha(px, 30, 0), 0); assert.equal(alpha(px, 30, 1), 0); assert.equal(alpha(px, 60, 60), 0);
+  assert.equal(alpha(px, 30, 10), 255); assert.equal(alpha(px, 5, 0), 255);
+});
 test('kokonaan valkoinen tiili läpinäkyväksi', () => {
   const px = tile(() => WHITE);
   assert.equal(aerialNoData(px, W, W), W * W);

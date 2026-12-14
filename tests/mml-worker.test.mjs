@@ -67,12 +67,15 @@ test('Esri: polku, alue (Pohjola) ja osoite z/y/x', () => {
   assert.equal(esriAllowed({z: 18, x: 144000, y: 70000}), false); // yli maxZoom
   assert.equal(esriUrl({z: 12, x: 2263, y: 928}), ESRI.upstream + '/tile/12/928/2263');
 });
-test('Esri: avain vain otsakkeessa, JSON-virhe tilalla 200 ei kelpaa, ei avainta 503', async () => {
+test('Esri: avain vain Workerin omassa haussa (token), ei vastauksessa, JSON-virhe tilalla 200 ei kelpaa, ei avainta 503', async () => {
   let seen;
   const ok = async (u, o) => { seen = {u, o}; return new Response('JPG', {status: 200, headers: {'content-type': 'image/jpeg'}}); };
   const r = await handle(req(TROMSO), {ESRI_API_KEY: 'salainen'}, null, ok);
   assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), '*');
-  assert.ok(!seen.u.includes('salainen')); assert.equal(seen.o.headers['X-Esri-Authorization'], 'Bearer salainen');
+  assert.ok(seen.u.endsWith('/tile/12/928/2263?token=salainen'), seen.u); assert.ok(!(await r.clone().text()).includes('salainen'));
+  const tokErr = async () => new Response('{"error":{"code":499}}', {status: 200, headers: {'content-type': 'text/plain'}});
+  const te = await handle(req(TROMSO), {ESRI_API_KEY: 'salainen'}, null, tokErr);
+  assert.equal(te.status, 502); assert.ok(!(await te.text()).includes('salainen'));
   const jsonErr = async () => new Response('{"error":{"code":498}}', {status: 200, headers: {'content-type': 'application/json'}});
   const e = await handle(req(TROMSO), {ESRI_API_KEY: 'k'}, null, jsonErr);
   assert.equal(e.status, 502); assert.equal(e.headers.get('cache-control'), 'no-store');

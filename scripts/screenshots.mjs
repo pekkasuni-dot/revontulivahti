@@ -1066,6 +1066,20 @@ const STATES = {
       await shot(nm + '-z' + z + '-vanha');
     }
   },
+  // Lippu pinona (päätös 157): työkalut + X ylimpänä, tasot alla; 4. rivistä alkaen tanko lyhenee, lipun yläreuna pysyy.
+  'lippu-pino':     async page => { await page.evaluate(() => { map.jumpTo({center: [24.6, 67.6], zoom: 6}); if(state.cloudsOn) toggleClouds(); setWindOn(false); setPoint(67.8, 24.8); }); await page.waitForTimeout(400);
+    const geo = () => page.evaluate(() => { const f = document.querySelector('.rv-cloudflag .cf-flag').getBoundingClientRect(), d = document.querySelector('.rv-cloudflag .cf-dot').getBoundingClientRect(),
+      tl = document.querySelector('.rv-cloudflag .cf-tools').getBoundingClientRect(), x = document.querySelector('.rv-cloudflag .cf-close').getBoundingClientRect();
+      return {top: Math.round(f.top), dot: Math.round(d.top + d.height / 2), toolsTop: Math.round(tl.top), closeTop: Math.round(x.top),
+        rows: document.querySelectorAll('.rv-cloudflag .cf-row:not([hidden])').length}; });
+    const g1 = await geo(); await page.screenshot({path: page.__shot('1')});
+    await page.evaluate(() => toggleClouds()); await page.waitForTimeout(300); const g2 = await geo(); await page.screenshot({path: page.__shot('2')});
+    await page.evaluate(() => setWindOn(true)); await page.waitForTimeout(300); const g3 = await geo(); await page.screenshot({path: page.__shot('3')});
+    const all = [g1, g2, g3], fail = m => { throw new Error('lippu-pino: ' + m + ' ' + JSON.stringify(all)); };
+    if(g1.rows !== 1 || g2.rows !== 2 || g3.rows !== 3) fail('rivimäärä');
+    for(const g of all){ if(g.toolsTop !== g.top || g.closeTop - g.top > 2) fail('työkalut eivät ylimpänä'); if(Math.abs(g.dot - g2.dot) > 1) fail('piste siirtyi'); }
+    if(g2.top >= g1.top) fail('2 tasoa: lippu ei kasvanut ylöspäin');
+    if(Math.abs(g3.top - g2.top) > 1) fail('4. rivi nosti lippua (tangon pitää lyhetä)'); },
   // Tiehaku (nearestRoad) korvataan reitti-tiloissa: oikealla verkolla lähin tie siirtäisi testipistettä.
   'reitti-lippu':   async page => { await seedPlaces(page); await page.evaluate(() => { map.jumpTo({center: [23, 67.8], zoom: 6}); setPoint(67.8, 24.8); }); await page.waitForTimeout(600);
     await page.evaluate(() => { window.nearestRoad = async () => null; window.__open = []; window.open = u => { window.__open.push(u); }; });

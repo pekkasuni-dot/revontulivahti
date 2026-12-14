@@ -417,17 +417,20 @@
        puoli ja lipun alus eivät valinneet uutta pistettä. Vain lippu ja ruksi. */
     pointer-events:none}
   .rv-cloudflag .cf-flag{pointer-events:auto}
+  /* Pino (päätös 157, 14.12.2026): ylin rivi .cf-tools (näkyvyys, reitti, tähti, X), tasojen rivit .cf-content sen alla. */
   .rv-cloudflag .cf-flag{
-    display:flex;align-items:flex-start;gap:0;
+    display:flex;flex-direction:column;align-items:stretch;gap:0;
     min-height:var(--cf-h);
     margin-left:calc(var(--cf-pole-w) / -2);
     background:var(--cf-bg);border:0;
-    border-radius:0 calc(var(--cf-h) / 2) calc(var(--cf-h) / 2) 0;
+    border-radius:0 calc(var(--cf-h) / 2) 10px 0;
     box-shadow:0 4px 14px rgba(0,0,0,.45);white-space:nowrap;
   }
   /* Rivit (2026-10): pilvet + revontulet, kumpikin vain kun taso päällä. */
+  .rv-cloudflag .cf-tools{order:-1;display:flex;align-items:center;height:var(--cf-h)}
   .rv-cloudflag .cf-content{display:flex;flex-direction:column;justify-content:center;
-    min-height:var(--cf-h);padding:2px 2px 2px 10px}
+    padding:2px 10px;border-top:1px solid rgba(255,255,255,.08)}
+  .rv-cloudflag .cf-content[hidden]{display:none}
   .rv-cloudflag .cf-row{display:flex;align-items:center;gap:6px;height:calc(var(--cf-h) - 4px)}
   .rv-cloudflag .cf-row[hidden]{display:none}
   .rv-cloudflag .cf-icon{color:var(--aurora);display:block;flex:none}
@@ -463,7 +466,7 @@
   .rv-cloudflag .cf-pole{
     pointer-events:none;
     position:relative;
-    width:0;height:var(--cf-pole-h);
+    width:0;height:calc(var(--cf-pole-h) - var(--cf-cut, 0px));
   }
   .rv-cloudflag .cf-pole::before{
     content:'';position:absolute;left:0;top:0;
@@ -2426,7 +2429,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.476';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.477';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9249,7 +9252,7 @@ function setPoint(lat,lon){
     el.className = 'rv-cloudflag';
     el.innerHTML =
       '<div class="cf-flag">'
-      + '<span class="cf-content">'
+      + '<span class="cf-content" hidden>'
       + '<span class="cf-row" data-row="cloud">'
       + '<svg class="cf-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17h9a4 4 0 0 0 .7-7.94A5.5 5.5 0 0 0 6 8.6 3.7 3.7 0 0 0 7 17z"/></svg>'
       + '<span class="cf-title">' + t('flag.clouds') + '</span><span class="cf-pct">–</span></span>'
@@ -9262,10 +9265,12 @@ function setPoint(lat,lon){
       + '<svg class="cf-dir" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1l3.6 9L6 8.2 2.4 10z" fill="currentColor"/></svg>'
       + '<span class="cf-pct">–</span></span>'
       + '</span>'
+      + '<span class="cf-tools">'
       + (Features.canUse('visibilityTool') ? '<button class="cf-view" type="button" aria-label="' + t('view.title') + '">' + VIEW_ICO(17) + '</button>' : '')
       + '<button class="cf-nav" type="button" aria-label="' + t('nav.directions') + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"/></svg></button>'
       + '<button class="cf-star" type="button" aria-label="' + t('places.flagSave') + '"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg></button>'
       + '<button class="cf-close" type="button" aria-label="' + t('common.close') + '"><svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>'
+      + '</span>'
       + '</div>'
       + '<div class="cf-pole"><div class="cf-dot"></div></div>';
     state.markerCloudPctEl = el.querySelector('[data-row="cloud"] .cf-pct');
@@ -9343,6 +9348,7 @@ function updateFlag(flagPct){
   aurRow.hidden = !state.auroraOn;
   const windRow = el.querySelector('[data-row="wind"]');
   windRow.hidden = !state.windOn;
+  flagRowsSync(el);
   if(state.windOn){
     const w = sampleWindAt(lat, lon, targetTime()), dir = windRow.querySelector('.cf-dir');
     windRow.querySelector('.cf-title').textContent = t('flag.windAt', {h: windLevelHeight(state.windLevel)});   // valittu korkeus näkyviin
@@ -9390,6 +9396,16 @@ function updateFlag(flagPct){
   aurRow.querySelector('.cf-title').textContent = t(state.hour !== 0 ? 'flag.auroraNow' : 'flag.aurora');
   aurRow.querySelector('.cf-pct').textContent = p == null ? NO_DATA() : Math.round(p) + '%';
   updateFlagStar();
+}
+// Lippu pinona (päätös 157, 14.12.2026): ylimpänä työkalut + X, alla päällä olevien tasojen rivit. Rivejä
+// (työkalut mukaan lukien) enintään FLAG_ROWS.full ilman muutosta; jokainen sen ylittävä rivi lyhentää tankoa
+// rivin korkeudella -> lipun yläreuna pysyy paikallaan, tangon alapää pisteessä.
+const FLAG_ROWS = {full: 3, rowPx: 24};
+function flagRowsSync(el){
+  const content = el.querySelector('.cf-content');
+  const n = content.querySelectorAll('.cf-row:not([hidden])').length;
+  content.hidden = n === 0;
+  el.style.setProperty('--cf-cut', Math.max(0, 1 + n - FLAG_ROWS.full) * FLAG_ROWS.rowPx + 'px');
 }
 // Lipun sulkeminen poistaa valinnan: seuraava infoikkunan avaus (ja auki
 // oleva ikkuna) näyttää taas oman sijainnin.

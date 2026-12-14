@@ -931,6 +931,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     rakennukset ja polut (`SAT_SKIP`). Enimmäiszoom ennallaan 15 (`MAP_MAX_ZOOM`). `mapNetError` lokittaa nyt
     tyylivirheet (oma kuuntelija esti MapLibren oletuslokin), `screenshots.mjs` kerää ne. Kuvat oikeilla tiilillä
     väliaikaisella työnkululla (ks. MUISTIO-kartta.md "Tiekartta lähellä").
+  - **Lippu pinona (2026-12-14, päätös 157):** `.cf-flag` sarakkeena: `.cf-tools` (näkyvyys, reitti, tähti, X) ylimpänä (`order:-1`), `.cf-content` tasojen rivit alla (piilossa ilman tasoja). `flagRowsSync` (updateFlag) asettaa `--cf-cut`: rivejä yli `FLAG_ROWS.full` 3 -> tanko lyhenee `rowPx` 24 px/rivi, lipun yläreuna pysyy. Testi `--states=lippu-pino`.
   - **Omien paikkojen nimiehdotus "Paikka, Kunta" (2026-11-16, päätös 59):** `openPlaceSave` hakee rinnakkain
     `lookupPlaceName` (ennallaan) ja `lookupKunta` -> `AuroraCore.placeNameWithKunta` (sama kuin kunta tai sen muu
     virallinen nimi -> kerran; ei kuntaa -> paikannimi; ei paikannimeä -> koordinaatit; yli `PLACES_CFG.nameMax` -> kunta pois).

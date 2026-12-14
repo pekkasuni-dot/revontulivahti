@@ -72,6 +72,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   viittaukseksi Pagesin alkuperän - suora upotus capacitor://localhostista antoi virheen 153. `embed/` on
   publish-pages-, sync-pages- ja esikatselulistoissa; sw.js ohittaa `/embed/`. **Lippu (2026-10-27):**
   `fitFlagClear()` siirtää karttaa pisteen valinnassa, jos lippu osuu nappisarakkeeseen tai nimipalkkiin.
+- **VERSIO 1.1 DEV-LIPUN TAKANA (2026-12-14, päätös 162):** 1.1:n sovellusmuutokset mainissa vain lipulla `V11.on()` (index.html; Dev = `DEV_BUILD`,
+  oletus päällä, Kehittäjä > "Versio 1.1" `#v11Switch`/`rv-v11`, selaimessa `?v11`). Kauppaversiossa aina pois, kunnes `V11.release = true`.
+  Uusi 1.1-muutos -> `V11.on()`-ehto (vanha polku säilyy kauppaversiolle; isoissa funktioissa `f_v10`-kopio + ohjaus ensimmäisellä rivillä,
+  tekstit `*.v10`-avaimina). `computeNight(…, {oval})` oletus vanha (hälytysajo). Testit `--states=v11-pois,v11-paalla` (V11_STATES saa ?v11).
+  1.1-julkaisussa poistetaan `_v10`-funktiot ja `.v10`-avaimet.
 - **Pro-rajaus (2026-10-28, SUUNNITELMA, maksut EIVÄT käytössä):** `features.js` (juuritaso) = ainoa paikka,
   jossa ilmainen/Pro määritellään: `FEATURES` (taso free|pro, tila live|planned|fieldtest), `LIMITS` (paikat 2/50, päätös 45),
   `isPro()`, `canUse(id)`, `canUseModel(malli)`, `limit(id)`, `setEntitlement()`. `PAYWALL_ENABLED = false` -> kaikki
@@ -141,6 +146,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   -> Selitykset `data-gl="view"`, `viewHelpHTML`/`viewHelpSvg`, back palaa työkaluun `view.help`). Jalat `VIEW_FT` (`viewUnitSync` setLanguagessa).
   Kartan napautus: kamera avaa kortin, oma paikka siirtää työkalun, tyhjä ei mitään. Tutkapyyhkäisy `viewSweepStart` (`VIEW_ANIM`, ei säätimistä,
   reduced motion -> suoraan). Huomautus + alue aina (`view.none`, jos kaikki < 100 m). Testi `--states=nakyvyys` (myös skene `saari`).
+  **Uusiutuminen jakson vaihteessa (3.12.2026, V5, versio 1.1):** uusiutuva tilaus pysyy Prona tallennetun jakson lopun jälkeen 72 h (tieto haettu ennen loppua) / 1 h (tuore tieto), kunnes tuore tila haettu (`features.js` `RENEW_GRACE_*`, `entTimes`); peruttu, maksuongelma ja passi päättyvät tasan. Pron päättyminen EI tallenna mallia eikä tuulikorkeutta (`switchCloudModel(id, {persist:false})`, `setWindLevel(l, {persist:false})`), ja Pron palatessa ne palautuvat. Testi `--states=kauppa-uusiutuminen`.
   **Tuotenimet ja ryhmittely (2026-11-27, päätös 98):** sovelluksessa Pro 7 päivää / Pro 6 kuukautta / Pro 1 vuosi (EI "passi"/"tilaus"
   tuotteen nimenä), uusiutuminen alarivinä; Pro-näkymä Tila + ryhmä ostoa kohti (`items`).
   **Tilan päivitys (2026-11-27, päätös 96):** `proRefreshCi()` (välimuisti mitätöidään + `getCustomerInfo`) etualalle palatessa ja
@@ -229,6 +235,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   `NIGHT`/`SPACE_WX`/`KP_RT` lukevat ne). SAMA koodi ajaa hälytykset (Node/Worker) -
   ÄLÄ kopioi kaavoja index.html:ään. Juuritason tiedosto: SW SHELL, publish-pages,
   sync-pages ja versiohook sisältävät sen.
+- **Ovaalimalli (2026-12-04, päätös 124):** Tänä yönä / 7 vrk -revontuliarvio = `AuroraCore.ovalVisibility(kp, ovalGeo(lat, lon), t)`
+  (Starkov + MLT-siirto 1,5 h + Kp > 5 Gussenhoven-jatko + AACGM 1° taulukko aurora-core.js:ssä), luokat `ovalClass` 15 / 45 / 80,
+  arvo × pilvien läpäisy × pimeys kuten ennen. `kpVisibility` jää VAIN Nyt-välilehden OVATION-varapolulle ja vanhalle ntfy-ketjulle.
+  Säädöt `OVAL_CFG`/`OVAL_CLASSES`; viiteskripti `scripts/ovaali/ovaali.mjs` = testien vertailu (`tests/ovaali.test.mjs`). ÄLÄ mainitse
+  mallien/artikkelien nimiä sovelluksen teksteissä (ARCHITECTURE §8). Kuvaustila `--states=ovaali`.
 - **Selvitykset (2026-10-24, ei toteutettu):** pilvet korkeuksittain + kytkentä tuulen
   korkeuteen, sumu/näkyvyys, yöllinen satelliittikuva -> MUISTIO-selvitykset.md
   (suositus: ensin HARMONIE kerroksineen PNG:ksi). Sumutaso toteutettu 2026-10-25 (ks. "Sumu" alla);
@@ -1197,6 +1208,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     Paras aika -otsikko, 24 h "01:00–03:00"; 7 vrk:n listarivit lyhyinä);
     kaavion arvoikkunan aika `nightReadoutTime` (24 h "04:00"); tuntinäkymässä mallipilleri kuten Tänä yönä,
     mallijaksorivi ("Pilvet: ECMWF 20.10–07.43", `weekSrcSegments`) poistettu. Testi `--states=infotekstit`.
+    **Päätös 122 (3.12.2026, KORVAA alla/yllä olevat mahdollisuuskäyrän ja `noMoon`-kuvaukset):** Tänä yönä- ja päivänäkymän kaaviossa EI
+    mahdollisuuskäyrää (revontulikaista alkaa piirtoalueen yläreunasta), KUU-rivi takaisin; arvoikkuna aika / pilvisyys · Kp / `night.tip.moonUp|Down`
+    (`nightMoonUpAt`). 7 vrk -lista: sarake `week.col.vis` "Paras aika" = `weekTimeText` + luokka `weekClass` (vweak < `NIGHT_WEAK_MAX` 5, sitten
+    `AuroraCore.visClass`), vihreä vain öiden 1–3 paras luokka ja vain jos vähintään Kohtalainen (`weekTopClass`; yöt 4–7 eivät korostu koskaan, päätös 123). Otsikko "Paras yö" + `night.best` ennallaan, ei %:ia.
+    Mahdollisuus lasketaan yhä sisäisesti; ÄLÄ näytä sitä Tänä yönä- / 7 vrk -näkymissä. **Päätös 123 (K5):** yöt 4–7 (27 vrk:n Kp = vuorokauden suurin) "enintään": rivillä `week.upToWord` + luokka, Kp-sarake "≤ 3", päivänäkymä/kaavio/arvoikkuna `week.upTo`/`week.kpUpTo`; EI ~-merkkiä. Testi `--states=paatos-122`.
     Paras aika kahdella rivillä (`nightBestHeadHTML`, aika alla). **Päätös 103 (29.11.2026):** otsikko + pilleri KESKIKOHDAT tasan, otsikkoalue `.nt-sum` kiinteä 54 px (tyhjä 2. rivi säilyy), `#ndSum` 12 px otsikkorivin alla, väli kaavioon = arvoikkuna + 12 px (`.nt-body` 4 px + `NIGHT_CHART.top` 53) -> kaavio, vihje, ‹ ›-rivi ja laatikot eivät hypi; Kuu-laatikko: otsikkorivillä % + kuva, vaiheen nimi 2 riviä varattuna, alarivi nuolikuvakkeet ↑ ↓ (`night.moonRiseA/SetA`); ‹ › SVG-chevronit. Testi `--states=yo-lukitus` (--lang kaikki, 360/390/430). Fonttikokoihin EI kosketa. Nyt-välilehden pimeä aika
     laatikkona `#darkChip` (kolme laatikkoa rinnakkain; ks. ARCHITECTURE.md nykytila).
     Revontulet-laatikon alarivi = lähde `chip.auroraSrc` ("NOAA:n havaintomalli"), EI luokkasanaa: OVATIONin % ei ole Tänä yönä

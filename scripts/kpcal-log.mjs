@@ -2,6 +2,7 @@
 // Näkyvyys-%:n kalibrointiloki (päätös 47, 2026-11-11): kerran tunnissa (ennustevertailu.yml, sama ajastin)
 // OVATION kalibrointipaikoilla + Kp nyt + Kp-ennusteen jaksot -> <out>/kpcal/VVVV-KK-PP.jsonl.
 // Myöhemmin parit "Kp-ennuste etukäteen" vs. "OVATION kun tunti tuli" (scripts/kpcal-table.mjs).
+// Päätös 124 (4.12.2026): rivillä myös vanha ja uusi (ovaalimalli) arvio rinnakkain, ks. vertailu/kpcal.mjs logRow.
 // Ei vaikutusta sovellukseen eikä hälytyksiin.   node scripts/kpcal-log.mjs --out DIR [--dry]
 import fs from 'node:fs';
 import path from 'node:path';

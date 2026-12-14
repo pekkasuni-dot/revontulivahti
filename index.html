@@ -1066,6 +1066,12 @@
        aikaisintaan 5 s). */
     #mapCredit{bottom:calc(var(--tl-stack-top) + 2px);line-height:1.35;max-width:calc(100% - 32px)}
     #mapCredit .mc-osm{display:none}
+    /* Ilmakuvan maininta (14.12.2026, Pekka): yksi rivi, pitkä lähdeluettelo katkeaa "…"-merkkiin, napautus näyttää kokonaan
+       (Esrin ehto: maininta kartalla). Kun alareunassa on turva-alue (kotipalkki), rivi menee aivan alalaitaan alapalkin alle
+       (body.credit-low, creditPlace), muuten jää aikajanan yläpuolelle. */
+    body.aerial #mapCredit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;pointer-events:auto;cursor:pointer}
+    body.aerial #mapCredit.open{white-space:normal}
+    body.aerial.credit-low:not(.view-on) #mapCredit{bottom:calc(var(--sab) - 15px);line-height:12px}
     /* Satelliittitila (2026-10-31): kuvan aika aikajanan tekstirivin paikalla (sama fontti ja halo kuin #timeLbl),
        lisenssimaininta sen yläpuolella. Aikajana, ajankohta ja mallivalinta piilossa (body.sat-mode). */
     #satChip{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:var(--row-bottom);display:flex;flex-direction:column-reverse;align-items:flex-start;gap:2px;
@@ -2380,6 +2386,20 @@ function sabMeasure(){
   document.documentElement.appendChild(pr);
   const v = parseFloat(getComputedStyle(pr).marginBottom) || 0; pr.remove(); return v;
 }
+// Ilmakuvan maininta alalaitaan (14.12.2026): vain kun turva-alue riittää riville alapalkin alla.
+const CREDIT_LOW = {minSabPx: 16};
+function creditPlace(){
+  const pr = document.createElement('div');
+  pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:var(--sab)';
+  document.body.appendChild(pr); const sab = pr.offsetHeight; pr.remove();
+  document.body.classList.toggle('credit-low', sab >= CREDIT_LOW.minSabPx);
+}
+addEventListener('resize', () => creditPlace());
+creditPlace();   // skripti on #mapCreditin jälkeen -> elementti on jo olemassa
+document.getElementById('mapCredit')?.addEventListener('click', e => {
+  if(e.target.closest('a') || !document.body.classList.contains('aerial')) return;
+  e.currentTarget.classList.toggle('open');
+});
 function sabFix(){
   try{
     const cap = window.Capacitor, root = document.documentElement;
@@ -2474,7 +2494,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.494';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.495';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

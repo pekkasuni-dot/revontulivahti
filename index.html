@@ -2461,7 +2461,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.486';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.487';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10075,17 +10075,20 @@ const PL_ICO = {
 /* Paikan kuvake (päätös 160, 14.12.2026): tähti (oletus), nuotio, pysäköinti (laavu poistettu 14.12.). Avaimet = AuroraCore.PLACE_ICONS.
    Nuotio ja pysäköinti = Lucide "flame", "square-parking" (ISC); tähti = oma piirros kuten ennen.
    Kartalla tyyli A: kultainen kuvake tummalla reunalla (placeIconImage), listassa ja valinnassa sama kuvake viivana. */
+// Täytetyt muodot (Pekka 14.12.: kaikki täytettyjä kuten tähti): fill = kultainen täyttö, ink = tumma viiva päällä, t = muunnos 24-ruudukossa.
 const PLACE_ICON_PATHS = {
-  fire: ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'],
-  parking: ['M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16', 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'],
+  fire: {fill: ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'], t: [1.14, 12, 12.4]},
+  parking: {fill: ['M4.5 2h15a2.5 2.5 0 0 1 2.5 2.5v15a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 19.5v-15A2.5 2.5 0 0 1 4.5 2z'], ink: ['M9 17V7h3.8a3 3 0 0 1 0 6H9']},
 };
+const PLACE_INK = '#14181f';
 const PLACE_STAR_PATH = 'M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z';
 function placeIconSvg(key, size){
   const k = AuroraCore.PLACE_ICONS.includes(key) ? key : 'star';
-  const d = k === 'star' ? [PLACE_STAR_PATH] : PLACE_ICON_PATHS[k];
-  return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="' + (k === 'star' ? 'currentColor' : 'none')
-    + '" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-    + d.map(x => '<path d="' + x + '"/>').join('') + '</svg>';
+  const head = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  if(k === 'star') return head + '<path d="' + PLACE_STAR_PATH + '" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg>';
+  const ic = PLACE_ICON_PATHS[k], tr = ic.t ? ' transform="translate(' + ic.t[1] + ' ' + ic.t[2] + ') scale(' + ic.t[0] + ') translate(' + (-ic.t[1]) + ' ' + (-ic.t[2]) + ')"' : '';
+  return head + '<g' + tr + '>' + ic.fill.map(x => '<path d="' + x + '" fill="currentColor" stroke="currentColor" stroke-width="1"/>').join('')
+    + (ic.ink || []).map(x => '<path d="' + x + '" fill="none" stroke="' + PLACE_INK + '" stroke-width="2.6"/>').join('') + '</g></svg>';
 }
 function renderPlacesList(){
   const n = places.list.length, body = $('placesBody');
@@ -11038,15 +11041,19 @@ $('guideDrive').addEventListener('change', e => { haptic.end(); guide.driveShown
 })();
 window.addEventListener('resize', () => { if(guide.open && guide.mode !== 'pick') guideSetSnap(guide.snap); });
 $('guideMin').addEventListener('click', () => { guideSetSnap(guide.snap === 'small' ? 'half' : 'small'); hapticSnap(); });
-// Kartan merkit (pieni kultainen kuvake tummalla reunalla, päätös 160 tyyli A).
+// Kartan merkit (pieni täytetty kultainen kuvake tummalla reunalla, päätös 160 tyyli A).
 function placeIconImage(key){
-  if(!PLACE_ICON_PATHS[key]) return placeStarImage();
+  const ic = PLACE_ICON_PATHS[key];
+  if(!ic) return placeStarImage();
   const s = 2, w = 22 * s, cv = document.createElement('canvas'); cv.width = cv.height = w;
   const cx = cv.getContext('2d'), k = w / 26;   // 24 yksikön kuvake + 1 yksikön reuna joka puolella
-  cx.setTransform(k, 0, 0, k, k, k); cx.lineCap = 'round'; cx.lineJoin = 'round';
-  const ps = PLACE_ICON_PATHS[key].map(d => new Path2D(d));
-  cx.strokeStyle = 'rgba(16,19,24,.9)'; cx.lineWidth = 5; ps.forEach(pa => cx.stroke(pa));
-  cx.strokeStyle = '#ffd54a'; cx.lineWidth = 2.2; ps.forEach(pa => cx.stroke(pa));
+  cx.setTransform(k, 0, 0, k, k, k);
+  if(ic.t){ cx.translate(ic.t[1], ic.t[2]); cx.scale(ic.t[0], ic.t[0]); cx.translate(-ic.t[1], -ic.t[2]); }
+  cx.lineCap = 'round'; cx.lineJoin = 'round';
+  const fill = ic.fill.map(d => new Path2D(d));
+  cx.strokeStyle = 'rgba(16,19,24,.9)'; cx.lineWidth = 2.6; fill.forEach(pa => cx.stroke(pa));   // tumma reuna kuten tähdessä
+  cx.fillStyle = '#ffd54a'; fill.forEach(pa => cx.fill(pa));
+  cx.strokeStyle = PLACE_INK; cx.lineWidth = 2.6; (ic.ink || []).forEach(d => cx.stroke(new Path2D(d)));
   return cx.getImageData(0, 0, w, w);
 }
 function placeStarImage(){

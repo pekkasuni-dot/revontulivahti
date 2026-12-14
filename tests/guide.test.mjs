@@ -128,17 +128,17 @@ test('pilvisyys = mallien mediaani ja yksimielisyys x/N (päätös 142)', () => 
   const win = A.guideWindow('dark', NOW, ROV.lat, ROV.lon);
   const h = A.guideHours(66.7, 25.7, win, NOW, many([10, 20, 90, 40]));
   assert.equal(h[1].cloud, 30);                            // mediaani (20 + 40) / 2
-  assert.deepEqual(h[1].agree, {k: 3, n: 4});              // 3/4 mallia näyttää alle 50 %
-  assert.deepEqual(A.guideHours(66.7, 25.7, win, NOW, many([10, 80, 90]))[1].agree, {k: 1, n: 3});   // puuttuva malli pienentää nimittäjää
+  assert.deepEqual(h[1].agree, {k: 3, n: 4, mv: [10, 20, 90, 40]});   // 3/4 mallia näyttää alle 50 %; mv = pilvisyys malleittain (14.12.)
+  assert.deepEqual(A.guideHours(66.7, 25.7, win, NOW, many([10, 80, 90]))[1].agree, {k: 1, n: 3, mv: [10, 80, 90]});   // puuttuva malli pienentää nimittäjää
   assert.equal(A.guideHours(66.7, 25.7, win, NOW, many([10, 80, 90]))[1].cloud, 80);
   assert.equal(A.guideHours(66.7, 25.7, win, NOW, many([]))[1].chance, null);
   const r = A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts(), NOW, many([10, 20, 90, 40]));
-  assert.deepEqual(r.places[0].best.agree, {k: 3, n: 4});
+  assert.deepEqual(r.places[0].best.agree, {k: 3, n: 4, mv: [10, 20, 90, 40]});
   assert.equal(r.models, 4);
   // Latautuva malli: loading; partial -> lasketaan saatavilla olevilla.
   const part = {cloudsAt: () => ({vals: [10, 20], loading: true}), kpBlockAt: at => ({kp: 4, t: at})};
   assert.equal(A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts(), NOW, part).kind, 'loading');
-  assert.deepEqual(A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts({partial: true}), NOW, part).places[0].best.agree, {k: 2, n: 2});
+  assert.deepEqual(A.guideAnalyze(ROV, [], [pre(66.7, 25.73)], opts({partial: true}), NOW, part).places[0].best.agree, {k: 2, n: 2, mv: [10, 20]});
 });
 
 test('täysi yksimielisyys merkitään eikä suodata (päätös 148)', () => {
@@ -172,7 +172,9 @@ test('varapaikat: vain >= 15 km toisistaan, malleittain, katto 3; pilvisyys = pa
   assert.equal(e, null);
   // Paikan pilvisyys on oma ruutu (sektoria ei enää ole).
   assert.equal(A.guideSkyPoints, undefined);
-  assert.deepEqual(A.guidePlaceSky(sky, sky.ij(66.7, 25.7), 0), {cloud: 25, agree: {k: 3, n: 4}});
+  const ps = A.guidePlaceSky(sky, sky.ij(66.7, 25.7), 0);
+  assert.deepEqual({cloud: ps.cloud, agree: {k: ps.agree.k, n: ps.agree.n}}, {cloud: 25, agree: {k: 3, n: 4}});
+  assert.equal(ps.agree.mv.length, 4);
 });
 
 test('tilanteet (päätös 153): laaja käytävä, kauas ajettava, pieni aukko + varasuunnitelma, huono sää', () => {
@@ -222,10 +224,17 @@ test('vertailu parhaaseen yksittäiseen paikkaan, kun suositus on muualla (pää
   const L = [pre(one.lat, one.lon, {tag: 'yksi'})];
   for(const km of [10, 28, 46]) for(const b of [305, 325]){ const p = A.guideDest(ROV.lat, ROV.lon, b, km); L.push(pre(p.lat, p.lon)); }
   const s = {cloudsAt: (lat, lon) => ({vals: A.distKm(lat, lon, one.lat, one.lon) < 3 ? [5, 5, 5, 5] : A.guideBearing(ROV.lat, ROV.lon, lat, lon) > 290 ? [10, 15, 20, 90] : [90, 90, 90, 90], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  // 14.12.2026: varasuunnitelman paikka vähintään backupMinKm (50 km) nauhan paikoista -> luoteen paikat (alle 50 km) eivät kelpaa.
+  assert.equal(A.GUIDE.plan.backupMinKm, 50);
+  assert.equal(A.guideAnalyze(ROV, [], L, opts(), NOW, s).plan.backup, null);
+  const keep = A.GUIDE.plan.backupMinKm;
+  A.GUIDE.plan.backupMinKm = 15;
   const r = A.guideAnalyze(ROV, [], L, opts(), NOW, s);
-  // 4/4 yhdellä paikalla voittaa (mallien määrä ensin), mutta alle 2 varapaikkaa -> varasuunnitelma luoteesta.
+  A.GUIDE.plan.backupMinKm = keep;
+  // 4/4 yhdellä paikalla voittaa (mallien määrä ensin), mutta alle 2 varapaikkaa -> varasuunnitelma luoteesta (raja 15 km).
   assert.equal(r.plan.dir, 'n');
   assert.equal(r.plan.backup.dir, 'nw');
+  assert.ok(r.plan.beads.every(q => A.distKm(q.lat, q.lon, r.plan.backup.place.lat, r.plan.backup.place.lon) >= 15));
   assert.equal(r.plan.single.place.tag, 'yksi');
   assert.equal(r.plan.single.here, true);
   // Kun pohjoisen paikka on 3/4 ja pilvisempi, luode voittaa ja yksittäinen paikka on vertailu muualla.
@@ -368,7 +377,7 @@ test('suorituskyky: 60 000 paikkaa (koko Lapin arvio), 6 h ja 4 mallia alle 4 s 
   const s = {cloudsAt: (lat, lon, at) => { const v = 50 + 50 * Math.sin(lat * 9 + lon * 3 + at.getTime() / 3.6e6); return {vals: [v, v + 5, v - 5, v + 10], loading: false}; }, kpBlockAt: at => ({kp: 4, t: at})};
   const t = Date.now(), r = A.guideAnalyze(ROV, [], list, opts({driveMin: 360}), NOW, s), ms = Date.now() - t;
   assert.equal(r.kind, 'ok');
-  assert.equal(r.places.length, 8);
+  assert.equal(r.places.length, A.GUIDE.maxPlaces);   // 14.12.2026: enintään 4 ehdotusta
   assert.ok(r.counts.scored < list.length / 2, 'pisteytettiin ' + r.counts.scored);
   assert.ok(ms < 4000, 'kesti ' + ms + ' ms');
   assert.ok(r.counts.scored <= A.GUIDE.scoreMax + 1 && r.counts.thinned > 0);       // laskenta-ajan katto: harvennus ruuduittain

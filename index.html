@@ -735,8 +735,14 @@
   #guideTop[hidden]{display:none}
   #guideTop .gd-headline{flex:1;min-width:0;margin:0;padding:4px 0}
   #guideTop .gd-headline span{white-space:nowrap}
-  #guideMin svg{transition:transform .2s}
-  #guideMin[aria-expanded="false"] svg{transform:rotate(180deg)}
+  .gd-card-h{display:flex;align-items:center;gap:4px;margin:-10px -12px 0 0}
+  .gd-card-h h3{flex:1;min-width:0;padding-top:10px}
+  .gd-card .gd-min{margin:0 -2px 0 0}
+  .gd-min svg{transition:transform .2s}
+  .gd-min[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .gd-card.min .gd-card-h{margin-bottom:-10px}
+  .gd-card.min .gd-card-h h3{padding-top:0}
+  .gd-card.min > :not(.gd-card-h){display:none}
   .gd-headline{margin:2px 0 10px;font-size:12.5px;line-height:1.45;color:var(--dim);font-variant-numeric:tabular-nums}
   .gd-headline b{color:var(--ink);font-weight:600}
   .gd-unan{color:var(--aurora);font-weight:600}
@@ -1772,7 +1778,6 @@
   <!-- 14.12.2026 (Pekka): raportin ylärivi (Kp, pimeää, kuu) aina näkyvissä listan yläpuolella + pienennysnappi (pieni <-> puoliväli). -->
   <div id="guideTop" hidden>
     <p class="gd-headline" id="guideHeadline"></p>
-    <button class="as-nav" id="guideMin" type="button" aria-expanded="true" aria-label="Pienennä" data-i18n-aria="guide.minimize"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
   <div id="guideBody">
     <div id="guideForm">
@@ -2494,7 +2499,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.497';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.498';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10486,8 +10491,6 @@ function guideApplyHeight(px){
 }
 function guideSetSnap(snap){
   guide.snap = snap; guideApplyHeight(guideSnapPx(snap));
-  const b = $('guideMin'), small = snap === 'small';   // pienennysnappi (14.12.2026): pieni <-> puoliväli
-  b.setAttribute('aria-expanded', String(!small)); b.setAttribute('aria-label', t(small ? 'guide.expand' : 'guide.minimize'));
 }
 function guideHasList(){ const r = guide.res; return !!(r && r.kind === 'ok' && r.places.length); }
 function guideSetMode(m, snap){
@@ -11114,7 +11117,10 @@ function guidePlanCardHTML(r){
   const first = p.beads.length ? p.beads.reduce((m, c) => c.driveMin < m.driveMin ? c : m) : null;
   const rt = r.route && r.route.main, leg0 = rt && rt.legs[0] && rt.legs[0].min, brMin = r.route && r.route.branch && r.route.branch.min;   // ajoreitin ajat, kun saatu
   const gap = p.cnt < P.backupBelow && p.beads.length <= 1;
-  let h = '<div class="gd-card"><h3>' + escHtml(t('guide.plan.title', {dir: d(p.dir)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>';
+  // Pienennys (päätös 159, täsmennys 14.12.2026, Pekka): nappi pienentää VAIN tämän kortin otsikkoriviksi, ei koko analyysi-ikkunaa.
+  const mn = !!guide.cardMin;
+  let h = '<div class="gd-card' + (mn ? ' min' : '') + '"><div class="gd-card-h"><h3>' + escHtml(t('guide.plan.title', {dir: d(p.dir)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>'
+    + '<button class="as-nav gd-min" type="button" aria-expanded="' + !mn + '" aria-label="' + escHtml(t(mn ? 'guide.expand' : 'guide.minimize')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>';
   const sub = [p.far ? t('guide.plan.far', {t: guideDur(leg0 != null ? leg0 : p.transitMin)}) : t('guide.plan.drive', {t: guideDur(leg0 != null ? leg0 : first ? first.driveMin : p.transitMin)}),
     t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)})];
   h += '<p class="gd-sub">' + escHtml(guideCap(sub.join(' · '))) + '</p>';
@@ -11141,6 +11147,7 @@ async function guideCopy(btn){
   setTimeout(() => { if(btn.isConnected){ btn.innerHTML = GUIDE_ICO.copy; btn.classList.remove('done'); btn.setAttribute('aria-label', t('guide.copy')); } }, 1600);
 }
 $('guideReport').addEventListener('click', e => {
+  if(e.target.closest('.gd-card-h') && document.querySelector('#guideReport .gd-min')){ guideCardMinSet(!guide.cardMin); haptic.selection(); return; }   // otsikkorivi tai nuoli
   const b = e.target.closest('button[data-act]'), it = e.target.closest('.gd-item');
   if(!b || !it || !guide.res) return;
   const list = it.dataset.list, i = +it.dataset.i, c = guide.res[list][i];
@@ -11242,7 +11249,13 @@ $('guideDrive').addEventListener('change', e => { haptic.end(); guide.driveShown
   head.addEventListener('pointercancel', up);
 })();
 window.addEventListener('resize', () => { if(guide.open && guide.mode !== 'pick') guideSetSnap(guide.snap); });
-$('guideMin').addEventListener('click', () => { guideSetSnap(guide.snap === 'small' ? 'half' : 'small'); hapticSnap(); });
+function guideCardMinSet(on){   // tiivistelmäkortin pienennys (päätös 159 täsmennys 14.12.2026); ikkunan koko ei muutu
+  guide.cardMin = on;
+  const c = document.querySelector('#guideReport .gd-card'), b = c && c.querySelector('.gd-min');
+  if(!b) return;
+  c.classList.toggle('min', on);
+  b.setAttribute('aria-expanded', String(!on)); b.setAttribute('aria-label', t(on ? 'guide.expand' : 'guide.minimize'));
+}
 // Kartan merkit (pieni täytetty kultainen kuvake tummalla reunalla, päätös 160 tyyli A).
 function placeIconImage(key){
   const ic = PLACE_ICON_PATHS[key];

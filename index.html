@@ -641,6 +641,8 @@
   /* Aurora Atlas Guide, versio 2 (§9.9): oma vedettävä alapaneeli #guideSheet (pieni / puoliväli / koko), pikapalkin nappi
      #guideBtn, kartan numeromerkit .gd-mk ja lähtöpaikan merkki .gd-origin. Lasi ja otsikkorivi kuten #info. */
   #guideBtn[hidden]{display:none}
+  /* Guide-kuvake (Pekka 14.12.2026, ehdotus B): oma violetti tutka = Pro-väri, kiinteät värit (ei currentColor). */
+  #guideBtn svg.gd-radar{width:26px;height:26px} .gd-run svg.gd-radar{width:24px;height:24px;flex:none}
   #guideSheet{position:fixed;z-index:32;left:0;right:0;bottom:0;height:50%;max-height:var(--sheet-max);display:flex;flex-direction:column;
     color:var(--ink);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
     border:var(--glass-border);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:var(--glass-shadow);
@@ -1729,10 +1731,7 @@
 <!-- Aurora Atlas Guide (versio 2, §9.9): pikapalkin nappi Oma sijainti -napin alla, näkyy vain Guide-tasolla (guideOn(), päätös 150).
      Kuvake: oma piirros (neljännesympyrän sektori, pyyhkäisyviiva ja kaksi kohdetta). -->
 <button id="guideBtn" class="fab gbtn" type="button" hidden aria-label="Aurora Atlas Guide" data-i18n-aria="guide.title" aria-expanded="false">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <path d="M4 20V4.5A15.5 15.5 0 0 1 19.5 20Z"/><path d="M4 12a8 8 0 0 1 8 8"/><path d="M4 20 14.6 9.4"/>
-    <circle cx="8.6" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.6" cy="15.6" r="1.2" fill="currentColor" stroke="none"/>
-  </svg>
+  <svg class="gd-radar" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2A1F52"/><circle cx="24" cy="24" r="22" fill="none" stroke="#B79CFF" stroke-width="2.5"/><path d="M24 4v40M4 24h40" stroke="#B79CFF" stroke-opacity=".4" stroke-width="1.5"/><circle cx="24" cy="24" r="12" fill="none" stroke="#B79CFF" stroke-opacity=".45" stroke-width="1.5"/><path d="M24 24 L24 3 A21 21 0 0 1 38.8 9.2 Z" fill="#B79CFF" opacity=".45"/><path d="M24 24 L38.1 9.9" stroke="#E6DCFF" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="2.8" fill="#E6DCFF"/><circle cx="31" cy="31" r="3.6" fill="#3DF2A0"/></svg>
 </button>
 <!-- Guide-paneeli: syötteet / lähtöpaikan valinta kartalta / tulokset. Kolme pysähdyskohtaa (pieni, puoliväli, koko), veto otsikkorivistä. -->
 <section id="guideSheet" role="dialog" aria-modal="false" aria-labelledby="guideTitle" aria-hidden="true">
@@ -1773,9 +1772,7 @@
         <span class="sw-txt" data-i18n="guide.roads">Näytä myös yksityis- ja metsäautotiet</span>
         <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
       </button>
-      <button class="gd-run" id="guideRun" type="button"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 20V4.5A15.5 15.5 0 0 1 19.5 20Z"/><path d="M4 12a8 8 0 0 1 8 8"/><path d="M4 20 14.6 9.4"/>
-        <circle cx="8.6" cy="9.4" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.6" cy="15.6" r="1.2" fill="currentColor" stroke="none"/></svg><span data-i18n="guide.run">Analysoi</span></button>
+      <button class="gd-run" id="guideRun" type="button"><svg class="gd-radar" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2A1F52"/><circle cx="24" cy="24" r="22" fill="none" stroke="#B79CFF" stroke-width="2.5"/><path d="M24 4v40M4 24h40" stroke="#B79CFF" stroke-opacity=".4" stroke-width="1.5"/><circle cx="24" cy="24" r="12" fill="none" stroke="#B79CFF" stroke-opacity=".45" stroke-width="1.5"/><path d="M24 24 L24 3 A21 21 0 0 1 38.8 9.2 Z" fill="#B79CFF" opacity=".45"/><path d="M24 24 L38.1 9.9" stroke="#E6DCFF" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="24" r="2.8" fill="#E6DCFF"/><circle cx="31" cy="31" r="3.6" fill="#3DF2A0"/></svg><span data-i18n="guide.run">Analysoi</span></button>
       <p class="gd-status" id="guideStatus" role="status" aria-live="polite"></p>
     </div>
     <div id="guidePick" hidden>
@@ -2454,7 +2451,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.484';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.485';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3756,7 +3753,7 @@ const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
 const GUIDE_PLAN_LAYERS = ['guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
-const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20 3.6 9.4a11.6 11.6 0 0 1 16.8 0z"/><path d="M12 20V6.2"/></svg>';
+const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
   sweep: null, fade: 1, raf: 0, help: false, txtKey: ''};
 const viewFt = () => UNITS.dist === 'mi';
@@ -10790,7 +10787,7 @@ const GUIDE_ICO = {
   copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
   ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
   chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-  view: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+  get view(){ return VIEW_ICO(18); }
 };
 function guideDetailHTML(c){
   const b = c.best, G = AuroraCore.GUIDE, R = [], row = (k, v, btn) => R.push('<tr><th>' + escHtml(t(k)) + '</th><td>' + v + (btn || '') + '</td></tr>'), e = escHtml;

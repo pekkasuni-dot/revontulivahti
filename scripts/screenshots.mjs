@@ -3719,6 +3719,38 @@ const STATES = {
   // Päätös 122 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
   // (vihreä vain listan paras luokka: kun Hyvä on mukana / kun Kohtalainen on paras) sekä päivänäkymän hyvä / heikko /
   // erittäin heikko yö. Luokat pakotetaan synteettiseen dataan.
+  // Päätös 161: versio 1.1 Dev-lipun takana. v11-pois = kauppaversion näkymä (ei ?v11, ei ?debug): Tänä yönä -kaaviossa
+  // Mahdollisuus-käyrä, 7 vrk prosentteina, ei Paras aika -selitystä. v11-paalla (?v11) päinvastoin.
+  'v11-pois': async page => {
+    const fail = m => { throw new Error('v11-pois: ' + m); };
+    if(await page.evaluate(() => V11.on())) fail('V11 päällä ilman lippua');
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
+    await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
+    if(!(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line')))) fail('mahdollisuus-käyrä puuttuu');
+    if(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon')))) fail('KUU-rivi näkyy (1.0: pois)');
+    await page.screenshot({path: page.__shot('yo')});
+    await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
+    const wk = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-vis')].map(e => e.textContent).join(' | '));
+    if(!/\d\s*%/.test(wk)) fail('7 vrk ilman prosenttia: ' + wk.slice(0, 120));
+    if(await page.evaluate(() => /Kohtalainen|Erittäin heikko/.test($('weekList').textContent))) fail('7 vrk:ssa 1.1:n luokat');
+    await page.screenshot({path: page.__shot('viikko')});
+    if(await page.evaluate(() => GLOSSARY.filter(glShown).some(g => g.id === 'best'))) fail('Paras aika -selitys näkyy');
+    console.log('v11-pois: OK');
+  },
+  'v11-paalla': async page => {
+    const fail = m => { throw new Error('v11-paalla: ' + m); };
+    if(!(await page.evaluate(() => V11.on()))) fail('V11 pois ?v11:lla');
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
+    await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
+    if(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line'))) fail('mahdollisuus-käyrä näkyy');
+    await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
+    const pc = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-vis')].map(e => e.textContent).find(x => /\d\s*%/.test(x)) || '');
+    if(pc) fail('7 vrk:ssa prosentti: ' + pc);
+    if(!(await page.evaluate(() => GLOSSARY.filter(glShown).some(g => g.id === 'best')))) fail('Paras aika -selitys puuttuu');
+    console.log('v11-paalla: OK');
+  },
   'paatos-122': async page => {
     const fail = m => { throw new Error('paatos-122: ' + m); };
     const scrub = async (sel, frac = 0.45) => {
@@ -4309,6 +4341,7 @@ const VIEWS = typeof args.views === 'string'
 const SAFE_AREA = !args['no-safe-area'];
 const LANG = args.lang || 'fi';
 // --ilme (2026-10-27) ei enää vaikuta: Suni on ainoa ilme 2026-11-02 (päätös 31).
+const V11_STATES = new Set(['paatos-122', 'ovaali', 'v11-paalla']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -4786,7 +4819,8 @@ for(const size of sizes){
       await ctx.close();
       continue;
     }
-    await page.goto(BASE + 'index.html' + PAGE_QS);
+    // Versio 1.1 (päätös 161): uudet näkymät vain V11-lipulla -> ?v11 (selain); muut tilat kuvaavat kauppaversion (1.0) näkymää.
+    await page.goto(BASE + 'index.html' + (V11_STATES.has(state) ? (PAGE_QS ? PAGE_QS + '&v11' : '?v11') : PAGE_QS));
     await page.waitForFunction(() => document.getElementById('toast')?.classList.contains('hide'), null, {timeout: 30000})
       .catch(() => problems.push(`${size.id}/${state}: latausilmoitus ei poistunut 30 s:ssa`));
     await page.waitForTimeout(1200);

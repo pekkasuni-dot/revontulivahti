@@ -555,6 +555,8 @@ function nightBest(hours, goodMin = NIGHT_CFG.goodMin){
 
 function computeNight(lat, lon, now, src){
   const {cloudAt: nightCloud, kpBlockAt} = src;   // datalähteet: sovellus (state) tai hälytysajo
+  // src.oval (versio 1.1, päätös 124): true = ovaalimalli; muuten vanha kpVisibility (versio 1.0, hälytysajo). Sovellus antaa
+  // V11.on() -> Dev-versiossa ovaali, kauppaversiossa vanha, kunnes 1.1 julkaistaan.
   const p = darkPeriod(lat, lon, now);
   if(p.none) return {kind:'nodark'};
   const H = 3600e3, start = p.now || p.all ? now : p.from;
@@ -562,18 +564,18 @@ function computeNight(lat, lon, now, src){
   end = new Date(Math.min(end.getTime(), start.getTime() + NIGHT_CFG.maxHours*H));
   // Päätös 124: revontuliarvio ovaalimallista (ovalVisibility: Kp-jakso + hetken MLT), ei enää kpVisibility. Pilvet ja
   // pimeys yhdistetään kuten ennen: chance = visibilityIndex(arvio, pilvien läpäisy, pimeys) = arvio × läpäisy × pimeys.
-  const geo = ovalGeo(lat, lon), hours = [];
+  const oval = !!src.oval, geo = oval ? ovalGeo(lat, lon) : null, mlat = oval ? null : magLat(lat, lon), hours = [];
   for(let t = Math.floor(start.getTime()/H)*H; t < end.getTime(); t += H){
     const at = new Date(Math.max(t, start.getTime()));
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);
-    const aur = blk ? {...ovalVisibility(blk.kp, geo, at), kp: blk.kp, block: blk.t.getTime()} : null;
+    const aur = blk ? {...(oval ? ovalVisibility(blk.kp, geo, at) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? visibilityIndex(aur.p, cloud.factor, dark) : null;
     hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
-  const best = nightBest(hours, OVAL_CLASSES.mid);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
+  const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
   return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};

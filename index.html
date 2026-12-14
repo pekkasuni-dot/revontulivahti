@@ -2494,7 +2494,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.495';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.496';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10700,7 +10700,8 @@ function guideRingPoly(lat, lon, k0, k1, b0, b1){
   return {type: 'Polygon', coordinates: [pts]};
 }
 function guideDebugDraw(){   // nimi historiallinen: piirtää nyt vain reittinauhan lopputilan (tai tyhjän)
-  if(typeof guide === 'undefined' || !guide || !map || !map.getStyle || !map.isStyleLoaded()) return;
+  // EI isStyleLoaded(): se on false tiilien latautuessa (esim. ilmakuvan vaihto näkyvyysanalyysin jälkeen) -> reitti jäi piirtämättä (14.12.2026).
+  if(typeof guide === 'undefined' || !guide || !map || !map.style || !map.style._loaded) return;
   const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok';
   if(!guideAnim) guidePlanDraw(on ? GUIDE_ANIM_END : null);
 }
@@ -10759,31 +10760,45 @@ function guideRouteGeom(r, rt, bs, d){
   }
   return g;
 }
-async function guideRouteGet(pts){
-  if(!ROUTE_API) return null;
+/* Yksi haku: {j} onnistui, muuten {status, why} (status 0 = aikakatkaisu tai verkkovirhe). */
+async function guideRouteFetch(pts){
   const ac = new AbortController(), to = setTimeout(() => ac.abort(), GUIDE_ROUTE.timeoutMs);
   try{
     const res = await fetch(ROUTE_API + '/reitti?p=' + pts.map(q => q[0].toFixed(4) + ',' + q[1].toFixed(4)).join(';'), {signal: ac.signal});
-    if(!res.ok) return null;
+    if(!res.ok){ let why = ''; try{ why = (await res.text()).slice(0, 40); }catch(e){} return {status: res.status, why}; }
     const j = await res.json();
-    return j && Array.isArray(j.c) && j.c.length > 1 && Array.isArray(j.w) && j.w.length === pts.length ? j : null;
-  }catch(e){ return null; }
+    return j && Array.isArray(j.c) && j.c.length > 1 && Array.isArray(j.w) && j.w.length === pts.length ? {j} : {status: 502, why: 'shape'};
+  }catch(e){ return {status: 0, why: e && e.name === 'AbortError' ? 'timeout' : 'network'}; }
   finally{ clearTimeout(to); }
 }
+// Haku + uusinta tilapäisistä virheistä (AuroraCore.guideRouteRetry). Palauttaa reitin tai null; viimeisin virhe log-taulukkoon.
+async function guideRouteGet(pts, log){
+  if(!ROUTE_API) return null;
+  for(let k = 0; ; k++){
+    const r = await guideRouteFetch(pts);
+    if(r.j) return r.j;
+    const wait = AuroraCore.guideRouteRetry(r.status, k + 1);
+    if(wait < 0){ if(log) log.push(r.status + (r.why ? ' ' + r.why : '')); return null; }
+    await new Promise(ok => setTimeout(ok, wait));
+  }
+}
 /* Koko reitti yhdellä haulla; jos se epäonnistuu (yksikin piste yli 5 km reitityspalvelun tiestä kaataa koko kyselyn, 14.12.2026),
-   osuudet erikseen rinnakkain ja kootaan (AuroraCore.guideRouteStitch): epäonnistunut osuus suorana, muut teitä pitkin. */
+   osuudet erikseen ja kootaan (AuroraCore.guideRouteStitch): epäonnistunut osuus suorana, muut teitä pitkin.
+   Korjaus 14.12. (Pekka: 2->3 ja 3->4 suorina): osuudet PERÄKKÄIN (ei rinnakkain -> ei kiintiöpurskeita) ja tilapäiset virheet uusitaan. */
 async function guideRouteGetLegs(pts){
-  const whole = await guideRouteGet(pts);
+  const log = [], whole = await guideRouteGet(pts, log);
   if(whole || pts.length < 3) return whole;
-  const legs = await Promise.all(pts.slice(1).map((q, i) => guideRouteGet([pts[i], q])));
+  const legs = [];
+  for(let i = 1; i < pts.length; i++){ const l = []; legs.push(await guideRouteGet([pts[i - 1], pts[i]], l)); if(l.length) log.push('osuus ' + i + ': ' + l[0]); }
+  if(DEV_TOOLS && log.length) console.info('Guide-reitti', JSON.stringify(log));
   return AuroraCore.guideRouteStitch(pts, legs);
 }
-// Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara. Epäonnistuessa jää linnuntie (ja vanha huomautus).
+// Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara (pääreitin jälkeen, ei samaan aikaan). Epäonnistuessa jää linnuntie.
 function guideRouteLoad(r){
   if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || r.plan.none || !r.plan.beads.length) return;
   const p = r.plan, k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];   // lähtö ~100 m tarkkuudella
   const main = [o].concat(p.beads.slice().sort((a, b) => a.num - b.num).map(c => [c.lon, c.lat]));
-  Promise.all([guideRouteGetLegs(main), p.backup ? guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null]).then(([m, b]) => {
+  (async () => [await guideRouteGetLegs(main), p.backup ? await guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null])().then(([m, b]) => {
     if(guide.res !== r || !m) return;
     r.route = {main: m, branch: b};
     guideRouteTimes(r);

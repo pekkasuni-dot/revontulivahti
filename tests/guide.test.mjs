@@ -492,3 +492,12 @@ test('aikaikkuna yli keskiyön: 00–05 kuuluu seuraavaan päivään, data lueta
     assert.deepEqual(h.hours.map(t => t.getDate() + '/' + t.getHours()), ['10/22', '10/23', '11/0', '11/1']);
   }finally{ if(tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
 });
+test('guideRouteRetry: tilapäiset virheet uusitaan kasvavalla odotuksella, 422 ja 400 ei (14.12.2026)', () => {
+  const R = A.GUIDE_ROUTE_RETRY;
+  for(const st of [0, 502, 503]){
+    assert.equal(A.guideRouteRetry(st, 1), R.baseMs);
+    assert.equal(A.guideRouteRetry(st, 2), R.baseMs * 2);
+    assert.equal(A.guideRouteRetry(st, R.max + 1), -1);
+  }
+  for(const st of [400, 404, 422]) assert.equal(A.guideRouteRetry(st, 1), -1);
+});

@@ -27,7 +27,10 @@ export async function handle(request, env, ctx, fetchFn = fetch){
   // 404 = paikalle ei löydy tietä (snapM) tai reittiä; 403/429 = kiintiö täynnä; 401 = avain väärä.
   if(!up.ok){
     const st = up.status === 404 ? 422 : up.status === 403 || up.status === 429 ? 503 : 502;
-    return text(st, 'upstream ' + up.status, NOSTORE);
+    // ORS:n virhekoodi (esim. 2010 = ei tietä säteellä) runkoon diagnostiikkaa varten (ei koordinaatteja, ei avainta).
+    let code = '';
+    try{ const j = await up.json(); const c = j && j.error && j.error.code; if(Number.isInteger(c)) code = ' ' + c; }catch(e){}
+    return text(st, 'upstream ' + up.status + code, NOSTORE);
   }
   let out;
   try{ out = shapeRoute(await up.json()); }catch(e){ out = null; }

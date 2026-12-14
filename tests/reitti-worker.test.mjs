@@ -59,3 +59,8 @@ test('virhetilat: huono pyyntö 400, ei avainta 503, ei tietä 422, kiintiö 503
 test('Workers Logs pois', () => {
   assert.match(fs.readFileSync(new URL('../workers/reitti/wrangler.toml', import.meta.url), 'utf8'), /\[observability\]\s*\nenabled = false/);
 });
+test('virheen runkoon ORS:n virhekoodi (14.12.2026), ei muuta', async () => {
+  const r = await handle(req(Q), {ORS_API_KEY: 'k'}, null, async () => new Response(JSON.stringify({error: {code: 2010, message: 'Could not find routable point 25.8 66.75'}}), {status: 404}));
+  assert.equal(r.status, 422);
+  assert.equal(await r.text(), 'upstream 404 2010');
+});

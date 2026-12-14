@@ -1628,6 +1628,14 @@ function guideRouteStitch(pts, legs){
   });
   return {c, w, km: Math.round(km * 10) / 10, min: minOk ? min : null, legs: out, straight};
 }
+/* Reitin haun uusinta (14.12.2026, Pekka: osuudet 2->3 ja 3->4 jäivät suoriksi): osuudet haetaan peräkkäin, ja tilapäinen virhe
+   (503 kiintiö/ruuhka, 502 reitityspalvelu, 0 aikakatkaisu tai verkko) uusitaan. 422 (ei tietä 5 km säteellä) ja 400 eivät muutu uusimalla.
+   Palauttaa odotuksen millisekunteina ennen uusintaa (attempt = monesko uusinta, 1..) tai -1 (ei uusita). */
+const GUIDE_ROUTE_RETRY = {max: 2, baseMs: 1500};
+function guideRouteRetry(status, attempt){
+  if(!(attempt >= 1 && attempt <= GUIDE_ROUTE_RETRY.max)) return -1;
+  return status === 0 || status === 502 || status === 503 ? GUIDE_ROUTE_RETRY.baseMs * attempt : -1;
+}
 // Pysäköinti: 'yes' (lähde on parkkipaikka tai levähdysalue), {m} (pysäköinti enintään parkMaxM päässä) tai null (ei tietoa).
 function guideParking(c){
   if(GUIDE.parkSrc.includes(c.src)) return 'yes';
@@ -2554,7 +2562,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,

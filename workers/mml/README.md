@@ -5,6 +5,10 @@ MML:n rajapinta vaatii API-avaimen. Avain on vain tämän Workerin salaisuutena 
 
 - `GET /orto/{z}/{x}/{y}.jpg` -> tiili (zoom 5–18, vain Suomen alue; muu 404)
 - `GET /tila` -> `ok` tai `avain puuttuu`
+- `GET /esri/{z}/{x}/{y}.jpg` -> Esri World Imagery (päätös 161, Pohjola −25…45° E, 54…81,5° N, zoom 3–17; avain `ESRI_API_KEY`)
+- `GET /esri/attr` -> kuvalähteiden maininta (copyrightText), `GET /esri/tila` -> `ok` tai `avain puuttuu`
+
+Esrin avain: ArcGIS Location Platform > Developer credentials > API key (Basemaps-oikeus) -> GitHubin salaisuus `ESRI_API_KEY`, `deploy-mml.yml` vie sen Workerille.
 
 ## Käyttöönotto (Pekka)
 

@@ -2348,6 +2348,58 @@ function viewWcsUrl(base, coverage, bb){
     '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff&compression=DEFLATE&scalefactor=1';
 }
 
+// Esri-ilmakuva (päätös 161): tiili kokonaan Suomen sisällä (karkea raja FI_POLY + marginaali) -> MML kattaa sen, Esriltä ei haeta.
+function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
+  const n = 2 ** z, lon = i => i / n * 360 - 180, lat = j => Math.atan(Math.sinh(Math.PI * (1 - 2 * j / n))) * 180 / Math.PI;
+  const w = lon(x) - marginDeg, e = lon(x + 1) + marginDeg, no = lat(y) + marginDeg, so = lat(y + 1) - marginDeg;
+  const pts = [[no, w], [no, e], [so, w], [so, e], [(no + so) / 2, w], [(no + so) / 2, e], [no, (w + e) / 2], [so, (w + e) / 2]];
+  return pts.every(([a, o]) => pointInPoly(a, o, poly));
+}
+
+/* ── Ilmakuvan tyhjä alue (14.12.2026) ──
+   MML:n ortokuva-WMTS antaa Suomen ulkopuolelle VALKOISTA (JPEG ei tue läpinäkyvyyttä) -> kartalla iso valkoinen suorakulmio.
+   aerialNoData(rgba, w, h) tekee läpinäkyväksi valkoiset alueet, jotka koskettavat tiilen reunaa ja ovat vähintään minFrac
+   tiilestä (tyhjä alue jatkuu aina naapuritiileen; yksittäinen valkoinen katto tai pilvi jää). Raja-alueen JPEG-reunus
+   (vaalea 1-2 px) poistetaan kasvattamalla aluetta edge-kynnyksellä. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
+const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01};
+function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
+  const n = w * h, white = i => { const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], lo = Math.min(r, g, b);
+    return lo >= cfg.white && Math.max(r, g, b) - lo <= cfg.spread; };
+  const seen = new Uint8Array(n), clear = new Uint8Array(n), stack = new Int32Array(n);
+  let cleared = 0;
+  const border = [];
+  for(let x = 0; x < w; x++){ border.push(x, (h - 1) * w + x); }
+  for(let y = 1; y < h - 1; y++){ border.push(y * w, y * w + w - 1); }
+  for(const s of border){
+    if(seen[s] || !white(s)) continue;
+    const comp = []; let sp = 0; stack[sp++] = s; seen[s] = 1;
+    while(sp){
+      const i = stack[--sp]; comp.push(i);
+      const x = i % w, y = (i - x) / w;
+      if(x > 0 && !seen[i - 1] && white(i - 1)){ seen[i - 1] = 1; stack[sp++] = i - 1; }
+      if(x < w - 1 && !seen[i + 1] && white(i + 1)){ seen[i + 1] = 1; stack[sp++] = i + 1; }
+      if(y > 0 && !seen[i - w] && white(i - w)){ seen[i - w] = 1; stack[sp++] = i - w; }
+      if(y < h - 1 && !seen[i + w] && white(i + w)){ seen[i + w] = 1; stack[sp++] = i + w; }
+    }
+    if(comp.length >= cfg.minFrac * n) for(const i of comp){ clear[i] = 1; cleared++; }
+  }
+  if(!cleared) return 0;
+  cleared = 0;
+  // Reunus: vaaleat pikselit tyhjän alueen vieressä (JPEG-pakkauksen sumea raja).
+  for(let g = 0; g < cfg.grow; g++){
+    const add = [];
+    for(let i = 0; i < n; i++){
+      if(clear[i]) continue;
+      const x = i % w, y = (i - x) / w;
+      if(!((x > 0 && clear[i - 1]) || (x < w - 1 && clear[i + 1]) || (y > 0 && clear[i - w]) || (y < h - 1 && clear[i + w]))) continue;
+      const o = i * 4; if(Math.min(px[o], px[o + 1], px[o + 2]) >= cfg.edge) add.push(i);
+    }
+    for(const i of add) clear[i] = 1;
+  }
+  for(let i = 0; i < n; i++) if(clear[i]){ px[i * 4 + 3] = 0; cleared++; }
+  return cleared;
+}
+
 root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
@@ -2370,6 +2422,7 @@ root.AuroraCore = {
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
+  AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

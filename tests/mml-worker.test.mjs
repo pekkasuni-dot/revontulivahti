@@ -49,9 +49,35 @@ test('virhetilat: ei avainta 503, alueen ulkopuoli 404 ilman hakua, MML:n 401 ->
 });
 test('repossa ei ole MML:n avainta eikä Esrin osoitetta sovelluksessa', () => {
   const app = ['index.html', 'i18n.js', 'aurora-core.js', 'features.js', 'sw.js'].map(f => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8')).join('\n');
-  assert.ok(!/arcgisonline/i.test(app), 'arcgisonline');
+  assert.ok(!/arcgisonline|ibasemaps-api|arcgis\.com/i.test(app), 'Esri suoraan sovelluksesta (vain Workerin kautta, päätös 161)');
   assert.ok(!/api-key=[A-Za-z0-9-]{8,}/.test(app), 'api-key osoitteessa');
   assert.ok(!/avoin-karttakuva\.maanmittauslaitos\.fi/.test(app), 'sovellus ei kutsu MML:ää suoraan');
   const toml = fs.readFileSync(new URL('../workers/mml/wrangler.toml', import.meta.url), 'utf8');
-  assert.ok(!/MML_API_KEY\s*=/.test(toml));
+  assert.ok(!/(MML|ESRI)_API_KEY\s*=/.test(toml));
+});
+
+// Esri World Imagery (päätös 161, 14.12.2026)
+import {ESRI, parseEsriPath, esriAllowed, esriUrl} from '../workers/mml/src/orto.js';
+const TROMSO = '/esri/12/2263/928.jpg';   // 69,65 N 18,96 E
+test('Esri: polku, alue (Pohjola) ja osoite z/y/x', () => {
+  assert.deepEqual(parseEsriPath(TROMSO), {z: 12, x: 2263, y: 928});
+  assert.equal(parseEsriPath('/esri/12/1/1.png'), null);
+  assert.equal(esriAllowed(parseEsriPath(TROMSO)), true);
+  assert.equal(esriAllowed({z: 12, x: 2340, y: 1400}), false);   // Keski-Eurooppa
+  assert.equal(esriAllowed({z: 18, x: 144000, y: 70000}), false); // yli maxZoom
+  assert.equal(esriUrl({z: 12, x: 2263, y: 928}), ESRI.upstream + '/tile/12/928/2263');
+});
+test('Esri: avain vain otsakkeessa, JSON-virhe tilalla 200 ei kelpaa, ei avainta 503', async () => {
+  let seen;
+  const ok = async (u, o) => { seen = {u, o}; return new Response('JPG', {status: 200, headers: {'content-type': 'image/jpeg'}}); };
+  const r = await handle(req(TROMSO), {ESRI_API_KEY: 'salainen'}, null, ok);
+  assert.equal(r.status, 200); assert.equal(r.headers.get('access-control-allow-origin'), '*');
+  assert.ok(!seen.u.includes('salainen')); assert.equal(seen.o.headers['X-Esri-Authorization'], 'Bearer salainen');
+  const jsonErr = async () => new Response('{"error":{"code":498}}', {status: 200, headers: {'content-type': 'application/json'}});
+  const e = await handle(req(TROMSO), {ESRI_API_KEY: 'k'}, null, jsonErr);
+  assert.equal(e.status, 502); assert.equal(e.headers.get('cache-control'), 'no-store');
+  assert.equal((await handle(req(TROMSO), {}, null, ok)).status, 503);
+  assert.equal(await (await handle(req('/esri/tila'), {}, null, ok)).text(), 'avain puuttuu');
+  const a = await handle(req('/esri/attr'), {ESRI_API_KEY: 'k'}, null, async () => new Response('{"copyrightText":"Esri, Maxar, Earthstar Geographics"}', {status: 200, headers: {'content-type': 'application/json'}}));
+  assert.equal(await a.text(), 'Esri, Maxar, Earthstar Geographics');
 });

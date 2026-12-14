@@ -172,7 +172,8 @@ console.log('Ehdot | Kp nyt (vain seuranta)', D.kp, '| Bz-ehto', D.bz == null ? 
   '| luokittain h/n/v', D.sentLv.h + '/' + D.sentLv.n + '/' + D.sentLv.v, '| Bz-luokka', D.bzLv == null ? 'ei tiedossa' : D.bzLv || '–');
 const B = D.bzv;
 console.log('Bz-ehto', B ? 'Bz 10 min ' + B.mean + ' nT (raja <= ' + B.limits.bzMax + ') | etelässä ' + B.southMin + ' min (>= ' + B.limits.southMin +
-  ') | Bt ' + B.bt + ' nT (vain seuranta)' + (B.fresh ? '' : ' | EI TUORE') : 'ei dataa',
+  ') | Bt ' + B.bt + ' nT (vain seuranta)' + (B.fresh ? '' : ' | EI TUORE') +
+  ' | uusin Bz ' + (B.bzAt || '–') + ' Bt ' + (B.btAt || '–') : 'ei dataa',
   '| Nyt paras', D.nowMax ? D.nowMax.value + ' % ruutu ' + D.nowMax.cell + ' (' + D.nowMax.count + '/' + D.nowMax.avail + ' mallia >= ' + F.FCM_ALERT_CFG.nowMin + ' %, OVATION ' + D.nowMax.ovation + ' %)' : '–',
   '| ruutuja >= 30 %', D.nowNear,
   '| Bz OVATION-raja h/n/v', D.bzOvationMin ? Object.values(D.bzOvationMin.min).join('/') + ' % (estetty ' + D.bzOvationMin.blocked + ' ruutua)' : '–');

@@ -2504,7 +2504,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.499';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.500';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13852,7 +13852,7 @@ function moonIconSVG(m, size = 18){
 }
 // Päätös 122 (3.12.2026): 7 vrk -listassa ei prosenttia. Sarake "Paras aika": lyhyt aikaikkuna + luokka alla.
 // Luokat yön suurimmasta arvosta (lasketaan sisäisesti, ei näytetä): rajat päätöksen 124 ovaalimallista (alla).
-// Erittäin heikko -> aikaikkunan tilalla "–".
+// Erittäin heikko: paras aika näkyy (Pekka 14.12.2026; ennen "–").
 // Vihreä korostus (Pekka 3.12.2026): VAIN listan paras luokka (kaikki 7 yötä) ja vain, jos se on vähintään Kohtalainen;
 // kaikki saman luokan yöt vihreinä. Paras Heikko tai Erittäin heikko -> ei korostusta.
 const WEEK_CLASSES = ['vweak', 'weak', 'mid', 'good'];
@@ -13867,7 +13867,9 @@ function weekTopClass(nights){
 }
 function weekTimeText(n){
   if(n.max == null) return n.loading ? '…' : NO_DATA();
-  if(n.approx || !n.best || weekClass(n.max) === 'vweak') return '–';   // yöt 4-7: koko yön Kp, ei tuntiaikaa
+  // Pekka 14.12.2026 (muuttaa päätöksen 122 kohtaa "Erittäin heikko: aikaikkunan tilalla –"): paras aika näytetään myös
+  // Erittäin heikolle, kuten päivänäkymän kaavio korostaa sen. "–" vain yöt 4-7 (koko yön Kp) ja yö ilman parasta aikaa (kaikki 0).
+  if(n.approx || !n.best) return '–';   // yöt 4-7: koko yön Kp, ei tuntiaikaa
   return nightBestTimes(n.best);
 }
 // Versio 1.0 (kauppaversio, V11 pois): alkuperäinen weekVisText ennen päätöksiä 122–124. Poistetaan, kun 1.1 julkaistaan.

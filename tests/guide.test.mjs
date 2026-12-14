@@ -377,7 +377,7 @@ test('suorituskyky: 60 000 paikkaa (koko Lapin arvio), 6 h ja 4 mallia alle 4 s 
   const s = {cloudsAt: (lat, lon, at) => { const v = 50 + 50 * Math.sin(lat * 9 + lon * 3 + at.getTime() / 3.6e6); return {vals: [v, v + 5, v - 5, v + 10], loading: false}; }, kpBlockAt: at => ({kp: 4, t: at})};
   const t = Date.now(), r = A.guideAnalyze(ROV, [], list, opts({driveMin: 360}), NOW, s), ms = Date.now() - t;
   assert.equal(r.kind, 'ok');
-  assert.equal(r.places.length, 8);
+  assert.equal(r.places.length, A.GUIDE.maxPlaces);   // 14.12.2026: enintään 4 ehdotusta
   assert.ok(r.counts.scored < list.length / 2, 'pisteytettiin ' + r.counts.scored);
   assert.ok(ms < 4000, 'kesti ' + ms + ' ms');
   assert.ok(r.counts.scored <= A.GUIDE.scoreMax + 1 && r.counts.thinned > 0);       // laskenta-ajan katto: harvennus ruuduittain

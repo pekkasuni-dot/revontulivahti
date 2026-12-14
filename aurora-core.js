@@ -1427,7 +1427,7 @@ const GUIDE = {
   crudeKmh: 90,                // karkea rajaus: linnuntie / tämä nopeus <= ajoaika (mikään reitti ei ole nopeampi)
   detour: 1.3,                 // ajoajan ARVIO: linnuntie × kerroin = tiematka
   kmh: 70,                     // ... / keskinopeus (ajoneuvovalinta poistettu versiossa 2)
-  maxPlaces: 8, minSepKm: 5,   // päätös 110
+  maxPlaces: 4, minSepKm: 5,   // päätös 110; 14.12.2026 (Pekka): enintään 4 ehdotusta (ennen 8), varapaikka niiden lisäksi
   hideNearOwnKm: 0.3,          // päätös 111
   moonMaxCut: 0.15, moonFullAlt: 20,   // kuu vähentää enintään 15 % (täysikuu vähintään 20° korkeudella)
   parkMaxM: 150, laavuMaxM: 1000,      // "Pysäköinti" / "Laavu lähellä" -rajat (aineistossa 3000 = ei löytynyt)

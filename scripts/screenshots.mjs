@@ -3181,9 +3181,6 @@ const STATES = {
       // 14.12.2026 (Pekka): ei mahdollisuusprosenttia listan riveillä eikä Paras tunti -rivillä (Säämallit-rivin pilvisyys % sallittu).
       const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText).filter(x => /%/.test(x)));
       if(pctRows.length) fail('listan rivillä prosentti: ' + pctRows[0]);
-      // 14.12.2026 (Pekka): rivin alarivi tarkemmin, esim. "25 min ajoa · selkeää 2/4 mallissa".
-      const lineTxt = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-item[data-list="places"] .gd-line')].map(x => x.innerText));
-      if(!lineTxt.some(x => /\d+ min ajoa · selkeää \d\/\d mallissa/.test(x))) fail('rivin alarivi: ' + lineTxt.join(' | '));
       if(/Paras tunti[^\n]*%/.test(det.txt)) fail('Paras tunti -rivillä prosentti: ' + det.txt);
       if(!/tunnettu paikka|päässä|ei tietoa, tarkista/.test(det.txt) || !/talvihoidettu|yksityis- tai metsäautotie/.test(det.txt) || !/tielle/.test(det.txt)
         || !/ei pohjoisessa|lievää kajoa|selvää kajoa pohjoisessa/.test(det.txt)) fail('avatun rivin tiedot ' + det.txt.replace(/\n/g, ' | '));

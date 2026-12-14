@@ -47,3 +47,22 @@ test('tileInsidePoly: Suomen sisä vs. raja ja Ruotsi', () => {
   assert.equal(tileInsidePoly(...tileOf(67.86, 20.22, 10)), false);  // Kiiruna
   assert.equal(tileInsidePoly(...tileOf(66.5, 25.73, 4)), false);    // iso tiili ulottuu rajan yli
 });
+
+// Meri pois MML-kuvasta (14.12.2026): ocean-renkaat MML-tiilen pikseleinä.
+const {aerialOceanTile, oceanRingsPx, ringsHitTile} = createRequire(import.meta.url)('../aurora-core.js');
+test('aerialOceanTile: isä tasolla z-1, enintään 14', () => {
+  assert.deepEqual(aerialOceanTile(10, 577, 280), {z: 9, x: 288, y: 140});
+  assert.deepEqual(aerialOceanTile(16, 36219, 14851), {z: 14, x: 9054, y: 3712});
+});
+test('oceanRingsPx: vain ocean, pikseleinä; ringsHitTile', () => {
+  // Tiili z1 (0,0) = lon -180..0, lat 0..85; rengas lon -90..-45, lat 0..~66.5 -> px 128..192
+  const latOf = py => Math.atan(Math.sinh(Math.PI * (1 - 2 * py))) * 180 / Math.PI;
+  const ring = [[-90, latOf(0.25)], [-45, latOf(0.25)], [-45, latOf(0.5)], [-90, latOf(0.5)], [-90, latOf(0.25)]].map(([lon, lat]) => ({lon, lat}));
+  const feats = [{type: 3, props: {class: 'ocean'}, parts: [ring]}, {type: 3, props: {class: 'lake'}, parts: [ring]}];
+  const r = oceanRingsPx(feats, 1, 0, 0, 256);
+  assert.equal(r.length, 1);
+  assert.ok(Math.abs(r[0][0][0] - 128) < 1e-6 && Math.abs(r[0][0][1] - 128) < 1e-6 && Math.abs(r[0][2][1] - 256) < 1e-6);
+  assert.equal(ringsHitTile(r, 256), true);
+  assert.equal(ringsHitTile(oceanRingsPx(feats, 1, 1, 0, 256), 256), false);   // naapuritiilen ulkopuolella
+  assert.equal(ringsHitTile([], 256), false);
+});

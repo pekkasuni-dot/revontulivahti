@@ -1066,6 +1066,12 @@
        aikaisintaan 5 s). */
     #mapCredit{bottom:calc(var(--tl-stack-top) + 2px);line-height:1.35;max-width:calc(100% - 32px)}
     #mapCredit .mc-osm{display:none}
+    /* Ilmakuvan maininta (14.12.2026, Pekka): yksi rivi, pitkä lähdeluettelo katkeaa "…"-merkkiin, napautus näyttää kokonaan
+       (Esrin ehto: maininta kartalla). Kun alareunassa on turva-alue (kotipalkki), rivi menee aivan alalaitaan alapalkin alle
+       (body.credit-low, creditPlace), muuten jää aikajanan yläpuolelle. */
+    body.aerial #mapCredit{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:9.5px;pointer-events:auto;cursor:pointer}
+    body.aerial #mapCredit.open{white-space:normal}
+    body.aerial.credit-low:not(.view-on) #mapCredit{bottom:calc(var(--sab) - 15px);line-height:12px}
     /* Satelliittitila (2026-10-31): kuvan aika aikajanan tekstirivin paikalla (sama fontti ja halo kuin #timeLbl),
        lisenssimaininta sen yläpuolella. Aikajana, ajankohta ja mallivalinta piilossa (body.sat-mode). */
     #satChip{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:var(--row-bottom);display:flex;flex-direction:column-reverse;align-items:flex-start;gap:2px;
@@ -2380,6 +2386,20 @@ function sabMeasure(){
   document.documentElement.appendChild(pr);
   const v = parseFloat(getComputedStyle(pr).marginBottom) || 0; pr.remove(); return v;
 }
+// Ilmakuvan maininta alalaitaan (14.12.2026): vain kun turva-alue riittää riville alapalkin alla.
+const CREDIT_LOW = {minSabPx: 16};
+function creditPlace(){
+  const pr = document.createElement('div');
+  pr.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;height:var(--sab)';
+  document.body.appendChild(pr); const sab = pr.offsetHeight; pr.remove();
+  document.body.classList.toggle('credit-low', sab >= CREDIT_LOW.minSabPx);
+}
+addEventListener('resize', () => creditPlace());
+creditPlace();   // skripti on #mapCreditin jälkeen -> elementti on jo olemassa
+document.getElementById('mapCredit')?.addEventListener('click', e => {
+  if(e.target.closest('a') || !document.body.classList.contains('aerial')) return;
+  e.currentTarget.classList.toggle('open');
+});
 function sabFix(){
   try{
     const cap = window.Capacitor, root = document.documentElement;
@@ -2474,7 +2494,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.493';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.495';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4150,7 +4170,32 @@ function setBasemap(v){
    ja jos sen reunalla on valkoista, AuroraCore.aerialNoData tekee raja-alueen läpinäkyväksi (alla näkyy yleiskartta).
    Tiilet, joiden reunalla ei ole valkoista (lähes kaikki Suomen sisällä), annetaan MapLibrelle sellaisenaan. */
 const AERIAL_PROTO = 'mmlorto';
-const aerialStats = {tiles: 0, masked: 0};
+const aerialStats = {tiles: 0, masked: 0, ocean: 0};
+/* Meri pois MML-kuvasta (14.12.2026, Pekka): OpenFreeMapin ocean-alueet (AuroraCore.aerialOceanTile/oceanRingsPx) läpinäkyviksi,
+   alla Esrin meri. Vektoritiili haetaan kerran (selaimen välimuisti, sama osoite kuin kartalla), tulos muistissa AERIAL_OCEAN.max tiiltä.
+   Haku epäonnistuu -> null (MML:n meri jää, Esri haetaan varmuuden vuoksi). */
+const AERIAL_OCEAN = {max: 300, timeoutMs: 8000};
+const aerialOceanCache = new Map();
+function aerialOceanFeatures(z, x, y){
+  const t = AuroraCore.aerialOceanTile(z, x, y), k = t.z + '/' + t.x + '/' + t.y;
+  let p = aerialOceanCache.get(k);
+  if(!p){
+    p = (async () => {
+      if(!(await ofmTileTemplate().catch(() => null))) return null;
+      const ac = new AbortController(), to = setTimeout(() => ac.abort(), AERIAL_OCEAN.timeoutMs);
+      try{
+        const r = await fetch(ofmTileTpl.replace('{z}', t.z).replace('{x}', t.x).replace('{y}', t.y), {signal: ac.signal});
+        return r.ok ? AuroraCore.mvtLayerFeatures(await r.arrayBuffer(), 'water', t.z, t.x, t.y, [3]) : null;
+      }catch(e){ return null; }
+      finally{ clearTimeout(to); }
+    })();
+    aerialOceanCache.set(k, p);
+    if(aerialOceanCache.size > AERIAL_OCEAN.max) aerialOceanCache.delete(aerialOceanCache.keys().next().value);
+    p.then(v => { if(v == null) aerialOceanCache.delete(k); });
+  }
+  return p;
+}
+const aerialTileXYZ = url => { const m = url.match(/\/(\d+)\/(\d+)\/(\d+)\.jpg/); return m ? [+m[1], +m[2], +m[3]] : null; };
 function aerialProtoInit(){
   if(aerialProtoInit.done || !window.maplibregl || !maplibregl.addProtocol) return;
   aerialProtoInit.done = true;
@@ -4159,14 +4204,22 @@ function aerialProtoInit(){
     (async () => {
       const res = await fetch('https://' + params.url.slice(AERIAL_PROTO.length + 3), {signal: ctl.signal});
       if(!res.ok){ const e = new Error('ilmakuva ' + res.status); e.status = res.status; throw e; }
+      const xyz = aerialTileXYZ(params.url), oceanP = xyz ? aerialOceanFeatures(...xyz) : Promise.resolve(null);
       const buf = await res.arrayBuffer();
       aerialStats.tiles++;
       if(typeof createImageBitmap !== 'function') return cb(null, buf);
       const bmp = await createImageBitmap(new Blob([buf]));
       const w = bmp.width, h = bmp.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(bmp, 0, 0);
+      const rings = xyz ? AuroraCore.oceanRingsPx(await oceanP, ...xyz, w) : [];
+      let sea = false;
+      if(AuroraCore.ringsHitTile(rings, w)){
+        cx.globalCompositeOperation = 'destination-out'; cx.beginPath();
+        for(const r of rings){ cx.moveTo(r[0][0], r[0][1]); for(let i = 1; i < r.length; i++) cx.lineTo(r[i][0], r[i][1]); cx.closePath(); }
+        cx.fill('nonzero'); cx.globalCompositeOperation = 'source-over'; sea = true; aerialStats.ocean++;
+      }
       const img = cx.getImageData(0, 0, w, h);
-      if(!AuroraCore.aerialNoData(img.data, w, h)) return cb(null, bmp);
+      if(!AuroraCore.aerialNoData(img.data, w, h) && !sea) return cb(null, bmp);
       aerialStats.masked++;
       bmp.close && bmp.close();
       cb(null, await createImageBitmap(img));
@@ -4183,7 +4236,9 @@ function esriProtoInit(){
     const ctl = new AbortController();
     (async () => {
       const u = 'https://' + params.url.slice(ESRI_PROTO.length + 3), m = u.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/);
-      if(m && AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3])){
+      // Suomen sisällä Esriä ei haeta, paitsi jos tiilellä on merta (MML:n meri poistetaan, alle tarvitaan Esrin meri).
+      if(m && AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3]) &&
+         !await aerialOceanFeatures(+m[1], +m[2], +m[3]).then(f => f == null || AuroraCore.ringsHitTile(AuroraCore.oceanRingsPx(f, +m[1], +m[2], +m[3]), 256))){
         if(!esriBlank) esriBlank = await createImageBitmap(new ImageData(1, 1));
         return cb(null, esriBlank);
       }

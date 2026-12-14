@@ -19,3 +19,25 @@ export function tileAllowed(t){
   return t.x >= lon2x(b.lon0, t.z) && t.x <= lon2x(b.lon1, t.z) && t.y >= lat2y(b.lat1, t.z) && t.y <= lat2y(b.lat0, t.z);
 }
 export const upstreamUrl = t => ORTO.upstream + '/' + t.z + '/' + t.y + '/' + t.x + '.jpg';
+
+/* Esri World Imagery (päätös 161, 14.12.2026): ilmakuva Suomen ulkopuolelle (Ruotsi, Norja, Islanti, Baltia, Kuola).
+   ArcGIS Location Platform, avain VAIN Workerin salaisuutena ESRI_API_KEY ja otsakkeessa X-Esri-Authorization (ei osoitteessa).
+   Ehdot: maksullisessa sovelluksessa avain pakollinen, tiilten massalataus kielletty -> vain katselun mukaan, ei esihakua.
+   Ilmainen kiintiö 2 milj. tiiltä/kk, sen jälkeen 0,15 $ / 1 000. Maininta "Powered by Esri" + kuvalähteet (/esri/attr). */
+export const ESRI = {
+  upstream: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer',
+  minZoom: 3, maxZoom: 17,
+  bounds: {lon0: -25.0, lat0: 54.0, lon1: 45.0, lat1: 81.5},
+  maxAge: 7 * 86400, attrMaxAge: 86400,
+};
+export function parseEsriPath(pathname){
+  const m = /^\/esri\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})\.jpg$/.exec(pathname);
+  return m ? {z: +m[1], x: +m[2], y: +m[3]} : null;
+}
+export function esriAllowed(t){
+  if(!t || t.z < ESRI.minZoom || t.z > ESRI.maxZoom) return false;
+  const b = ESRI.bounds;
+  return t.x >= lon2x(b.lon0, t.z) && t.x <= lon2x(b.lon1, t.z) && t.y >= lat2y(b.lat1, t.z) && t.y <= lat2y(b.lat0, t.z);
+}
+export const esriUrl = t => ESRI.upstream + '/tile/' + t.z + '/' + t.y + '/' + t.x;
+export const esriAuth = key => ({'X-Esri-Authorization': 'Bearer ' + key});

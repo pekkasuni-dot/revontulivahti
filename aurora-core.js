@@ -2348,6 +2348,14 @@ function viewWcsUrl(base, coverage, bb){
     '&subset=E(' + bb.e0 + ',' + bb.e1 + ')&subset=N(' + bb.n0 + ',' + bb.n1 + ')&format=image/tiff&compression=DEFLATE&scalefactor=1';
 }
 
+// Esri-ilmakuva (päätös 161): tiili kokonaan Suomen sisällä (karkea raja FI_POLY + marginaali) -> MML kattaa sen, Esriltä ei haeta.
+function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
+  const n = 2 ** z, lon = i => i / n * 360 - 180, lat = j => Math.atan(Math.sinh(Math.PI * (1 - 2 * j / n))) * 180 / Math.PI;
+  const w = lon(x) - marginDeg, e = lon(x + 1) + marginDeg, no = lat(y) + marginDeg, so = lat(y + 1) - marginDeg;
+  const pts = [[no, w], [no, e], [so, w], [so, e], [(no + so) / 2, w], [(no + so) / 2, e], [no, (w + e) / 2], [so, (w + e) / 2]];
+  return pts.every(([a, o]) => pointInPoly(a, o, poly));
+}
+
 /* ── Ilmakuvan tyhjä alue (14.12.2026) ──
    MML:n ortokuva-WMTS antaa Suomen ulkopuolelle VALKOISTA (JPEG ei tue läpinäkyvyyttä) -> kartalla iso valkoinen suorakulmio.
    aerialNoData(rgba, w, h) tekee läpinäkyväksi valkoiset alueet, jotka koskettavat tiilen reunaa ja ovat vähintään minFrac
@@ -2414,7 +2422,7 @@ root.AuroraCore = {
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
-  AERIAL_NODATA, aerialNoData,
+  AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

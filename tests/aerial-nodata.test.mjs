@@ -30,3 +30,14 @@ test('kokonaan valkoinen tiili läpinäkyväksi', () => {
   const px = tile(() => WHITE);
   assert.equal(aerialNoData(px, W, W), W * W);
 });
+
+// Päätös 161: Esri vain Suomen ulkopuolelle (tiili kokonaan Suomen sisällä -> ei hakua).
+const {tileInsidePoly} = createRequire(import.meta.url)('../aurora-core.js');
+const tileOf = (lat, lon, z) => { const n = 2 ** z, r = lat * Math.PI / 180; return [z, Math.floor((lon + 180) / 360 * n), Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n)]; };
+test('tileInsidePoly: Suomen sisä vs. raja ja Ruotsi', () => {
+  assert.equal(tileInsidePoly(...tileOf(66.5, 25.73, 10)), true);    // Rovaniemi
+  assert.equal(tileInsidePoly(...tileOf(62.6, 26.0, 8)), true);      // Keski-Suomi
+  assert.equal(tileInsidePoly(...tileOf(65.85, 24.15, 10)), false);  // Tornio (raja)
+  assert.equal(tileInsidePoly(...tileOf(67.86, 20.22, 10)), false);  // Kiiruna
+  assert.equal(tileInsidePoly(...tileOf(66.5, 25.73, 4)), false);    // iso tiili ulottuu rajan yli
+});

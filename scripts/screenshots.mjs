@@ -1995,6 +1995,13 @@ const STATES = {
     // Suomen raja (14.12.2026): MML:n valkoinen Suomen ulkopuoli läpinäkyväksi (AuroraCore.aerialNoData).
     await ev(async () => { if(state.cloudsOn) await toggleClouds(); map.jumpTo({center: [23.9, 66.3], zoom: 6.5}); }); await page.waitForTimeout(2500);
     { const st = await ev(() => ({...aerialStats})); if(!(st.masked > 0)) fail('ilmakuvan valkoista raja-aluetta ei poistettu ' + JSON.stringify(st)); }
+    // Päätös 161: Esri MML:n alla, haetaan vain Suomen ulkopuolelta, maininta näkyy.
+    { const es = await ev(() => { const L = map.getStyle().layers.map(l => l.id); return {esri: L.indexOf('esri-img'), mml: L.indexOf('mml-orto'), credit: getComputedStyle(document.querySelector('#mapCredit .mc-esri')).display, src: document.querySelector('#mapCredit .mc-esri-src').textContent}; });
+      if(!(es.esri >= 0 && es.esri < es.mml)) fail('Esri-taso puuttuu tai ei ole MML:n alla ' + JSON.stringify(es));
+      if(es.credit === 'none' || !/Esri/.test(es.src)) fail('Powered by Esri -maininta puuttuu ' + JSON.stringify(es));
+      const inside = await ev(urls => urls.map(u => u.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/)).filter(Boolean).filter(m => AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3])).length, page.__requests);
+      if(inside) fail('Esriltä haettiin Suomen sisäisiä tiiliä: ' + inside);
+      if(!page.__requests.some(u => /\/esri\/\d+\//.test(u))) fail('Esri-tiiliä ei haettu Ruotsin puolelta'); }
     await page.screenshot({path: page.__shot('ilmakuva-raja')});
     await ev(async () => { if(state.cloudsOn) await toggleClouds(); setBasemap('general'); }); await page.waitForTimeout(500);
     if(await ev(() => !!map.getLayer('mml-orto'))) fail('ilmakuva jäi päälle');
@@ -4307,6 +4314,9 @@ function routeOffline(route){
     return route.fulfill({body: JSON.stringify({c, w, km: 10 * legs.length, min: 17 * legs.length, legs}), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   }
   if(/aurora-mml\./.test(url)){
+    if(/\/esri\/attr/.test(url)) return route.fulfill({body: 'Esri, Maxar, Earthstar Geographics (testi)', contentType: 'text/plain', headers: {'access-control-allow-origin': '*'}});
+    const me = url.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/);   // päätös 161: Esri Suomen ulkopuolelle (synteettinen ruskeampi kuvio)
+    if(me) return route.fulfill({body: fx.aerialTile(+me[1], +me[2], +me[3], true), contentType: 'image/png', headers: {'access-control-allow-origin': '*'}});
     const m = url.match(/\/orto\/(\d+)\/(\d+)\/(\d+)\.jpg/);
     return m ? route.fulfill({body: fx.aerialTile(+m[1], +m[2], +m[3]), contentType: 'image/png', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
   }

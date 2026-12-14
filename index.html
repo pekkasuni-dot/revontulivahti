@@ -1028,6 +1028,8 @@
   /* Ilmakuvapohja (MML, päätös 149): maininta kartalla aina, kun ilmakuva on valittuna (myös puhelimella). */
   #mapCredit .mc-mml{display:none}
   body.aerial #mapCredit .mc-mml{display:inline}
+  #mapCredit .mc-esri{display:none}
+  body.aerial #mapCredit .mc-esri{display:inline}
   @media (min-width:700px){ body.aerial #mapCredit .mc-osm::after{content:' · '} }
   #infoBar{position:fixed;z-index:26;left:calc(50% + var(--tl-left) / 2);bottom:var(--bar-bottom);transform:translateX(-50%);
     height:var(--bar-h);display:flex;align-items:center;padding:0;margin:0;background:none;border:0;cursor:pointer;
@@ -2216,7 +2218,7 @@
 <div id="sheetProbe" aria-hidden="true"></div>
 <div id="satChip" hidden><span id="satTxt"></span><span id="satLic"></span></div>
 <a id="osmIntro" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
-<div id="mapCredit"><a class="mc-osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span class="mc-mml">© Maanmittauslaitos</span></div>
+<div id="mapCredit"><a class="mc-osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><span class="mc-mml">© Maanmittauslaitos</span><span class="mc-esri"> · Powered by Esri · <span class="mc-esri-src"></span></span></div>
 
 <!-- INFOIKKUNA (2026-10): puhelimella alhaalta nouseva paneeli (veto koko
      näytön korkuiseksi, pyyhkäisy alas sulkee), tietokoneella vasen
@@ -2461,7 +2463,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.488';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.489';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3207,6 +3209,7 @@ const ABOUT_SOURCES = [
 const GUIDE_SOURCES = [
   ['Luonnonvarakeskus (Luke)', 'about.lukeVmi', 'CC BY 4.0', 'https://kartta.luke.fi/'],
   ['Maanmittauslaitos', 'about.mml', 'CC BY 4.0', 'https://www.maanmittauslaitos.fi/avoindata-lisenssi-cc40'],
+  ['Esri World Imagery (Powered by Esri)', 'about.esri', 'ArcGIS Location Platform', 'https://www.esri.com/en-us/legal/terms/data-attributions'],
   ['CSC Paituli', 'about.paituli', 'CC BY 4.0', 'https://paituli.csc.fi/'],
   ['openrouteservice.org by HeiGIT', 'about.ors', 'CC BY 4.0', 'https://openrouteservice.org/'],
 ];
@@ -3744,6 +3747,9 @@ const MML_API = 'https://aurora-mml.pekka-suni.workers.dev';
 // Guiden ajoreitit (workers/reitti, 8.12.2026; openrouteservice/HeiGIT, avain vain Workerissa). Tyhjä = linnuntieviiva.
 const ROUTE_API = 'https://aurora-reitti.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 3, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
+// Esri World Imagery Suomen ulkopuolelle (päätös 161, 14.12.2026): saman Workerin kautta (/esri/, avain vain Workerissa), MML:n alla.
+// Tiilet kokonaan Suomen sisällä jätetään hakematta (AuroraCore.tileInsidePoly) -> Esrin kiintiö kuluu vain muualla.
+const ESRI_IMG = {id: 'esri-img', minzoom: 3, maxzoom: 17, bounds: [-25.0, 54.0, 45.0, 81.5], fallbackAttr: 'Esri, Maxar, Earthstar Geographics'};
 /* Päätös 152: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
    Arvot PÄÄTETTY; vain tekstien kynnykset (VIEW_TXT) ovat lähtöarvoja. */
 const VIEW_STYLE = {
@@ -4125,9 +4131,36 @@ function aerialProtoInit(){
     return {cancel: () => ctl.abort()};
   });
 }
+const ESRI_PROTO = 'esriimg';
+let esriBlank = null, esriAttrLoaded = false;
+function esriProtoInit(){
+  if(esriProtoInit.done || !window.maplibregl || !maplibregl.addProtocol) return;
+  esriProtoInit.done = true;
+  maplibregl.addProtocol(ESRI_PROTO, (params, cb) => {
+    const ctl = new AbortController();
+    (async () => {
+      const u = 'https://' + params.url.slice(ESRI_PROTO.length + 3), m = u.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/);
+      if(m && AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3])){
+        if(!esriBlank) esriBlank = await createImageBitmap(new ImageData(1, 1));
+        return cb(null, esriBlank);
+      }
+      const res = await fetch(u, {signal: ctl.signal});
+      if(!res.ok){ const e = new Error('esri ' + res.status); e.status = res.status; throw e; }
+      cb(null, await res.arrayBuffer());
+    })().catch(e => { if(!ctl.signal.aborted) cb(e); });
+    return {cancel: () => ctl.abort()};
+  });
+}
+// Kuvalähteet Esrin palvelun metatiedoista (Esrin ehto: "Powered by Esri" + lähteet); varalla kiinteä teksti.
+function esriAttrLoad(){
+  if(esriAttrLoaded) return; esriAttrLoaded = true;
+  fetch(MML_API + '/esri/attr').then(r => r.ok ? r.text() : '').catch(() => '').then(t => {
+    const el = document.querySelector('#mapCredit .mc-esri-src'); if(el) el.textContent = (t || '').trim() || ESRI_IMG.fallbackAttr;
+  });
+}
 function aerialSync(){
   const on = aerialOn();
-  aerialProtoInit();
+  aerialProtoInit(); esriProtoInit();
   document.body.classList.toggle('aerial', on);
   if(!map || !map.getStyle || !map.getStyle()) return;
   const has = !!map.getLayer(MML_ORTO.id);
@@ -4136,10 +4169,14 @@ function aerialSync(){
       minzoom: MML_ORTO.minzoom, maxzoom: MML_ORTO.maxzoom, bounds: MML_ORTO.bounds, attribution: '© Maanmittauslaitos'});
     // Lisätään päällimmäiseksi ja nostetaan sen jälkeen kaikki sovelluksen omat tasot (pilvet, tiet, rajat, nimet...) sen yläpuolelle.
     map.addLayer({id: MML_ORTO.id, type: 'raster', source: MML_ORTO.id, minzoom: MML_ORTO.minzoom, paint: {'raster-fade-duration': 150}});
+    // Esri MML:n alle: Suomessa MML peittää, sen läpinäkyvä raja-alue (aerialNoData) näyttää Esrin.
+    if(!map.getSource(ESRI_IMG.id)) map.addSource(ESRI_IMG.id, {type: 'raster', tiles: [(window.maplibregl && maplibregl.addProtocol ? ESRI_PROTO + '://' + MML_API.replace(/^https:\/\//, '') : MML_API) + '/esri/{z}/{x}/{y}.jpg'],
+      tileSize: 256, minzoom: ESRI_IMG.minzoom, maxzoom: ESRI_IMG.maxzoom, bounds: ESRI_IMG.bounds, attribution: 'Powered by Esri'});
+    map.addLayer({id: ESRI_IMG.id, type: 'raster', source: ESRI_IMG.id, minzoom: ESRI_IMG.minzoom, paint: {'raster-fade-duration': 150}}, MML_ORTO.id);
+    esriAttrLoad();
     reorderAllLayers();
   }else if(!on && has){
-    map.removeLayer(MML_ORTO.id);
-    if(map.getSource(MML_ORTO.id)) map.removeSource(MML_ORTO.id);
+    for(const id of [MML_ORTO.id, ESRI_IMG.id]){ if(map.getLayer(id)) map.removeLayer(id); if(map.getSource(id)) map.removeSource(id); }
   }
   // Pilvien päällä oleva läpikuultava järvikopio tummentaisi ilmakuvan järvet: pois ilmakuvan ajaksi.
   for(const id of detailIds('vt-water-over')) if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', on ? 'none' : 'visible');

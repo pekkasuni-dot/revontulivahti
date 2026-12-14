@@ -3308,12 +3308,19 @@ const STATES = {
     if(top.iView < 0 || top.iView < top.iRoad || (top.iLab >= 0 && top.iView > top.iLab)) fail('nauhan tasojärjestys ' + JSON.stringify(top));
     if(!top.run) fail('Analysoi-napista puuttuu kuvake');
     if(!err && r.anim.route && (!top.route || !/reittihaun tuloksia/.test(top.note))) fail('reitin ajoajat eivät päivittyneet ' + JSON.stringify(top));
-    await page.click('#guideMin'); await page.waitForTimeout(400);
-    const mn = await page.evaluate(() => ({snap: guide.snap, exp: $('guideMin').getAttribute('aria-expanded'), topVis: $('guideTop').getBoundingClientRect().bottom < innerHeight}));
-    if(mn.snap !== 'small' || mn.exp !== 'false' || !mn.topVis) fail('pienennys ' + JSON.stringify(mn));
-    await shot('pienennetty');
-    await page.click('#guideMin'); await page.waitForTimeout(400);
-    if(await page.evaluate(() => guide.snap) !== 'half') fail('suurennus ei palauttanut puoliväliin');
+    // Päätös 159 täsmennys (14.12.2026, Pekka): nuoli pienentää VAIN tiivistelmäkortin, ikkunan koko ja ylärivi pysyvät.
+    if(await page.$('#guideMin')) fail('ylärivin koko ikkunan pienennysnappi yhä olemassa');
+    const mn0 = await page.evaluate(() => ({snap: guide.snap, h: $('guideSheet').offsetHeight}));
+    if(await page.$('#guideReport .gd-card .gd-min')){
+      await page.click('#guideReport .gd-card .gd-min'); await page.waitForTimeout(300);
+      const mn = await page.evaluate(() => { const c = document.querySelector('#guideReport .gd-card'), vis = [...c.children].filter(x => x.offsetHeight > 0).map(x => x.className);
+        return {snap: guide.snap, h: $('guideSheet').offsetHeight, min: c.classList.contains('min'), exp: c.querySelector('.gd-min').getAttribute('aria-expanded'), vis, title: c.querySelector('h3').innerText, items: document.querySelectorAll('#guideReport .gd-item').length, top: !$('guideTop').hidden}; });
+      console.log('    guide kortin pienennys: ' + JSON.stringify(mn));
+      if(!mn.min || mn.exp !== 'false' || mn.vis.join() !== 'gd-card-h' || !/Suositus/.test(mn.title) || mn.snap !== mn0.snap || Math.abs(mn.h - mn0.h) > 1 || !mn.items || !mn.top) fail('kortin pienennys ' + JSON.stringify(mn));
+      await shot('pienennetty');
+      await page.click('#guideReport .gd-card h3'); await page.waitForTimeout(300);
+      if(await page.evaluate(() => document.querySelector('#guideReport .gd-card').classList.contains('min') || guide.cardMin)) fail('kortti ei suurentunut otsikosta');
+    }
     // 14.12.2026 (Pekka): viimeisin analyysi säilyy (localStorage) ja avautuu Guide-napista laskenta-ajan kanssa; vanhenee seuraavana puoltapäivää.
     const rs = await page.evaluate(async () => {
       const before = {dir: guide.res.plan && guide.res.plan.dir, n: guide.res.places.length, route: !!guide.res.route};

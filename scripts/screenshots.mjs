@@ -1783,6 +1783,18 @@ const STATES = {
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('Pro-tila ei säilynyt');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
     if(!await vis('devNavRow')) fail('Kehittäjä-rivi ei näy uudelleenlatauksen jälkeen');
+    // Korjaus 2 (13.12.): Android-puhelimella vanhan lataimen ?debug jäi osoitteeseen (poisto ei tehonnut) -> kartan
+    // testityökalut näkyivät, vaikka kytkin oli pois. Simuloidaan: replaceState ei toimi -> työkalut eivät silti saa näkyä.
+    await Promise.all([page.waitForEvent('load'), ev(() => { sessionStorage.setItem('rv-test-noreplace', '1'); location.reload(); })]);
+    await page.waitForFunction(() => typeof DEV_TOOLS !== 'undefined' && window.map && map.loaded && map.loaded(), null, {timeout: 20000});
+    await page.waitForTimeout(800);
+    if(!await ev(() => /[?&]debug\b/.test(location.search))) fail('simulaatio: ?debug ei jäänyt osoitteeseen');
+    if(await ev(() => DEV_DEBUG || window.RV_DEBUG_UI)) fail('?debug osoitteessa avasi Debug-tilan');
+    for(const id of ['dbgMap', 'dbgPanel'])
+      if(await ev(i => !!document.getElementById(i), id)) fail(id + ' näkyy, vaikka Debug-tila on pois');
+    if(await ev(() => document.body.classList.contains('edge-guard-show'))) fail('suojakaista näkyy, vaikka Debug-tila on pois');
+    if(await ev(() => localStorage.getItem('rv-dev-debug')) !== '0') fail('vanhan lataimen avain rv-dev-debug ei ole 0');
+    await page.screenshot({path: page.__shot('ei-debugia')});
     console.log('dev-testaustila: OK');
   },
   // Näkyvyystyökalu ja ilmakuva (päätös 149, Guide): paneeli yhdellä rivillä, säätimet, huomautus, siirtoehdotus, ilmakuva,
@@ -4236,6 +4248,8 @@ for(const size of sizes){
     if(state === 'dev-testaustila' || state === 'dev-kauppa') await ctx.addInitScript(dev => {
       if(dev) window.RV_DEV = {source: 'main', debug: true, list: async () => [], set(){}, setDebug(){}};
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
+      // Korjaus 2: simuloi puhelinta, jossa ?debugin poisto ei tehoa (replaceState ei tee mitään).
+      try{ if(sessionStorage.getItem('rv-test-noreplace')) history.replaceState = function(){}; }catch(e){}
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');

@@ -1544,7 +1544,7 @@
   #placeDlgInput::selection{background:color-mix(in srgb,var(--aurora) 35%,transparent);color:var(--ink);-webkit-text-fill-color:var(--ink)}
   #placeDlgHint{min-height:16px;margin-top:4px;font-size:12px;color:var(--dim)}
   /* Paikan kuvake (päätös 159): 4 valintaa rivissä, kuvake + nimi, valittu = korostusreunus. */
-  #placeDlgIcons{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+  #placeDlgIcons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
   #placeDlgIcons[hidden]{display:none}
   #placeDlgIcons button{min-height:56px;padding:6px 2px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 11.5px var(--font-body);cursor:pointer}
@@ -2439,7 +2439,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.484';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.485';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10048,12 +10048,11 @@ const PL_ICO = {
   nav: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"/></svg>',
   star: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>',
 };
-/* Paikan kuvake (päätös 159, 14.12.2026): tähti (oletus), nuotio, laavu, pysäköinti. Avaimet = AuroraCore.PLACE_ICONS.
-   Nuotio, laavu ja pysäköinti = Lucide "flame", "tent", "square-parking" (ISC); tähti = oma piirros kuten ennen.
+/* Paikan kuvake (päätös 159, 14.12.2026): tähti (oletus), nuotio, pysäköinti (laavu poistettu 14.12.). Avaimet = AuroraCore.PLACE_ICONS.
+   Nuotio ja pysäköinti = Lucide "flame", "square-parking" (ISC); tähti = oma piirros kuten ennen.
    Kartalla tyyli A: kultainen kuvake tummalla reunalla (placeIconImage), listassa ja valinnassa sama kuvake viivana. */
 const PLACE_ICON_PATHS = {
   fire: ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'],
-  shelter: ['M3.5 21 14 3', 'M20.5 21 10 3', 'M15.5 21 12 15l-3.5 6', 'M2 21h20'],
   parking: ['M9 12h4a2 2 0 0 0 0-4H9.5a.5.5 0 0 0-.5.5V16', 'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z'],
 };
 const PLACE_STAR_PATH = 'M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z';

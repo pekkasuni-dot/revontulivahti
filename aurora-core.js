@@ -795,7 +795,7 @@ function weekWindows(lat, lon, now, cfg){
    lisäys, versio pysyy 1:nä. Tuntematon mutta muodoltaan kelvollinen arvo SÄILYY (uudempi sovellus voi
    lisätä kuvakkeita) ja piirretään tähtenä (placeIcon). */
 const PLACES_CFG = {version: 1, max: 50, nameMax: 60, coordDecimals: 5};
-const PLACE_ICONS = ['star', 'fire', 'shelter', 'parking'];
+const PLACE_ICONS = ['star', 'fire', 'parking'];
 const PLACE_ICON_RE = /^[a-z][a-z0-9-]{0,23}$/;
 const placeIconKey = v => typeof v === 'string' && PLACE_ICON_RE.test(v) && v !== 'star' ? v : null;
 // Piirrettävä kuvake: tunnettu arvo tai tähti.

@@ -153,9 +153,9 @@ test('tilesAround: reunan lähellä otetaan naapuritiili mukaan', () => {
 });
 
 test('kuvake (päätös 159): oletus tähti, tunnettu tallentuu, tuntematon säilyy mutta piirretään tähtenä', () => {
-  const a = C.placesAdd([], {name: 'Laavu', lat: 68.1, lon: 24.5, icon: 'shelter'}, {now: T0, id: 'a'});
-  assert.equal(a.place.icon, 'shelter');
-  assert.equal(C.placeIcon(a.place), 'shelter');
+  const a = C.placesAdd([], {name: 'Nuotio', lat: 68.1, lon: 24.5, icon: 'fire'}, {now: T0, id: 'a'});
+  assert.equal(a.place.icon, 'fire');
+  assert.equal(C.placeIcon(a.place), 'fire');
   const b = C.placesAdd(a.places, {name: 'Tähti', lat: 68.2, lon: 24.5}, {now: T0, id: 'b'});
   assert.equal('icon' in b.place, false);                 // tähti = ei kenttää
   assert.equal(C.placeIcon(b.place), 'star');
@@ -190,5 +190,5 @@ test('placesEdit: nimi ja kuvake erikseen tai yhdessä, tähti poistaa kentän',
   // Uudelleennimeäminen ei hävitä kuvaketta.
   const f = C.placesEdit(l, 'p', {icon: 'fire'}).places;
   assert.equal(C.placesRename(f, 'p', 'Uusi').places[0].icon, 'fire');
-  assert.deepEqual(C.PLACE_ICONS, ['star', 'fire', 'shelter', 'parking']);
+  assert.deepEqual(C.PLACE_ICONS, ['star', 'fire', 'parking']);
 });

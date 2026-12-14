@@ -2233,7 +2233,7 @@ const STATES = {
     if(!s || s.places[0].icon !== 'fire') fail('tallennus: ' + JSON.stringify(s));
     const ico = await page.evaluate(() => (map.getSource('places')?._data?.features || []).map(f => f.properties.ico).join(','));
     if(ico !== 'fire') fail('kartan merkki: ' + ico);
-    for(const k of ['star', 'fire', 'shelter', 'parking'])
+    for(const k of ['star', 'fire', 'parking'])
       if(!await page.evaluate(k => map.hasImage('place-' + k), k)) fail('kuva puuttuu ' + k);
     await page.evaluate(() => openPlacesView()); await page.waitForTimeout(500);
     await page.click('.pl-row [data-act="rename"]'); await page.waitForTimeout(300);
@@ -2250,7 +2250,7 @@ const STATES = {
   // Kartta ja lista neljällä kuvakkeella (kuvaa varten).
   'paikka-kuvake-kartta': async page => {
     await page.evaluate(() => {
-      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['shelter', 'Laavu', 66.38, 25.45], ['parking', 'Parkkipaikka', 66.55, 26.2]]
+      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['parking', 'Parkkipaikka', 66.55, 26.2]]
         .map(([icon, name, lat, lon], i) => ({id: 'k' + i, name, lat, lon, icon, createdAt: 1, updatedAt: 1}));
       localStorage.setItem('rv-places', JSON.stringify({v: 1, places: l}));
     });
@@ -2259,7 +2259,7 @@ const STATES = {
   },
   'paikka-kuvake-lista': async page => {
     await page.evaluate(() => {
-      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['shelter', 'Laavu', 66.38, 25.45], ['parking', 'Parkkipaikka', 66.55, 26.2]]
+      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['parking', 'Parkkipaikka', 66.55, 26.2]]
         .map(([icon, name, lat, lon], i) => ({id: 'k' + i, name, lat, lon, icon, createdAt: 1, updatedAt: 1}));
       localStorage.setItem('rv-places', JSON.stringify({v: 1, places: l}));
     });

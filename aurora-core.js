@@ -1445,6 +1445,7 @@ const GUIDE = {
     cloudMargin: 10,           // vaihe 2: paikka pois, jos pilvisyys on yli näin monta %-yks. alueen parhaan yläpuolella
     farMin: 30,                // ensimmäiseen paikkaan yli tämän ajoa -> nauhaan ajomatka katkoviivana
     backupBelow: 2,            // alle näin monta erillistä selkeää paikkaa -> varasuunnitelma toisesta suunnasta
+    backupMinKm: 50,           // 14.12.2026 (Pekka): varasuunnitelman paikka vähintään näin kaukana kaikista nauhan paikoista, muuten ei varasuunnitelmaa
     otherDirs: 2,              // muut suunnat korttina
     maxDots: 2000},            // skannausanimaation pisteitä enintään (vain esitys)
   scoreMax: 3000,              // pisteytettäviä esilaskettuja paikkoja enintään: jos valituissa lohkoissa on enemmän, harvennetaan ruuduittain (paras seulontapistemäärä ruutua kohden)
@@ -1577,7 +1578,7 @@ function guideSky(src, times, partial){
 // Paikan pilvisyys tunnille hi (päätös 153: paikan oma ruutu, mallien mediaani; sektori poistettu): {cloud, agree: {k, n}} tai null.
 function guidePlaceSky(sky, ij, hi){
   const v = sky.cell(ij[0], ij[1], hi);
-  return v ? {cloud: v.med, agree: {k: v.k, n: v.n}} : null;
+  return v ? {cloud: v.med, agree: {k: v.k, n: v.n, mv: v.mv}} : null;   // mv = pilvisyys malleittain (paikkakortin mallirivit, 14.12.2026)
 }
 // Aurinko ja kuu muuttuvat hitaasti paikan mukaan: muistetaan 0,1°:n ruutu × tunti.
 function guideEnv(times){
@@ -1775,7 +1776,8 @@ function guidePlan(origin, pool, blocks, win, now, sky){
   if(R.cnt < P.backupBelow){
     const B = regions.find(x => x.dir !== R.dir && x.k > 0);
     if(B){
-      const bv = B.list.map(c => [c, c.firstH <= B.hi ? sky.cell(c.ij[0], c.ij[1], B.hi) : null]).filter(x => x[1]);
+      const bv = B.list.filter(c => beads.every(q => distKm(c.lat, c.lon, q.lat, q.lon) >= P.backupMinKm))   // 14.12.: ei pääsuunnan paikkojen seassa
+        .map(c => [c, c.firstH <= B.hi ? sky.cell(c.ij[0], c.ij[1], B.hi) : null]).filter(x => x[1]);
       const bc = bv.filter(x => x[1].k > 0);   // korjaus 8.12.: varapaikka selkeistä (eniten malleja), muuten laadun mukaan
       const bm = Math.min(...bv.map(x => x[1].med));
       const bp = (bc.length ? bc.sort((p, q) => q[1].k - p[1].k || (q[0].kind === 'own') - (p[0].kind === 'own') || (q[0].pts || 0) - (p[0].pts || 0) || p[1].med - q[1].med)

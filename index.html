@@ -1559,6 +1559,15 @@
   #placeDlgInput{-webkit-text-fill-color:var(--ink);caret-color:var(--aurora)}
   #placeDlgInput::selection{background:color-mix(in srgb,var(--aurora) 35%,transparent);color:var(--ink);-webkit-text-fill-color:var(--ink)}
   #placeDlgHint{min-height:16px;margin-top:4px;font-size:12px;color:var(--dim)}
+  /* Paikan kuvake (päätös 160): 3 valintaa rivissä, kuvake + nimi, valittu = korostusreunus. */
+  #placeDlgIcons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+  #placeDlgIcons[hidden]{display:none}
+  #placeDlgIcons button{min-height:56px;padding:6px 2px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 11.5px var(--font-body);cursor:pointer}
+  #placeDlgIcons button[aria-checked="true"]{border-color:var(--aurora);box-shadow:inset 0 0 0 1px var(--aurora);
+    background:color-mix(in srgb,var(--aurora) 12%,transparent)}
+  #placeDlgIcons svg{color:#ffd54a}
+  .pl-name .pl-ico{display:inline-block;vertical-align:-2px;margin-right:6px;color:#ffd54a}
   .pl-dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   #placeDlgChoices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
   #placeDlgChoices[hidden]{display:none}
@@ -2087,6 +2096,7 @@
   <p id="placeDlgText" hidden></p>
   <input id="placeDlgInput" type="text" maxlength="60" autocomplete="off" enterkeyhint="done">
   <div id="placeDlgHint"></div>
+  <div id="placeDlgIcons" role="radiogroup" hidden></div>
   <div id="placeDlgChoices" hidden></div>
   <div class="pl-dlg-btns"><button id="placeDlgCancel" type="button"></button><button id="placeDlgOk" type="button" class="primary"></button></div>
 </div>
@@ -2451,7 +2461,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.485';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.487';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10062,13 +10072,31 @@ const PL_ICO = {
   nav: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l19-9-9 19-2-8z"/></svg>',
   star: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z"/></svg>',
 };
+/* Paikan kuvake (päätös 160, 14.12.2026): tähti (oletus), nuotio, pysäköinti (laavu poistettu 14.12.). Avaimet = AuroraCore.PLACE_ICONS.
+   Nuotio ja pysäköinti = Lucide "flame", "square-parking" (ISC); tähti = oma piirros kuten ennen.
+   Kartalla tyyli A: kultainen kuvake tummalla reunalla (placeIconImage), listassa ja valinnassa sama kuvake viivana. */
+// Täytetyt muodot (Pekka 14.12.: kaikki täytettyjä kuten tähti): fill = kultainen täyttö, ink = tumma viiva päällä, t = muunnos 24-ruudukossa.
+const PLACE_ICON_PATHS = {
+  fire: {fill: ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'], t: [1.14, 12, 12.4]},
+  parking: {fill: ['M4.5 2h15a2.5 2.5 0 0 1 2.5 2.5v15a2.5 2.5 0 0 1-2.5 2.5h-15A2.5 2.5 0 0 1 2 19.5v-15A2.5 2.5 0 0 1 4.5 2z'], ink: ['M9 17V7h3.8a3 3 0 0 1 0 6H9']},
+};
+const PLACE_INK = '#14181f';
+const PLACE_STAR_PATH = 'M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.3L12 17.3l-5.7 3 1.1-6.3-4.6-4.5 6.4-.9z';
+function placeIconSvg(key, size){
+  const k = AuroraCore.PLACE_ICONS.includes(key) ? key : 'star';
+  const head = '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  if(k === 'star') return head + '<path d="' + PLACE_STAR_PATH + '" fill="currentColor" stroke="currentColor" stroke-width="2"/></svg>';
+  const ic = PLACE_ICON_PATHS[k], tr = ic.t ? ' transform="translate(' + ic.t[1] + ' ' + ic.t[2] + ') scale(' + ic.t[0] + ') translate(' + (-ic.t[1]) + ' ' + (-ic.t[2]) + ')"' : '';
+  return head + '<g' + tr + '>' + ic.fill.map(x => '<path d="' + x + '" fill="currentColor" stroke="currentColor" stroke-width="1"/>').join('')
+    + (ic.ink || []).map(x => '<path d="' + x + '" fill="none" stroke="' + PLACE_INK + '" stroke-width="2.6"/>').join('') + '</g></svg>';
+}
 function renderPlacesList(){
   const n = places.list.length, body = $('placesBody');
   // Laskuri = rajaan laskettavat (itse tallennetut, päätös 45); yli rajan olevat säilyvät näkyvissä.
   $('placesCount').textContent = n ? t('places.count', {n: Features.placesCounted(places.list), max: placesMax()}) : '';
   if(!n){ body.innerHTML = '<p class="pl-empty">' + escHtml(t('places.empty')).replace('{star}', PL_ICO.star) + '</p>'; return; }
   body.innerHTML = places.list.map(p => '<div class="pl-row" data-id="' + escHtml(p.id) + '">'
-    + '<button type="button" class="pl-main" data-act="go"><span class="pl-name">' + escHtml(p.name) + '</span>'
+    + '<button type="button" class="pl-main" data-act="go"><span class="pl-name"><span class="pl-ico">' + placeIconSvg(AuroraCore.placeIcon(p), 15) + '</span>' + escHtml(p.name) + '</span>'
     + '<span class="pl-coord">' + escHtml(fmtCoordsShort(p.lat, p.lon)) + '</span></button>'
     + (Features.canUse('visibilityTool') ? '<button type="button" class="pl-ibtn" data-act="view" aria-label="' + escHtml(t('view.title') + ': ' + p.name) + '">' + VIEW_ICO(18) + '</button>' : '')
     + '<button type="button" class="pl-ibtn" data-act="nav" aria-label="' + escHtml(t('nav.directions') + ': ' + p.name) + '">' + PL_ICO.nav + '</button>'
@@ -11013,7 +11041,21 @@ $('guideDrive').addEventListener('change', e => { haptic.end(); guide.driveShown
 })();
 window.addEventListener('resize', () => { if(guide.open && guide.mode !== 'pick') guideSetSnap(guide.snap); });
 $('guideMin').addEventListener('click', () => { guideSetSnap(guide.snap === 'small' ? 'half' : 'small'); hapticSnap(); });
-// Kartan tähtimerkit (pieni kultainen tähti tummalla reunalla).
+// Kartan merkit (pieni täytetty kultainen kuvake tummalla reunalla, päätös 160 tyyli A).
+function placeIconImage(key){
+  const ic = PLACE_ICON_PATHS[key];
+  if(!ic) return placeStarImage();
+  const s = 2, w = 22 * s, cv = document.createElement('canvas'); cv.width = cv.height = w;
+  const cx = cv.getContext('2d'), k = w / 26;   // 24 yksikön kuvake + 1 yksikön reuna joka puolella
+  cx.setTransform(k, 0, 0, k, k, k);
+  if(ic.t){ cx.translate(ic.t[1], ic.t[2]); cx.scale(ic.t[0], ic.t[0]); cx.translate(-ic.t[1], -ic.t[2]); }
+  cx.lineCap = 'round'; cx.lineJoin = 'round';
+  const fill = ic.fill.map(d => new Path2D(d));
+  cx.strokeStyle = 'rgba(16,19,24,.9)'; cx.lineWidth = 2.6; fill.forEach(pa => cx.stroke(pa));   // tumma reuna kuten tähdessä
+  cx.fillStyle = '#ffd54a'; fill.forEach(pa => cx.fill(pa));
+  cx.strokeStyle = PLACE_INK; cx.lineWidth = 2.6; (ic.ink || []).forEach(d => cx.stroke(new Path2D(d)));
+  return cx.getImageData(0, 0, w, w);
+}
 function placeStarImage(){
   const s = 2, w = 22 * s, cv = document.createElement('canvas'); cv.width = cv.height = w;
   const cx = cv.getContext('2d'), R = 9.6 * s, r = 4.2 * s, c = w / 2;
@@ -11026,14 +11068,14 @@ function placeStarImage(){
 }
 function renderPlacesLayer(){
   if(!map || !map.getStyle || !map.getStyle()) return;
-  const fc = {type: 'FeatureCollection', features: places.list.map(p => ({type: 'Feature', properties: {id: p.id},
+  const fc = {type: 'FeatureCollection', features: places.list.map(p => ({type: 'Feature', properties: {id: p.id, ico: AuroraCore.placeIcon(p)},
     geometry: {type: 'Point', coordinates: [p.lon, p.lat]}}))};
-  if(!map.hasImage('place-star')) map.addImage('place-star', placeStarImage(), {pixelRatio: 2});
+  for(const k of AuroraCore.PLACE_ICONS) if(!map.hasImage('place-' + k)) map.addImage('place-' + k, placeIconImage(k), {pixelRatio: 2});
   const vis = state.placesOn ? 'visible' : 'none';
   const src = map.getSource('places');
   if(src){ src.setData(fc); map.setLayoutProperty(PLACE_LAYER, 'visibility', vis); return; }
   map.addSource('places', {type: 'geojson', data: fc});
-  map.addLayer({id: PLACE_LAYER, type: 'symbol', source: 'places', layout: {'icon-image': 'place-star', visibility: vis,
+  map.addLayer({id: PLACE_LAYER, type: 'symbol', source: 'places', layout: {'icon-image': ['concat', 'place-', ['get', 'ico']], visibility: vis,
     'icon-allow-overlap': true, 'icon-ignore-placement': true, 'icon-size': ['interpolate', ['linear'], ['zoom'], 3, 0.75, 8, 1]}});
   reorderAllLayers();
 }
@@ -11188,8 +11230,8 @@ function renderNavSetting(){
 }
 navDetect();
 // Dialogi: nimeäminen (input) tai vahvistus (text). Esc / tausta / Peruuta sulkee.
-const placeDlg = {onOk: null, req: 0, typed: false};
-function openPlaceDlg({title, text, value, ok, danger, choices, onCancel}, onOk){
+const placeDlg = {onOk: null, req: 0, typed: false, icon: null};
+function openPlaceDlg({title, text, value, ok, danger, choices, onCancel, icon}, onOk){
   const inp = $('placeDlgInput'), isInput = value != null;
   placeDlg.onOk = onOk; placeDlg.onCancel = onCancel || null;   // onCancel: Peruuta / tausta / Esc (hälytysten lupaselitys)
   placeDlg.typed = false; placeDlg.req++;   // 16.11.: oli vahingossa kommentin sisällä -> kerran kirjoitettuaan ei enää ehdotuksia
@@ -11200,6 +11242,12 @@ function openPlaceDlg({title, text, value, ok, danger, choices, onCancel}, onOk)
   $('placeDlgCancel').textContent = t('places.cancel');
   $('placeDlgOk').textContent = ok || ''; $('placeDlgOk').className = danger ? 'danger' : 'primary';
   // Valintalista (reittiohjeiden sovellus): jokainen rivi kutsuu onOk(arvo), OK-nappi piiloon.
+  // Kuvakkeen valinta (päätös 160): vain kun icon annettu (tallennus ja muokkaus); onOk(nimi, kuvake).
+  placeDlg.icon = icon || null;
+  const ic = $('placeDlgIcons');
+  ic.hidden = !icon; ic.setAttribute('aria-label', t('places.icon'));
+  ic.innerHTML = icon ? AuroraCore.PLACE_ICONS.map(k => '<button type="button" role="radio" data-icon="' + k + '" aria-checked="'
+    + (k === icon) + '">' + placeIconSvg(k, 20) + '<span>' + escHtml(t('places.icon.' + k)) + '</span></button>').join('') : '';
   const ch = $('placeDlgChoices');
   ch.hidden = !choices; $('placeDlgOk').hidden = !!choices; ch.innerHTML = '';
   for(const [val, label] of choices || []){
@@ -11217,11 +11265,18 @@ function closePlaceDlg(){
   if(c) c();
 }
 function placeDlgOk(){
-  const f = placeDlg.onOk, v = $('placeDlgInput').value;
+  const f = placeDlg.onOk, v = $('placeDlgInput').value, ico = placeDlg.icon;
   placeDlg.onCancel = null;
   closePlaceDlg();
-  if(f) f(v);
+  if(f) f(v, ico);
 }
+$('placeDlgIcons').addEventListener('click', e => {
+  const b = e.target.closest('button[data-icon]');
+  if(!b) return;
+  placeDlg.icon = b.dataset.icon;
+  for(const x of $('placeDlgIcons').children) x.setAttribute('aria-checked', String(x === b));
+  try{ haptic.selection(); }catch(err){}
+});
 $('placeDlgOk').addEventListener('click', placeDlgOk);
 $('placeDlgCancel').addEventListener('click', closePlaceDlg);
 $('placeDlgBg').addEventListener('click', closePlaceDlg);
@@ -11923,8 +11978,8 @@ function openPlaceSave(lat, lon){
   // Raja (päätös 45): vain itse tallennetut lasketaan, tuodut eivät (Features.canAddPlace).
   if(!Features.canAddPlace(places.list)){ if(Features.isPro()) note(t('places.full', {n: placesMax()})); else openProSheet('places', () => openPlaceSave(lat, lon)); return; }
   const coordName = fmtCoordsShort(lat, lon);
-  const req = openPlaceDlg({title: t('places.saveTitle'), value: coordName, ok: t('places.save')}, name => {
-    const r = AuroraCore.placesAdd(places.list, {name: name.trim() || coordName, lat, lon},
+  const req = openPlaceDlg({title: t('places.saveTitle'), value: coordName, ok: t('places.save'), icon: 'star'}, (name, icon) => {
+    const r = AuroraCore.placesAdd(places.list, {name: name.trim() || coordName, lat, lon, icon},
       {max: placesMax() + places.list.length - Features.placesCounted(places.list)});
     if(r.error === 'full'){ note(t('places.full', {n: placesMax()})); return; }
     if(r.error) return;
@@ -11959,8 +12014,8 @@ async function lookupKunta(lat, lon){
   catch(e){ console.warn('Kunta:', e); return null; }
 }
 function renamePlace(p){
-  openPlaceDlg({title: t('places.renameTitle'), value: p.name, ok: t('places.save')}, name => {
-    const r = AuroraCore.placesRename(places.list, p.id, name);
+  openPlaceDlg({title: t('places.renameTitle'), value: p.name, ok: t('places.save'), icon: AuroraCore.placeIcon(p)}, (name, icon) => {
+    const r = AuroraCore.placesEdit(places.list, p.id, {name, icon});
     if(!r.error) savePlaces(r.places);
   });
 }

@@ -2217,6 +2217,55 @@ const STATES = {
     const bad = await page.evaluate(() => ({len: places.list.length, bak: localStorage.getItem('rv-places-viallinen')}));
     if(bad.len !== 0 || bad.bak !== '{rikki') fail('viallinen data: ' + JSON.stringify(bad));
   },
+  // Paikan kuvake (päätös 160): valinta tallennuksessa ja muokkauksessa, merkki kartalla kuvakkeen mukaan.
+  // Kuva jää dialogi auki (nuotio valittuna).
+  'paikka-kuvake': async page => {
+    const fail = m => { throw new Error('paikka-kuvake: ' + m); };
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('rv-places') || 'null'));
+    await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });
+    await page.evaluate(() => openPlaceSave(66.5, 25.7)); await page.waitForTimeout(300);
+    const n = await page.locator('#placeDlgIcons button').count();
+    if(n !== 4) fail('valintoja ' + n);
+    if(await page.getAttribute('#placeDlgIcons [data-icon="star"]', 'aria-checked') !== 'true') fail('oletus ei tähti');
+    await page.click('#placeDlgIcons [data-icon="fire"]');
+    await page.fill('#placeDlgInput', 'Nuotiopaikka'); await page.click('#placeDlgOk'); await page.waitForTimeout(400);
+    let s = await stored();
+    if(!s || s.places[0].icon !== 'fire') fail('tallennus: ' + JSON.stringify(s));
+    const ico = await page.evaluate(() => (map.getSource('places')?._data?.features || []).map(f => f.properties.ico).join(','));
+    if(ico !== 'fire') fail('kartan merkki: ' + ico);
+    for(const k of ['star', 'fire', 'parking'])
+      if(!await page.evaluate(k => map.hasImage('place-' + k), k)) fail('kuva puuttuu ' + k);
+    await page.evaluate(() => openPlacesView()); await page.waitForTimeout(500);
+    await page.click('.pl-row [data-act="rename"]'); await page.waitForTimeout(300);
+    if(await page.getAttribute('#placeDlgIcons [data-icon="fire"]', 'aria-checked') !== 'true') fail('muokkaus ei näytä nykyistä');
+    await page.click('#placeDlgIcons [data-icon="parking"]'); await page.click('#placeDlgOk'); await page.waitForTimeout(300);
+    s = await stored();
+    if(s.places[0].icon !== 'parking' || s.places[0].name !== 'Nuotiopaikka') fail('muokkaus: ' + JSON.stringify(s.places[0]));
+    await page.click('.pl-row [data-act="rename"]'); await page.waitForTimeout(300);
+    await page.click('#placeDlgIcons [data-icon="star"]'); await page.click('#placeDlgOk'); await page.waitForTimeout(300);
+    s = await stored(); if('icon' in s.places[0]) fail('tähti ei poistanut kenttää');
+    await page.evaluate(() => { closeMenu(); openPlaceSave(66.5, 25.7); }); await page.waitForTimeout(300);
+    await page.click('#placeDlgIcons [data-icon="fire"]'); await page.fill('#placeDlgInput', 'Nuotiopaikka');
+  },
+  // Kartta ja lista neljällä kuvakkeella (kuvaa varten).
+  'paikka-kuvake-kartta': async page => {
+    await page.evaluate(() => {
+      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['parking', 'Parkkipaikka', 66.55, 26.2]]
+        .map(([icon, name, lat, lon], i) => ({id: 'k' + i, name, lat, lon, icon, createdAt: 1, updatedAt: 1}));
+      localStorage.setItem('rv-places', JSON.stringify({v: 1, places: l}));
+    });
+    await page.reload(); await page.waitForFunction(() => window.map && map.loaded && map.loaded(), null, {timeout: 20000});
+    await page.evaluate(() => map.jumpTo({center: [25.8, 66.5], zoom: 8.3})); await page.waitForTimeout(1800);
+  },
+  'paikka-kuvake-lista': async page => {
+    await page.evaluate(() => {
+      const l = [['star', 'Kotiranta', 66.62, 25.55], ['fire', 'Nuotiopaikka', 66.48, 25.95], ['parking', 'Parkkipaikka', 66.55, 26.2]]
+        .map(([icon, name, lat, lon], i) => ({id: 'k' + i, name, lat, lon, icon, createdAt: 1, updatedAt: 1}));
+      localStorage.setItem('rv-places', JSON.stringify({v: 1, places: l}));
+    });
+    await page.reload(); await page.waitForFunction(() => window.map && map.loaded && map.loaded(), null, {timeout: 20000});
+    await page.waitForTimeout(1000); await page.evaluate(() => openPlacesView()); await page.waitForTimeout(700);
+  },
   // Omat paikat sovelluksessa (2026-10-27): tallennus Preferencesiin, ei localStorageen;
   // vanhat localStorage-paikat siirtyvät ensimmäisellä käynnistyksellä.
   // Lippu ei jää nappisarakkeen alle (2026-10-27): piste oikeassa reunassa pilvinapin korkeudella.

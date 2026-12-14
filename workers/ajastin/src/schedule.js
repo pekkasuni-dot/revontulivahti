@@ -153,8 +153,13 @@ export function dueWorkflows(timeMs, schedule = SCHEDULE){
 // Ajossa oleva tai jonossa oleva ajo (mainilla) -> ei käynnistetä uutta
 // (työnkulkujen cancel-in-progress perisi muuten keskeneräisen ajon).
 export const ACTIVE = new Set(['queued', 'in_progress', 'waiting', 'requested', 'pending']);
-export function hasActiveRun(runsJson){
-  return (runsJson.workflow_runs || []).some(r => ACTIVE.has(r.status));
+// Haamuajo (päätös 155, 11.12.2026): GitHub voi jättää workflow_dispatch-ajon tilaan queued pysyvästi (7.12.2026 kameratila ja
+// R-lukuloki, cancel vastasi 409 "not been queued yet") -> ajastin ohitti työnkulun päiväkausia. Yli ACTIVE_MAX_AGE_MS vanhaa
+// keskeneräistä ajoa ei lasketa (työnkulkujen aikaraja enintään 30 + 15 min).
+export const ACTIVE_MAX_AGE_MS = 3 * 3600e3;
+export function hasActiveRun(runsJson, nowMs = Date.now()){
+  return (runsJson.workflow_runs || []).some(r => ACTIVE.has(r.status) &&
+    !(r.created_at && nowMs - Date.parse(r.created_at) > ACTIVE_MAX_AGE_MS));
 }
 
 // ── Hälytysajon pysähtymisen valvonta (päätös 118, 2.12.2026, Hälytystarkastus 1 K4) ──

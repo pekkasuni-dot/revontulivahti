@@ -589,6 +589,30 @@ test('päätös 57/116: raja estää -> siirtymä ei kulu luokittain; hälytys l
   r = step(now + 3600e3, 30, -4, r.state);
   assert.deepEqual(r.alerts.map(a => [a.lv, a.ov]), [['v', 30]]);
 });
+test('päätös 154: Bz-katkon aikana ei Bz-hälytystä vanhalla tilalla; tila säilyy ja lähtee, kun tuore Bz palaa', () => {
+  const now = NIGHT;
+  const step = (t, p, bz, st, staleMin = 0) => { const d = bzData(t, mag(t, bz, 2), {grids: laterG(t)}); d.ovation = ovation(p);
+    if(staleMin) d.mag = d.mag.map(r => ({...r, t: new Date(r.t.getTime() - staleMin * 60e3)}));
+    return F.evaluateCells(C, d, [cell], st, new Date(t)); };
+  let r = step(now - 1800e3, 3, 2, {});
+  r = step(now, 3, -1.5, r.state);                       // aseistuu, OVATION alle rajan
+  assert.equal(r.alerts.length, 0); assert.ok(r.state[cell.key].coming.h.armed);
+  r = step(now + 1800e3, 9, -1.5, r.state, 20);           // Bz 20 min vanha: OVATION täyttyy, mutta ei lähetä
+  assert.equal(r.alerts.length, 0, 'vanha Bz ei lähetä');
+  assert.equal(r.diag.bz, null); assert.ok(r.state[cell.key].coming.h.armed, 'aseistus säilyy katkon yli');
+  assert.ok(r.diag.bzv.bzAt && r.diag.bzv.btAt, 'uusimman rivin aika lokissa');
+  assert.equal(new Date(r.diag.bzv.bzAt).getTime(), now + 1800e3 - 20 * 60e3);
+  r = step(now + 3600e3, 9, -1.5, r.state);               // tuore Bz palaa, ehto yhä voimassa -> lähtee
+  assert.deepEqual(r.alerts.map(a => [a.trig, a.lv]), [['bz', 'h']]);
+  assert.equal(r.alerts[0].report.south, C.bzTrend(mag(now + 3600e3, -1.5, 2)).southMin);
+});
+
+test('päätös 154: raportin etelässä-rivi vain tuoreesta datasta myös Nyt-hälytyksessä', () => {
+  const d = data(NIGHT, {bz: -3, bt: 7}); d.mag = d.mag.map(r => ({...r, t: new Date(r.t.getTime() - 20 * 60e3)}));
+  const [a] = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT)).alerts;
+  assert.equal(a.type, 'now'); assert.equal(a.report.south, null); assert.equal(a.report.bzm, null); assert.equal(a.report.bt, null);
+});
+
 test('päätös 57: raja ei koske Nyt-ehtoa; OVATION jokaisella hälytysrivillä', () => {
   const r = F.evaluateCells(C, data(NIGHT, {p: 14}), [cell], {}, new Date(NIGHT));
   assert.deepEqual(r.alerts.map(a => [a.trig, a.ov]), [['now', 14]]);

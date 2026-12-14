@@ -13,11 +13,14 @@ test('polku: vain /orto/z/x/y.jpg', () => {
   assert.deepEqual(parseTilePath(ROV), {z: 12, x: 2340, y: 1100});
   for(const p of ['/orto/12/2340/1100.png', '/orto/12/2340', '/orto/a/b/c.jpg', '/orto/12/2340/1100.jpg/x', '/muu/12/1/1.jpg']) assert.equal(parseTilePath(p), null, p);
 });
-test('alue: vain Suomi ja zoomit 5-18', () => {
+test('alue: vain Suomi ja zoomit 3-18 (14.12.2026)', () => {
   assert.equal(tileAllowed(parseTilePath(ROV)), true);
   assert.equal(tileAllowed({z: 12, x: 2200, y: 1100}), false);   // Norjan rannikko
   assert.equal(tileAllowed({z: 12, x: 2340, y: 1400}), false);   // Keski-Eurooppa
-  assert.equal(tileAllowed({z: 4, x: 9, y: 4}), false);
+  assert.equal(tileAllowed({z: 2, x: 2, y: 1}), false);   // alle 3: ei
+  assert.equal(tileAllowed({z: 3, x: 4, y: 2}), true);
+  assert.equal(tileAllowed({z: 3, x: 5, y: 2}), false);   // Venäjä
+  assert.equal(tileAllowed({z: 4, x: 9, y: 4}), true);
   assert.equal(tileAllowed({z: 19, x: 299600, y: 140700}), false);
   assert.equal(tileAllowed({z: 5, x: 18, y: 8}), true);
 });

@@ -2217,7 +2217,7 @@ const STATES = {
     const bad = await page.evaluate(() => ({len: places.list.length, bak: localStorage.getItem('rv-places-viallinen')}));
     if(bad.len !== 0 || bad.bak !== '{rikki') fail('viallinen data: ' + JSON.stringify(bad));
   },
-  // Paikan kuvake (päätös 159): valinta tallennuksessa ja muokkauksessa, merkki kartalla kuvakkeen mukaan.
+  // Paikan kuvake (päätös 160): valinta tallennuksessa ja muokkauksessa, merkki kartalla kuvakkeen mukaan.
   // Kuva jää dialogi auki (nuotio valittuna).
   'paikka-kuvake': async page => {
     const fail = m => { throw new Error('paikka-kuvake: ' + m); };
@@ -3025,7 +3025,7 @@ const STATES = {
     await page.evaluate(() => { state.ownLoc = {lat: 66.50, lon: 25.73}; haptic.call = () => {}; });
     // viimeinen = yläraja: talvitiesuodatus pois ja KAIKKI lohkot pisteytetään (ei aluetason karsintaa)
     for(const [rate, drive, all] of [[1, 360], [4, 360], [6, 360], [6, 120], [6, 360, true]]){   // yläraja: kaikki lohkot, mutta pisteytettäviä enintään GUIDE.scoreMax
-      await page.evaluate(([d, all]) => { AuroraCore.GUIDE.block.top = all ? 999 : 6; guide.o = {driveMin: d, window: 'dark', places: 'both', order: 'best', allRoads: !!all, start: {kind: 'own'}}; guide.res = null; if(!guide.open) guideOpen(); guideSetMode('form'); guideRender(); }, [drive, all]);
+      await page.evaluate(([d, all]) => { AuroraCore.GUIDE.block.top = all ? 999 : 6; guide.o = {driveMin: d, window: [17, 29], places: 'both', order: 'best', allRoads: !!all, start: {kind: 'own'}}; guide.res = null; if(!guide.open) guideOpen(); guideSetMode('form'); guideRender(); }, [drive, all]);
       await cdp.send('Emulation.setCPUThrottlingRate', {rate});
       await page.evaluate(() => guideRun());
       await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 300000});
@@ -3056,7 +3056,7 @@ const STATES = {
     await page.evaluate(() => {
       setProTestMode('guide');
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
-      guide.o = {driveMin: 90, window: 'dark', places: 'both', order: 'best', start: {kind: 'own'}};
+      guide.o = {driveMin: 90, window: [17, 29], places: 'both', order: 'best', start: {kind: 'own'}};
       map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
     await page.click('#guideBtn'); await page.waitForTimeout(450);
@@ -3096,7 +3096,7 @@ const STATES = {
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
       const add = (name, lat, lon) => { const r = AuroraCore.placesAdd(places.list, {name, lat, lon}); if(!r.error) places.list = r.places; };
       add('Oma kota, Norvajärvi', 66.672, 25.63); add('Kilpisjärvi', 69.05, 20.79);
-      guide.o = {driveMin: 60, window: 'dark', places: 'both', order: 'best', start: {kind: 'own'}};
+      guide.o = {driveMin: 60, window: [17, 29], places: 'both', order: 'best', start: {kind: 'own'}};
       map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
     // Tarkat tarkistukset vain puhelinleveydellä ja suomeksi (tekstit); muuten savutesti: avaus, analyysi, kuva.
@@ -3141,7 +3141,25 @@ const STATES = {
       s.dispatchEvent(new Event('change', {bubbles: true})); });
     const hap1 = await page.evaluate(() => window.__hap.join());
     if(hap1 !== 'selectionStart,selectionChanged,selectionEnd' && (hap1.match(/selectionChanged/g) || []).length < 1) fail('liukusäätimen haptiikka ' + hap1);
+    // 14.12.2026 (Pekka): aikaikkuna kahden kahvan liukusäätimellä 17–05, naksahdus joka tunnilla, kahvat eivät ohita toisiaan.
+    const wr0 = await page.evaluate(() => { const r = $('guideWinRange').getBoundingClientRect(); return {x: r.left, w: r.width, y: r.top + r.height / 2, val: $('guideWinVal').textContent, o: guide.o.window.join()}; });
     await page.evaluate(() => { window.__hap.length = 0; });
+    const step = (wr0.w - 26) / 12;
+    await page.mouse.move(wr0.x + 13, wr0.y); await page.mouse.down(); await page.mouse.move(wr0.x + 13 + step * 3, wr0.y, {steps: 8}); await page.mouse.up();   // alku 17 -> 20
+    await page.mouse.move(wr0.x + wr0.w - 13, wr0.y); await page.mouse.down(); await page.mouse.move(wr0.x + wr0.w - 13 - step * 6, wr0.y, {steps: 8}); await page.mouse.up();   // loppu 29 -> 23
+    const wr1 = await page.evaluate(() => ({o: guide.o.window.join(), val: $('guideWinVal').textContent, hap: window.__hap.length, saved: JSON.parse(localStorage.getItem('rv-guide')).window.join()}));
+    await page.evaluate(() => { const a = $('guideWinA'); a.value = 26; a.dispatchEvent(new Event('input', {bubbles: true})); a.dispatchEvent(new Event('change', {bubbles: true})); });
+    const wr2 = await page.evaluate(() => guide.o.window.join());
+    console.log('    guide aikaikkuna: ' + JSON.stringify({wr0, wr1, wr2}));
+    if(wr0.val !== '17.00–05.00' || wr0.o !== '17,29') fail('aikaikkunan oletus ' + JSON.stringify(wr0));
+    if(wr1.o !== '20,23' || wr1.val !== '20.00–23.00' || wr1.saved !== '20,23' || wr1.hap < 6) fail('aikaikkunan veto ' + JSON.stringify(wr1));
+    if(wr2 !== '22,23') fail('alku ohitti lopun ' + wr2);
+    // Keskiyön ylitys: 22–02 näkyy tekstinä oikein ja tallentuu muodossa [22, 26].
+    const wr3 = await page.evaluate(() => { const b = $('guideWinB'); b.value = 26; b.dispatchEvent(new Event('input', {bubbles: true})); b.dispatchEvent(new Event('change', {bubbles: true}));
+      return {o: guide.o.window.join(), val: $('guideWinVal').textContent, max: $('guideWinB').getAttribute('aria-valuetext')}; });
+    if(wr3.o !== '22,26' || wr3.val !== '22.00–02.00') fail('keskiyön ylitys ' + JSON.stringify(wr3));
+    await shot('aikaikkuna');
+    await page.evaluate(() => { guideSet('window', AuroraCore.GUIDE.windowRange.def.slice()); window.__hap.length = 0; });
     await page.click('#guideRun');
     await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
     // Päätös 153: skannausanimaatio käynnissä (paneeli pieni, helmet piilossa), sitten lopputila.
@@ -3182,7 +3200,45 @@ const STATES = {
     if(r.nums.join() !== r.nums.map((x, i) => i + 1).join()) fail('numerot eivät ole kokeilujärjestyksessä ' + r.nums);
     if(r.pre_) fail('helmiä piilossa animaation jälkeen ' + r.pre_);
     if(!r.anim.view || r.anim.sweep || r.anim.dots < r.n || r.anim.dim < 5 || (r.alt > 0) !== (r.anim.branch > 0)) fail('reittinauha ' + JSON.stringify(r.anim));
-    for(const w of ['Suunta: ', 'mallia näyttää suunnalla selkeää', 'Viiva on ajoreitti', 'selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
+    for(const w of ['Suositus: ', 'mallia lupaa suunnalle pilviaukon', 'Viiva on ajoreitti', 'selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
+    // 14.12.2026 (Pekka): Muut suunnat pois, ylärivi kiinteänä listan yläpuolella, pienennysnappi, reitin ajoajat, nauha teiden päällä ja nimien alla.
+    if(r.dirs.some(d => /Muut suunnat/.test(d))) fail('Muut suunnat näkyy');
+    const top = await page.evaluate(() => { const t = $('guideTop'), b = $('guideBody').getBoundingClientRect(), tb = t.getBoundingClientRect(), L = map.getStyle().layers.map(l => l.id);
+      return {hidden: t.hidden, txt: t.innerText, inBody: $('guideBody').contains(t), above: tb.bottom <= b.top + 1, rep: !!document.querySelector('#guideReport .gd-headline'),
+        route: guide.res.plan && guide.res.plan.beads.filter(c => c.routeMin != null).length, walk: guide.res.plan && guide.res.plan.beads.filter(c => c.walkM != null).length,
+        note: [...document.querySelectorAll('#guideReport .gd-note')].map(x => x.innerText).join(' '),
+        iView: L.indexOf('guide-view'), iRoad: Math.max(L.indexOf('vt-road-major'), L.indexOf('vt-road-minor')), iLab: L.findIndex(id => /^vt-label/.test(id)), run: !!$('guideRun').querySelector('svg')}; });
+    console.log('    guide ylärivi: ' + JSON.stringify(top));
+    if(top.hidden || !/Kp/.test(top.txt) || top.inBody || !top.above || top.rep) fail('ylärivi ei kiinteä ' + JSON.stringify(top));
+    if(top.iView < 0 || top.iView < top.iRoad || (top.iLab >= 0 && top.iView > top.iLab)) fail('nauhan tasojärjestys ' + JSON.stringify(top));
+    if(!top.run) fail('Analysoi-napista puuttuu kuvake');
+    if(!err && r.anim.route && (!top.route || !/reittihaun tuloksia/.test(top.note))) fail('reitin ajoajat eivät päivittyneet ' + JSON.stringify(top));
+    await page.click('#guideMin'); await page.waitForTimeout(400);
+    const mn = await page.evaluate(() => ({snap: guide.snap, exp: $('guideMin').getAttribute('aria-expanded'), topVis: $('guideTop').getBoundingClientRect().bottom < innerHeight}));
+    if(mn.snap !== 'small' || mn.exp !== 'false' || !mn.topVis) fail('pienennys ' + JSON.stringify(mn));
+    await shot('pienennetty');
+    await page.click('#guideMin'); await page.waitForTimeout(400);
+    if(await page.evaluate(() => guide.snap) !== 'half') fail('suurennus ei palauttanut puoliväliin');
+    // 14.12.2026 (Pekka): viimeisin analyysi säilyy (localStorage) ja avautuu Guide-napista laskenta-ajan kanssa; vanhenee seuraavana puoltapäivää.
+    const rs = await page.evaluate(async () => {
+      const before = {dir: guide.res.plan && guide.res.plan.dir, n: guide.res.places.length, route: !!guide.res.route};
+      const size = (localStorage.getItem('rv-guide-last') || '').length;
+      guideCloseSheet(); guide.res = null; guideOpen(); await new Promise(r => setTimeout(r, 400));
+      const g = guide.res, same = g && g.plan.beads.every(c => g.places.includes(c)) && (!g.plan.backup || g.places.includes(g.plan.backup.place));
+      const after = {mode: guide.mode, dir: g && g.plan && g.plan.dir, n: g ? g.places.length : 0, route: !!(g && g.route), mk: guide.markers.length, same,
+        top: $('guideTop').innerText, at: g && g.win && g.win.hours[0] instanceof Date};
+      const d = JSON.parse(localStorage.getItem('rv-guide-last')); d.at -= 36 * 3600e3; localStorage.setItem('rv-guide-last', JSON.stringify(d));
+      guideCloseSheet(); guide.res = null; guideOpen(); await new Promise(r => setTimeout(r, 200));
+      const old = {mode: guide.mode, kept: !!localStorage.getItem('rv-guide-last')};
+      return {before, after, old, size};
+    });
+    console.log('    guide tallennus: ' + JSON.stringify(rs));
+    if(rs.after.mode !== 'results' || rs.after.dir !== rs.before.dir || rs.after.n !== rs.before.n || rs.after.route !== rs.before.route || rs.after.mk !== rs.after.n || !rs.after.same || !rs.after.at
+      || !/Laskettu \d/.test(rs.after.top)) fail('tallennettu analyysi ei palautunut ' + JSON.stringify(rs));
+    if(rs.old.mode !== 'form' || rs.old.kept) fail('vanhentunut analyysi avautui ' + JSON.stringify(rs.old));
+    if(rs.size > 600e3) fail('tallennus liian iso ' + rs.size);
+    await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    await page.waitForFunction(() => !guideAnim, null, {timeout: 8000}); await page.waitForTimeout(400);
     // 8.12.2026: lopputilassa vain nauha (himmennys ja pisteet läpinäkyviä), helmet selkeistä paikoista samalle tunnille, nuppineulan kärki paikassa.
     const fin = await page.evaluate(() => { const p = guide.res.plan, b = p ? p.beads : [];
       return {dim: map.getPaintProperty('guide-dim', 'fill-opacity'), dbg: !!map.getSource('guide-dbg') || !!document.getElementById('guideArea'),
@@ -3226,7 +3282,7 @@ const STATES = {
       for(const w of ['Perillä', 'Säämallit', 'Avoin näkymä', 'Maasto', 'Pysäköinti', 'Tie', 'Valosaaste', 'Koordinaatit', 'Navigoi'].concat(det.lit ? ['Katuvalot'] : []))
         if(!det.txt.includes(w)) fail('avatusta rivistä puuttuu "' + w + '": ' + det.txt.replace(/\n/g, ' | '));
       // 14.12.2026 (Pekka): Mahdollisuus- ja Laavu-rivit poistettu.
-      if(/Mahdollisuus|Laavu/.test(det.txt)) fail('poistettu rivi näkyy: ' + det.txt.replace(/\n/g, ' | '));
+      if(/Mahdollisuus|Laavu|Lähin varapaikka/.test(det.txt)) fail('poistettu rivi näkyy: ' + det.txt.replace(/\n/g, ' | '));
       // 14.12.2026 (Pekka): ei mahdollisuusprosenttia listan riveillä eikä Paras tunti -rivillä (Säämallit-rivin pilvisyys % sallittu).
       const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText).filter(x => /%/.test(x)));
       if(pctRows.length) fail('listan rivillä prosentti: ' + pctRows[0]);
@@ -3265,7 +3321,7 @@ const STATES = {
       if(!real && (v.road < 1 || !v.roadFilter || !v.winterOnly || v.sw !== 'false')) fail('talvitiesuodatus ' + JSON.stringify([v.road, v.roadFilter, v.winterOnly, v.sw]));
       if(real && v.roadFilter) fail('vanha tiedosto ilman talvitie-kenttää ei saa suodattua');
       if(v.skySw || v.areaBtn || /Pilvisyys katselusuunnassa/.test(v.det)) fail('kokeilukerrokset (aluekartta ja pilvisektori poistettu 8.12.2026) ' + JSON.stringify([v.skySw, v.areaBtn]));
-      if(r.n > 1 && !/Lähin varapaikka\s+nro \d+/.test(v.det)) fail('lähin varapaikka puuttuu');
+      if(/Lähin varapaikka/.test(v.det)) fail('lähin varapaikka -rivi näkyy (poistettu 14.12.2026)');
       if(v.wide) fail('raportti leveämpi kuin paneeli');
       await shot('taulukko');
       if(!real){   // kytkin "Näytä myös yksityis- ja metsäautotiet": muistetaan ja näyttää kaikki

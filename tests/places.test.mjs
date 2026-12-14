@@ -152,7 +152,7 @@ test('tilesAround: reunan lähellä otetaan naapuritiili mukaan', () => {
   assert.ok(C.tilesAround(69.05, 20.79, 10, 0.5).length >= 2);
 });
 
-test('kuvake (päätös 159): oletus tähti, tunnettu tallentuu, tuntematon säilyy mutta piirretään tähtenä', () => {
+test('kuvake (päätös 160): oletus tähti, tunnettu tallentuu, tuntematon säilyy mutta piirretään tähtenä', () => {
   const a = C.placesAdd([], {name: 'Nuotio', lat: 68.1, lon: 24.5, icon: 'fire'}, {now: T0, id: 'a'});
   assert.equal(a.place.icon, 'fire');
   assert.equal(C.placeIcon(a.place), 'fire');

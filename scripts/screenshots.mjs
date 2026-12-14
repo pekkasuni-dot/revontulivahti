@@ -3111,17 +3111,26 @@ const STATES = {
   // suorana, muut teitä pitkin; kävelymatka tieltä paikalle valkoisena katkoviivana. Reitti-Worker simuloidaan (page.route).
   'guide-reitti': async page => {
     const fail = m => { throw new Error('guide-reitti: ' + m); };
-    const calls = [];
-    await page.route('**/reitti?p=*', route => {
-      const pts = new URL(route.request().url()).searchParams.get('p').split(';').map(s => s.split(',').map(Number));
-      calls.push(pts.length);
-      if(pts.length > 2) return route.fulfill({status: 422, body: 'upstream 404', headers: {'access-control-allow-origin': '*'}});
-      const [a, b] = pts, bad = calls.length === 3;   // toinen osuus "ei tietä"
-      if(bad) return route.fulfill({status: 422, body: 'upstream 404', headers: {'access-control-allow-origin': '*'}});
+    const calls = [], legs = [], tries = new Map();
+    let live = 0, maxLive = 0;
+    const ok = (route, a, b) => {
       // tie: mutka lähtöpisteestä, päättyy ~300 m ennen paikkaa (-> kävelyviiva)
       const end = [b[0] - 0.006, b[1] - 0.001], mid = [a[0] + (b[0] - a[0]) * 0.5 + 0.05, a[1] + (b[1] - a[1]) * 0.5];
-      route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'},
+      return route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'},
         body: JSON.stringify({c: [[a[0] + 0.002, a[1]], mid, end], w: [0, 2], km: 40, min: 35, legs: [{km: 40, min: 35}]})});
+    };
+    const err = (route, st, b) => route.fulfill({status: st, body: b, headers: {'access-control-allow-origin': '*'}});
+    // 14.12.2026: osuudet haetaan peräkkäin (ei rinnakkain) ja tilapäinen 503 uusitaan. 1. osuus: 503 ensin, sitten ok; 2. osuus: 422 (ei tietä).
+    await page.route('**/reitti?p=*', async route => {
+      const q = new URL(route.request().url()).searchParams.get('p'), pts = q.split(';').map(s => s.split(',').map(Number));
+      calls.push(pts.length); live++; maxLive = Math.max(maxLive, live);
+      await new Promise(r => setTimeout(r, 120)); live--;
+      if(pts.length > 2) return err(route, 422, 'upstream 404 2010');
+      if(!tries.has(q)){ tries.set(q, 0); legs.push(q); }
+      const n = tries.get(q) + 1, li = legs.indexOf(q); tries.set(q, n);
+      if(li === 0 && n === 1) return err(route, 503, 'upstream 429');
+      if(li === 1) return err(route, 422, 'upstream 404 2010');
+      return ok(route, pts[0], pts[1]);
     });
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     await page.evaluate(() => {
@@ -3141,6 +3150,21 @@ const STATES = {
         dash: map.getPaintProperty('guide-walk', 'line-dasharray'), col: map.getPaintProperty('guide-walk', 'line-color'),
         note: document.querySelector('#guideReport .gd-card .gd-tiny').textContent}; });
     if(calls[0] < 3 || r.straight !== 1 || r.legs !== nb) fail(JSON.stringify({calls, r}));
+    if(maxLive > 1) fail('osuudet haettiin rinnakkain (' + maxLive + ')');
+    if(tries.get(legs[0]) !== 2) fail('1. osuuden 503 ei uusittu ' + JSON.stringify([...tries.values()]));
+    if(tries.get(legs[1]) !== 1) fail('422 uusittiin ' + JSON.stringify([...tries.values()]));
+    // Pekka 14.12.: näkyvyysanalyysi paikkakortin silmästä ja sulkeminen -> reitti palaa kartalle.
+    const routeOn = () => page.evaluate(() => { const f = map.getSource('guide-anim') && map.getSource('guide-anim')._data.features || [];
+      return f.filter(x => x.properties.kind === 'view' || x.properties.kind === 'transit').length; });
+    await page.evaluate(() => guideViewOpen(guide.res.plan.beads[0])); await page.waitForTimeout(500);
+    // Puhelimella tiilet ehtivät latautua -> Guiden sulkeminen tyhjentää nauhan; offline-ilmakuvan tiilet eivät lataudu, joten tyhjennetään itse.
+    await page.evaluate(() => { const f = map.isStyleLoaded; map.isStyleLoaded = () => true; guideDebugDraw(); map.isStyleLoaded = f; });
+    if(await routeOn()) fail('nauha ei tyhjentynyt Guiden sulkeutuessa');
+    // Puhelimella pohjakartan tiilet latautuvat vielä sulkiessa -> isStyleLoaded() false (offline-tiilet ovat heti valmiit, joten simuloidaan).
+    await page.evaluate(() => { const f = map.isStyleLoaded; map.isStyleLoaded = () => false; closeViewTool(); setTimeout(() => { map.isStyleLoaded = f; }, 600); });
+    await page.waitForTimeout(800);
+    if(!(await page.evaluate(() => guide.open))) fail('Guide ei avautunut uudelleen');
+    if(!(await routeOn())) fail('reitti katosi näkyvyysanalyysin jälkeen');
     if(!r.walks || String(r.col).toUpperCase() !== '#FFFFFF' || !r.dash) fail('kävelyviiva ' + JSON.stringify(r));
     if(LANG === 'fi' && !/linnuntietä/.test(r.note)) fail('huomautus ' + r.note);
     await page.evaluate(() => { guide.snap = 'small'; guideApplyHeight(guideSnapPx('small')); guideFit && guideFit(); }).catch(() => {});

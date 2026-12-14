@@ -3848,6 +3848,37 @@ const STATES = {
     if(await page.evaluate(() => GLOSSARY.filter(glShown).some(g => g.id === 'best'))) fail('Paras aika -selitys näkyy');
     console.log('v11-pois: OK');
   },
+  // Pekka 14.12.2026: säämallipillerin leveys ei muutu mallia vaihdettaessa -> 7 vrk- ja Tänä yönä -otsikko ei siirry.
+  // Lisäksi 7 vrk -listan Erittäin heikko -yö näyttää parhaan ajan (ei "–"), kun yöllä on paras aika.
+  'pilleri-leveys': async page => {
+    await openWeek(page); await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
+    const fail = m => { throw new Error('pilleri-leveys: ' + m); };
+    for(const tab of ['7d', 'Night']){
+      await page.click('#tabBtn' + tab); await page.waitForTimeout(1200);
+      const r = await page.evaluate(async tab => {
+        const sel = tab === '7d' ? '#weekSum' : '#nightSum', out = [];
+        for(const id of Object.keys(CLOUD_MODELS)){
+          switchCloudModel(id); tab === '7d' ? renderWeek() : renderNight();
+          await new Promise(r => setTimeout(r, 150));
+          const p = document.querySelector(sel + ' .nt-pill'), h = document.querySelector(sel + ' .nt-head .nt-best');
+          if(!p || !h) continue;
+          const pr = p.getBoundingClientRect(), hr = h.getBoundingClientRect();
+          out.push({id, pw: Math.round(pr.width * 10) / 10, tw: Math.round(hr.width * 10) / 10, txt: p.textContent.trim()});
+        }
+        return out;
+      }, tab);
+      console.log('pilleri-leveys ' + tab + ': ' + JSON.stringify(r));
+      if(r.length < 2) fail(tab + ': liian vähän malleja');
+      if(new Set(r.map(x => x.pw)).size !== 1 || new Set(r.map(x => x.tw)).size !== 1) fail(tab + ': leveys vaihtelee');
+      if(r.some(x => !/^\S.*▾$/.test(x.txt) || x.txt.includes('expertis') && LANG !== 'fr')) fail(tab + ': pillerin teksti ' + JSON.stringify(r));
+    }
+    await page.click('#tabBtn7d'); await page.waitForTimeout(800);
+    const w = await page.evaluate(() => (week.nights || []).slice(0, 3).filter(n => n.kind === 'ok' && n.best && n.max != null)
+      .map(n => ({cls: weekClass(n.max), time: weekTimeText(n)})));
+    console.log('pilleri-leveys paras aika: ' + JSON.stringify(w));
+    if(w.some(x => x.time === '–')) fail('paras aika puuttuu: ' + JSON.stringify(w));
+    console.log('pilleri-leveys: OK');
+  },
   'v11-paalla': async page => {
     const fail = m => { throw new Error('v11-paalla: ' + m); };
     if(!(await page.evaluate(() => V11.on()))) fail('V11 pois ?v11:lla');
@@ -4471,7 +4502,7 @@ const VIEWS = typeof args.views === 'string'
 const SAFE_AREA = !args['no-safe-area'];
 const LANG = args.lang || 'fi';
 // --ilme (2026-10-27) ei enää vaikuta: Suni on ainoa ilme 2026-11-02 (päätös 31).
-const V11_STATES = new Set(['paatos-122', 'ovaali', 'v11-paalla']);
+const V11_STATES = new Set(['paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

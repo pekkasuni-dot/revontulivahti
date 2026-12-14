@@ -392,3 +392,22 @@ test('helmet (korjaus 8.12.2026): vain malleissa selkeät paikat, kaikki samalle
   assert.deepEqual(beads.map(c => c.pts), [50]);
   assert.ok(beads.every(c => c.best.fixed && c.best.i === r.plan.hi && c.best.agree.k >= 1));
 });
+
+// Reitti osuuksittain (14.12.2026): yksi epäonnistunut osuus ei kaada koko reittiä.
+test('guideRouteStitch: osuudet kootaan, puuttuva osuus suorana', () => {
+  const pts = [[25, 66], [25.5, 66.5], [26, 67]];
+  const leg0 = {c: [[25.001, 66], [25.2, 66.2], [25.49, 66.5]], w: [0, 2], km: 60, min: 50};
+  const s = A.guideRouteStitch(pts, [leg0, null]);
+  assert.equal(s.c[0][0], 25.001);                 // alkaa reitityspalvelun tiepisteestä
+  assert.deepEqual(s.w, [0, 2, 3]);
+  assert.deepEqual(s.c[s.w[2]], [26, 67]);         // suora osuus päättyy pisteeseen itseensä
+  assert.equal(s.straight, 1);
+  assert.equal(s.min, null);
+  assert.equal(s.legs[0].min, 50);
+  assert.ok(s.legs[1].straight && s.legs[1].km > 50);
+  const s2 = A.guideRouteStitch(pts, [null, {c: [[25.51, 66.5], [26, 66.99]], w: [0, 1], km: 58, min: 45}]);
+  assert.deepEqual(s2.c[0], [25, 66]);             // ensimmäinen osuus suorana lähtöpisteestä
+  assert.deepEqual(s2.w, [0, 1, 3]);
+  assert.equal(A.guideRouteStitch(pts, [null, null]), null);
+  assert.equal(A.guideRouteStitch(pts, [leg0]), null);
+});

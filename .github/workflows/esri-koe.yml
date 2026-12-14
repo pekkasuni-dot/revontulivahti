@@ -1,0 +1,24 @@
+name: esri-koe
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/esri-koe.env']
+permissions:
+  contents: read
+jobs:
+  koe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          K: ${{ secrets.ESRI_API_KEY }}
+        run: |
+          U=https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer
+          echo "avaimen pituus: ${#K}"
+          t(){ curl -s -o b.bin -w "$1: %{http_code} %{content_type} %{size_download}\n" "${@:2}"; head -c 300 b.bin | tr -cd '[:print:]\n' | sed "s/$K/<AVAIN>/g"; echo; }
+          t "X-Esri-Authorization" -H "X-Esri-Authorization: Bearer $K" "$U/tile/8/58/141"
+          t "Authorization" -H "Authorization: Bearer $K" "$U/tile/8/58/141"
+          t "token-param" "$U/tile/8/58/141?token=$K"
+          t "info token" "$U?f=json&token=$K"
+          t "info header" -H "X-Esri-Authorization: Bearer $K" "$U?f=json"
+          t "ilman avainta" "$U/tile/8/58/141"

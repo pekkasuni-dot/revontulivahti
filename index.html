@@ -706,10 +706,12 @@
   .gd-ico{flex:none;width:44px;height:44px;display:grid;place-items:center;margin:-4px -10px -4px 0;border:0;border-radius:10px;background:none;color:var(--info);cursor:pointer}
   .gd-ico.done{color:var(--aurora)}
   .gd-ico:active{background:color-mix(in srgb,var(--pal-text) 8%,transparent)}
+  .gd-mtog svg{transition:transform .2s}
+  .gd-mtog[aria-expanded="true"] svg{transform:rotate(180deg)}
+  .gd-models td{padding:2px 0 8px}
+  .gd-mrow{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:var(--dim)}
+  .gd-mrow.ok{color:var(--ink)}
   .gd-navb{width:100%;justify-content:center;margin-top:10px}
-  .gd-pct{flex:none;font-size:16px;font-variant-numeric:tabular-nums;text-align:right;min-width:44px}
-  .gd-pct b{font-weight:600}
-  .gd-pct b.good{color:var(--aurora)}
   .gd-line svg{vertical-align:-2px;margin-right:4px;color:var(--aurora)}
   .gd-det[hidden]{display:none}
   .gd-det p{margin:0 0 7px}
@@ -746,9 +748,7 @@
   .gd-dir-alt h4{color:var(--info)}
   .gd-others p{display:flex;justify-content:space-between;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
   .gd-others span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
-  .gd-cls-good{--mk:var(--aurora);--mk-ink:var(--night)}
-  .gd-cls-mid{--mk:var(--accent-dim);--mk-ink:#fff}
-  .gd-cls-weak,.gd-cls-none{--mk:#5B6785;--mk-ink:#fff}
+  .gd-cls-one{--mk:var(--accent-dim);--mk-ink:#fff}
   .gd-alt{--mk:#5CB8FF;--mk-ink:var(--night)}
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
@@ -2429,7 +2429,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.479';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.483';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10122,7 +10122,8 @@ async function guideLoadGrids(){
     }catch(e){ console.warn('Guide: malli ' + model.id + ' ei latautunut:', e && e.message); delete guide.grids[model.id]; }
   }));
 }
-function guideGridList(){ return Object.keys(CLOUD_MODELS).map(id => id === state.cloudModel && state.cloudGrid ? state.cloudGrid : guide.grids[id]).filter(Boolean); }
+function guideGridIds(){ return Object.keys(CLOUD_MODELS).filter(id => id === state.cloudModel && state.cloudGrid ? true : guide.grids[id]); }   // sama järjestys kuin guideGridList
+function guideGridList(){ return guideGridIds().map(id => id === state.cloudModel && state.cloudGrid ? state.cloudGrid : guide.grids[id]); }
 // Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
 function guideCloudsAt(lat, lon, at){
@@ -10290,7 +10291,7 @@ function guidePickOk(){
 function guideCompute(partial){
   const o = guideOrigin();
   if(!o) return true;
-  guide.gridsNow = guideGridList();
+  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();   // mallien nimet paikkakortin mallikohtaisille riveille
   if(!guide.gridsNow.length) return false;   // ei yhtään pilvimallia
   const t0 = performance.now(), own = o.kind === 'place' ? places.list.filter(p => p.id !== o.id) : places.list;   // lähtöpaikka ei ole oma kohteensa
   nightPinning = true;
@@ -10336,7 +10337,8 @@ async function guideRun(){
 const GUIDE_STAR = '<svg class="gd-own" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4L2.8 9.5l6.4-.9z"/></svg>';
 // Päätös 148: täysin yksimielisen paikan merkki ("3/3 mallia" korostettuna).
 const GUIDE_CHECK = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-function guideCls(c){ return (c.best && AuroraCore.visClass(c.best.pct)) || 'none'; }
+// 14.12.2026 (Pekka): neulat ja numerot yhdellä värillä (ennen mahdollisuuden luokka visClass, joka korosti järjestyksestä riippumatta).
+function guideCls(c){ return 'one'; }
 function guideMarkersClear(){
   for(const m of guide.markers) m.remove();
   guide.markers = [];
@@ -10644,17 +10646,24 @@ function guideCompassSVG(dir, w){
 const GUIDE_ICO = {
   copy: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>',
   ok: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  chev: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   view: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
 };
 function guideDetailHTML(c){
   const b = c.best, G = AuroraCore.GUIDE, R = [], row = (k, v, btn) => R.push('<tr><th>' + escHtml(t(k)) + '</th><td>' + v + (btn || '') + '</td></tr>'), e = escHtml;
   if(b){
     row('guide.t.arrive', e(t('guide.t.arriveVal', {a: fmtClock(b.at), t: guideDur(c.driveMin)})));
-    row('guide.t.chance', b.pct == null ? e(NO_DATA()) : e(b.pct1 != null ? t('guide.t.chanceVal', {p: b.pct, q: b.pct1}) : b.pct + ' %'));
     if(c.peak && c.peak.pct > (b.pct || 0) && c.peak.t.getTime() !== new Date(b.at).setMinutes(0, 0, 0))
-      row('guide.t.peak', e(fmtClock(c.peak.t) + '–' + fmtClock(new Date(c.peak.t.getTime() + 3600e3)) + ': ' + c.peak.pct + ' %'));
-    if(b.agree) row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.agreeShort', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : ''));
-  }else row('guide.t.chance', e(NO_DATA()));
+      row('guide.t.peak', e(fmtClock(c.peak.t) + '–' + fmtClock(new Date(c.peak.t.getTime() + 3600e3))));   // 14.12.2026 (Pekka): ei mahdollisuusprosenttia
+    // 14.12.2026 (Pekka): Mahdollisuus-rivi poistettu; "2/4 ennustaa selkeää" avattavana, alla pilvisyys malleittain.
+    if(b.agree){
+      const mv = b.agree.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
+      const btn = mv.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
+      row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.t.clearVal', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : ''), btn);
+      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v < G.cloud.agreePct ? ' ok' : '') + '"><span>'
+        + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
+    }
+  }
   if(c.nearest) row('guide.t.nearest', e(t('guide.t.nearestVal', {n: c.nearest.num, t: guideDur(c.nearest.min)})));
   if(c.kind === 'pre'){
     if(c.sector != null){
@@ -10664,7 +10673,6 @@ function guideDetailHTML(c){
     }
     const ty = guideTypeText(c);
     if(ty) row('guide.t.type', e(ty));
-    row('guide.t.laavu', e(c.laavuM != null && c.laavuM <= G.laavuMaxM ? t('guide.t.laavuVal', {d: guideM(c.laavuM)}) : t('guide.t.laavuNo')));
     const pk = AuroraCore.guideParking(c);
     row('guide.t.park', e(pk === 'yes' ? t('guide.t.parkYes') : pk ? t('guide.t.parkDist', {d: guideM(pk.m)}) : t('guide.t.parkNo')));
     row('guide.t.road', e(t(c.winter ? 'guide.t.roadWinter' : 'guide.t.roadPrivate') + (c.roadM != null ? ' · ' + t('guide.t.toRoad', {d: guideM(c.roadM)}) : '')));
@@ -10685,7 +10693,6 @@ function guideItemHTML(c, i, list){
     + '<span class="gd-num ' + (far ? 'far' : 'gd-cls-' + guideCls(c) + (list === 'places' && c.alt ? ' gd-alt' : '')) + '">' + (num || '–') + '</span>'
     + '<span class="gd-rmain"><span class="gd-name">' + (c.kind === 'own' ? GUIDE_STAR : '') + '<span>' + escHtml(guidePlaceName(c)) + '</span>'
     + '</span><span class="gd-line">' + (c.unanimous && c.inRange ? GUIDE_CHECK : '') + escHtml(sum.join(' · ')) + '</span></span>'
-    + '<span class="gd-pct">' + (b && b.pct != null ? '<b' + (AuroraCore.visClass(b.pct) === 'good' ? ' class="good"' : '') + '>' + b.pct + ' %</b>' : escHtml(NO_DATA())) + '</span>'
     + '<svg class="gd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
     + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideDetailHTML(c) : '') + '</div></div>';
 }
@@ -10773,6 +10780,13 @@ $('guideReport').addEventListener('click', e => {
   if(b.dataset.act === 'nav') return openDirections(c.lat, c.lon, guidePlaceName(c));
   if(b.dataset.act === 'copy') return guideCopy(b);
   if(b.dataset.act === 'view') return guideViewOpen(c);
+  if(b.dataset.act === 'models'){   // mallikohtaiset pilvisyydet auki/kiinni; valinta säilyy paikasta toiseen
+    guide.modelsOpen = !guide.modelsOpen;
+    for(const x of document.querySelectorAll('#guideReport .gd-models')) x.hidden = !guide.modelsOpen;
+    for(const x of document.querySelectorAll('#guideReport .gd-mtog')) x.setAttribute('aria-expanded', String(guide.modelsOpen));
+    haptic.selection();
+    return;
+  }
   // Avattava rivi: vain yksi auki kerrallaan; avaus valitsee tuloksen myös kartalta.
   const key = list + ':' + i, open = guide.openRow !== key;
   guide.openRow = open ? key : null;

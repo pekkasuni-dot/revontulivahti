@@ -3174,9 +3174,15 @@ const STATES = {
           src: c.src, parkM: c.parkM, glow: c.glow, lit: c.lit, laavuM: c.laavuM,
           small: [...it.querySelectorAll('button')].map(b => [b.textContent.trim().slice(0, 14), Math.round(b.getBoundingClientRect().height)]).filter(([, h]) => h < 44)}; }, rows.pre);
       if(det.open !== 1 || det.sel !== rows.pre) fail('avattava rivi ' + JSON.stringify({open: det.open, sel: det.sel}));
-      for(const w of ['Perillä', 'Mahdollisuus', 'Selkeää', 'Avoin näkymä', 'Maasto', 'Laavu', 'Pysäköinti', 'Tie', 'Valosaaste', 'Koordinaatit', 'Navigoi'].concat(det.lit ? ['Katuvalot'] : []))
+      for(const w of ['Perillä', 'Säämallit', 'Avoin näkymä', 'Maasto', 'Pysäköinti', 'Tie', 'Valosaaste', 'Koordinaatit', 'Navigoi'].concat(det.lit ? ['Katuvalot'] : []))
         if(!det.txt.includes(w)) fail('avatusta rivistä puuttuu "' + w + '": ' + det.txt.replace(/\n/g, ' | '));
-      if(!/ei lähellä|kävellen/.test(det.txt) || !/tunnettu paikka|päässä|ei tietoa, tarkista/.test(det.txt) || !/talvihoidettu|yksityis- tai metsäautotie/.test(det.txt) || !/tielle/.test(det.txt)
+      // 14.12.2026 (Pekka): Mahdollisuus- ja Laavu-rivit poistettu.
+      if(/Mahdollisuus|Laavu/.test(det.txt)) fail('poistettu rivi näkyy: ' + det.txt.replace(/\n/g, ' | '));
+      // 14.12.2026 (Pekka): ei mahdollisuusprosenttia listan riveillä eikä Paras tunti -rivillä (Säämallit-rivin pilvisyys % sallittu).
+      const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText).filter(x => /%/.test(x)));
+      if(pctRows.length) fail('listan rivillä prosentti: ' + pctRows[0]);
+      if(/Paras tunti[^\n]*%/.test(det.txt)) fail('Paras tunti -rivillä prosentti: ' + det.txt);
+      if(!/tunnettu paikka|päässä|ei tietoa, tarkista/.test(det.txt) || !/talvihoidettu|yksityis- tai metsäautotie/.test(det.txt) || !/tielle/.test(det.txt)
         || !/ei pohjoisessa|lievää kajoa|selvää kajoa pohjoisessa/.test(det.txt)) fail('avatun rivin tiedot ' + det.txt.replace(/\n/g, ' | '));
       if(['parkkipaikka', 'levähdysalue'].includes(det.src) && !/tunnettu paikka/.test(det.txt)) fail('parkkipaikan pysäköinti ' + det.txt);
       if(!/\d+\.\d{5}, \d+\.\d{5}/.test(det.txt)) fail('koordinaatit ' + det.txt);
@@ -3185,6 +3191,14 @@ const STATES = {
       // Kopiointi (leikepöytä voi puuttua testiselaimesta: riittää, että nappi vastaa).
       await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').click()); await page.waitForTimeout(250);
       if(await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="copy"]').getAttribute('aria-label')) !== 'Kopioitu') fail('kopiointinappi ei vastannut');
+      // 14.12.2026: Säämallit-rivin avaus näyttää pilvisyyden malleittain (yksi rivi mallia kohti).
+      const mt = async () => page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), tr = d.querySelector('.gd-models');
+        return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length, txt: tr ? tr.innerText : '', exp: d.querySelector('.gd-mtog').getAttribute('aria-expanded')}; });
+      if((await mt()).hidden !== true) fail('mallirivit näkyvät ennen avausta');
+      await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) [data-act="models"]').click()); await page.waitForTimeout(200);
+      const m1 = await mt();
+      if(m1.hidden || m1.exp !== 'true' || m1.rows !== m1.n || !/pilvisyys \d+ %|Ei dataa/.test(m1.txt)) fail('mallirivit ' + JSON.stringify(m1));
+      if(m1.hidden === false) await shot('mallit');
       // 6b) Versio 3 (päätökset 142–146): yön otsikko, mallien yksimielisyys, Omat paikat -osio, talvitiesuodatus ja kokeilukerrokset.
       const v3 = () => page.evaluate(() => { const r = guide.res, det = document.querySelector('#guideReport .gd-det:not([hidden])');
         return {head: (document.querySelector('.gd-headline') || {}).textContent || '', models: r.models, blocks: r.blocks.length, used: r.counts.blocks, road: r.counts.road, roadFilter: r.roadFilter,
@@ -3194,7 +3208,7 @@ const STATES = {
       let v = await v3();
       console.log('    guide v3: ' + JSON.stringify({...v, det: undefined}));
       if(!/Kp \d+(,\d)? \(yön huippu\)/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää (\d|koko)/.test(v.head)) fail('yön otsikko "' + v.head + '"');
-      if(v.models < 1 || v.agree < 1 || !/Selkeää\s+\d\/\d mallia/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
+      if(v.models < 1 || v.agree < 1 || !/Säämallit\s+\d\/\d ennustaa selkeää/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
       // päätös 148: täysin yksimieliset merkittyinä (ei suodatin); järjestys on kokeilujärjestys (päätös 153)
       if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length))) fail('yksimielisyysmerkki ' + JSON.stringify([v.full, v.unan]));
       if(v.blocks !== 8 || v.used < 1 || v.used > 7) fail('aluetaso ' + JSON.stringify([v.blocks, v.used]));

@@ -40,6 +40,12 @@ export const SCHEDULE = [
   {wf: 'wind-icon_eu.yml',       hours: [3, 9, 15, 21], minute: 5},
   {wf: 'pilvidata-icon_eu.yml',  hours: [3, 9, 15, 21], minute: 20},
   {wf: 'wind-icon_eu.yml',       hours: [3, 9, 15, 21], minute: 20},
+  // GFS (NOAA, päätös 120 kohta 6 + päätös 161, 14.12.2026): ajot 00/06/12/18 UTC, askel 48 säilössä ajo + 3 h 46 min (mediaani,
+  // 82 ajoa) -> haku R+3 h 55 min ja uusinta R+4 h 25 min, tuuli 5 min myöhemmin (docs/raportit/GFS-VIIDES-MALLI-1.md 2.4).
+  {wf: 'pilvidata-gfs.yml',      hours: [3, 9, 15, 21], minute: 55},
+  {wf: 'pilvidata-gfs.yml',      hours: [4, 10, 16, 22], minute: 25},
+  {wf: 'wind-gfs.yml',           hours: [4, 10, 16, 22], minute: 0},
+  {wf: 'wind-gfs.yml',           hours: [4, 10, 16, 22], minute: 30},
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25 (ainoa haku; xx.50 poistettu 25.11., päätös 86 kohta 3)
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
@@ -53,7 +59,7 @@ export const SCHEDULE = [
 // käynnistystä tunnissa (tests/ajastin.test.mjs), pahimmassa tapauksessa = jokainen ajo julkaisee. Datatyönkulut
 // julkaisevat nyt vain uudesta ajosta ja kameratila vain tilan muuttuessa, joten todellinen määrä on pienempi.
 export const PAGES_PUBLISHERS = ['camera-status.yml', 'pilvidata-ecmwf.yml', 'wind-ecmwf.yml', 'ecmwf-7d.yml', 'pilvidata-harmonie.yml',
-  'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml'];
+  'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml', 'pilvidata-gfs.yml', 'wind-gfs.yml'];
 // Päätös 86 (2026-11-23): 10 -> 13. Luku on käynnistysten pahin tapaus (klo 08 ja 20 UTC: kamerat 4, ECMWF 2, e7d 1,
 // HARMONIE 2, ICON-EU 2, IL 2); julkaisuja syntyy vain uusista ajoista (run_check), joten todellinen määrä on pienempi.
 // GitHub Pagesin pehmeä raja 10 rakennusta tunnissa voi pahimmillaan viivästää rakennusta näinä tunteina.

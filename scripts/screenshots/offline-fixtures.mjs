@@ -425,7 +425,10 @@ export function aerialTile(z, x, y){
       const gx = (x + px / S) / n * 4096 * 16, gy = (y + py / S) / n * 4096 * 16;   // maailmankoordinaatti: kuvio jatkuu tiilestä toiseen
       const big = noise(gx / 9, gy / 9), mid = noise(gx / 2.2, gy / 2.2), fine = hash(Math.floor(gx * 40), Math.floor(gy * 40));
       let r, g, b;
-      if(big < 0.3){ r = 28; g = 44; b = 52; }                                          // vesi
+      // MML antaa Suomen ulkopuolelle valkoista (14.12.2026): karkea raja Tornionjoen kohdalla (länsi + pohjoinen = Ruotsi).
+      const lon = (x + px / S) / n * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py / S) / n))) * 180 / Math.PI;
+      if(lon < 23.65 && lat > 65.75){ r = g = b = 255 - (fine > 0.9 ? 3 : 0); }
+      else if(big < 0.3){ r = 28; g = 44; b = 52; }                                          // vesi
       else if(mid > 0.66 && big > 0.45){ r = 150 + fine * 30; g = 152 + fine * 26; b = 98 + fine * 20; }   // pelto
       else { const k = 0.75 + mid * 0.5 + fine * 0.25; r = 44 * k; g = 66 * k; b = 40 * k; }               // metsä
       const o = py * (S * 3 + 1) + 1 + px * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = b;

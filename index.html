@@ -2461,7 +2461,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.487';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.488';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4097,13 +4097,42 @@ function setBasemap(v){
   try{ localStorage.setItem(BASEMAP_KEY, state.basemap); }catch(e){}
   aerialSync(); renderLayerMenu();
 }
+/* Ilmakuvan tyhjä alue (14.12.2026): MML antaa Suomen ulkopuolelle valkoista JPEGiä -> oma protokolla 'mmlorto://' hakee tiilen,
+   ja jos sen reunalla on valkoista, AuroraCore.aerialNoData tekee raja-alueen läpinäkyväksi (alla näkyy yleiskartta).
+   Tiilet, joiden reunalla ei ole valkoista (lähes kaikki Suomen sisällä), annetaan MapLibrelle sellaisenaan. */
+const AERIAL_PROTO = 'mmlorto';
+const aerialStats = {tiles: 0, masked: 0};
+function aerialProtoInit(){
+  if(aerialProtoInit.done || !window.maplibregl || !maplibregl.addProtocol) return;
+  aerialProtoInit.done = true;
+  maplibregl.addProtocol(AERIAL_PROTO, (params, cb) => {
+    const ctl = new AbortController();
+    (async () => {
+      const res = await fetch('https://' + params.url.slice(AERIAL_PROTO.length + 3), {signal: ctl.signal});
+      if(!res.ok){ const e = new Error('ilmakuva ' + res.status); e.status = res.status; throw e; }
+      const buf = await res.arrayBuffer();
+      aerialStats.tiles++;
+      if(typeof createImageBitmap !== 'function') return cb(null, buf);
+      const bmp = await createImageBitmap(new Blob([buf]));
+      const w = bmp.width, h = bmp.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(bmp, 0, 0);
+      const img = cx.getImageData(0, 0, w, h);
+      if(!AuroraCore.aerialNoData(img.data, w, h)) return cb(null, bmp);
+      aerialStats.masked++;
+      bmp.close && bmp.close();
+      cb(null, await createImageBitmap(img));
+    })().catch(e => { if(!ctl.signal.aborted) cb(e); });
+    return {cancel: () => ctl.abort()};
+  });
+}
 function aerialSync(){
   const on = aerialOn();
+  aerialProtoInit();
   document.body.classList.toggle('aerial', on);
   if(!map || !map.getStyle || !map.getStyle()) return;
   const has = !!map.getLayer(MML_ORTO.id);
   if(on && !has){
-    if(!map.getSource(MML_ORTO.id)) map.addSource(MML_ORTO.id, {type: 'raster', tiles: [MML_API + '/orto/{z}/{x}/{y}.jpg'], tileSize: 256,
+    if(!map.getSource(MML_ORTO.id)) map.addSource(MML_ORTO.id, {type: 'raster', tiles: [(window.maplibregl && maplibregl.addProtocol ? AERIAL_PROTO + '://' + MML_API.replace(/^https:\/\//, '') : MML_API) + '/orto/{z}/{x}/{y}.jpg'], tileSize: 256,
       minzoom: MML_ORTO.minzoom, maxzoom: MML_ORTO.maxzoom, bounds: MML_ORTO.bounds, attribution: '© Maanmittauslaitos'});
     // Lisätään päällimmäiseksi ja nostetaan sen jälkeen kaikki sovelluksen omat tasot (pilvet, tiet, rajat, nimet...) sen yläpuolelle.
     map.addLayer({id: MML_ORTO.id, type: 'raster', source: MML_ORTO.id, minzoom: MML_ORTO.minzoom, paint: {'raster-fade-duration': 150}});

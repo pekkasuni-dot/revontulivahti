@@ -1992,6 +1992,10 @@ const STATES = {
     // Pilvet + revontulet ilmakuvan päällä (luettavuus)
     await ev(async () => { if(!state.cloudsOn) await toggleClouds(); map.jumpTo({zoom: 7.5}); }); await page.waitForTimeout(2500);
     await page.screenshot({path: page.__shot('ilmakuva-tasot')});
+    // Suomen raja (14.12.2026): MML:n valkoinen Suomen ulkopuoli läpinäkyväksi (AuroraCore.aerialNoData).
+    await ev(async () => { if(state.cloudsOn) await toggleClouds(); map.jumpTo({center: [23.9, 66.3], zoom: 6.5}); }); await page.waitForTimeout(2500);
+    { const st = await ev(() => ({...aerialStats})); if(!(st.masked > 0)) fail('ilmakuvan valkoista raja-aluetta ei poistettu ' + JSON.stringify(st)); }
+    await page.screenshot({path: page.__shot('ilmakuva-raja')});
     await ev(async () => { if(state.cloudsOn) await toggleClouds(); setBasemap('general'); }); await page.waitForTimeout(500);
     if(await ev(() => !!map.getLayer('mml-orto'))) fail('ilmakuva jäi päälle');
     // Suomen ulkopuoli ja hakuvirhe

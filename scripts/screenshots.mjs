@@ -2052,6 +2052,17 @@ const STATES = {
     // Pilvet + revontulet ilmakuvan päällä (luettavuus)
     await ev(async () => { if(!state.cloudsOn) await toggleClouds(); map.jumpTo({zoom: 7.5}); }); await page.waitForTimeout(2500);
     await page.screenshot({path: page.__shot('ilmakuva-tasot')});
+    // Suomen raja (14.12.2026): MML:n valkoinen Suomen ulkopuoli läpinäkyväksi (AuroraCore.aerialNoData).
+    await ev(async () => { if(state.cloudsOn) await toggleClouds(); map.jumpTo({center: [23.9, 66.3], zoom: 6.5}); }); await page.waitForTimeout(2500);
+    { const st = await ev(() => ({...aerialStats})); if(!(st.masked > 0)) fail('ilmakuvan valkoista raja-aluetta ei poistettu ' + JSON.stringify(st)); }
+    // Päätös 161: Esri MML:n alla, haetaan vain Suomen ulkopuolelta, maininta näkyy.
+    { const es = await ev(() => { const L = map.getStyle().layers.map(l => l.id); return {esri: L.indexOf('esri-img'), mml: L.indexOf('mml-orto'), credit: getComputedStyle(document.querySelector('#mapCredit .mc-esri')).display, src: document.querySelector('#mapCredit .mc-esri-src').textContent}; });
+      if(!(es.esri >= 0 && es.esri < es.mml)) fail('Esri-taso puuttuu tai ei ole MML:n alla ' + JSON.stringify(es));
+      if(es.credit === 'none' || !/Esri/.test(es.src)) fail('Powered by Esri -maininta puuttuu ' + JSON.stringify(es));
+      const inside = await ev(urls => urls.map(u => u.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/)).filter(Boolean).filter(m => AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3])).length, page.__requests);
+      if(inside) fail('Esriltä haettiin Suomen sisäisiä tiiliä: ' + inside);
+      if(!page.__requests.some(u => /\/esri\/\d+\//.test(u))) fail('Esri-tiiliä ei haettu Ruotsin puolelta'); }
+    await page.screenshot({path: page.__shot('ilmakuva-raja')});
     await ev(async () => { if(state.cloudsOn) await toggleClouds(); setBasemap('general'); }); await page.waitForTimeout(500);
     if(await ev(() => !!map.getLayer('mml-orto'))) fail('ilmakuva jäi päälle');
     // Suomen ulkopuoli ja hakuvirhe
@@ -3779,7 +3790,7 @@ const STATES = {
   // Päätös 122 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
   // (vihreä vain listan paras luokka: kun Hyvä on mukana / kun Kohtalainen on paras) sekä päivänäkymän hyvä / heikko /
   // erittäin heikko yö. Luokat pakotetaan synteettiseen dataan.
-  // Päätös 161: versio 1.1 Dev-lipun takana. v11-pois = kauppaversion näkymä (ei ?v11, ei ?debug): Tänä yönä -kaaviossa
+  // Päätös 162: versio 1.1 Dev-lipun takana. v11-pois = kauppaversion näkymä (ei ?v11, ei ?debug): Tänä yönä -kaaviossa
   // Mahdollisuus-käyrä, 7 vrk prosentteina, ei Paras aika -selitystä. v11-paalla (?v11) päinvastoin.
   'v11-pois': async page => {
     const fail = m => { throw new Error('v11-pois: ' + m); };
@@ -4507,6 +4518,9 @@ function routeOffline(route){
     return route.fulfill({body: JSON.stringify({c, w, km: 10 * legs.length, min: 17 * legs.length, legs}), contentType: 'application/json', headers: {'access-control-allow-origin': '*'}});
   }
   if(/aurora-mml\./.test(url)){
+    if(/\/esri\/attr/.test(url)) return route.fulfill({body: 'Esri, Maxar, Earthstar Geographics (testi)', contentType: 'text/plain', headers: {'access-control-allow-origin': '*'}});
+    const me = url.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/);   // päätös 161: Esri Suomen ulkopuolelle (synteettinen ruskeampi kuvio)
+    if(me) return route.fulfill({body: fx.aerialTile(+me[1], +me[2], +me[3], true), contentType: 'image/png', headers: {'access-control-allow-origin': '*'}});
     const m = url.match(/\/orto\/(\d+)\/(\d+)\/(\d+)\.jpg/);
     return m ? route.fulfill({body: fx.aerialTile(+m[1], +m[2], +m[3]), contentType: 'image/png', headers: {'access-control-allow-origin': '*'}}) : route.fulfill({status: 404, body: ''});
   }
@@ -4879,7 +4893,7 @@ for(const size of sizes){
       await ctx.close();
       continue;
     }
-    // Versio 1.1 (päätös 161): uudet näkymät vain V11-lipulla -> ?v11 (selain); muut tilat kuvaavat kauppaversion (1.0) näkymää.
+    // Versio 1.1 (päätös 162): uudet näkymät vain V11-lipulla -> ?v11 (selain); muut tilat kuvaavat kauppaversion (1.0) näkymää.
     await page.goto(BASE + 'index.html' + (V11_STATES.has(state) ? (PAGE_QS ? PAGE_QS + '&v11' : '?v11') : PAGE_QS));
     await page.waitForFunction(() => document.getElementById('toast')?.classList.contains('hide'), null, {timeout: 30000})
       .catch(() => problems.push(`${size.id}/${state}: latausilmoitus ei poistunut 30 s:ssa`));

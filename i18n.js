@@ -198,6 +198,7 @@ const I18N = {
     'pro.mode.guide': 'Guide',
     'about.lukeVmi': 'Puuston keskipituus (valtakunnan metsien inventointi 2023)',
     'about.mml': 'Korkeusmalli 10 m ja ilmakuvat',
+    'about.esri': 'Ilmakuvat Suomen ulkopuolella (Esri, Maxar, Earthstar Geographics ym.)',
     'about.paituli': 'Korkeusmallin ja puustotiedon jakelu',
     'settings.devRc': 'RevenueCat-testikauppa',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
@@ -1016,6 +1017,7 @@ const I18N = {
     'pro.mode.guide': 'Guide',
     'about.lukeVmi': 'Mean tree height (National Forest Inventory 2023)',
     'about.mml': 'Elevation model 10 m and aerial images',
+    'about.esri': 'Aerial images outside Finland (Esri, Maxar, Earthstar Geographics and others)',
     'about.paituli': 'Distribution of the elevation model and tree data',
     'settings.devRc': 'RevenueCat test store',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
@@ -1834,6 +1836,7 @@ const I18N = {
     'pro.mode.guide': 'Guide',
     'about.lukeVmi': '平均树高（国家森林资源清查 2023）',
     'about.mml': '10 米高程模型和航拍影像',
+    'about.esri': '芬兰以外的航拍影像（Esri、Maxar、Earthstar Geographics 等）',
     'about.paituli': '高程模型和树木数据的分发',
     'settings.devRc': 'RevenueCat 测试商店',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
@@ -2652,6 +2655,7 @@ const I18N = {
     'pro.mode.guide': 'Guide',
     'about.lukeVmi': 'Altura media del arbolado (Inventario Forestal Nacional 2023)',
     'about.mml': 'Modelo de elevación de 10 m e imágenes aéreas',
+    'about.esri': 'Imágenes aéreas fuera de Finlandia (Esri, Maxar, Earthstar Geographics y otros)',
     'about.paituli': 'Distribución del modelo de elevación y de los datos de arbolado',
     'settings.devRc': 'Tienda de pruebas de RevenueCat',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
@@ -3470,6 +3474,7 @@ const I18N = {
     'pro.mode.guide': 'Guide',
     'about.lukeVmi': 'Hauteur moyenne des arbres (Inventaire forestier national 2023)',
     'about.mml': 'Modèle d’élévation 10 m et images aériennes',
+    'about.esri': 'Images aériennes hors de Finlande (Esri, Maxar, Earthstar Geographics et autres)',
     'about.paituli': 'Diffusion du modèle d’élévation et des données sur les arbres',
     'settings.devRc': 'Boutique de test RevenueCat',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.

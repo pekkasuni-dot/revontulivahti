@@ -2494,7 +2494,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.496';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.497';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4211,6 +4211,11 @@ function aerialProtoInit(){
       const bmp = await createImageBitmap(new Blob([buf]));
       const w = bmp.width, h = bmp.height, cv = document.createElement('canvas'); cv.width = w; cv.height = h;
       const cx = cv.getContext('2d', {willReadFrequently: true}); cx.drawImage(bmp, 0, 0);
+      // Järjestys: ensin valkoinen nodata kuvan alkuperäisestä yhtenäisyydestä, vasta sitten meri pois.
+      // Meren leikkaus ensin katkaisi valkoisen alueen yhteyden reunaan -> saaret ja rannikko jäivät valkoisiksi Suomen ulkopuolella.
+      const img = cx.getImageData(0, 0, w, h);
+      const cleared = AuroraCore.aerialNoData(img.data, w, h);
+      if(cleared) cx.putImageData(img, 0, 0);
       const rings = xyz ? AuroraCore.oceanRingsPx(await oceanP, ...xyz, w) : [];
       let sea = false;
       if(AuroraCore.ringsHitTile(rings, w)){
@@ -4218,11 +4223,10 @@ function aerialProtoInit(){
         for(const r of rings){ cx.moveTo(r[0][0], r[0][1]); for(let i = 1; i < r.length; i++) cx.lineTo(r[i][0], r[i][1]); cx.closePath(); }
         cx.fill('nonzero'); cx.globalCompositeOperation = 'source-over'; sea = true; aerialStats.ocean++;
       }
-      const img = cx.getImageData(0, 0, w, h);
-      if(!AuroraCore.aerialNoData(img.data, w, h) && !sea) return cb(null, bmp);
+      if(!cleared && !sea) return cb(null, bmp);
       aerialStats.masked++;
       bmp.close && bmp.close();
-      cb(null, await createImageBitmap(img));
+      cb(null, await createImageBitmap(cv));
     })().catch(e => { if(!ctl.signal.aborted) cb(e); });
     return {cancel: () => ctl.abort()};
   });

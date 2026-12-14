@@ -1424,6 +1424,8 @@ function netNoticeStale(entries, now, limits){
 const GUIDE = {
   driveMin: [30, 360], driveStep: 30,      // ajoaika yhteen suuntaan, min
   windows: {evening: [17, 24], night: [0, 5]},   // puhelimen kellonaikaa; 'dark' = koko pimeä aika (darkPeriod lähtöpaikassa)
+  // 14.12.2026 (Pekka): aikaikkuna kahden kahvan liukusäätimellä, tasatunnit 17–05 (29 = seuraavan päivän 05), oletus koko väli.
+  windowRange: {min: 17, max: 29, def: [17, 29]},
   crudeKmh: 90,                // karkea rajaus: linnuntie / tämä nopeus <= ajoaika (mikään reitti ei ole nopeampi)
   detour: 1.3,                 // ajoajan ARVIO: linnuntie × kerroin = tiematka
   kmh: 70,                     // ... / keskinopeus (ajoneuvovalinta poistettu versiossa 2)
@@ -1498,6 +1500,14 @@ function guideGlowClass(v){ return !(v > GUIDE.glowClear) ? 'none' : v >= GUIDE.
 /* Aikaikkuna: {from, to, hours:[Date tasatunnit], extra: Date (ikkunan jälkeinen tunti, vain "+1 h" -arvoon)} tai null.
    ilta/yö = seuraava kellonaikaväli, joka ei ole vielä päättynyt (puhelimen aika, kuten kaikki sovelluksen kellonajat);
    dark = lähtöpaikan pimeä jakso (nyt tai seuraava), enintään NIGHT_CFG.maxHours. */
+// Aikaikkuna [alku, loppu] tunteina (17..29, alku < loppu) tai nimetty ikkuna; muuten null.
+function guideWindowRange(kind){
+  if(Array.isArray(kind)){
+    const R = GUIDE.windowRange, a = kind[0], b = kind[1];
+    return Number.isInteger(a) && Number.isInteger(b) && a >= R.min && b <= R.max && a < b ? [a, b] : null;
+  }
+  return GUIDE.windows[kind] || null;
+}
 function guideWindow(kind, now, lat, lon){
   const H = 3600e3, t0 = now.getTime();
   let from, to;
@@ -1507,7 +1517,7 @@ function guideWindow(kind, now, lat, lon){
     from = p.now || p.all ? t0 : p.from.getTime();
     to = Math.min(p.to && !p.all ? p.to.getTime() : Infinity, from + NIGHT_CFG.maxHours * H);
   }else{
-    const w = GUIDE.windows[kind];
+    const w = guideWindowRange(kind);
     if(!w) return null;
     for(let d = -1; d <= 1; d++){
       const a = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, w[0]).getTime();
@@ -1829,7 +1839,7 @@ function guidePlan(origin, pool, blocks, win, now, sky){
     keepDirs: [R.dir].concat(backup ? [backup.region.dir] : []), dirs, dots};
 }
 /* Koko analyysi (versio 4, päätös 153; aluetaso 128, omat 129, talvitie 130). origin {lat, lon}; own = Omat paikat [{id, name, lat, lon}];
-   pre = guideParsePlaces(); o = {driveMin, window: 'evening'|'night'|'dark', places: 'own'|'pre'|'both', allRoads: bool, partial: bool};
+   pre = guideParsePlaces(); o = {driveMin, window: [alku, loppu] (tunnit 17..29) | 'evening'|'night'|'dark', places: 'own'|'pre'|'both', allRoads: bool, partial: bool};
    src = {cloudsAt | cloudAt, kpBlockAt}. Palauttaa {kind: 'ok'|'nowindow'|'loading', ...}.
    1) rajaus ajoajan (arvio) sisään, talvitiesuodatus, alle 300 m omasta piiloon  2) vaihe 1: suunta (guidePlan)
    3) vaihe 2: alueen paikat kokeilujärjestyksessä (places = nauhan helmet, + varasuunnitelman paikka)  4) omat paikat omina listoinaan. */
@@ -2333,7 +2343,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideParking, guideGlowClass, guideWindow, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,

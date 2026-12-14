@@ -420,3 +420,75 @@ test('guideRouteStitch: osuudet kootaan, puuttuva osuus suorana', () => {
   assert.equal(A.guideRouteStitch(pts, [null, null]), null);
   assert.equal(A.guideRouteStitch(pts, [leg0]), null);
 });
+
+test('aikaikkuna liukusäätimeltä: [alku, loppu] tunteina 17..29 (14.12.2026)', () => {
+  const now = new Date(2026, 11, 10, 16, 0);
+  const w = A.guideWindow([20, 23], now, ROV.lat, ROV.lon);
+  assert.equal(w.from.getTime(), new Date(2026, 11, 10, 20).getTime());
+  assert.equal(w.to.getTime(), new Date(2026, 11, 10, 23).getTime());
+  assert.equal(w.hours.length, 3);
+  const all = A.guideWindow(A.GUIDE.windowRange.def, now, ROV.lat, ROV.lon);
+  assert.equal(all.to.getTime(), new Date(2026, 11, 11, 5).getTime());   // 29 = seuraavan päivän 05
+  assert.equal(all.hours.length, 12);
+  // Klo 02: koko väli käynnissä -> nykyhetkestä klo 05:een; 22–24 on mennyt -> seuraava ilta.
+  const at2 = new Date(2026, 11, 11, 2, 30);
+  const a2 = A.guideWindow([17, 29], at2, ROV.lat, ROV.lon);
+  assert.equal(a2.from.getTime(), at2.getTime());
+  assert.equal(a2.hours.length, 3);   // 02, 03, 04
+  assert.equal(A.guideWindow([22, 24], at2, ROV.lat, ROV.lon).from.getTime(), new Date(2026, 11, 11, 22).getTime());
+  for(const bad of [[16, 20], [20, 30], [21, 21], [23, 20], [20.5, 22], 'x']) assert.equal(A.guideWindowRange(bad), null, String(bad));
+  const r = A.guideAnalyze(ROV, [], [], opts({window: [20, 23]}), now, src(() => 0));
+  assert.equal(r.win.hours.length, 3);
+});
+
+test('aikaikkuna yli keskiyön: 00–05 kuuluu seuraavaan päivään, data luetaan oikeista aikaleimoista (14.12.2026)', () => {
+  const D = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const at16 = new Date(2026, 11, 10, 16, 0);
+  // [alku, loppu, odotettu from, odotettu to, tuntien määrä] klo 16.00
+  const cases = [
+    [[17, 24], D(10, 17), D(11, 0), 7],     // 17–24
+    [[22, 26], D(10, 22), D(11, 2), 4],     // 22–02
+    [[24, 29], D(11, 0), D(11, 5), 5],      // 0–5
+    [[17, 29], D(10, 17), D(11, 5), 12],    // 17–05
+  ];
+  for(const [w, from, to, n] of cases){
+    const win = A.guideWindow(w, at16, ROV.lat, ROV.lon);
+    assert.equal(win.from.getTime(), from, 'from ' + w);
+    assert.equal(win.to.getTime(), to, 'to ' + w);
+    assert.equal(win.hours.length, n, 'tunnit ' + w);
+    for(const h of win.hours) assert.equal(h.getDate(), h.getHours() < 12 ? 11 : 10, 'päivä ' + w + ' ' + h);
+    // Analyysi kysyy pilvet ja Kp:n juuri näiltä aikaleimoilta (ei saman päivän 00–05:ltä).
+    const asked = new Set();
+    const s = {cloudAt: (lat, lon, t) => { asked.add(t.getTime()); return {pct: 0, factor: 1}; },
+      kpBlockAt: t => { asked.add(t.getTime()); return {kp: 4, t}; }};
+    const r = A.guideAnalyze(ROV, [], [], opts({window: w}), at16, s);
+    assert.deepEqual(r.win.hours.map(t => t.getTime()), win.hours.map(t => t.getTime()));
+    for(const h of win.hours) assert.ok(asked.has(h.getTime()), 'kysytty ' + w + ' ' + h);
+    for(const t of asked) assert.ok(t >= from && t <= to, 'ei ikkunan ulkopuolelta ' + w + ' ' + new Date(t));
+  }
+  // Keskiyön jälkeen: klo 01 väli 22–02 on käynnissä -> nykyhetkestä klo 02:een; klo 03 se on ohi -> tämän illan 22–02.
+  const at1 = new Date(2026, 11, 11, 1, 0), at3 = new Date(2026, 11, 11, 3, 0);
+  const w1 = A.guideWindow([22, 26], at1, ROV.lat, ROV.lon);
+  assert.equal(w1.from.getTime(), at1.getTime()); assert.equal(w1.to.getTime(), D(11, 2)); assert.equal(w1.hours.length, 1);
+  const w3 = A.guideWindow([22, 26], at3, ROV.lat, ROV.lon);
+  assert.equal(w3.from.getTime(), D(11, 22)); assert.equal(w3.to.getTime(), D(12, 2));
+  // klo 01: 0–5 käynnissä (sama yö), 17–24 ohi -> tämän päivän ilta
+  assert.equal(A.guideWindow([24, 29], at1, ROV.lat, ROV.lon).to.getTime(), D(11, 5));
+  assert.equal(A.guideWindow([17, 24], at1, ROV.lat, ROV.lon).from.getTime(), D(11, 17));
+  // kuun valaistus ja pimeys luetaan ikkunan aikaleimoilla: 0–5 = seuraavan päivän kuu
+  const r05 = A.guideAnalyze(ROV, [], [], opts({window: [24, 29]}), at16, src(() => 0));
+  const mid = r05.win.hours[Math.floor(r05.win.hours.length / 2)];
+  assert.equal(r05.head.moon, Math.round(A.moonPos(mid, ROV.lat, ROV.lon).illum * 100));
+  assert.equal(mid.getDate(), 11);
+  // kesäaikasiirtymä (29.3.2026 klo 03 -> 04): 22–05 on silti oikeat kellonajat, yksi tunti vähemmän
+  const tz = process.env.TZ;
+  try{
+    process.env.TZ = 'Europe/Helsinki';
+    const dst = A.guideWindow([22, 29], new Date(2026, 2, 28, 16), ROV.lat, ROV.lon);
+    assert.equal(dst.from.getHours(), 22); assert.equal(dst.to.getHours(), 5); assert.equal(dst.to.getDate(), 29);
+    assert.equal(dst.hours.length, 6);
+    // sama ikkuna Helsingin ajassa tavallisena yönä: 00–05 seuraavalle päivälle
+    const h = A.guideWindow([22, 26], new Date(2026, 11, 10, 16), ROV.lat, ROV.lon);
+    assert.deepEqual(h.hours.map(t => t.getDate() + '/' + t.getHours()), ['10/22', '10/23', '11/0', '11/1']);
+  }finally{ if(tz === undefined) delete process.env.TZ; else process.env.TZ = tz; }
+});

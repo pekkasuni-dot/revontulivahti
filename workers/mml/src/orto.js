@@ -21,7 +21,8 @@ export function tileAllowed(t){
 export const upstreamUrl = t => ORTO.upstream + '/' + t.z + '/' + t.y + '/' + t.x + '.jpg';
 
 /* Esri World Imagery (päätös 161, 14.12.2026): ilmakuva Suomen ulkopuolelle (Ruotsi, Norja, Islanti, Baltia, Kuola).
-   ArcGIS Location Platform, avain VAIN Workerin salaisuutena ESRI_API_KEY ja otsakkeessa X-Esri-Authorization (ei osoitteessa).
+   ArcGIS Location Platform, avain VAIN Workerin salaisuutena ESRI_API_KEY; Workerin oma haku Esrille ?token=-parametrilla (14.12.2026: ibasemaps-api hylkää otsakkeen,
+   499 Token Required). Avain ei koskaan sovellukseen, vastaukseen eikä lokiin.
    Ehdot: maksullisessa sovelluksessa avain pakollinen, tiilten massalataus kielletty -> vain katselun mukaan, ei esihakua.
    Ilmainen kiintiö 2 milj. tiiltä/kk, sen jälkeen 0,15 $ / 1 000. Maininta "Powered by Esri" + kuvalähteet (/esri/attr). */
 export const ESRI = {
@@ -39,5 +40,6 @@ export function esriAllowed(t){
   const b = ESRI.bounds;
   return t.x >= lon2x(b.lon0, t.z) && t.x <= lon2x(b.lon1, t.z) && t.y >= lat2y(b.lat1, t.z) && t.y <= lat2y(b.lat0, t.z);
 }
-export const esriUrl = t => ESRI.upstream + '/tile/' + t.z + '/' + t.y + '/' + t.x;
-export const esriAuth = key => ({'X-Esri-Authorization': 'Bearer ' + key});
+const esriTok = key => key ? '?token=' + encodeURIComponent(key) : '';
+export const esriUrl = (t, key) => ESRI.upstream + '/tile/' + t.z + '/' + t.y + '/' + t.x + esriTok(key);
+export const esriInfoUrl = key => ESRI.upstream + '?f=json' + (key ? '&token=' + encodeURIComponent(key) : '');

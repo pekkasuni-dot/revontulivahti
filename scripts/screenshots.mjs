@@ -3800,6 +3800,14 @@ const STATES = {
     await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
     if(!(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line')))) fail('mahdollisuus-käyrä puuttuu');
     if(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon')))) fail('KUU-rivi näkyy (1.0: pois)');
+
+    // GFS (1.1): viides malli vain V11:llä. Guiden mallien mediaani (guideLoadGrids) lataa OIKEASTI jokaisen mallin metan.
+    const mdl = await page.evaluate(async () => { await guideLoadGrids();
+      return {models: Object.keys(CLOUD_MODELS), wind: Object.keys(WIND_SOURCES), guide: Object.keys(CLOUD_MODELS).filter(id => guide.grids[id] || (id === state.cloudModel && state.cloudGrid)),
+        about: ABOUT_SOURCES.some(a => a[1] === 'about.noaaGfs'), info: MODEL_INFO.filter(m => CLOUD_MODELS[m.id]).length}; });
+    console.log('v11-pois: mallit ' + mdl.models.join(',') + ' · Guide ' + mdl.guide.length + ' mallia (' + mdl.guide.join(',') + ')');
+    if(mdl.models.includes('gfs') || mdl.wind.includes('gfs') || mdl.about || mdl.info !== 4) fail('GFS näkyy kauppaversiossa');
+    if(mdl.guide.length !== 4) fail('Guide käyttää ' + mdl.guide.length + ' mallia, odotettiin 4');
     await page.screenshot({path: page.__shot('yo')});
     await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
     const wk = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-vis')].map(e => e.textContent).join(' | '));
@@ -3815,6 +3823,26 @@ const STATES = {
     await page.click('#infoBar'); await page.waitForTimeout(500);
     await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
     await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
+
+    // GFS (1.1): viides malli vain V11:llä. Guiden mallien mediaani (guideLoadGrids) lataa OIKEASTI jokaisen mallin metan.
+    const mdl = await page.evaluate(async () => { await guideLoadGrids();
+      return {models: Object.keys(CLOUD_MODELS), wind: Object.keys(WIND_SOURCES), guide: Object.keys(CLOUD_MODELS).filter(id => guide.grids[id] || (id === state.cloudModel && state.cloudGrid)),
+        about: ABOUT_SOURCES.some(a => a[1] === 'about.noaaGfs'), info: MODEL_INFO.filter(m => CLOUD_MODELS[m.id]).length}; });
+    console.log('v11-paalla: mallit ' + mdl.models.join(',') + ' · Guide ' + mdl.guide.length + ' mallia (' + mdl.guide.join(',') + ')');
+    if(!mdl.models.includes('gfs') || !mdl.wind.includes('gfs') || !mdl.about || mdl.info !== 5) fail('GFS puuttuu: ' + JSON.stringify(mdl));
+    if(mdl.guide.length !== 5 || !mdl.guide.includes('gfs')) fail('Guide käyttää ' + mdl.guide.length + ' mallia, odotettiin 5 (GFS mukana)');
+    // Säämallivalikko: viisi riviä mahtuu näytölle (GFS-raportti 4.1).
+    await page.evaluate(() => { setInfoOpen(false); }); await page.waitForTimeout(500);
+    await page.click('#modelSrcBtn'); await page.waitForTimeout(500);
+    const mq = await page.evaluate(() => { const r = [...document.querySelectorAll('#mqList .opt-item')].map(b => b.getBoundingClientRect());
+      return {n: r.length, top: Math.min(...r.map(x => x.top)), bottom: Math.max(...r.map(x => x.bottom)), h: innerHeight}; });
+    if(mq.n !== 5 || mq.top < 0 || mq.bottom > mq.h) fail('säämallivalikko ei mahdu: ' + JSON.stringify(mq));
+    await page.screenshot({path: page.__shot('mallit')});
+    await page.click('#mqList .opt-item[data-id="gfs"]'); await page.waitForTimeout(2000);
+    const gs = await page.evaluate(() => ({m: state.cloudModel, g: !!(state.cloudGrid && state.cloudGrid.steps && state.cloudGrid.steps.size), src: $('modelSrc').textContent}));
+    if(gs.m !== 'gfs' || !gs.g) fail('GFS-hila ei latautunut: ' + JSON.stringify(gs));
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(300);
     if(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line'))) fail('mahdollisuus-käyrä näkyy');
     await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
     const pc = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-vis')].map(e => e.textContent).find(x => /\d\s*%/.test(x)) || '');
@@ -4548,21 +4576,21 @@ function routeOffline(route){
   // Still-kameroiden kuvat: synteettinen kaikkitaivaskuva (ei verkkoa).
   if(/sgo\.fi|ursa\.fi|kho\.unis\.no|jokkmokk\.jp|starvisor\.net|ucalgary\.ca|nps\.gov|jtvnw\.net/.test(url))
     return route.fulfill({body: STILL_SVG, contentType: 'image/svg+xml'});
-  const wm = url.match(/\/data\/wind-(?:ecmwf|icon_eu|harmonie|edited)-\w+?(-meta|-step(\d+))?\.json/);
+  const wm = url.match(/\/data\/wind-(?:ecmwf|icon_eu|harmonie|edited|gfs)-\w+?(-meta|-step(\d+))?\.json/);
   if(wm && wm[1] === '-meta'){ const {u, v, ...m} = JSON.parse(b.wind); return json(JSON.stringify(m)); }
   if(wm && wm[2]){ const w = JSON.parse(b.wind), N = w.nlat*w.nlon, i = +wm[2], sl = x => Buffer.from(x, 'base64').subarray(i*N, (i+1)*N).toString('base64');
     return json(JSON.stringify({u: sl(w.u), v: sl(w.v)})); }
-  if(/\/data\/wind-(ecmwf|icon_eu|harmonie|edited)-/.test(url)) return json(b.wind);
+  if(/\/data\/wind-(ecmwf|icon_eu|harmonie|edited|gfs)-/.test(url)) return json(b.wind);
   if(/\/data\/clouds-(ecmwf|icon_eu|harmonie)\.json/.test(url)) return json(b.clouds);
   if(/\/data\/clouds-(icon_eu|harmonie)-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaFog(clouds)));
-  if(/\/data\/clouds-ecmwf-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaLayers(clouds)));
+  if(/\/data\/clouds-(ecmwf|gfs)-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaLayers(clouds)));
   const cf = url.match(/\/data\/clouds-(?:icon_eu|harmonie)-fog-step(\d+)\.json/);
   if(cf) return json(JSON.stringify(fx.cloudsFogStep(clouds, +cf[1])));
   // ICON-EU:n kerrostiedostot puuttuvat tarkoituksella (tila kerros-puuttuu: "Ei saatavilla").
   if(/\/data\/clouds-icon_eu-layers-step/.test(url)) return route.fulfill({status: 404, body: ''});
-  const cl = url.match(/\/data\/clouds-(?:ecmwf|harmonie)-layers-step(\d+)\.json/);
+  const cl = url.match(/\/data\/clouds-(?:ecmwf|harmonie|gfs)-layers-step(\d+)\.json/);
   if(cl) return json(JSON.stringify(fx.cloudsLayerStep(clouds, +cl[1])));
-  const cs = url.match(/\/data\/clouds-(?:ecmwf|icon_eu|harmonie)-step(\d+)\.json/);
+  const cs = url.match(/\/data\/clouds-(?:ecmwf|icon_eu|harmonie|gfs)-step(\d+)\.json/);
   if(cs) return json(JSON.stringify(fx.cloudsStep(clouds, +cs[1])));
   if(SAT_WORKER && url.includes('auroraawesome-satelliitti.pekka-suni.workers.dev/sat/ir105/')){
     if(SAT_WORKER === 'down') return route.abort('failed');

@@ -48,7 +48,7 @@ const FEATURES = {
   satelliteClouds: {tier: 'pro',  status: 'live',    group: 'map'},   // pilvien satelliittikuva (Worker + R2 käytössä 30.10.)
   // Säämallit
   modelDefault:    {tier: 'free', status: 'live',    group: 'models'},   // ECMWF
-  modelsAll:       {tier: 'pro',  status: 'live',    group: 'models'},   // kartan malliksi HARMONIE, ICON-EU, IL (editoitu)
+  modelsAll:       {tier: 'pro',  status: 'live',    group: 'models'},   // kartan malliksi HARMONIE, ICON-EU, IL (editoitu), GFS (1.1, V11)
   modelEditedNight:{tier: 'free', status: 'live',    group: 'models'},   // Tänä yönä + 7 vrk 1. yö meteorologien ennusteella (päätös 12)
   modelCompare:    {tier: 'pro',  status: 'planned', group: 'models'},   // mallit rinnakkain
   // Infoikkuna

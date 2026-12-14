@@ -18,6 +18,8 @@ ODOTETUT = {
     "fetch-wind-ecmwf.py": ["WIND"],            # wind-ecmwf-<taso>.json -> myös meta
     "fetch-wind-icon_eu.py": ["WIND"],
     "fetch-wind-harmonie.py": ["WIND"],
+    "fetch-clouds-gfs.py": ["CLOUDS"],
+    "fetch-wind-gfs.py": ["WIND"],
 }
 
 

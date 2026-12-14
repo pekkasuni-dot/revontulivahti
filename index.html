@@ -2474,7 +2474,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.492';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.493';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -2949,6 +2949,21 @@ const CLOUD_MODELS = {
     attr:'© Ilmatieteenlaitos (CC BY 4.0)',
     fadeEdges:false,
   },
+  // GFS (NOAA, 1.1, päätös 162): viides malli, VAIN kun V11.on() (poistetaan rekisteristä heti V11:n määrittelyn jälkeen ->
+  // kauppaversio 1.0 ei näe mallia missään: valikko, tallennettu valinta, Guide, Tietoa tasoista). scripts/fetch-clouds-gfs.py:
+  // 0-48 h tunneittain, 0,25°, alue = ECMWF, kerrokset (meta.layerFiles), ei sumua. Ks. docs/raportit/GFS-VIIDES-MALLI-1.md.
+  gfs: {
+    id:'gfs', label:'GFS (NOAA)', short:'GFS', resKm:28, v11:true,
+    area:{lat0:55, lat1:85, lon0:-30, lon1:60},
+    srcLabel:'GFS · NOAA',
+    lazy:true,
+    metaFile:'data/clouds-gfs-meta.json',
+    stepFile: i => 'data/clouds-gfs-step' + String(i).padStart(2,'0') + '.json',
+    hasLayers:true,
+    layerFile: i => 'data/clouds-gfs-layers-step' + String(i).padStart(2,'0') + '.json',
+    attr:'NOAA/NCEP GFS',
+    fadeEdges:false,
+  },
 };
 // Mallin nimet näkyviin (käännettävä nimi meteorologien ennusteelle).
 const modelLabel = m => m ? (m.labelKey ? t(m.labelKey) : m.label) : '';
@@ -2987,6 +3002,9 @@ const V11 = {key: 'rv-v11', release: false,
   // ?v11 (vain selain, ei data-native): kuvaustilat paatos-122 ja ovaali ilman ?debugia (screenshots.mjs V11_STATES).
   qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v11'),
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
+// 1.1:n mallit (v11: true, nyt GFS) pois rekistereistä, kun V11 on pois: kaikki, mikä käy CLOUD_MODELS/WIND_SOURCES/MODEL_INFO
+// läpi (säämallivalikko, tallennetun mallin palautus, Guiden mallien mediaani guideLoadGrids, Tietoa tasoista), näkee vain 1.0:n mallit.
+if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
 // -> poistetaan tässä, jos Debug-tilaa ei ole erikseen kytketty päälle. Uusi latain toimii samoin.
@@ -3088,7 +3106,9 @@ const WIND_SOURCES = {
   icon_eu:  { lazy:true,  levels:['surface','850','500','300'] },
   harmonie: { lazy:true,  levels:['surface','850','500','300'] },
   edited:   { lazy:true,  levels:['surface'] },   // meteorologien ennuste: vain pintatuuli (2026-10-27)
+  gfs:      { lazy:true,  levels:['surface','850','500','300'] },   // GFS (1.1): scripts/fetch-wind-gfs.py, 0,25°, 0-48 h
 };
+if(!CLOUD_MODELS.gfs) delete WIND_SOURCES.gfs;   // V11 pois (ks. V11)
 const DEFAULT_WIND_LEVEL = 'surface';
 const WIND_LEVEL_KEY = 'rv-wind-level';
 
@@ -3214,6 +3234,8 @@ const ABOUT_SOURCES = [
   ['ECMWF Open Data', 'about.ecmwf', '© ' + new Date().getFullYear() + ' European Centre for Medium-Range Weather Forecasts (ECMWF) · CC BY 4.0',
     'https://www.ecmwf.int/en/forecasts/datasets/open-data', 'about.ecmwfNote'],
   ['Deutscher Wetterdienst', 'about.dwd', 'Datenbasis: Deutscher Wetterdienst · GeoNutzV', 'https://opendata.dwd.de', 'about.dwdNote'],
+  // GFS (1.1, V11): NOAA:n data on julkista; muokkausmaininta, ei NOAA:n tukeen viittaavaa sanamuotoa (GFS-raportti kohta 2.1).
+  ...(CLOUD_MODELS.gfs ? [['NOAA / NCEP Global Forecast System (GFS)', 'about.noaaGfs', '@about.lic.pd', 'https://www.nco.ncep.noaa.gov/pmb/products/gfs/', 'about.noaaGfsNote']] : []),
   ['Ilmatieteenlaitos (FMI)', 'about.fmi', 'CC BY 4.0', 'https://www.ilmatieteenlaitos.fi/avoin-data'],
   // Kuntarajat omien paikkojen nimiehdotukseen (päätös 59, data/kunnat.json, scripts/build-kunnat.py).
   ['Tilastokeskus', 'about.kunnatFi', '@about.lic.kunnatFi', 'https://stat.fi/org/avoindata/paikkatietoaineistot.html'],
@@ -9928,6 +9950,7 @@ const MODEL_INFO = [
   {id:'harmonie', len:30, run:6},
   {id:'icon_eu',  len:30, run:3},
   {id:'ecmwf',    len:48, run:6},
+  {id:'gfs',      len:48, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-48 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
   {id:'edited',   len:30, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
 ];
 function renderModelsInfo(){
@@ -13698,7 +13721,7 @@ function weekBestNight(nights){
 /* ── Piirto ── */
 // Pilvimallin merkki 7 vrk -listassa (mallien nimiä ei käännetä).
 // Merkit ja selitteet (2026-10-27): M = meteorologien ennuste, H = HARMONIE, I = ICON-EU, E = ECMWF.
-const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E'};
+const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E', gfs: 'G'};
 const cloudSrcShort = src => modelShort(CLOUD_MODELS[src]);
 const cloudSrcLong = src => t('model.legend.' + src);   // "Ilmatieteen laitoksen meteorologien ennuste", "HARMONIE-malli"
 const cloudMark = src => CLOUD_MARK[src];

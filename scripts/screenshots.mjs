@@ -2961,6 +2961,50 @@ const STATES = {
     if(out[0].pre < 50000) throw new Error('guide-nopeus: aja valinnalla --guide=iso (paikkoja ' + out[0].pre + ')');
     if(out.some(o => o.laskentaMs > 20000)) throw new Error('guide-nopeus: laskenta yli 20 s');
   },
+  // Reitti osuuksittain (14.12.2026): koko reitin haku epäonnistuu (piste yli 5 km tiestä) -> osuudet erikseen, epäonnistunut osuus
+  // suorana, muut teitä pitkin; kävelymatka tieltä paikalle valkoisena katkoviivana. Reitti-Worker simuloidaan (page.route).
+  'guide-reitti': async page => {
+    const fail = m => { throw new Error('guide-reitti: ' + m); };
+    const calls = [];
+    await page.route('**/reitti?p=*', route => {
+      const pts = new URL(route.request().url()).searchParams.get('p').split(';').map(s => s.split(',').map(Number));
+      calls.push(pts.length);
+      if(pts.length > 2) return route.fulfill({status: 422, body: 'upstream 404', headers: {'access-control-allow-origin': '*'}});
+      const [a, b] = pts, bad = calls.length === 3;   // toinen osuus "ei tietä"
+      if(bad) return route.fulfill({status: 422, body: 'upstream 404', headers: {'access-control-allow-origin': '*'}});
+      // tie: mutka lähtöpisteestä, päättyy ~300 m ennen paikkaa (-> kävelyviiva)
+      const end = [b[0] - 0.006, b[1] - 0.001], mid = [a[0] + (b[0] - a[0]) * 0.5 + 0.05, a[1] + (b[1] - a[1]) * 0.5];
+      route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'},
+        body: JSON.stringify({c: [[a[0] + 0.002, a[1]], mid, end], w: [0, 2], km: 40, min: 35, legs: [{km: 40, min: 35}]})});
+    });
+    await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
+    await page.evaluate(() => {
+      setProTestMode('guide');
+      state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
+      guide.o = {driveMin: 90, window: 'dark', places: 'both', order: 'best', start: {kind: 'own'}};
+      map.jumpTo({center: [25.73, 66.5], zoom: 6});
+    });
+    await page.click('#guideBtn'); await page.waitForTimeout(450);
+    await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    await page.waitForFunction(() => !guideAnim, null, {timeout: 8000});
+    const nb = await page.evaluate(() => guide.res.plan && !guide.res.plan.none ? guide.res.plan.beads.length : 0);
+    if(nb < 2) fail('testidata antoi alle 2 helmeä (' + nb + '), osuuksittaista hakua ei voi testata');
+    await page.waitForFunction(() => guide.res.route, null, {timeout: 8000}).catch(() => fail('reittiä ei koottu, haut ' + JSON.stringify(calls)));
+    const r = await page.evaluate(() => { const m = guide.res.route.main, f = map.getSource('guide-anim')._data.features;
+      return {straight: m.straight, legs: m.legs.length, walks: f.filter(x => x.properties.kind === 'walk').length,
+        dash: map.getPaintProperty('guide-walk', 'line-dasharray'), col: map.getPaintProperty('guide-walk', 'line-color'),
+        note: document.querySelector('#guideReport .gd-card .gd-tiny').textContent}; });
+    if(calls[0] < 3 || r.straight !== 1 || r.legs !== nb) fail(JSON.stringify({calls, r}));
+    if(!r.walks || String(r.col).toUpperCase() !== '#FFFFFF' || !r.dash) fail('kävelyviiva ' + JSON.stringify(r));
+    if(LANG === 'fi' && !/linnuntietä/.test(r.note)) fail('huomautus ' + r.note);
+    await page.evaluate(() => { guide.snap = 'small'; guideApplyHeight(guideSnapPx('small')); guideFit && guideFit(); }).catch(() => {});
+    await page.waitForTimeout(500);
+    await page.screenshot({path: page.__shot ? page.__shot('koko') : undefined}).catch(() => {});
+    // Lähikuva: kävelyviiva tieltä paikalle (pääkuva).
+    await page.evaluate(() => { const w = map.getSource('guide-anim')._data.features.find(x => x.properties.kind === 'walk').geometry.coordinates;
+      map.jumpTo({center: [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2 - 0.0015], zoom: 14}); });
+    await page.waitForTimeout(600);
+  },
   'guide': async page => {
     const fail = m => { throw new Error('guide: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };

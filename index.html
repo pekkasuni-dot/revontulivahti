@@ -2426,7 +2426,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.476';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.477';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10357,7 +10357,7 @@ function guideDebugDraw(){   // nimi historiallinen: piirtää nyt vain reittina
    helmet ilmestyvät numeroineen (haptiikka) -> paneeli nousee puoliväliin. Napautus ohittaa; reduced motion ja uudelleen avattu tulos = lopputila.
    Ajat GUIDE_ANIM (OLETUS). Lähteet guide-plan (pisteet, himmennys, kerran tulosta kohden) ja guide-anim (pyyhkäisy, kaiku, nauha). */
 const GUIDE_ANIM = {sweepMs: 1000, dimMs: 500, ribbonMs: 1000, echoMs: 450, sweepDeg: 40, dimOp: 0.55, cloudDot: [0.5, 0.18],
-  col: {ribbon: '#3DF2A0', branch: '#5CB8FF', dim: '#070E20', ink: '#F4F7FF', cloudDot: '#A3AFCB'}};
+  col: {ribbon: '#3DF2A0', branch: '#5CB8FF', walk: '#FFFFFF', dim: '#070E20', ink: '#F4F7FF', cloudDot: '#A3AFCB'}};
 const GUIDE_ANIM_END = {ang: 360, dim: 0, dots: 0, rib: 1, echoes: []};   // 8.12.: lopputilassa vain nauha (ei himmennystä eikä pisteitä)
 var guideAnim = null;
 function guideRadiusKm(r){ return r.blocks.length ? Math.max(...r.blocks.map(b => b.k1)) : 0; }
@@ -10415,12 +10415,20 @@ async function guideRouteGet(pts){
   }catch(e){ return null; }
   finally{ clearTimeout(to); }
 }
+/* Koko reitti yhdellä haulla; jos se epäonnistuu (yksikin piste yli 5 km reitityspalvelun tiestä kaataa koko kyselyn, 14.12.2026),
+   osuudet erikseen rinnakkain ja kootaan (AuroraCore.guideRouteStitch): epäonnistunut osuus suorana, muut teitä pitkin. */
+async function guideRouteGetLegs(pts){
+  const whole = await guideRouteGet(pts);
+  if(whole || pts.length < 3) return whole;
+  const legs = await Promise.all(pts.slice(1).map((q, i) => guideRouteGet([pts[i], q])));
+  return AuroraCore.guideRouteStitch(pts, legs);
+}
 // Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara. Epäonnistuessa jää linnuntie (ja vanha huomautus).
 function guideRouteLoad(r){
   if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || r.plan.none || !r.plan.beads.length) return;
   const p = r.plan, k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];   // lähtö ~100 m tarkkuudella
   const main = [o].concat(p.beads.slice().sort((a, b) => a.num - b.num).map(c => [c.lon, c.lat]));
-  Promise.all([guideRouteGet(main), p.backup ? guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null]).then(([m, b]) => {
+  Promise.all([guideRouteGetLegs(main), p.backup ? guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null]).then(([m, b]) => {
     if(guide.res !== r || !m) return;
     r.route = {main: m, branch: b};
     if(!guideAnim) guidePlanDraw(GUIDE_ANIM_END);
@@ -10452,8 +10460,9 @@ function guidePlanLayers(){
     paint: {'line-color': C.ribbon, 'line-opacity': 0.95, 'line-width': 4}});   // Pekka 9.12.: koko reitti vihreänä, ei katkoviivaa
   map.addLayer({id: 'guide-branch', type: 'line', source: 'guide-anim', filter: k('branch'), layout: {'line-cap': 'round'},
     paint: {'line-color': C.branch, 'line-opacity': 0.95, 'line-width': 3}});
-  map.addLayer({id: 'guide-walk', type: 'line', source: 'guide-anim', filter: k('walk'), layout: {'line-cap': 'round'},
-    paint: {'line-color': ['case', ['==', ['get', 'alt'], 1], C.branch, C.ribbon], 'line-opacity': 0.95, 'line-width': 2}});
+  // Kävelymatka tieltä paikalle (Pekka 14.12.2026): ohut valkoinen katkoviiva, myös varasuunnitelmassa; tie vihreänä / sinisenä.
+  map.addLayer({id: 'guide-walk', type: 'line', source: 'guide-anim', filter: k('walk'), layout: {'line-cap': 'butt'},
+    paint: {'line-color': C.walk, 'line-opacity': 0.95, 'line-width': 2, 'line-dasharray': [2, 2]}});
   map.addLayer({id: 'guide-view-glow', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': C.ribbon, 'line-opacity': 0.22, 'line-width': 16, 'line-blur': 3}});
   map.addLayer({id: 'guide-view', type: 'line', source: 'guide-anim', filter: k('view'), layout: {'line-cap': 'round', 'line-join': 'round'},
@@ -10716,7 +10725,7 @@ function guidePlanCardHTML(r){
   if(sn && sn !== 1) h += '<p>' + escHtml(t('guide.plan.bestIs', {n: sn})) + '</p>';
   if(p.backup)
     h += '<p class="gd-ifc"><em>' + escHtml(t('guide.plan.ifCloudy')) + ':</em> ' + escHtml(t('guide.plan.backup', {dir: d(p.backup.dir), t: guideDur(brMin != null ? brMin : p.backup.driveMin), k: p.backup.k, n: p.backup.n, m: p.backup.place.num})) + '</p>';
-  return h + '<p class="gd-tiny">' + escHtml(t(rt ? 'guide.plan.noteRoute' : 'guide.plan.note')) + '</p></div>';
+  return h + '<p class="gd-tiny">' + escHtml(t(rt ? 'guide.plan.noteRoute' : 'guide.plan.note') + (rt && rt.straight ? ' ' + t('guide.plan.notePartial') : '')) + '</p></div>';
 }
 async function guideCopy(btn){
   const txt = btn.dataset.co;

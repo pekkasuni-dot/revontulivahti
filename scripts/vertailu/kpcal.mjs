@@ -26,11 +26,19 @@ export function logRow(now, {ovation, kp}){
     kpNow: kpNow ? {kp: kpNow.kp, kind: kpNow.kind} : null,
     kpFc: (kp && kp.forecast || []).filter(r => r.t.getTime() + 3 * 3600e3 > now).map(r => [r.t.toISOString(), r.kp]),
     places: {}};
+  // Päätös 124 (toteutus 4.12.2026, Toimeksianto 7): vanha (kpVisibility, dipoli) ja uusi (ovaalimalli, AACGM + MLT) arvio
+  // rinnakkain uudelleentarkistusta varten (~15.1.2027, OVAALIMALLI-2). Ilman pilviä ja pimeyttä (0–100, kokonaisluku).
+  // est = [vanha, uusi] Kp nyt -arvolla, estFc = [vanha, uusi] kuluvan hetken Kp-ennustejaksolla (null, jos ei arvoa).
+  // mlatA = AACGM-leveys, mlt = magneettinen paikallisaika (h). Vanhat kentät ennallaan.
+  const t = new Date(now), fcBlk = (kp && kp.forecast || []).find(r => now >= r.t.getTime() && now < r.t.getTime() + 3 * 3600e3);
+  const pair = (k, mlatD, geo) => k == null ? null : [Math.round(C.kpVisibility(k, mlatD).p), Math.round(C.ovalVisibility(k, geo, t).p)];
   for(const p of CAL_PLACES){
-    const mlat = Math.round(C.magLat(p.lat, p.lon) * 10) / 10;
+    const mlatD = C.magLat(p.lat, p.lon), mlat = Math.round(mlatD * 10) / 10, geo = C.ovalGeo(p.lat, p.lon);
     const ov = ovation ? Math.round(C.ovationProbAt(ovation.grid, p.lat, p.lon)) : null;
-    const dark = C.darknessFactor(C.sunAltitude(new Date(now), p.lat, p.lon));
-    row.places[p.id] = {ov, mlat, dark: Math.round(dark * 100) / 100};
+    const dark = C.darknessFactor(C.sunAltitude(t, p.lat, p.lon));
+    row.places[p.id] = {ov, mlat, dark: Math.round(dark * 100) / 100,
+      mlatA: Math.round(geo.mlat * 100) / 100, mlt: Math.round(C.magLocalTime(geo.mlon, t) * 100) / 100,
+      est: pair(kpNow ? kpNow.kp : null, mlatD, geo), estFc: pair(fcBlk ? fcBlk.kp : null, mlatD, geo)};
   }
   return row;
 }

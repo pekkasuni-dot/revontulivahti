@@ -3716,6 +3716,117 @@ const STATES = {
     await page.evaluate(() => $('nightChartWrap').scrollIntoView({block: 'end'}));
     await page.waitForTimeout(300);
   },
+  // Päätös 122 (3.12.2026): Tänä yönä / 7 vrk ilman mahdollisuus-%:ia. Kuvaa Nyt, Tänä yönä (arvoikkuna), 7 vrk -listan
+  // (vihreä vain listan paras luokka: kun Hyvä on mukana / kun Kohtalainen on paras) sekä päivänäkymän hyvä / heikko /
+  // erittäin heikko yö. Luokat pakotetaan synteettiseen dataan.
+  'paatos-122': async page => {
+    const fail = m => { throw new Error('paatos-122: ' + m); };
+    const scrub = async (sel, frac = 0.45) => {
+      const svg = await page.$(sel); if(!svg) fail('kaavio puuttuu ' + sel);
+      await svg.scrollIntoViewIfNeeded(); await page.waitForTimeout(150);
+      const bb = await svg.boundingBox();
+      await page.mouse.move(bb.x + bb.width * frac, bb.y + bb.height * 0.5); await page.mouse.down();
+      await page.mouse.move(bb.x + bb.width * (frac + 0.03), bb.y + bb.height * 0.5, {steps: 3}); await page.waitForTimeout(700);
+    };
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
+    await page.screenshot({path: page.__shot('nyt')});
+    await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
+    if(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line'))) fail('mahdollisuus-käyrä näkyy yhä');
+    if(!(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon'))))) fail('KUU-rivi puuttuu');
+    await scrub('#nightChart');
+    const ro = await page.evaluate(() => (document.querySelector('#nightBody .ch-readout') || {}).textContent || '');
+    console.log('Tänä yönä arvoikkuna:', ro);
+    if(/\d\s*%/.test(ro.replace(/\S+ \S+ %/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
+    await page.screenshot({path: page.__shot('yo')});
+    await page.mouse.up();
+    await page.click('#tabBtn7d'); await page.waitForTimeout(1500);
+    await page.evaluate(() => {
+      window._wc = window._wc || weekCompute;
+      window._P = [85, 30, 5, 30, 90, 40, 3];   // päätös 124: ovaalimallin asteikko 15 / 45 / 80
+      weekCompute = (...a) => window._wc(...a).map((n, k) => {
+        if(!n || n.kind !== 'ok' || !n.hours || !n.hours.length) return n;
+        const H = n.hours, i = Math.min(2, H.length - 1), j = Math.min(i + 2, H.length - 1), P = window._P;
+        n.max = P[k];
+        n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= AuroraCore.OVAL_CLASSES.mid, peaks: [i + 1]};
+        return n;
+      });
+    });
+    for(const [name, P, want] of [['hyva-paras', [85, 50, 5, 30, 90, 40, 3], 'good'], ['kohtalainen-paras', [55, 30, 5, 30, 20, 40, 3], 'mid'], ['heikko-paras', [30, 20, 5, 30, 18, 40, 3], null], ['heikko-enintaan-hyva', [30, 20, 5, 30, 90, 40, 3], null]]){
+      await page.evaluate(P => { window._P = P; renderWeek(); }, P);
+      await page.waitForTimeout(300);
+      const rows = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
+        const e = r.querySelector('.wk-time'); return {k: +r.dataset.k, txt: e.textContent, hi: e.classList.contains('hi'), cls: weekClass(week.nights[+r.dataset.k].max)}; }));
+      console.log('7 vrk', name, JSON.stringify(rows.map(r => r.txt + (r.hi ? ' [hi]' : ''))));
+      // Päätös 123: yöt 4-7 (k >= 3) eivät korostu koskaan.
+      const bad = rows.filter(r => r.hi !== (r.k < 3 && r.cls === want));
+      // Päätös 123 (K5): yöt 4-7 "enintään" (luokka) ja "≤" (Kp), ei aaltoviivaa.
+      const up = await page.evaluate(() => [...document.querySelectorAll('#tab7d .wk-row.approx')].map(r => ({word: I18N[LANG]['week.upToWord'], w: (r.querySelector('.wk-time b') || {}).textContent, kp: r.querySelector('.wk-kp').textContent, txt: r.textContent})));
+      if(!up.length || up.some(r => r.w !== r.word || !/^≤ /.test(r.kp) || /~/.test(r.txt))) fail('yöt 4-7 ilman enintään-merkintää: ' + JSON.stringify(up));
+      if(bad.length) fail(name + ': korostus väärin ' + JSON.stringify(bad));
+      // Päätös 124 (PR #341 jatko): "Ei hyviä öitä lähipäivinä" täsmälleen silloin, kun mikään yö ei korostu.
+      const sumNone = await page.evaluate(() => ($('weekSum').querySelector('.nt-best') || {}).textContent === t('week.none'));
+      if(sumNone !== !rows.some(r => r.hi)) fail(name + ': otsikko ' + (sumNone ? 'Ei hyviä öitä, vaikka korostus' : 'Paras yö ilman korostusta'));
+      console.log('7 vrk otsikko', name, sumNone ? 'Ei hyviä öitä' : 'Paras yö');
+      if(sumNone){ await page.evaluate(() => $('tab7d').scrollIntoView({block: 'start'})); await page.screenshot({path: page.__shot('viikko-' + name + '-otsikko')}); }
+      await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
+      await page.screenshot({path: page.__shot('viikko-' + name)});
+    }
+    await page.evaluate(() => { window._P = [85, 30, 5, 30, 90, 40, 3]; renderWeek(); });
+    for(const [k, name] of [[0, "hyva"], [1, "heikko"], [2, "erittainheikko"], [4, "enintaan"]]){
+      await page.evaluate(k => openNightDetail(k), k); await page.waitForTimeout(700);
+      await scrub('#ndChart');
+      const r = await page.evaluate(() => (document.querySelector('#ndBody .ch-readout') || {}).textContent || '');
+      console.log('päivänäkymä', name, r);
+      await page.screenshot({path: page.__shot('paiva-' + name)});
+      await page.mouse.up();
+      await page.evaluate(() => closeNightDetail()); await page.waitForTimeout(400);
+    }
+  },
+  // Päätös 124 (Toimeksianto 7): ovaalimalli Tänä yönä ja 7 vrk viidellä paikalla hiljaisena (Kp 1,67) ja aktiivisena (Kp 5)
+  // yönä + viikko, jonka paras luokka on Heikko (Oulu, Kp 2: ei korostusta). Kp asetetaan vakioksi (nyt, 3 vrk, 27 vrk).
+  // Ajo: --offline --time=2026-12-15T13:00:00Z --states=ovaali. Tarkistaa: kuluvan Kp:n arvo = ovalVisibility, korostus.
+  'ovaali': async page => {
+    const fail = m => { throw new Error('ovaali: ' + m); };
+    const setKp = kp => page.evaluate(kp => {
+      const H = 3600e3, now = Date.now(), c = Math.floor(now / (3 * H)) * 3 * H, d0 = Date.UTC(new Date(now).getUTCFullYear(), new Date(now).getUTCMonth(), new Date(now).getUTCDate());
+      state.kpRt = [{t: new Date(now - 60e3), kp}]; state.kpObsRows = []; state.kpObs = null;
+      state.kpForecast = Array.from({length: 32}, (_, i) => ({t: new Date(c + (i - 4) * 3 * H), kp}));
+      week.kp27 = Array.from({length: 27}, (_, i) => ({t: d0 + i * 864e5, kp})); kp27Rows = week.kp27;
+    }, kp);
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(300);
+    const PL = [['helsinki', 60.17, 24.94], ['oulu', 65.03, 25.41], ['rovaniemi', 66.578, 26.015], ['kilpisjarvi', 69.05, 20.79], ['tromssa', 69.65, 18.96]];
+    const runs = [...PL.flatMap(([id, la, lo]) => [[id + '-hiljainen', la, lo, 1.67], [id + '-aktiivinen', la, lo, 5]]), ['oulu-heikko', 65.03, 25.41, 2]];
+    for(const [name, la, lo, kp] of runs){
+      await setKp(kp);
+      await page.evaluate(([la, lo]) => { setPoint(la, lo); week.nights = null; }, [la, lo]); await page.waitForTimeout(500);
+      await page.click('#tabBtnNight'); await page.waitForTimeout(900);
+      const yo = await page.evaluate(() => { const s = infoSubject(), n = computeNight(s.lat, s.lon, new Date()), g = AuroraCore.ovalGeo(s.lat, s.lon);
+        const h = n.hours && n.hours.find(h => h.aur);
+        return {ok: n.kind === 'ok', match: !h || Math.abs(h.aur.p - AuroraCore.ovalVisibility(h.aur.kp, g, h.at).p) < 1e-9,
+          best: n.best ? {max: n.best.max, cls: AuroraCore.ovalClass(n.best.max), good: n.best.good, times: nightBestTimes(n.best, true)} : null,
+          head: (document.querySelector('#tabNight .nt-best') || {}).textContent, noGood: t('night.noGood'), hi: !!document.querySelector('#tabNight .nt-best.hi')}; });
+      console.log('Tänä yönä', name, JSON.stringify(yo));
+      if(!yo.match) fail(name + ': Tänä yönä ei käytä ovaalimallia');
+      // PR #341 jatko: vihreä Kohtalaisesta (45); tyhjä yö (0) ja 1–14 -> sama "Ei hyviä hetkiä".
+      if(yo.best && yo.hi !== (yo.best.max >= 45)) fail(name + ': Paras aika -korostus väärin');
+      if((!yo.best || yo.best.max < 15) && yo.head !== yo.noGood) fail(name + ': tyhjän yön teksti ' + yo.head);
+      await page.screenshot({path: page.__shot('yo-' + name)});
+      await page.click('#tabBtn7d'); await page.waitForTimeout(1200);
+      await page.evaluate(() => renderWeek()); await page.waitForTimeout(300);
+      const wk = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
+        const n = week.nights[+r.dataset.k], e = r.querySelector('.wk-time');
+        return {k: +r.dataset.k, cls: weekClass(n.max), max: n.max == null ? null : Math.round(n.max), hi: e.classList.contains('hi'), txt: e.textContent}; }));
+      console.log('7 vrk', name, JSON.stringify(wk.map(r => r.k + 1 + ':' + r.txt + ' (' + r.max + ')' + (r.hi ? ' [hi]' : ''))));
+      const top = wk.filter(r => r.k < 3).reduce((m, r) => Math.max(m, ['vweak', 'weak', 'mid', 'good'].indexOf(r.cls)), -1);
+      const bad = wk.filter(r => r.hi !== (r.k < 3 && top >= 2 && ['vweak', 'weak', 'mid', 'good'].indexOf(r.cls) === top));
+      if(bad.length) fail(name + ': 7 vrk -korostus väärin ' + JSON.stringify(bad));
+      if(name === 'oulu-heikko' && (top !== 1 || wk.some(r => r.hi))) fail('oulu-heikko: paras luokka ei Heikko tai korostus näkyy ' + top);
+      await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
+      await page.screenshot({path: page.__shot('viikko-' + name)});
+    }
+  },
   // Infoikkunan tekstit (2026-11-11): lähdetekstit pois, 7 vrk:n otsikko ja kellonajat, tuntinäkymän mallipilleri.
   'infotekstit':   async page => {
     const fail = m => { throw new Error('infotekstit: ' + m); };

@@ -2516,6 +2516,26 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
   return cleared;
 }
 
+/* MML-ilmakuvan meri pois (14.12.2026, Pekka): meri tehdään läpinäkyväksi OpenFreeMapin 'water'-tason ocean-alueilla
+   (OSM-rantaviiva), alla näkyy Esrin meri. Vektoritiili = MML-tiilen (256 px) isä tasolla z-1 (512 px tiilet, sama kuin kartalla),
+   enintään 14. Renkaat palautetaan MML-tiilen pikseleinä. */
+function aerialOceanTile(z, x, y){ const zo = Math.max(0, Math.min(z - 1, 14)), d = z - zo; return {z: zo, x: x >> d, y: y >> d}; }
+function oceanRingsPx(features, z, x, y, size = 256){
+  const n = 2 ** z, out = [];
+  for(const f of features || []){
+    if(!f || f.type !== 3 || !f.props || f.props.class !== 'ocean') continue;
+    for(const part of f.parts) if(part.length > 2) out.push(part.map(p => [((p.lon + 180) / 360 * n - x) * size,
+      ((1 - Math.asinh(Math.tan(p.lat * Math.PI / 180)) / Math.PI) / 2 * n - y) * size]));
+  }
+  return out;
+}
+// Osuuko jokin rengas tiilen alueelle (rajauslaatikoilla; riittää Esri-haun päätökseen).
+function ringsHitTile(rings, size = 256){
+  return (rings || []).some(r => { let a = Infinity, b = -Infinity, c = Infinity, d = -Infinity;
+    for(const [px, py] of r){ if(px < a) a = px; if(px > b) b = px; if(py < c) c = py; if(py > d) d = py; }
+    return b > 0 && a < size && d > 0 && c < size; });
+}
+
 root.AuroraCore = {
   SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
@@ -2538,7 +2558,7 @@ root.AuroraCore = {
   guideDest, guideTimes, guideSky, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
-  AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly,
+  AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,
   NET_NOTICE, netNoticeLimitMin, netNoticeStale, NET_OFFLINE, netOfflineFrom, DATA_MIRROR, dataFetchPlan, dataPrimaryDown, ERR_REPORT, errSanitize, errReportDecide,
 };
 if(typeof module !== 'undefined' && module.exports) module.exports = root.AuroraCore;

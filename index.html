@@ -1259,7 +1259,12 @@
   .nt-best-time{margin-top:2px;line-height:22px}
   .nt-src-btn.nt-pill{position:relative;flex:none;min-height:30px;margin:0;padding:0 11px 0 13px;gap:5px;border:1px solid var(--aurora);
     border-radius:15px;background:color-mix(in srgb,var(--aurora) 12%,transparent);color:var(--ink);font:600 12.5px/1 var(--font-body);white-space:nowrap}
-  .nt-src-btn.nt-pill span{color:var(--aurora);font-size:10px}
+  .nt-src-btn.nt-pill .nt-pill-arr{color:var(--aurora);font-size:10px}
+  /* Kiinteä leveys (14.12.2026): nimi ja haamut (kaikkien mallien nimet kaikilla kielillä) samassa solussa. */
+  .nt-src-btn.nt-pill .nt-pill-txt{display:inline-grid;color:inherit;font-size:inherit}
+  .nt-src-btn.nt-pill .nt-pill-txt > span{grid-area:1/1;text-align:center;color:inherit;font-size:inherit}
+  .nt-src-btn.nt-pill .nt-pw{visibility:hidden}
+  .nt-src-btn.nt-pill .nt-pw::before{content:attr(data-t)}
   .nt-src-btn.nt-pill::after{content:'';position:absolute;inset:-8px -4px}   /* 46 px (päätös 28) */
   .nt-src-btn.nt-pill:active{background:color-mix(in srgb,var(--aurora) 22%,transparent)}
   /* Päätös 103: otsikkoalueen ja kaavion piirtoalueen väli = arvoikkunan korkeus + 12 px (4 px tässä + NIGHT_CHART.top). */
@@ -2499,7 +2504,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.498';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.499';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13133,10 +13138,22 @@ function computeNight(lat, lon, now){
 // ("Paras aika") ja 7 vrk ("Paras yö"). Lyhyt mallinimi + ▾, ruudunlukijalle koko teksti. Napautus avaa
 // saman #modelQuick-valikon kuin aikajanan pikavalinta (.nt-src-btn-käsittelijä).
 // id: näytettävä malli (Tänä yönä: nightModelId(), ilmaisversiossa meteorologien ennuste).
+// Kiinteä leveys (Pekka 14.12.2026): pillerin tekstialue on yhtä leveä kuin pisin säämallin nimi kaikilla kielillä
+// (piilotetut haamut samassa ruudukon solussa, teksti ::before-sisältönä -> ei textContentissa eikä ruudunlukijalla).
+// Mallinvaihto ei siis muuta pillerin leveyttä eikä otsikon rivitystä (7 vrk, Tänä yönä, yön tuntinäkymä).
+function nightPillGhostHTML(){
+  const names = new Set();
+  for(const m of Object.values(CLOUD_MODELS)){
+    if(!m.labelKey){ names.add(m.short); continue; }
+    for(const l of Object.keys(I18N)) if(I18N[l][m.labelKey]) names.add(I18N[l][m.labelKey]);
+  }
+  return [...names].map(n => '<span class="nt-pw" aria-hidden="true" data-t="' + escHtml(n) + '"></span>').join('');
+}
 function nightModelPillHTML(id = state.cloudModel){
   const full = t('night.cloudSrc', {src: t('model.name.' + id)});
   return '<button type="button" class="nt-src-btn nt-pill" aria-haspopup="listbox" aria-label="' + escHtml(full + ', ' + t('model.change')) + '">'
-    + escHtml(modelShort(CLOUD_MODELS[id])) + ' <span aria-hidden="true">▾</span></button>';
+    + '<span class="nt-pill-txt"><span class="nt-pill-name">' + escHtml(modelShort(CLOUD_MODELS[id])) + '</span>' + nightPillGhostHTML() + '</span>'
+    + ' <span class="nt-pill-arr" aria-hidden="true">▾</span></button>';
 }
 // Ilmaisversio (2026-11-11): pilleri näyttää lähteen, mutta mallia ei voi vaihtaa -> napautus avaa Pro-ikkunan
 // (muut mallit). Pro / maksut pois: mallivalikko kuten ennen.

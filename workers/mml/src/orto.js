@@ -2,7 +2,7 @@
 // Sovellus pyytää XYZ-järjestyksessä /orto/{z}/{x}/{y}.jpg; MML:n WMTS (REST) on {z}/{y}/{x} = TileMatrix/TileRow/TileCol.
 export const ORTO = {
   upstream: 'https://avoin-karttakuva.maanmittauslaitos.fi/avoin/wmts/1.0.0/ortokuva/default/WGS84_Pseudo-Mercator',
-  minZoom: 5, maxZoom: 18,
+  minZoom: 3, maxZoom: 18,   // 14.12.2026 (Pekka): ilmakuva myös kaukaa; MML:n avoin WMTS antaa ortokuvan tasoille 0–16
   // Suomen ääripisteet + vara (sama kuin sovelluksen MML_ORTO.bounds): muualta ei välitetä mitään (ei avointa välityspalvelinta).
   bounds: {lon0: 19.0, lat0: 59.3, lon1: 31.7, lat1: 70.2},
   maxAge: 30 * 86400,

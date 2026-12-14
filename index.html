@@ -712,8 +712,6 @@
   .gd-mrow{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:var(--dim)}
   .gd-mrow.ok{color:var(--ink)}
   .gd-navb{width:100%;justify-content:center;margin-top:10px}
-  .gd-pct{flex:none;font-size:16px;font-variant-numeric:tabular-nums;text-align:right;min-width:44px}
-  .gd-pct b{font-weight:600}
   .gd-line svg{vertical-align:-2px;margin-right:4px;color:var(--aurora)}
   .gd-det[hidden]{display:none}
   .gd-det p{margin:0 0 7px}
@@ -2431,7 +2429,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.480';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.481';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10656,7 +10654,7 @@ function guideDetailHTML(c){
   if(b){
     row('guide.t.arrive', e(t('guide.t.arriveVal', {a: fmtClock(b.at), t: guideDur(c.driveMin)})));
     if(c.peak && c.peak.pct > (b.pct || 0) && c.peak.t.getTime() !== new Date(b.at).setMinutes(0, 0, 0))
-      row('guide.t.peak', e(fmtClock(c.peak.t) + '–' + fmtClock(new Date(c.peak.t.getTime() + 3600e3)) + ': ' + c.peak.pct + ' %'));
+      row('guide.t.peak', e(fmtClock(c.peak.t) + '–' + fmtClock(new Date(c.peak.t.getTime() + 3600e3))));   // 14.12.2026 (Pekka): ei mahdollisuusprosenttia
     // 14.12.2026 (Pekka): Mahdollisuus-rivi poistettu; "2/4 ennustaa selkeää" avattavana, alla pilvisyys malleittain.
     if(b.agree){
       const mv = b.agree.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
@@ -10695,7 +10693,6 @@ function guideItemHTML(c, i, list){
     + '<span class="gd-num ' + (far ? 'far' : 'gd-cls-' + guideCls(c) + (list === 'places' && c.alt ? ' gd-alt' : '')) + '">' + (num || '–') + '</span>'
     + '<span class="gd-rmain"><span class="gd-name">' + (c.kind === 'own' ? GUIDE_STAR : '') + '<span>' + escHtml(guidePlaceName(c)) + '</span>'
     + '</span><span class="gd-line">' + (c.unanimous && c.inRange ? GUIDE_CHECK : '') + escHtml(sum.join(' · ')) + '</span></span>'
-    + '<span class="gd-pct">' + (b && b.pct != null ? '<b>' + b.pct + ' %</b>' : escHtml(NO_DATA())) + '</span>'
     + '<svg class="gd-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>'
     + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideDetailHTML(c) : '') + '</div></div>';
 }

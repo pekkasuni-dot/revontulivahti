@@ -3178,6 +3178,10 @@ const STATES = {
         if(!det.txt.includes(w)) fail('avatusta rivistä puuttuu "' + w + '": ' + det.txt.replace(/\n/g, ' | '));
       // 14.12.2026 (Pekka): Mahdollisuus- ja Laavu-rivit poistettu.
       if(/Mahdollisuus|Laavu/.test(det.txt)) fail('poistettu rivi näkyy: ' + det.txt.replace(/\n/g, ' | '));
+      // 14.12.2026 (Pekka): ei mahdollisuusprosenttia listan riveillä eikä Paras tunti -rivillä (Säämallit-rivin pilvisyys % sallittu).
+      const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText).filter(x => /%/.test(x)));
+      if(pctRows.length) fail('listan rivillä prosentti: ' + pctRows[0]);
+      if(/Paras tunti[^\n]*%/.test(det.txt)) fail('Paras tunti -rivillä prosentti: ' + det.txt);
       if(!/tunnettu paikka|päässä|ei tietoa, tarkista/.test(det.txt) || !/talvihoidettu|yksityis- tai metsäautotie/.test(det.txt) || !/tielle/.test(det.txt)
         || !/ei pohjoisessa|lievää kajoa|selvää kajoa pohjoisessa/.test(det.txt)) fail('avatun rivin tiedot ' + det.txt.replace(/\n/g, ' | '));
       if(['parkkipaikka', 'levähdysalue'].includes(det.src) && !/tunnettu paikka/.test(det.txt)) fail('parkkipaikan pysäköinti ' + det.txt);

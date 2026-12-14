@@ -151,3 +151,44 @@ test('tilesAround: reunan lähellä otetaan naapuritiili mukaan', () => {
   assert.equal(C.tilesAround(69.05, 20.79, 10, 0).length, 1);
   assert.ok(C.tilesAround(69.05, 20.79, 10, 0.5).length >= 2);
 });
+
+test('kuvake (päätös 160): oletus tähti, tunnettu tallentuu, tuntematon säilyy mutta piirretään tähtenä', () => {
+  const a = C.placesAdd([], {name: 'Nuotio', lat: 68.1, lon: 24.5, icon: 'fire'}, {now: T0, id: 'a'});
+  assert.equal(a.place.icon, 'fire');
+  assert.equal(C.placeIcon(a.place), 'fire');
+  const b = C.placesAdd(a.places, {name: 'Tähti', lat: 68.2, lon: 24.5}, {now: T0, id: 'b'});
+  assert.equal('icon' in b.place, false);                 // tähti = ei kenttää
+  assert.equal(C.placeIcon(b.place), 'star');
+  const s = C.placesAdd([], {name: 'X', lat: 1, lon: 1, icon: 'star'}, {now: T0, id: 'c'});
+  assert.equal('icon' in s.place, false);
+  // Tuntematon (uudemman version) kuvake säilyy tallennuksen yli, piirretään tähtenä.
+  const back = C.placesParse(JSON.stringify({v: 1, places: [{id: 'u', name: 'U', lat: 1, lon: 1, icon: 'sauna', createdAt: T0}]}));
+  assert.equal(back.places[0].icon, 'sauna');
+  assert.equal(C.placeIcon(back.places[0]), 'star');
+  assert.equal(JSON.parse(C.placesSerialize(back.places)).places[0].icon, 'sauna');
+  // Viallinen arvo pudotetaan, paikka säilyy.
+  const bad = C.placesParse(JSON.stringify({v: 1, places: [{id: 'v', name: 'V', lat: 1, lon: 1, icon: '<b>'}]}));
+  assert.equal(bad.places.length, 1);
+  assert.equal('icon' in bad.places[0], false);
+  // Versio pysyy 1:nä.
+  assert.equal(JSON.parse(C.placesSerialize(a.places)).v, 1);
+});
+
+test('placesEdit: nimi ja kuvake erikseen tai yhdessä, tähti poistaa kentän', () => {
+  const {places: l} = C.placesAdd([], {name: 'P', lat: 68, lon: 25}, {now: T0, id: 'p'});
+  let r = C.placesEdit(l, 'p', {icon: 'fire'}, {now: T0 + 1000});
+  assert.equal(r.error, null);
+  assert.equal(r.places[0].icon, 'fire');
+  assert.equal(r.places[0].name, 'P');
+  r = C.placesEdit(r.places, 'p', {name: 'Nuotio', icon: 'parking'}, {now: T0 + 2000});
+  assert.equal(r.places[0].name, 'Nuotio');
+  assert.equal(r.places[0].icon, 'parking');
+  r = C.placesEdit(r.places, 'p', {icon: 'star'}, {now: T0 + 3000});
+  assert.equal('icon' in r.places[0], false);
+  assert.equal(C.placesEdit(r.places, 'p', {name: '  '}).error, 'invalid');
+  assert.equal(C.placesEdit(r.places, 'zz', {icon: 'fire'}).error, 'missing');
+  // Uudelleennimeäminen ei hävitä kuvaketta.
+  const f = C.placesEdit(l, 'p', {icon: 'fire'}).places;
+  assert.equal(C.placesRename(f, 'p', 'Uusi').places[0].icon, 'fire');
+  assert.deepEqual(C.PLACE_ICONS, ['star', 'fire', 'parking']);
+});

@@ -72,6 +72,11 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   viittaukseksi Pagesin alkuperän - suora upotus capacitor://localhostista antoi virheen 153. `embed/` on
   publish-pages-, sync-pages- ja esikatselulistoissa; sw.js ohittaa `/embed/`. **Lippu (2026-10-27):**
   `fitFlagClear()` siirtää karttaa pisteen valinnassa, jos lippu osuu nappisarakkeeseen tai nimipalkkiin.
+- **VERSIO 1.1 DEV-LIPUN TAKANA (2026-12-14, päätös 161):** 1.1:n sovellusmuutokset mainissa vain lipulla `V11.on()` (index.html; Dev = `DEV_BUILD`,
+  oletus päällä, Kehittäjä > "Versio 1.1" `#v11Switch`/`rv-v11`, selaimessa `?v11`). Kauppaversiossa aina pois, kunnes `V11.release = true`.
+  Uusi 1.1-muutos -> `V11.on()`-ehto (vanha polku säilyy kauppaversiolle; isoissa funktioissa `f_v10`-kopio + ohjaus ensimmäisellä rivillä,
+  tekstit `*.v10`-avaimina). `computeNight(…, {oval})` oletus vanha (hälytysajo). Testit `--states=v11-pois,v11-paalla` (V11_STATES saa ?v11).
+  1.1-julkaisussa poistetaan `_v10`-funktiot ja `.v10`-avaimet.
 - **Pro-rajaus (2026-10-28, SUUNNITELMA, maksut EIVÄT käytössä):** `features.js` (juuritaso) = ainoa paikka,
   jossa ilmainen/Pro määritellään: `FEATURES` (taso free|pro, tila live|planned|fieldtest), `LIMITS` (paikat 2/50, päätös 45),
   `isPro()`, `canUse(id)`, `canUseModel(malli)`, `limit(id)`, `setEntitlement()`. `PAYWALL_ENABLED = false` -> kaikki

@@ -2474,8 +2474,9 @@ function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
    MML:n ortokuva-WMTS antaa Suomen ulkopuolelle VALKOISTA (JPEG ei tue läpinäkyvyyttä) -> kartalla iso valkoinen suorakulmio.
    aerialNoData(rgba, w, h) tekee läpinäkyväksi valkoiset alueet, jotka koskettavat tiilen reunaa ja ovat vähintään minFrac
    tiilestä (tyhjä alue jatkuu aina naapuritiileen; yksittäinen valkoinen katto tai pilvi jää). Raja-alueen JPEG-reunus
-   (vaalea 1-2 px) poistetaan kasvattamalla aluetta edge-kynnyksellä. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
-const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01};
+   (vaalea 1-2 px) poistetaan kasvattamalla aluetta edge-kynnyksellä. Korjaus 14.12.: myös pieni alue, joka koskettaa tiilen reunaa
+   vähintään minEdgeFrac × leveys pikselin matkalta (ohut kaistale tai kulma tiilirajalla, jäi ennen valkoiseksi läiskäksi). Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
+const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01, minEdgeFrac: 0.05};
 function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
   const n = w * h, white = i => { const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], lo = Math.min(r, g, b);
     return lo >= cfg.white && Math.max(r, g, b) - lo <= cfg.spread; };
@@ -2486,16 +2487,17 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
   for(let y = 1; y < h - 1; y++){ border.push(y * w, y * w + w - 1); }
   for(const s of border){
     if(seen[s] || !white(s)) continue;
-    const comp = []; let sp = 0; stack[sp++] = s; seen[s] = 1;
+    const comp = []; let sp = 0, edgePx = 0; stack[sp++] = s; seen[s] = 1;
     while(sp){
       const i = stack[--sp]; comp.push(i);
       const x = i % w, y = (i - x) / w;
+      if(x === 0 || y === 0 || x === w - 1 || y === h - 1) edgePx++;
       if(x > 0 && !seen[i - 1] && white(i - 1)){ seen[i - 1] = 1; stack[sp++] = i - 1; }
       if(x < w - 1 && !seen[i + 1] && white(i + 1)){ seen[i + 1] = 1; stack[sp++] = i + 1; }
       if(y > 0 && !seen[i - w] && white(i - w)){ seen[i - w] = 1; stack[sp++] = i - w; }
       if(y < h - 1 && !seen[i + w] && white(i + w)){ seen[i + w] = 1; stack[sp++] = i + w; }
     }
-    if(comp.length >= cfg.minFrac * n) for(const i of comp){ clear[i] = 1; cleared++; }
+    if(comp.length >= cfg.minFrac * n || edgePx >= (cfg.minEdgeFrac || 1) * Math.max(w, h)) for(const i of comp){ clear[i] = 1; cleared++; }
   }
   if(!cleared) return 0;
   cleared = 0;

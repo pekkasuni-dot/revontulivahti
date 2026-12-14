@@ -790,8 +790,16 @@ function weekWindows(lat, lon, now, cfg){
    updatedAt:n perusteella). Versio v nousee vain, jos muoto muuttuu; vanhempi
    muoto muunnetaan lukiessa (placesParse), uudempaa ei kirjoiteta yli (future).
    Raja PLACES_CFG.max (50) tarkistetaan vain lisättäessä: jo tallennettuja
-   ei koskaan pudoteta, vaikka rajaa myöhemmin pienennettäisiin (Pro). */
+   ei koskaan pudoteta, vaikka rajaa myöhemmin pienennettäisiin (Pro).
+   Kuvake (päätös 159, 14.12.2026): valinnainen kenttä icon (PLACE_ICONS), puuttuu = tähti. Kenttä on
+   lisäys, versio pysyy 1:nä. Tuntematon mutta muodoltaan kelvollinen arvo SÄILYY (uudempi sovellus voi
+   lisätä kuvakkeita) ja piirretään tähtenä (placeIcon). */
 const PLACES_CFG = {version: 1, max: 50, nameMax: 60, coordDecimals: 5};
+const PLACE_ICONS = ['star', 'fire', 'shelter', 'parking'];
+const PLACE_ICON_RE = /^[a-z][a-z0-9-]{0,23}$/;
+const placeIconKey = v => typeof v === 'string' && PLACE_ICON_RE.test(v) && v !== 'star' ? v : null;
+// Piirrettävä kuvake: tunnettu arvo tai tähti.
+const placeIcon = p => p && PLACE_ICONS.includes(p.icon) ? p.icon : 'star';
 const roundTo = (x, d) => { const k = Math.pow(10, d); return Math.round(x * k) / k; };
 function placeIdNew(rand){
   const c = typeof crypto !== 'undefined' && crypto && crypto.randomUUID ? crypto.randomUUID() : null;
@@ -814,8 +822,11 @@ function placeNormalize(p, nowIso){
   if(!id || !name) return null;
   const iso = v => { const t = typeof v === 'string' || typeof v === 'number' ? new Date(v) : null; return t && !isNaN(t) ? t.toISOString() : null; };
   const createdAt = iso(p.createdAt) || nowIso || new Date(0).toISOString();
-  return {id, name, lat: roundTo(lat, PLACES_CFG.coordDecimals), lon: roundTo(lon, PLACES_CFG.coordDecimals),
+  const out = {id, name, lat: roundTo(lat, PLACES_CFG.coordDecimals), lon: roundTo(lon, PLACES_CFG.coordDecimals),
     createdAt, updatedAt: iso(p.updatedAt) || createdAt};
+  const icon = placeIconKey(p.icon);
+  if(icon) out.icon = icon;
+  return out;
 }
 // Lukee tallennetun tekstin. Palauttaa {places, version, error, dropped, readOnly}:
 //   error null | 'json' (ei jäsennettävissä) | 'format' (ei tunnistettu rakenne) | 'future' (uudempi versio)
@@ -844,21 +855,33 @@ function placesSerialize(places){
   return JSON.stringify({v: PLACES_CFG.version, places: (places || []).map(p => placeNormalize(p)).filter(Boolean)});
 }
 // Lisäys: {places, place, error: null | 'full' | 'invalid'}. Alkuperäistä listaa ei muuteta.
-function placesAdd(places, {name, lat, lon}, opts = {}){
+function placesAdd(places, {name, lat, lon, icon}, opts = {}){
   const list = places || [];
   if(list.length >= (opts.max || PLACES_CFG.max)) return {places: list, place: null, error: 'full'};
   const now = new Date(opts.now != null ? opts.now : Date.now()).toISOString();
-  const place = placeNormalize({id: opts.id || placeIdNew(), name, lat, lon, createdAt: now, updatedAt: now});
+  const place = placeNormalize({id: opts.id || placeIdNew(), name, lat, lon, icon, createdAt: now, updatedAt: now});
   if(!place) return {places: list, place: null, error: 'invalid'};
   return {places: [...list, place], place, error: null};
 }
-function placesRename(places, id, name, opts = {}){
-  const nm = placeName(name);
-  if(!nm) return {places, error: 'invalid'};
+// Muokkaus: {name} ja/tai {icon} (icon 'star' tai null = tähti). Palauttaa {places, error: null | 'invalid' | 'missing'}.
+function placesEdit(places, id, {name, icon} = {}, opts = {}){
+  const nm = name === undefined ? undefined : placeName(name);
+  if(nm === '') return {places, error: 'invalid'};
   const now = new Date(opts.now != null ? opts.now : Date.now()).toISOString();
   let hit = false;
-  const out = (places || []).map(p => p.id === id ? (hit = true, {...p, name: nm, updatedAt: now}) : p);
+  const out = (places || []).map(p => {
+    if(p.id !== id) return p;
+    hit = true;
+    const q = {...p, updatedAt: now};
+    if(nm !== undefined) q.name = nm;
+    if(icon !== undefined){ const k = placeIconKey(icon); if(k) q.icon = k; else delete q.icon; }
+    return q;
+  });
   return {places: hit ? out : places, error: hit ? null : 'missing'};
+}
+function placesRename(places, id, name, opts = {}){
+  if(!placeName(name)) return {places, error: 'invalid'};
+  return placesEdit(places, id, {name}, opts);
 }
 function placesRemove(places, id){ return (places || []).filter(p => p.id !== id); }
 // Lähin tallennettu paikka annetun säteen (km) sisällä, tai null.
@@ -2324,7 +2347,7 @@ root.AuroraCore = {
   moonPos, moonEvents, nightBest, computeNight, weekWindows,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
   kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,
-  PLACES_CFG, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesRename, placesRemove,
+  PLACES_CFG, PLACE_ICONS, placeIcon, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesEdit, placesRename, placesRemove,
   placeNear, distKm, mvtLayerPoints, mvtLayerFeatures, nearestPlaceName, tilesAround, tilesInRadius,
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
   ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,

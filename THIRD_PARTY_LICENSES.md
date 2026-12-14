@@ -37,6 +37,7 @@ Käytössä (SVG-polut upotettu `index.html`:ään):
 | `chevron-left` | paluunuoli "‹ Tasot" (`map` poistettu 20.11., Karttapohja-valinta poistui päätöksellä 44) |
 | `navigation` | Reittiohjeet-nappi (lippu, Omat paikat) |
 | `arrow-down-wide-narrow` | Kaikki kamerat -ikkunan järjestysnappi |
+| `flame`, `tent`, `square-parking` | omien paikkojen kuvakkeet nuotio, laavu, pysäköinti (päätös 159) |
 
 Lucide on Feather-kuvakkeiden jatkokehitys; Featherista periytyvät
 kuvakkeet (mm. `video`, `settings`) ovat MIT-lisenssillä, muut

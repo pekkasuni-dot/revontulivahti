@@ -941,6 +941,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     cacheFirst, avain `kunnat-v<KUNNAT.version>` -> uusi aineisto = nosta versio). Ylläpidetään mainissa kuten cameras.json
     (.gitignore-poikkeus, publish-pages, sync-pages). Testit `tests/kunnat.test.mjs` + `tests/fixtures/kunnat-rajapisteet.json`,
     kuvaustilat `paikka-kunta`, `paikka-kunta-virhe`.
+  - **Paikan kuvake (2026-12-14, päätös 159):** `icon` = `AuroraCore.PLACE_ICONS` (star oletus = ei kenttää, fire, shelter, parking); valinta `#placeDlgIcons` (`openPlaceDlg({icon})` -> `onOk(nimi, kuvake)`), muokkaus `placesEdit`, kartalla `place-<avain>` (`placeIconImage`), lista/valinta `placeIconSvg`. Uusi kuvake -> PLACE_ICONS + `PLACE_ICON_PATHS` + `places.icon.<avain>` kaikille kielille. Testit `tests/places.test.mjs`, `--states=paikka-kuvake`.
   - **Omat paikat (2026-10-25, vaihe 1, mainissa 2026-10-25, testattu puhelimella):** tallennus lipun
     tähtinapista (`.cf-star`, `onFlagStar`) tai pitkällä painalluksella kartalla (`bindLongPress`,
     `LONG_PRESS` 550 ms, seuraava klikkaus ohitetaan); oma sijainti EI tallennu automaattisesti. Nimiehdotus =

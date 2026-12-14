@@ -46,6 +46,13 @@ jobs:
         run: |
           if [ -z "$MML_API_KEY" ]; then echo "::warning title=MML_API_KEY::GitHubin salaisuus puuttuu. Avain viedään käsin (wrangler secret put MML_API_KEY) tai lisätään salaisuus ja ajetaan uudelleen."; exit 0; fi
           printf '%s' "$MML_API_KEY" | npx --yes wrangler@3 secret put MML_API_KEY
+      - name: Esrin avain Workerin salaisuudeksi (päätös 161, jos GitHubin salaisuus ESRI_API_KEY on asetettu)
+        working-directory: workers/mml
+        env:
+          ESRI_API_KEY: ${{ secrets.ESRI_API_KEY }}
+        run: |
+          if [ -z "$ESRI_API_KEY" ]; then echo "::warning title=ESRI_API_KEY::GitHubin salaisuus puuttuu: Esrin ilmakuva Suomen ulkopuolella ei näy."; exit 0; fi
+          printf '%s' "$ESRI_API_KEY" | npx --yes wrangler@3 secret put ESRI_API_KEY
       - name: Tarkista (tila + yksi tiili Rovaniemeltä + alueen ulkopuoli)
         run: |
           sleep 5
@@ -58,5 +65,10 @@ jobs:
           done
           code=$(curl -s -o /dev/null -w '%{http_code}' "$B/orto/12/2200/1100.jpg" || true)
           echo "ulkopuoli: $code (odotettu 404)"
+          echo "esri tila: $(curl -s $B/esri/tila || true)"
+          echo "esri lähteet: $(curl -s $B/esri/attr || true)"
+          for t in 8/141/58 12/2263/928 16/36219/14851; do   # Tromssa
+            curl -s -o tile.bin -w "esri $t: %{http_code} %{content_type} %{size_download} tavua\n" "$B/esri/$t.jpg" || true
+          done
           code=$(curl -s -o /dev/null -w '%{http_code}' "$B/orto/12/2340/1100.jpg" || true)
           if [ "$code" = "200" ]; then echo "::notice title=MML-Worker::tiilet toimivat"; else echo "::warning title=MML-Worker::tiili palautti $code (503 = avain puuttuu, 502 = MML hylkäsi avaimen tai osoitteen)"; fi

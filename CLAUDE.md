@@ -126,8 +126,8 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   testit `tests/nakyvyys.test.mjs`), aineistot Paitulin WCS:stä ilman avainta (`VIEW_SRC`: MML korkeusmalli 10 m + Luke VMI keskipituus 16 m,
   `scalefactor=1`), Web Worker `viewWorkerGet` (varalla pääsäie). UI index.html: `openViewTool`, `#viewPanel`, `#viewTip`, tasot `VIEW_LAYERS`
   (reorderAllLayersin lopussa), värit `VIEW_STYLE` (lähtöarvot). Säätimien arvoja EI tallenneta. Ilmakuva: `MML_API` -> Worker `workers/mml`
-  (salaisuus `MML_API_KEY`, julkaisu `deploy-mml.yml`), taso `mml-orto`, valinta `rv-basemap`, `aerialSync()`; Esriä EI käytetä (testi hylkää
-  `arcgisonline`-osoitteen). Testit `tests/mml-worker.test.mjs`, `--states=nakyvyys,nakyvyys-kauppa`. Raportti docs/raportit/NAKYVYYSTYOKALU-1.md.
+  (salaisuus `MML_API_KEY`, julkaisu `deploy-mml.yml`), taso `mml-orto`, valinta `rv-basemap`, `aerialSync()`; Esri VAIN Workerin kautta avaimella (päätös 161: World Imagery Suomen ulkopuolelle, `/esri/`, `ESRI_IMG`, salaisuus `ESRI_API_KEY`; testi hylkää
+  Esrin osoitteet sovelluksessa). Testit `tests/mml-worker.test.mjs`, `--states=nakyvyys,nakyvyys-kauppa`. Raportti docs/raportit/NAKYVYYSTYOKALU-1.md.
   **1° ja sulkeutuvat suunnat (2026-12-04, päätös 151; tehty ensin haarassa `claude/nakyvyystyokalu` numerolla 126, haara poistettu):**
   `VIEW.dirs` 181 / `fullDirs` 360, `stepDeg` 1; `viewProfile` laskee `close` (Uint16, suunta × säätimen kulma `viewAngles()` 0–12°, 10 m,
   `VIEW_OPEN_M` = ei sulkeudu). Piirto: täyttö `viewReach` + `viewReachRings(lat, lon, reach, full)` (alle `VIEW.minReachM` 100 m = ei piirretä,

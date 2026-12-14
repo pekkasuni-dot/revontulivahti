@@ -65,6 +65,7 @@ export const MODEL_BOX = {
   icon_eu:  {lat0: 55, lat1: 70.5, lon0: -23.5, lon1: 62.5},
   harmonie: {lat0: 55, lat1: 73.5, lon0: -1,    lon1: 35},
   edited:   {lat0: 58, lat1: 72.6, lon0: 4,     lon1: 36},   // meteorologien ennuste (data EDITED_FX)
+  gfs:      {lat0: 55, lat1: 85,   lon0: -30,   lon1: 60},   // GFS (1.1, V11): sama alue kuin ECMWF
 };
 // Rajaa pilvitestidatan (0,25° ECMWF-hila) mallin alueelle.
 export function cropClouds(c, box){

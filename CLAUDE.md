@@ -77,6 +77,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   Uusi 1.1-muutos -> `V11.on()`-ehto (vanha polku säilyy kauppaversiolle; isoissa funktioissa `f_v10`-kopio + ohjaus ensimmäisellä rivillä,
   tekstit `*.v10`-avaimina). `computeNight(…, {oval})` oletus vanha (hälytysajo). Testit `--states=v11-pois,v11-paalla` (V11_STATES saa ?v11).
   1.1-julkaisussa poistetaan `_v10`-funktiot ja `.v10`-avaimet.
+  **GFS (1.1):** `CLOUD_MODELS.gfs` `v11: true` -> V11 pois = poistetaan rekisteristä (myös `WIND_SOURCES.gfs`) heti V11:n jälkeen; uusi 1.1-malli -> sama `v11`-merkintä, ÄLÄ lisää omia V11-ehtoja mallilistoihin. Guide käyttää kaikkia rekisterin malleja. Hälytykset eivät käytä GFS:ää.
 - **Pro-rajaus (2026-10-28, SUUNNITELMA, maksut EIVÄT käytössä):** `features.js` (juuritaso) = ainoa paikka,
   jossa ilmainen/Pro määritellään: `FEATURES` (taso free|pro, tila live|planned|fieldtest), `LIMITS` (paikat 2/50, päätös 45),
   `isPro()`, `canUse(id)`, `canUseModel(malli)`, `limit(id)`, `setEntitlement()`. `PAYWALL_ENABLED = false` -> kaikki

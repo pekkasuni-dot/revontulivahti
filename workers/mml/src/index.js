@@ -2,7 +2,7 @@
 // Avain salaisuudesta MML_API_KEY, lähetetään HTTP Basic -otsakkeessa (käyttäjätunnus = avain) -> ei osoitteeseen eikä lokiin.
 // Tiilet ovat julkista aineistoa (CC BY 4.0), joten vastaus saa olla välimuistissa pitkään (selain + Cloudflaren reuna).
 // caches.default tehoaa vain omalla verkkotunnuksella (workers.dev:llä ei) - selaimen välimuisti toimii silti.
-import {ORTO, parseTilePath, tileAllowed, upstreamUrl, ESRI, parseEsriPath, esriAllowed, esriUrl, esriAuth} from './orto.js';
+import {ORTO, parseTilePath, tileAllowed, upstreamUrl, ESRI, parseEsriPath, esriAllowed, esriUrl, esriInfoUrl} from './orto.js';
 
 const CORS = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS'};
 const text = (status, body, extra = {}) => new Response(body, {status, headers: {'content-type': 'text/plain; charset=utf-8', ...CORS, ...extra}});
@@ -36,7 +36,7 @@ async function esri(url, env, ctx, fetchFn){
   if(!env.ESRI_API_KEY) return text(503, 'config', {'cache-control': 'no-store'});
   if(url.pathname === '/esri/attr'){
     let up;
-    try{ up = await fetchFn(ESRI.upstream + '?f=json', {headers: esriAuth(env.ESRI_API_KEY)}); }
+    try{ up = await fetchFn(esriInfoUrl(env.ESRI_API_KEY)); }
     catch(e){ return text(502, 'upstream', {'cache-control': 'no-store'}); }
     if(!up.ok) return text(502, 'upstream ' + up.status, {'cache-control': 'no-store'});
     let c = '';
@@ -47,11 +47,11 @@ async function esri(url, env, ctx, fetchFn){
   if(!t) return text(404, 'not found');
   if(!esriAllowed(t)) return text(404, 'outside', {'cache-control': 'public, max-age=86400'});
   let up;
-  try{ up = await fetchFn(esriUrl(t), {headers: esriAuth(env.ESRI_API_KEY)}); }
+  try{ up = await fetchFn(esriUrl(t, env.ESRI_API_KEY)); }
   catch(e){ return text(502, 'upstream', {'cache-control': 'no-store'}); }
-  // Esri palauttaa virheet myös JSONina tilalla 200 (esim. väärä avain): vain kuva hyväksytään.
+  // Esri palauttaa virheet myös JSONina tai tekstinä tilalla 200 (esim. väärä avain): vain kuva hyväksytään.
   const ct = up.headers.get('content-type') || '';
-  if(!up.ok || !/^image\//.test(ct)) return text(up.status === 404 ? 404 : 502, 'upstream ' + up.status + ' ' + ct, {'cache-control': up.status === 404 ? 'public, max-age=3600' : 'no-store'});
+  if(!up.ok || !/^image\//.test(ct)) return text(up.status === 404 ? 404 : 502, 'upstream ' + up.status, {'cache-control': up.status === 404 ? 'public, max-age=3600' : 'no-store'});
   return new Response(up.body, {status: 200, headers: {'content-type': ct, 'cache-control': 'public, max-age=' + ESRI.maxAge, ...CORS}});
 }
 export default {fetch: (request, env, ctx) => handle(request, env, ctx)};

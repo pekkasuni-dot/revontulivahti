@@ -3230,7 +3230,7 @@ const STATES = {
     if(!form.open || !form.full || form.veh || !form.on || form.start !== 'Oma sijainti') fail('syötteet ' + JSON.stringify(form));
     await shot('syotteet');
     // 2) Lähtöpaikka kartalta: paneeli pienenee, tähtäin, napautus + vahvistus.
-    await page.click('#guideStartSeg button:nth-child(2)'); await page.waitForTimeout(700);
+    await page.click('#guideStartSeg button:nth-of-type(2)'); await page.waitForTimeout(700);
     const pick = await page.evaluate(() => ({mode: guide.mode, h: $('guideSheet').offsetHeight, H: innerHeight, cross: !$('guideCross').hidden, c: $('guideCross').getBoundingClientRect().top + 24}));
     if(pick.mode !== 'pick' || !pick.cross || pick.h > pick.H * 0.4 || pick.c > pick.H - pick.h) fail('valinta kartalta ' + JSON.stringify(pick));
     await shot('kartalta');
@@ -3240,13 +3240,19 @@ const STATES = {
     await page.click('#guidePickOk'); await page.waitForTimeout(400);
     const picked = await page.evaluate(() => ({mode: guide.mode, s: guide.o.start, txt: $('guideStart').textContent}));
     if(picked.mode !== 'form' || picked.s.kind !== 'point' || Math.abs(picked.s.lat - tapped.ll.lat) > 1e-4 || !picked.txt.startsWith('Valittu piste')) fail('vahvistus ' + JSON.stringify(picked));
-    // 3) Tallennettu oma paikka listasta, sitten takaisin omaan sijaintiin.
-    await page.click('#guideStartSeg button:nth-child(3)'); await page.waitForTimeout(150);
-    await page.click('#guideStartPlaces button:nth-child(1)'); await page.waitForTimeout(150);
-    const pl = await page.evaluate(() => ({s: guide.o.start.kind, txt: $('guideStart').textContent, n: document.querySelectorAll('#guideStartPlaces button').length}));
-    if(pl.s !== 'place' || pl.txt !== 'Oma kota, Norvajärvi' || pl.n !== 2) fail('oma paikka ' + JSON.stringify(pl));
-    await shot('oma-paikka');
-    await page.click('#guideStartSeg button:nth-child(1)'); await page.waitForTimeout(150);
+    // 3) 15.12.2026 (Pekka): ei "Oma paikka" -valintaa; valittu pilleri liukuu (.seg-ind) uuteen valintaan.
+    const seg0 = await page.evaluate(() => ({n: $('guideStartSeg').querySelectorAll('button').length, pl: !!$('guideStartPlaces')}));
+    if(seg0.n !== 2 || seg0.pl) fail('lähtöpaikan valinnat ' + JSON.stringify(seg0));
+    await page.click('#guideStartSeg button:nth-of-type(1)'); await page.waitForTimeout(60);
+    const mid = await page.evaluate(() => { const i = $('guideStartSeg').querySelector('.seg-ind'), b = $('guideStartSeg').querySelectorAll('button');
+      return {x: new DOMMatrix(getComputedStyle(i).transform).m41, a: b[0].offsetLeft, b: b[1].offsetLeft, anim: !i.classList.contains('no-anim'), bg: getComputedStyle(b[0]).backgroundColor}; });
+    if(!(mid.anim && mid.x < mid.b - 1 && mid.x > mid.a + 1)) fail('pilleri ei liu\'u ' + JSON.stringify(mid));
+    if(mid.bg !== 'rgba(0, 0, 0, 0)') fail('napin oma tausta ' + JSON.stringify(mid));
+    await page.waitForTimeout(600);
+    const end = await page.evaluate(() => { const i = $('guideStartSeg').querySelector('.seg-ind'), b = $('guideStartSeg').querySelector('button');
+      return {x: new DOMMatrix(getComputedStyle(i).transform).m41, w: i.offsetWidth, a: b.offsetLeft, bw: b.offsetWidth, s: guide.o.start.kind}; });
+    if(Math.abs(end.x - end.a) > 0.5 || Math.abs(end.w - end.bw) > 0.5 || end.s !== 'own') fail('pilleri perillä ' + JSON.stringify(end));
+    await shot('liukuva-pilleri');
     // 4) Haptiikka: liukusäädin askel kerrallaan, Analysoi isku + onnistumisvärinä.
     await page.evaluate(() => { window.__hap.length = 0; const s = $('guideDrive'); for(const v of [90, 120, 120, 60]){ s.value = v; s.dispatchEvent(new Event('input', {bubbles: true})); }
       s.dispatchEvent(new Event('change', {bubbles: true})); });

@@ -2289,7 +2289,11 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
     if(dEst) est = true;
     const here = guideInPoly(half, half, poly);   // lähtöpaikka alueella
-    areas.push({lv: 'full', here, k: kTop, n, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
+    // Pilvisyys malleittain reitin kohteessa: kunkin mallin suurin arvo tarkkailujakson tunneilta (null = jokin tunti puuttuu), kuten Paikat-tilan Säämallit-rivi.
+    const mv = [];
+    for(let h = S.j0; h <= S.j1; h++){ const c = sky.at(tp.lat, tp.lon, h); (c ? c.mv : []).forEach((x, m) => { if(mv[m] === undefined) mv[m] = x; else if(mv[m] != null) mv[m] = x == null ? null : Math.max(mv[m], x); }); }
+    for(let m = 0; m < n; m++) if(mv[m] === undefined) mv[m] = null;
+    areas.push({lv: 'full', here, k: kTop, n, mv, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
       target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
   }
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);

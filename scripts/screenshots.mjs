@@ -3227,7 +3227,7 @@ const STATES = {
       return {mode: r.mode, n: r.areas.length, iso: !!r.iso, est: r.est, rows: document.querySelectorAll('#guideReport .gd-item').length, mk: guide.markers.length,
         fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
-    if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || !r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
+    if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     // lähtöpaikka on 1. alueella (täysi pilvettömyys) -> ei reittiä; reitti haetaan, kun alue ei sisällä lähtöpaikkaa
     const here = await page.evaluate(() => guide.res.places[0].area.here);
@@ -3238,6 +3238,11 @@ const STATES = {
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
       route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
     if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
+    // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
+    await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
+    const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
+      return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
+    if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
     // alue ilman lähtöpaikkaa: reitti haetaan ja piirretään
     const rt = await page.evaluate(async () => { const c = guide.res.places[0]; c.area.here = false; delete c.route; guideAreaRoute(0);
       await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });

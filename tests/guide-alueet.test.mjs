@@ -59,6 +59,8 @@ test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa
   assert.ok(a.driveEst);                                     // ilman isokronia ajoaika arviona
   for(const ring of a.poly) for(const q of ring) assert.ok(A.distKm(ROV.lat, ROV.lon, q[1], q[0]) < 60 / 60 * A.GUIDE.kmh / A.GUIDE.detour + 8);
   assert.ok(a.best.to - a.best.from === 3600e3);
+  assert.equal(a.mv.length, 5);                               // pilvisyys malleittain reitin kohteessa
+  assert.equal(a.mv.filter(v => v != null && v <= 60).length, 3);
 });
 
 test('vain 2/5 mallia -> ei aluetta (oletusraja 3); Kehittäjä-raja 2 -> alue', () => {

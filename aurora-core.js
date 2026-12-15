@@ -2048,12 +2048,15 @@ function guideAnalyze(origin, own, pre, o, now, src){
     c.unanimous = guideUnanimous(c.best && c.best.agree);
     return c;
   };
+  // Päätös 163 (15.12.2026, Pekka): kun yksikään suunta ei saa pilviaukkoa valitulle ajalle (plan.none), paikkoja ei ehdoteta lainkaan
+  // (ei listaa, helmiä, nauhaa eikä reittejä); tutka himmentää kaikki suunnat. Analyysi ajetaan uudelleen, kun ennuste päivittyy.
+  if(plan && plan.none){ for(const c of plan.beads) c.num = null; plan.beads = []; plan.keepDirs = []; plan.single = null; }
   const beads = plan ? plan.beads.slice() : [];
   if(plan && plan.backup){ plan.backup.place.num = beads.length + 1; beads.push(plan.backup.place); }
   let nScored = 0;
   for(const c of beads){ score(c, plan.backup && c === plan.backup.place ? plan.backup.hi : plan.none ? null : plan.hi); nScored++; }
   if(plan && plan.single){ score(plan.single.place); nScored++; }
-  const ownIn = mine.filter(c => c.inRange), far = mine.filter(c => !c.inRange);
+  const ownIn = plan && plan.none ? [] : mine.filter(c => c.inRange), far = plan && plan.none ? [] : mine.filter(c => !c.inRange);   // päätös 163: ei listaa
   for(const c of [...ownIn, ...far]){ if(!c.ij) c.ij = sky.ij(c.lat, c.lon); score(c); nScored++; }
   if(sky.loading) return {kind: 'loading', win};
   const R = c => c.best ? c.best.rank : -1;

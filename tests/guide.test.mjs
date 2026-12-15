@@ -215,7 +215,10 @@ test('tilanteet (päätös 153): laaja käytävä, kauas ajettava, pieni aukko +
   assert.ok(small.plan.single && small.plan.single.here);
   // 4) Huono sää kaikkialla: paras löytynyt, ei hyviä tuloksia.
   const bad = A.guideAnalyze(ROV, [], ring(60), opts({driveMin: 60}), NOW, M(() => [90, 95, 85, 99]));
-  assert.ok(bad.plan.none && bad.allWeak && bad.places.length >= 1);
+  assert.ok(bad.plan.none && bad.allWeak);
+  // Päätös 163: ei aukkoa millekään suunnalle -> ei paikkoja, helmiä, omia listoja eikä varattuja suuntia (tutka himmentää kaikki).
+  assert.equal(bad.places.length, 0); assert.equal(bad.plan.beads.length, 0); assert.equal(bad.ownIn.length, 0);
+  assert.deepEqual(bad.plan.keepDirs, []); assert.equal(bad.plan.single, null);
 });
 
 test('vertailu parhaaseen yksittäiseen paikkaan, kun suositus on muualla (päätös 153)', () => {
@@ -261,15 +264,16 @@ test('järjestys pilvettömyyden mukaan, prosentti kuten ennen; yön otsikko (p�
 });
 
 test('paras aika vain saapumisesta eteenpäin (päätös 142, B5)', () => {
-  // Selkeää vain ikkunan ensimmäisen tunnin; sen jälkeen pilvistä. Paikka on 1,5 h ajon päässä.
+  // Selkeää vain ikkunan ensimmäisen tunnin; sen jälkeen lähes puolipilvistä (49 % = aukko vielä, päätös 163). Paikka on 1,5 h ajon päässä.
   const first = A.guideWindow('dark', NOW, ROV.lat, ROV.lon).hours[0].getTime();
-  const s = {cloudsAt: (lat, lon, at) => ({vals: [at.getTime() < first + 3600e3 ? 0 : 70], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const s = {cloudsAt: (lat, lon, at) => ({vals: [at.getTime() < first + 3600e3 ? 0 : 49], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
   const p = A.guideDest(ROV.lat, ROV.lon, 0, 75);          // 75 km -> n. 84 min
   const r = A.guideAnalyze(ROV, [], [pre(p.lat, p.lon)], opts({driveMin: 120}), NOW, s);
   const c = r.places[0];
   assert.ok(c.first >= 1);
   assert.ok(c.peak.t.getTime() >= r.win.hours[c.first].getTime());           // paras tunti ei ole tunti, johon ei ehdi
-  assert.ok(c.peak.pct < 30);                                                // ensimmäisen tunnin selkeä arvo ei näy
+  const clear = A.guideAnalyze(ROV, [], [pre(p.lat, p.lon)], opts({driveMin: 120}), NOW, {...s, cloudsAt: () => ({vals: [0], loading: false})}).places[0];
+  assert.ok(c.peak.pct < clear.peak.pct);                                    // ensimmäisen tunnin selkeä arvo ei näy
   assert.equal(c.hours[0].chance, null);
   assert.ok(c.best.at.getTime() >= NOW.getTime() + c.driveMin * 60e3 - 1);
   assert.ok(r.plan.window.from.getTime() >= NOW.getTime() + c.driveMin * 60e3 - 1);

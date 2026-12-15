@@ -2504,7 +2504,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.501';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.502';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10732,8 +10732,7 @@ function guideRadiusKm(r){ return r.blocks.length ? Math.max(...r.blocks.map(b =
 // Nauhan geometria: polut [lon, lat] ja kunkin helmen kohta polulla (km).
 function guideRibbonGeom(r){
   const p = r.plan;
-  // 15.12.2026 (Pekka): nauha myös, kun mikään suunta ei näytä aukkoa (plan.none): helmet ovat silti listassa numeroituina ajoaikoineen.
-  if(!p || !p.beads.length) return null;
+  if(!p || !p.beads.length) return null;   // plan.none -> helmiä ei ole (päätös 163)
   const d = (a, b) => AuroraCore.distKm(a[1], a[0], b[1], b[0]), o = [r.origin.lon, r.origin.lat];
   const bs = p.beads.slice().sort((a, b) => a.num - b.num), pts = bs.map(c => [c.lon, c.lat]);
   const rt = r.route && r.route.main;
@@ -10808,7 +10807,7 @@ async function guideRouteGetLegs(pts){
 }
 // Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara (pääreitin jälkeen, ei samaan aikaan). Epäonnistuessa jää linnuntie.
 function guideRouteLoad(r){
-  if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || !r.plan.beads.length) return;   // myös plan.none (15.12.2026)
+  if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || !r.plan.beads.length) return;
   const p = r.plan, k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];   // lähtö ~100 m tarkkuudella
   const main = [o].concat(p.beads.slice().sort((a, b) => a.num - b.num).map(c => [c.lon, c.lat]));
   (async () => [await guideRouteGetLegs(main), p.backup ? await guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null])().then(([m, b]) => {
@@ -11089,8 +11088,9 @@ function renderGuideReport(){
   $('guideTop').hidden = guide.mode !== 'results';
   if(guide.preErr && guide.o.places !== 'own') h += '<p class="gd-note" style="color:var(--danger)">' + escHtml(t('guide.dataErr')) + '</p>';
   const pl = r.plan;
-  if(!r.places.length) h += '<p class="gd-none">' + escHtml(t(pl && pl.none ? 'guide.noGood' : 'guide.none')) + '</p>';
-  if(pl) h += guidePlanCardHTML(r);
+  if(pl && pl.none) h += '<p class="gd-none">' + escHtml(t('guide.noGap')) + '</p>';   // päätös 163: ei paikkoja, kun mikään suunta ei saa aukkoa
+  else if(!r.places.length) h += '<p class="gd-none">' + escHtml(t('guide.none')) + '</p>';
+  if(pl && !pl.none) h += guidePlanCardHTML(r);
   const beads = r.places.filter(c => !c.alt), alt = r.places.find(c => c.alt);
   if(beads.length){
     const fx = beads[0].best && beads[0].best.fixed ? beads[0].best.at : null;
@@ -11110,7 +11110,7 @@ function renderGuideReport(){
     h += '<div class="gd-dir"><h4>' + escHtml(t('guide.ownFar')) + '</h4><span></span></div>';
     r.ownFar.forEach((c, i) => { h += guideItemHTML(c, i, 'ownFar'); });
   }
-  h += '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + '<br>' + escHtml(t(r.route && r.route.main ? 'guide.estNoteRoute' : 'guide.estNote')) + '</p>'
+  h += '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + (r.places.length ? '<br>' + escHtml(t(r.route && r.route.main ? 'guide.estNoteRoute' : 'guide.estNote')) : '') + '</p>'
     + '<p class="gd-note">' + escHtml(t('guide.stats', {a: r.counts.pre, b: r.counts.crude, c: r.counts.scored, n: r.models, s: fmtNum(guide.ms / 1000, 1), w: fmtNum(guide.wait / 1000, 1)}))
     + (r.counts.road ? '<br>' + escHtml(t('guide.roadHidden', {n: r.counts.road})) : '') + '</p>';
   box.innerHTML = h;

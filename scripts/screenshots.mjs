@@ -3167,14 +3167,25 @@ const STATES = {
     if(!(await routeOn())) fail('reitti katosi näkyvyysanalyysin jälkeen');
     if(!r.walks || String(r.col).toUpperCase() !== '#FFFFFF' || !r.dash) fail('kävelyviiva ' + JSON.stringify(r));
     if(LANG === 'fi' && !/linnuntietä/.test(r.note)) fail('huomautus ' + r.note);
-    // 15.12.2026 (Pekka): kun mikään malli ei näytä aukkoa (plan.none), reitti haetaan ja piirretään silti listan paikoille.
-    await page.evaluate(() => { guide.res.plan.none = true; guide.res.route = null; guidePlanDraw(GUIDE_ANIM_END); guideRouteLoad(guide.res); });
-    await page.waitForFunction(() => guide.res.route, null, {timeout: 15000}).catch(() => fail('reittiä ei haettu, kun plan.none'));
-    if(!(await routeOn())) fail('reitti ei näy, kun plan.none');
-    await page.evaluate(() => { guide.res.plan.none = false; });
     await page.evaluate(() => { guide.snap = 'small'; guideApplyHeight(guideSnapPx('small')); guideFit && guideFit(); }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({path: page.__shot ? page.__shot('koko') : undefined}).catch(() => {});
+    // Päätös 163 (15.12.2026): kaikki suunnat pilvessä -> ei paikkoja, merkkejä, nauhaa eikä reittiä; viesti guide.noGap.
+    const n0 = calls.length;
+    const none = await page.evaluate(async () => {
+      const orig = guideCloudsAt; window.__r0 = guide.res;
+      guideCloudsAt = (lat, lon, at) => { const v = orig(lat, lon, at); return {...v, vals: v.vals.map(x => x == null ? x : 95)}; };
+      try{ guideCompute(); }finally{ guideCloudsAt = orig; }
+      guideSetMode('results'); guideSetSnap('half'); renderGuideReport(); guideMarkersDraw(); guidePlanDraw(GUIDE_ANIM_END);
+      await new Promise(ok => setTimeout(ok, 600));
+      const f = map.getSource('guide-anim')._data.features;
+      return {none: guide.res.plan.none, places: guide.res.places.length, mk: guide.markers.length, lines: f.filter(x => x.geometry.type === 'LineString').length,
+        items: document.querySelectorAll('#guideReport .gd-item').length, card: !!document.querySelector('#guideReport .gd-card'),
+        msg: (document.querySelector('#guideReport .gd-none') || {}).textContent, want: t('guide.noGap'), nav: !$('guideNav').hidden};
+    }).catch(e => ({err: String(e)}));
+    if(!none.none || none.places || none.mk || none.lines || none.items || none.card || none.msg !== none.want || none.nav || calls.length !== n0) fail('plan.none ' + JSON.stringify(none));
+    await page.screenshot({path: page.__shot ? page.__shot('ei-aukkoa') : undefined}).catch(() => {});
+    await page.evaluate(() => { guide.res = window.__r0; guide.planFor = null; guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guidePlanDraw(GUIDE_ANIM_END); });
     // Lähikuva: kävelyviiva tieltä paikalle (pääkuva).
     await page.evaluate(() => { const w = map.getSource('guide-anim')._data.features.find(x => x.properties.kind === 'walk').geometry.coordinates;
       map.jumpTo({center: [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2 - 0.0015], zoom: 14}); });

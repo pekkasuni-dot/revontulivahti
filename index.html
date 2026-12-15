@@ -717,8 +717,8 @@
   .gd-mtog svg{transition:transform .2s}
   .gd-mtog[aria-expanded="true"] svg{transform:rotate(180deg)}
   .gd-models td{padding:2px 0 8px}
-  .gd-mrow{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:var(--dim)}
-  .gd-mrow.ok{color:var(--ink)}
+  .gd-mnote{display:block;padding:2px 0 4px;font-size:11.5px;color:var(--dim)}
+  .gd-mrow{display:flex;justify-content:space-between;padding:3px 0;font-size:12.5px;color:var(--ink)}   /* kaikki samalla värillä, kynnyksestä riippumatta (Pekka 15.12.2026) */
   .gd-navb{width:100%;justify-content:center;margin-top:10px}
   .gd-line svg{vertical-align:-2px;margin-right:4px;color:var(--aurora)}
   .gd-det[hidden]{display:none}
@@ -2522,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.513';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.514';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11081,7 +11081,7 @@ function guideDetailHTML(c){
       const mv = b.agree.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
       const btn = mv.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
       row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.t.clearVal', {k: b.agree.k, n: b.agree.n, p: guideCloudPct()})) + (c.unanimous ? '</b>' : ''), btn);
-      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v <= guideCloudPct() ? ' ok' : '') + '"><span>'
+      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow"><span>'
         + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
     }
   }
@@ -11322,7 +11322,7 @@ function guideAreaDetailHTML(c){
   const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen, cm = guide.res.cloudMax;
   const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
   row('guide.t.clear', e(t('guide.t.clearVal', {k: a.k, n: a.n, p: cm})), btn);
-  if(mvs.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mvs.map((v, i) => '<span class="gd-mrow' + (v != null && v <= cm ? ' ok' : '') + '"><span>'
+  if(mvs.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2"><span class="gd-mnote">' + e(t('guide.area.mvNote', {a: fmtClock(a.best.from), b: fmtClock(a.best.to)})) + '</span>' + mvs.map((v, i) => '<span class="gd-mrow"><span>'
     + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
   row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));
   const mv = a.moon.events.map(x => t(x.type === 'rise' ? 'guide.area.moonRise' : 'guide.area.moonSet', {t: fmtClock(x.t)}));

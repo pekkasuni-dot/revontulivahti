@@ -2101,7 +2101,7 @@ const GUIDE_AREA = {
   watchMin: [30, 60, 120], watchDef: 60,   // tarkkailuaika
   cellKm: 3, maxSide: 120,                 // hila 3 km; pitkällä ajoajalla solu kasvaa niin, että hilassa on enintään 120 × 120 solmua
   minWidthKm: 10,                          // vähimmäisleveys (Pekka 15.12.2026): alueeseen mahtuu 10 km:n ympyrä (mallien tarkkuus, katse matalalle pohjoiseen)
-  insideKm: 2,                             // reitin kohde vähintään näin syvällä alueen sisällä (jos alue on niin iso)
+  insideKm: 5,                             // reitin kohde vähintään näin syvällä alueen sisällä (= puolet vähimmäisleveydestä, joten aina löytyy; 15.12.2026: 2 km jätti neulan ja reitin pään reunalle hilan ja tien haun takia)
   fullFrac: 0.5, minModels: 2,             // oletusraja: vähintään puolet malleista, kuitenkin vähintään 2 (jos malleja on 2+)
   isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
   smooth: 2,                               // Chaikin-pehmennyskierrokset
@@ -2281,8 +2281,8 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     if(low.length) ts = low;
     const bs = ts[0];
     const at = cells.filter(idx => kBy[idx * ns + bs] >= need);
-    let kTop = 0, dMin = Infinity, dEst = false;
-    for(const idx of at){ kTop = Math.max(kTop, kBy[idx * ns + bs]); if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; } }
+    let dMin = Infinity, dEst = false;
+    for(const idx of at) if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; }
     // reitin kohde: vähintään insideKm syvällä, lyhyin ajoaika; jos alue on kapeampi, syvin kohta
     const cand = at.map(idx => ({idx, d: dep.get(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
     const pick = deep.length ? deep.sort((a, b) => a.m - b.m || b.d - a.d)[0] : cand.sort((a, b) => b.d - a.d)[0], tgt = pick.idx;
@@ -2292,11 +2292,13 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
     if(dEst) est = true;
     const here = guideInPoly(half, half, poly);   // lähtöpaikka alueella
-    // Pilvisyys malleittain reitin kohteessa: kunkin mallin suurin arvo tarkkailujakson tunneilta (null = jokin tunti puuttuu), kuten Paikat-tilan Säämallit-rivi.
+    // Pilvisyys malleittain reitin kohteessa (neula): kunkin mallin suurin arvo parhaan jakson tunneilta (null = jokin tunti puuttuu), kuten Paikat-tilan Säämallit-rivi.
     const mv = [];
     for(let h = S.j0; h <= S.j1; h++){ const c = sky.at(tp.lat, tp.lon, h); (c ? c.mv : []).forEach((x, m) => { if(mv[m] === undefined) mv[m] = x; else if(mv[m] != null) mv[m] = x == null ? null : Math.max(mv[m], x); }); }
     for(let m = 0; m < n; m++) if(mv[m] === undefined) mv[m] = null;
-    areas.push({lv: 'full', here, k: kTop, n, mv, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
+    // k/n = SAMA suure kuin mallirivit (kohde, paras jakso; 15.12.2026: alueen paras solmu antoi 5/5, vaikka kohteessa yksi malli oli pilvessä)
+    const kT = mv.filter(x => x != null && x <= cloudMax).length;
+    areas.push({lv: 'full', here, k: kT, n, mv, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
       target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
   }
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);

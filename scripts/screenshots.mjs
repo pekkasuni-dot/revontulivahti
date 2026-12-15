@@ -3209,14 +3209,14 @@ const STATES = {
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     await page.evaluate(() => {
       setProTestMode('guide');
-      localStorage.setItem('rv-guide-mode', 'areas'); localStorage.setItem('rv-guide-area-need', '1'); renderGuideModeRows();
+      localStorage.setItem('rv-guide-mode', 'areas'); renderGuideModeRows();
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
       guide.o = {driveMin: 60, window: [17, 29], cloudMax: 90, watch: 60, places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}};
       map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
-    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !$('guideNeedRow').hidden,
+    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !!document.getElementById('guideNeedRow'),
       sel: [...$('guideModeSeg').querySelectorAll('button')].map(b => b.getAttribute('aria-checked')).join()}));
-    if(!dev.mode || !dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
+    if(!dev.mode || dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
     await page.click('#guideBtn'); await page.waitForTimeout(450);
     const form = await page.evaluate(() => ({watch: !$('guideWatchBox').hidden && $('guideWatchSeg').querySelectorAll('button').length, places: !$('guidePlacesBox').hidden}));
     if(form.watch !== 3 || form.places) fail('syötteet ' + JSON.stringify(form));

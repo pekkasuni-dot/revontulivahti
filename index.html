@@ -1930,11 +1930,9 @@
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
     <!-- Guide-analyysin tila (päätös 165, 15.12.2026; kääntämätön testiteksti, vain DEV_TOOLS + Guide-taso): Paikat (päätökset 153, 158, 159)
-         tai Alueet (rv-guide-mode), Alueet-tilan mallien raja (rv-guide-area-need: ½ = vähintään puolet, oletus). -->
+         tai Alueet (rv-guide-mode). -->
     <div class="set-row" id="guideModeRow" hidden><span id="guideModeLabel">Guide-analyysi</span>
       <div class="seg" id="guideModeSeg" role="radiogroup" aria-labelledby="guideModeLabel"></div></div>
-    <div class="set-row" id="guideNeedRow" hidden><span id="guideNeedLabel">Alueet: malleja</span>
-      <div class="seg" id="guideNeedSeg" role="radiogroup" aria-labelledby="guideNeedLabel"></div></div>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2524,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.510';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.511';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11233,14 +11231,13 @@ $('guideReport').addEventListener('click', e => {
    Paikat-tilan rinnalla; valinta Kehittäjä-näkymässä (rv-guide-mode, vain DEV_TOOLS). Laskenta AuroraCore.guideAreasAnalyze, ajoajan raja
    reitti-Workerin isokronista (/isokroni, enintään 60 min; pidemmät ja Workerin virhe -> linnuntiearvio). Tulos vain muistissa. Alueet
    näkyvät r.places-taulukossa näennäispaikkoina (kind 'area', kohde = reitin päätepiste), joten merkit, selaus ja rajaus ovat Paikat-tilan. */
-const GUIDE_MODE_KEY = 'rv-guide-mode', GUIDE_NEED_KEY = 'rv-guide-area-need';
+const GUIDE_MODE_KEY = 'rv-guide-mode';
 const GUIDE_AREA_STYLE = {fill: '#5CB8FF', fillOp: 0.2, fillOpSel: 0.34, line: '#5CB8FF',   // Sunin sininen --info (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
   lineOp: 0.85, route: '#3DF2A0'};
 function guideAreasOn(){ if(!DEV_TOOLS) return false; try{ return localStorage.getItem(GUIDE_MODE_KEY) === 'areas'; }catch(e){ return false; } }
-function guideAreaNeedSetting(){ try{ const v = localStorage.getItem(GUIDE_NEED_KEY); return v && /^[1-9]$/.test(v) ? +v : 'half'; }catch(e){ return 'half'; } }
 function renderGuideModeRows(){
   const show = DEV_TOOLS && guideOn();
-  $('guideModeRow').hidden = !show; $('guideNeedRow').hidden = !show || !guideAreasOn();
+  $('guideModeRow').hidden = !show;
   if(!show) return;
   const pick = (key, v) => {
     haptic.selection();
@@ -11250,7 +11247,6 @@ function renderGuideModeRows(){
     renderGuideModeRows();
   };
   renderSeg($('guideModeSeg'), [['places', 'Paikat'], ['areas', 'Alueet']], guideAreasOn() ? 'areas' : 'places', v => pick(GUIDE_MODE_KEY, v));
-  renderSeg($('guideNeedSeg'), [['half', '½'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], guideAreaNeedSetting(), v => pick(GUIDE_NEED_KEY, v));
 }
 // Isokronit reitti-Workerista: 15 min välein enintään 60 min. null = ei saatu (ajoajat arvioina).
 async function guideIsoLoad(o, limit){
@@ -11281,7 +11277,7 @@ function guideComputeAreas(partial){
   const t0 = performance.now();
   nightPinning = true;
   let r;
-  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial, need: guideAreaNeedSetting()}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt}, guide.iso && guide.iso.r); }
+  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt}, guide.iso && guide.iso.r); }
   finally{ nightPinning = false; }
   if(r.kind === 'loading') return false;
   r.origin = o; r.iso = guide.iso;

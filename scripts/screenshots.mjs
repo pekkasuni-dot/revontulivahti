@@ -3167,6 +3167,11 @@ const STATES = {
     if(!(await routeOn())) fail('reitti katosi näkyvyysanalyysin jälkeen');
     if(!r.walks || String(r.col).toUpperCase() !== '#FFFFFF' || !r.dash) fail('kävelyviiva ' + JSON.stringify(r));
     if(LANG === 'fi' && !/linnuntietä/.test(r.note)) fail('huomautus ' + r.note);
+    // 15.12.2026 (Pekka): kun mikään malli ei näytä aukkoa (plan.none), reitti haetaan ja piirretään silti listan paikoille.
+    await page.evaluate(() => { guide.res.plan.none = true; guide.res.route = null; guidePlanDraw(GUIDE_ANIM_END); guideRouteLoad(guide.res); });
+    await page.waitForFunction(() => guide.res.route, null, {timeout: 15000}).catch(() => fail('reittiä ei haettu, kun plan.none'));
+    if(!(await routeOn())) fail('reitti ei näy, kun plan.none');
+    await page.evaluate(() => { guide.res.plan.none = false; });
     await page.evaluate(() => { guide.snap = 'small'; guideApplyHeight(guideSnapPx('small')); guideFit && guideFit(); }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({path: page.__shot ? page.__shot('koko') : undefined}).catch(() => {});

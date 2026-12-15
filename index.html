@@ -2504,7 +2504,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.500';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.501';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10732,7 +10732,8 @@ function guideRadiusKm(r){ return r.blocks.length ? Math.max(...r.blocks.map(b =
 // Nauhan geometria: polut [lon, lat] ja kunkin helmen kohta polulla (km).
 function guideRibbonGeom(r){
   const p = r.plan;
-  if(!p || p.none || !p.beads.length) return null;
+  // 15.12.2026 (Pekka): nauha myös, kun mikään suunta ei näytä aukkoa (plan.none): helmet ovat silti listassa numeroituina ajoaikoineen.
+  if(!p || !p.beads.length) return null;
   const d = (a, b) => AuroraCore.distKm(a[1], a[0], b[1], b[0]), o = [r.origin.lon, r.origin.lat];
   const bs = p.beads.slice().sort((a, b) => a.num - b.num), pts = bs.map(c => [c.lon, c.lat]);
   const rt = r.route && r.route.main;
@@ -10807,7 +10808,7 @@ async function guideRouteGetLegs(pts){
 }
 // Haetaan analyysin jälkeen taustalla: nauha + varasuunnitelman haara (pääreitin jälkeen, ei samaan aikaan). Epäonnistuessa jää linnuntie.
 function guideRouteLoad(r){
-  if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || r.plan.none || !r.plan.beads.length) return;
+  if(!ROUTE_API || !r || r.kind !== 'ok' || !r.plan || !r.plan.beads.length) return;   // myös plan.none (15.12.2026)
   const p = r.plan, k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];   // lähtö ~100 m tarkkuudella
   const main = [o].concat(p.beads.slice().sort((a, b) => a.num - b.num).map(c => [c.lon, c.lat]));
   (async () => [await guideRouteGetLegs(main), p.backup ? await guideRouteGet([o, [p.backup.place.lon, p.backup.place.lat]]) : null])().then(([m, b]) => {

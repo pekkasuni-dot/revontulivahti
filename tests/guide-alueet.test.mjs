@@ -100,6 +100,15 @@ test('k/n = mallirivit kohteessa; kohde vähintään insideKm reunasta', () => {
   }
 });
 
+test('maa-alue: kohde maalla, kokonaan merellä oleva alue pois (Pekka 15.12.2026)', () => {
+  const c = (lat, lon) => Math.abs(lat - 66.9) < 0.15 && Math.abs(lon - 25.73) < 0.6 ? 10 : 95;
+  const half = {...src(c), land: lat => lat < 66.85};          // alueen eteläosa maata
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, half);
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas) assert.ok(a.target.lat < 66.85, 'kohde maalla');
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, {...src(c), land: () => false}).areas.length, 0);
+});
+
 test('alle 10 km² palat karsitaan', () => {
   // yksi selkeä 0,02°-ruutu (~2 km) -> korkeintaan yhden hilasolmun alue
   const c = (lat, lon) => Math.abs(lat - 66.8) < 0.011 && Math.abs(lon - 25.73) < 0.021 ? 0 : 95;

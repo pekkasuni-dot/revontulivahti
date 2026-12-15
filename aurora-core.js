@@ -2206,7 +2206,7 @@ function guideSegDist(p, a, b){
   const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
-/* Alueet-analyysi. o = {driveMin, window, cloudMax, watch, need, partial}; src kuten guideAnalyze; iso = isokronit (guideIsoReach) tai null.
+/* Alueet-analyysi. o = {driveMin, window, cloudMax, watch, need, partial}; src kuten guideAnalyze (+ land(lat, lon) -> bool, valinnainen); iso = isokronit (guideIsoReach) tai null.
    Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, need, models, est, head, areas: [...], polys: [GeoJSON-monikulmiot]}
    tai {kind: 'loading' | 'nowindow'}. Alue: {lv, k, n, km2, poly, best: {from, to}, driveMin, driveEst, target: {lat, lon}, moon: {up, events}}. */
 function guideAreasAnalyze(origin, o, now, src, iso){
@@ -2280,7 +2280,10 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     const low = ts.filter(s => moonAlt[s] <= NIGHT_CFG.moonHorizon);
     if(low.length) ts = low;
     const bs = ts[0];
-    const at = cells.filter(idx => kBy[idx * ns + bs] >= need);
+    // Maalla (Pekka 15.12.2026): reitin kohde vain maalla olevista solmuista; alue ilman maata pois (src.land puuttuu -> ei tarkistusta)
+    const isLand = idx => { const p = toLL(idx % N, Math.floor(idx / N)); return src.land(p.lat, p.lon); };
+    const at = cells.filter(idx => kBy[idx * ns + bs] >= need && (!src.land || isLand(idx)));
+    if(!at.length) continue;
     let dMin = Infinity, dEst = false;
     for(const idx of at) if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; }
     // reitin kohde: vähintään insideKm syvällä, lyhyin ajoaika; jos alue on kapeampi, syvin kohta

@@ -2522,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.514';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.515';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10693,8 +10693,10 @@ async function guideRun(){
     await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // tilateksti näkyviin ennen laskentaa
     const w0 = performance.now();
     const isoP = ar ? guideIsoLoad(guideOrigin(), guide.o.driveMin) : null;   // päätös 165: isokroni rinnakkain mallien kanssa
+    const landP = ar ? loadKunnat() : null;   // maa-alue (kuntarajat FI/SE/NO): alueen kohde maalla, jotta reitti löytyy (Pekka 15.12.2026)
     await guideLoadGrids();
     guide.iso = ar ? await isoP : null;
+    guide.land = ar ? await landP : null;
     for(let i = 0; i < 240 && !(done = guideCompute()); i++) await sleep(250);   // mallien pilviaskeleet latautuvat (enintään 60 s)
     if(!done) done = guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
     guide.wait = performance.now() - w0;
@@ -11270,6 +11272,13 @@ async function guideIsoLoad(o, limit){
     await new Promise(ok => setTimeout(ok, wait));
   }
 }
+// Maa-alueen tarkistus kuntarajoista (FI/SE/NO; rannikon lähivedet osin mukana yleistyksen takia). Lähtöpaikka aineiston
+// ulkopuolella (tai aineisto ei latautunut) -> ei tarkistusta. Muualla kuntarajaton = meri tai muu maa (ei ajettavissa täältä).
+function guideLandFn(o){
+  const d = guide.land;
+  if(!d || !AuroraCore.kuntaAt(d, o.lat, o.lon)) return null;
+  return (lat, lon) => !!AuroraCore.kuntaAt(d, lat, lon);
+}
 function guideComputeAreas(partial){
   const o = guideOrigin();
   if(!o) return true;
@@ -11278,7 +11287,7 @@ function guideComputeAreas(partial){
   const t0 = performance.now();
   nightPinning = true;
   let r;
-  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt}, guide.iso && guide.iso.r); }
+  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt, land: guideLandFn(o)}, guide.iso && guide.iso.r); }
   finally{ nightPinning = false; }
   if(r.kind === 'loading') return false;
   r.origin = o; r.iso = guide.iso;

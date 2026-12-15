@@ -55,7 +55,7 @@ test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa
   const a = r.areas[0];
   assert.equal(a.k, 3); assert.equal(a.n, 5);
   assert.ok(a.target.lat > 66.7);
-  assert.ok(a.km2 >= A.GUIDE_AREA.minKm2);
+  assert.ok(a.km2 >= Math.PI * (A.GUIDE_AREA.minWidthKm / 2) ** 2);
   assert.ok(a.driveEst);                                     // ilman isokronia ajoaika arviona
   for(const ring of a.poly) for(const q of ring) assert.ok(A.distKm(ROV.lat, ROV.lon, q[1], q[0]) < 60 / 60 * A.GUIDE.kmh / A.GUIDE.detour + 8);
   assert.ok(a.best.to - a.best.from === 3600e3);
@@ -77,6 +77,12 @@ test('tarkkailuaika: selkeää vain tuntiarvossa 21 (20.30–21.30) -> 1 h kelpa
   const c2 = (lat, lon, at) => lat > 66.7 && at.getHours() >= 21 && at.getHours() <= 22 ? 10 : 95;   // 20.30–22.30 -> 2 h kelpaa
   assert.ok(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c2)).areas.length >= 1);
   assert.equal(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c)).areas.length, 0);
+});
+
+test('kapea suikale (alle 10 km leveä) karsitaan, vaikka pinta-ala on suuri; leveä kelpaa', () => {
+  const strip = w => (lat, lon) => Math.abs(lat - 66.85) < w && Math.abs(lon - 25.73) < 0.8 ? 0 : 95;   // ~70 km pitkä
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, src(strip(0.03))).areas.length, 0);           // ~6,7 km leveä
+  assert.ok(A.guideAreasAnalyze(ROV, opts(), NOW2, src(strip(0.09))).areas.length >= 1);           // ~20 km leveä
 });
 
 test('alle 10 km² palat karsitaan', () => {

@@ -145,6 +145,18 @@ test('kartan alue = parhaalla jaksolla kelpaava osa (Pekka 15.12.2026)', () => {
   }
 });
 
+test('paras aika = pienin alueen mediaanipilvisyys, kellonajasta riippumatta; alle 2 %-yks. ero = tasapeli -> aikaisin', () => {
+  // alue kelpaa koko illan; klo 21–22 pilvisyys 40 %, klo 23–00 10 %, muulloin 50 %
+  const c = v => (lat, lon, at) => lat > 66.7 ? v(at.getHours()) : 95;
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 40 : 50)));
+  assert.ok(r.areas.length >= 1);
+  assert.equal(r.areas[0].best.from.getTime(), new Date(2026, 11, 10, 22, 30).getTime());   // 22.30–23.30 = tuntiarvo 23 (aikaisin 10 %:n jaksoista)
+  assert.equal(r.areas[0].cloud, 10);
+  // 11 % klo 21–22 ja 10 % klo 23–00: ero alle 2 -> aikaisempi (kuu huomioiden; testipäivänä sama kuun tila)
+  const r2 = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 11 : 50)));
+  assert.ok(r2.areas[0].best.from.getTime() < r.areas[0].best.from.getTime());
+});
+
 test('järjestys: lähin ajoaika ensin, tasapelissä suurin', () => {
   // kaksi aluetta: pieni lähellä pohjoisessa, iso kauempana etelässä
   const c = (lat, lon) => (Math.abs(lat - 66.75) < 0.1 && Math.abs(lon - 25.73) < 0.25) || (Math.abs(lat - 66.1) < 0.12 && Math.abs(lon - 25.73) < 0.5) ? 10 : 95;

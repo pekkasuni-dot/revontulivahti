@@ -2106,7 +2106,7 @@ const GUIDE_AREA = {
   isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
   smooth: 2,                               // Chaikin-pehmennyskierrokset
   maxAreas: 8,
-  bestFrac: 0.9,                           // paras jakso: vähintään 90 % kattavimman jakson solmuista = tasapeli (aikaisin, kuu alempana)
+  bestTiePct: 2,                           // Alueet: alueen mediaanipilvisyys enintään 2 %-yks. huonompi = tasapeli (Pekka 15.12.2026, OLETUS)
 };
 // Mallien vähimmäismäärä: setting = 'half' (oletus) tai kokonaisluku (Kehittäjä-näkymä); n = mallien määrä.
 function guideAreaNeed(n, setting){
@@ -2338,9 +2338,11 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     }
     return areas;
   };
-  // 1) Liitoskomponentit solmuista, jotka kelpaavat JOLLAIN jaksolla; 2) komponentille selkein jakso (eniten kelpaavia solmuja; >= bestFrac
-  // yhtä kattavat tasapeliä: kuu horisontin alla, sitten aikaisin); 3) kartalle vain SILLÄ jaksolla kelpaava osa (kuten PR 380).
-  // Paras aika on pilvisyyden kannalta selkein jakso käyttäjän aikaikkunassa kellonajasta riippumatta (Pekka 15.12.2026).
+  // 1) Liitoskomponentit solmuista, jotka kelpaavat JOLLAIN jaksolla; 2) komponentille selkein jakso; 3) kartalle vain SILLÄ jaksolla
+  // kelpaava osa (kuten PR 380). Selkein jakso (Pekka 15.12.2026): pienin alueen mediaanipilvisyys = mediaanin keskiarvo niissä komponentin
+  // solmuissa, jotka kelpaavat jaksolla, ja jakson tuntiarvoissa; kellonaika ei vaikuta. Enintään bestTiePct prosenttiyksikköä huonommat
+  // ovat tasapeliä: ensin jaksot, joiden aikana kuu on horisontin alla, sitten aikaisin. Jos valitun jakson alue karsiutuu (leveys, maa),
+  // kokeillaan seuraavaa.
   const ok = new Uint8Array(N * N * ns), v = new Float32Array(N * N).fill(-1);
   for(let idx = 0; idx < N * N; idx++){
     if(Number.isNaN(drive[idx])) continue;
@@ -2353,16 +2355,25 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     if(polyKm2(comp) < minKm2) continue;
     const cells = cellsIn(comp, v);
     if(!cells.length) continue;
-    const cnt = new Array(ns).fill(0);
-    for(const idx of cells) for(let s = 0; s < ns; s++) cnt[s] += ok[idx * ns + s];
-    const top = Math.max(...cnt);
-    if(!top) continue;
-    let ts = cnt.map((c, s) => c >= A.bestFrac * top ? s : -1).filter(s => s >= 0);
-    const low = ts.filter(s => moonAlt[s] <= NIGHT_CFG.moonHorizon);
-    if(low.length) ts = low;
-    const bs = ts[0], w = new Float32Array(N * N).fill(-1);
-    for(const idx of cells) w[idx] = ok[idx * ns + bs];
-    areas.push(...areasFrom(w, starts[bs]));
+    const score = new Array(ns).fill(Infinity);
+    for(let s = 0; s < ns; s++){
+      const S = starts[s];
+      let sum = 0, c = 0;
+      for(const idx of cells) if(ok[idx * ns + s]) for(let h = S.j0; h <= S.j1; h++){ const q = idx * T + h; if(!Number.isNaN(med[q])){ sum += med[q]; c++; } }
+      if(c) score[s] = sum / c;
+    }
+    const left = new Set(score.map((x, s) => Number.isFinite(x) ? s : -1).filter(s => s >= 0));
+    while(left.size){
+      const top = Math.min(...[...left].map(s => score[s]));
+      let ts = [...left].filter(s => score[s] <= top + A.bestTiePct).sort((a, b) => a - b);
+      const low = ts.filter(s => moonAlt[s] <= NIGHT_CFG.moonHorizon);
+      if(low.length) ts = low;
+      const bs = ts[0], w = new Float32Array(N * N).fill(-1);
+      for(const idx of cells) w[idx] = ok[idx * ns + bs];
+      const got = areasFrom(w, starts[bs]);
+      if(got.length){ areas.push(...got); break; }
+      left.delete(bs);
+    }
   }
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
   const shown = areas.slice(0, A.maxAreas);

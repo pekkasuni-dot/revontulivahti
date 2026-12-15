@@ -11,3 +11,8 @@ Guiden reittinauha oikeana ajoreittinä (8.12.2026). `GET /reitti?p=lon,lat;lon,
 - Kiintiö (ilmainen taso): 2 000 reittiä / vrk, 40 / min. Guide käyttää 1–2 hakua analyysia kohti. Ennen Guiden myyntiä tarkistetaan
   kaupallinen käyttö (HeiGITin maksullinen taso tai oma OSRM/Valhalla).
 - Yksityisyys: sovellus pyöristää lähtöpisteen 3 desimaaliin (~100 m), Worker kaikki pisteet 4 desimaaliin; Workers Logs pois.
+
+## Isokronit (päätös 165, 15.12.2026)
+`GET /isokroni?p=lon,lat&min=15,30,45,60` -> `{r: [{min, polys: [[ulkorengas, reiät...]]}]}` (ORS isochrones, `driving-car`).
+Julkisen rajapinnan yläraja 60 min ja 10 väliä. Käyttäjä: Guiden Alueet-tila (ARCHITECTURE.md §9.13). Uusi versio julkaistaan
+käsin `deploy-reitti.yml`:llä mainista.

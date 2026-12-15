@@ -1994,6 +1994,19 @@ function guidePlan(origin, pool, blocks, win, now, sky){
    src = {cloudsAt | cloudAt, kpBlockAt}. Palauttaa {kind: 'ok'|'nowindow'|'loading', ...}.
    1) rajaus ajoajan (arvio) sisään, talvitiesuodatus, alle 300 m omasta piiloon  2) vaihe 1: suunta (guidePlan)
    3) vaihe 2: alueen paikat kokeilujärjestyksessä (places = nauhan helmet, + varasuunnitelman paikka)  4) omat paikat omina listoinaan. */
+// Yön otsikko (päätös 142): Kp-pohjainen % (kuten Tänä yönä), pimeä aika ja kuu lähtöpaikassa. Yhteinen Paikat- ja Alueet-tilalle (päätös 165).
+function guideHead(origin, win, times, now, src){
+  const omlat = magLat(origin.lat, origin.lon);
+  let kpPct = null, kp = null, moonUp = false;
+  win.hours.forEach((t, i) => {
+    const blk = src.kpBlockAt(times[i]);
+    if(blk){ const p = kpVisibility(blk.kp, omlat).p; if(kpPct == null || p > kpPct){ kpPct = p; kp = blk.kp; } }
+    if(moonPos(times[i], origin.lat, origin.lon).alt > 0) moonUp = true;
+  });
+  const dp = darkPeriod(origin.lat, origin.lon, now);
+  return {kpPct: kpPct == null ? null : Math.round(kpPct), kp, dark: dp.none ? null : {from: dp.all ? null : dp.from || null, to: dp.all ? null : dp.to || null, all: !!dp.all},
+    moon: Math.round(moonPos(times[Math.floor(win.hours.length / 2)], origin.lat, origin.lon).illum * 100), moonUp};
+}
 function guideAnalyze(origin, own, pre, o, now, src){
   const win = guideWindow(o.window, now, origin.lat, origin.lon);
   if(!win) return {kind: 'nowindow'};
@@ -2070,20 +2083,218 @@ function guideAnalyze(origin, own, pre, o, now, src){
   ownIn.sort((a, b) => R(b) - R(a)); far.sort((a, b) => R(b) - R(a));
   ownIn.forEach(c => { c.num = beads.indexOf(c) + 1 || null; });
   const top = c => c.best ? Math.max(c.best.pct == null ? 0 : c.best.pct, c.best.pct1 == null ? 0 : c.best.pct1) : 0;
-  // yön otsikko (päätös 142): Kp-pohjainen % (kuten Tänä yönä), pimeä aika ja kuu lähtöpaikassa
-  const omlat = magLat(origin.lat, origin.lon);
-  let kpPct = null, kp = null, moonUp = false;
-  win.hours.forEach((t, i) => {
-    const blk = src.kpBlockAt(times[i]);
-    if(blk){ const p = kpVisibility(blk.kp, omlat).p; if(kpPct == null || p > kpPct){ kpPct = p; kp = blk.kp; } }
-    if(moonPos(times[i], origin.lat, origin.lon).alt > 0) moonUp = true;
-  });
-  const dp = darkPeriod(origin.lat, origin.lon, now);
-  const head = {kpPct: kpPct == null ? null : Math.round(kpPct), kp, dark: dp.none ? null : {from: dp.all ? null : dp.from || null, to: dp.all ? null : dp.to || null, all: !!dp.all},
-    moon: Math.round(moonPos(times[Math.floor(win.hours.length / 2)], origin.lat, origin.lon).illum * 100), moonUp};
+  const head = guideHead(origin, win, times, now, src);
   return {kind: 'ok', win, limit, cloudMax, head, blocks, plan, places: beads, ownIn, ownFar: far, models: sky.models, roadFilter: filterRoad,
     allWeak: !!plan && (plan.none || (beads.length > 0 && beads.every(c => visClass(top(c)) === 'weak'))),
     counts: {pre: nPre, crude: nRange, road: nRoad, thinned: nThin, scored: nScored, pool: pool.length, shown: beads.length, blocks: blocks.filter(b => b.used).length, blocksAll: blocks.length, samples: sky.samples}};
+}
+
+/* ══ GUIDE, ALUEET-TILA (päätös 165, 15.12.2026, ARCHITECTURE.md §9.13) ══
+   Paikat-tilan (päätökset 153, 158, 159) rinnalla, valinta Kehittäjä-näkymässä. Ei esilaskettuja paikkoja: kartalle alueet sen
+   muotoisina kuin pilvitilanne on. Hilasolmu (GUIDE_AREA.cellKm) kelpaa, kun vähintään `need` mallia näyttää pilvisyyttä enintään
+   käyttäjän ylärajan (päätös 164) KOKO tarkkailuajan (30 min / 1 h / 2 h) yhtäjaksoisesti samalla jaksolla; jakso alkaa aikaisintaan
+   perilletuloajasta (ajoaika isokronista tai arviona) ja päättyy aikaikkunan sisällä. Tuntiarvo kuvaa väliä tunti ± 30 min.
+   Kelpaavat solmut -> ääriviivat (marching squares, reunat interpoloituina kuten pilvitasossa) -> alle minKm2 palat pois -> pehmennys.
+   Ajoajan raja: solmut, joihin ei ehdi, saavat arvon -1, joten raja kulkee isokronia pitkin hilan tarkkuudella.
+   Kaikki arvot OLETUS-arvoja (Pekka testaa); yksi taso (Pekka 15.12.: ei haaleita alueita), mallien raja säädettävissä Kehittäjä-näkymässä. */
+const GUIDE_AREA = {
+  watchMin: [30, 60, 120], watchDef: 60,   // tarkkailuaika
+  cellKm: 3, maxSide: 120,                 // hila 3 km; pitkällä ajoajalla solu kasvaa niin, että hilassa on enintään 120 × 120 solmua
+  minKm2: 10,                              // pienemmät palat pois
+  insideKm: 2,                             // reitin kohde vähintään näin syvällä alueen sisällä (jos alue on niin iso)
+  fullFrac: 0.5, minModels: 2,             // oletusraja: vähintään puolet malleista, kuitenkin vähintään 2 (jos malleja on 2+)
+  isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
+  smooth: 2,                               // Chaikin-pehmennyskierrokset
+  maxAreas: 8,
+  bestFrac: 0.9,                           // paras jakso: vähintään 90 % kattavimman jakson solmuista = tasapeli (aikaisin, kuu alempana)
+};
+// Mallien vähimmäismäärä: setting = 'half' (oletus) tai kokonaisluku (Kehittäjä-näkymä); n = mallien määrä.
+function guideAreaNeed(n, setting){
+  if(!(n > 0)) return 1;
+  const s = +setting;
+  if(Number.isInteger(s) && s > 0) return Math.min(s, n);
+  return Math.max(Math.min(GUIDE_AREA.minModels, n), Math.ceil(n * GUIDE_AREA.fullFrac));
+}
+/* Tarkkailujakson alkuhetket 30 min välein: {s, e, j0, j1} = jakso [s, e] ja tuntinäytteet j0..j1 (indeksit win.hours + extra),
+   joiden väli (tunti ± 30 min) leikkaa jakson. Jakso päättyy viimeistään aikaikkunan lopussa. */
+function guideAreaStarts(win, watchMin){
+  const M = 30 * 60e3, W = watchMin * 60e3, from = win.from.getTime(), to = win.to.getTime();
+  const T = win.hours.map(t => t.getTime()); T.push(win.extra.getTime());
+  const out = [];
+  for(let s = Math.ceil(from / M) * M; s + W <= to; s += M){
+    let j0 = -1, j1 = -1;
+    for(let j = 0; j < T.length; j++) if(T[j] - M < s + W && T[j] + M > s){ if(j0 < 0) j0 = j; j1 = j; }
+    if(j0 >= 0) out.push({s, e: s + W, j0, j1});
+  }
+  return out;
+}
+// Piste monikulmiossa (rengas [[x, y], ...], parillinen-pariton sääntö).
+function guideInRing(x, y, ring){
+  let ins = false;
+  for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+    const a = ring[i], b = ring[j];
+    if((a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]) ins = !ins;
+  }
+  return ins;
+}
+function guideInPoly(x, y, poly){ if(!guideInRing(x, y, poly[0])) return false; for(let k = 1; k < poly.length; k++) if(guideInRing(x, y, poly[k])) return false; return true; }
+/* Ajoaika pisteeseen: iso = [{min, polys: [[ulkorengas, reiät...] lon/lat]}] nousevassa järjestyksessä (reitityspalvelun isokronit) tai null.
+   Isokronin sisällä aika = pienimmän sisältävän välin yläraja (varovainen). Isokronin ulkopuolella: jos ajoaika on yli isokronin ylärajan,
+   linnuntie-ARVIO (vähintään ylärajan verran, est: true); muuten ei ehdi. Ilman isokronia kaikki arviona. Palauttaa {min, est} tai null. */
+function guideIsoReach(limit, iso){
+  const top = iso && iso.length ? iso[iso.length - 1].min : 0;
+  return (lat, lon, km) => {
+    if(top){
+      for(const r of iso){ if(r.min > limit) break; for(const poly of r.polys) if(guideInPoly(lon, lat, poly)) return {min: r.min, est: false}; }
+      if(limit <= top) return null;
+    }
+    const e = guideDriveEstMin(km);
+    return e <= limit ? {min: Math.max(top, e), est: true} : null;
+  };
+}
+/* Ääriviivat (marching squares) hilasta v (nx × ny, rivi j = pohjoiseen) tasolle thr. Hilan ulkopuoli = -1 -> renkaat sulkeutuvat.
+   Renkaat hilakoordinaateissa [i, j], kelpaava alue vasemmalla: ulkorenkaat vastapäivään (ala > 0), reiät myötäpäivään. Satulapisteessä
+   ratkaisee ruudun keskiarvo. */
+function guideContours(v, nx, ny, thr){
+  const f = (i, j) => i < 0 || j < 0 || i >= nx || j >= ny ? -1 : v[j * nx + i];
+  const segs = new Map();
+  for(let j = -1; j < ny; j++) for(let i = -1; i < nx; i++){
+    const c = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]], fv = c.map(p => f(p[0], p[1])), ins = fv.map(x => x >= thr);
+    if(ins[0] === ins[1] && ins[1] === ins[2] && ins[2] === ins[3]) continue;
+    const keys = ['h' + i + ',' + j, 'v' + (i + 1) + ',' + j, 'h' + i + ',' + (j + 1), 'v' + i + ',' + j], X = [];
+    for(let e = 0; e < 4; e++){
+      const a = e, b = (e + 1) % 4;
+      if(ins[a] === ins[b]) continue;
+      const t = (thr - fv[a]) / (fv[b] - fv[a]);
+      X.push({key: keys[e], pt: [c[a][0] + (c[b][0] - c[a][0]) * t, c[a][1] + (c[b][1] - c[a][1]) * t], out: ins[a]});
+    }
+    const centerIn = (fv[0] + fv[1] + fv[2] + fv[3]) / 4 >= thr;
+    X.forEach((p, k) => {
+      if(!p.out) return;
+      const q = X.length === 2 ? X[1 - k] : X[(k + (centerIn ? 1 : X.length - 1)) % X.length];
+      segs.set(p.key, {to: q.key, a: p.pt});
+    });
+  }
+  const rings = [], seen = new Set();
+  for(const start of segs.keys()){
+    if(seen.has(start)) continue;
+    const ring = [];
+    for(let k = start; k && !seen.has(k); ){ seen.add(k); const s = segs.get(k); if(!s) break; ring.push(s.a); k = s.to; }
+    if(ring.length >= 3) rings.push(ring);
+  }
+  return rings;
+}
+function guideRingArea(r){ let a = 0; for(let i = 0, j = r.length - 1; i < r.length; j = i++) a += (r[j][0] * r[i][1] - r[i][0] * r[j][1]); return a / 2; }
+// Renkaat monikulmioiksi [ulko, reiät...]: reikä kuuluu pienimpään ulkorenkaaseen, joka sisältää sen.
+function guidePolys(rings){
+  const outs = rings.filter(r => guideRingArea(r) > 0).map(r => ({poly: [r], a: guideRingArea(r)})).sort((x, y) => x.a - y.a);
+  for(const h of rings.filter(r => guideRingArea(r) < 0)){
+    const o = outs.find(o => guideInRing(h[0][0], h[0][1], o.poly[0]));
+    if(o) o.poly.push(h);
+  }
+  return outs.map(o => o.poly);
+}
+function guideChaikin(r, n){
+  for(let k = 0; k < n; k++){
+    const o = [];
+    for(let i = 0; i < r.length; i++){ const a = r[i], b = r[(i + 1) % r.length]; o.push([a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25], [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75]); }
+    r = o;
+  }
+  return r;
+}
+function guideSegDist(p, a, b){
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+/* Alueet-analyysi. o = {driveMin, window, cloudMax, watch, need, partial}; src kuten guideAnalyze; iso = isokronit (guideIsoReach) tai null.
+   Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, need, models, est, head, areas: [...], polys: [GeoJSON-monikulmiot]}
+   tai {kind: 'loading' | 'nowindow'}. Alue: {lv, k, n, km2, poly, best: {from, to}, driveMin, driveEst, target: {lat, lon}, moon: {up, events}}. */
+function guideAreasAnalyze(origin, o, now, src, iso){
+  const A = GUIDE_AREA, win = guideWindow(o.window, now, origin.lat, origin.lon);
+  if(!win) return {kind: 'nowindow'};
+  const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), watch = A.watchMin.includes(+o.watch) ? +o.watch : A.watchDef;
+  const cloudMax = guideCloudMax(o.cloudMax), t0 = now.getTime(), times = guideTimes(win, now), sky = guideSky(src, times, !!o.partial, cloudMax);
+  const starts = guideAreaStarts(win, watch), ns = starts.length, head = guideHead(origin, win, times, now, src);
+  const maxKm = limit / 60 * GUIDE.crudeKmh, cell = Math.max(A.cellKm, 2 * maxKm / A.maxSide), half = Math.ceil(maxKm / cell) + 1, N = 2 * half + 1;
+  const kmLat = 111.195, kmLon = 111.195 * Math.cos(origin.lat * Math.PI / 180);
+  const toLL = (i, j) => ({lat: origin.lat + (j - half) * cell / kmLat, lon: origin.lon + (i - half) * cell / kmLon});
+  const reach = guideIsoReach(limit, iso), v = new Float32Array(N * N).fill(-1), drive = new Float32Array(N * N).fill(NaN);
+  const estAt = new Uint8Array(N * N), kBy = new Uint8Array(N * N * Math.max(1, ns));
+  let est = false;
+  const base = {mode: 'areas', win, limit, watch, cloudMax, head, cellKm: cell};
+  if(!ns) return {kind: 'ok', ...base, need: 0, models: 0, est: false, areas: [], polys: [], short: true};
+  for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){
+    const km = Math.hypot(i - half, j - half) * cell;
+    if(km > maxKm) continue;
+    const p = toLL(i, j), r = reach(p.lat, p.lon, km), idx = j * N + i;
+    if(!r) continue;
+    drive[idx] = r.min; estAt[idx] = r.est ? 1 : 0; v[idx] = 0;
+    const arrive = t0 + r.min * 60e3, cs = [];
+    for(let h = 0; h < times.length; h++) cs.push(sky.at(p.lat, p.lon, h));
+    if(sky.loading) continue;
+    let kmax = 0;
+    for(let s = 0; s < ns; s++){
+      const S = starts[s];
+      if(S.s < arrive) continue;
+      let nm = 0;
+      for(let h = S.j0; h <= S.j1; h++) if(cs[h]) nm = Math.max(nm, cs[h].mv.length);
+      let k = 0;
+      for(let m = 0; m < nm; m++){
+        let ok = true;
+        for(let h = S.j0; h <= S.j1 && ok; h++){ const c = cs[h]; ok = !!c && c.mv[m] != null && c.mv[m] <= cloudMax; }
+        if(ok) k++;
+      }
+      kBy[idx * ns + s] = k;
+      if(k > kmax) kmax = k;
+    }
+    v[idx] = kmax;
+  }
+  if(sky.loading) return {kind: 'loading', win};
+  const n = sky.models, need = guideAreaNeed(n, o.need);
+  // kuun korkeus lähtöpaikassa jakson keskellä (tasapelissä valitaan jakso, jolloin kuu on alempana)
+  const moonAlt = starts.map(S => moonPos(new Date((S.s + S.e) / 2), origin.lat, origin.lon).alt);
+  const polysG = guidePolys(guideContours(v, N, N, need - 0.5)), areas = [];
+  for(const poly of polysG){
+    const km2 = (guideRingArea(poly[0]) + poly.slice(1).reduce((s, h) => s + guideRingArea(h), 0)) * cell * cell;
+    if(km2 < A.minKm2) continue;
+    let i0 = N, i1 = 0, j0 = N, j1 = 0;
+    for(const q of poly[0]){ i0 = Math.min(i0, Math.floor(q[0])); i1 = Math.max(i1, Math.ceil(q[0])); j0 = Math.min(j0, Math.floor(q[1])); j1 = Math.max(j1, Math.ceil(q[1])); }
+    const cells = [];
+    for(let j = Math.max(0, j0); j <= Math.min(N - 1, j1); j++) for(let i = Math.max(0, i0); i <= Math.min(N - 1, i1); i++){
+      const idx = j * N + i;
+      if(v[idx] >= need && guideInPoly(i, j, poly)) cells.push(idx);
+    }
+    if(!cells.length) continue;
+    const cnt = new Array(ns).fill(0);
+    for(const idx of cells) for(let s = 0; s < ns; s++) if(kBy[idx * ns + s] >= need) cnt[s]++;
+    // Paras jakso: kelpaavien solmujen määrä (alue kattavimmillaan). Lähes yhtä kattavat (>= bestFrac × paras) ovat tasapeli: niistä ne,
+    // joiden aikana kuu on horisontin alla (jos sellaisia on), ja niistä aikaisin. Ilman tasapeliä myöhäiset jaksot voittaisivat aina,
+    // koska kaukaisiin solmuihin ehtii vasta myöhemmin.
+    const top = Math.max(...cnt);
+    if(!top) continue;
+    let ts = cnt.map((c, s) => c >= A.bestFrac * top ? s : -1).filter(s => s >= 0);
+    const low = ts.filter(s => moonAlt[s] <= NIGHT_CFG.moonHorizon);
+    if(low.length) ts = low;
+    const bs = ts[0];
+    const at = cells.filter(idx => kBy[idx * ns + bs] >= need);
+    let kTop = 0, dMin = Infinity, dEst = false;
+    for(const idx of at){ kTop = Math.max(kTop, kBy[idx * ns + bs]); if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; } }
+    // reitin kohde: vähintään insideKm syvällä, lyhyin ajoaika; jos alue on kapeampi, syvin kohta
+    const depth = idx => { const p = [idx % N, Math.floor(idx / N)]; let d = Infinity; for(const r of poly) for(let a = 0, b = r.length - 1; a < r.length; b = a++) d = Math.min(d, guideSegDist(p, r[b], r[a])); return d * cell; };
+    const cand = at.map(idx => ({idx, d: depth(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
+    const pick = deep.length ? deep.sort((a, b) => a.m - b.m || b.d - a.d)[0] : cand.sort((a, b) => b.d - a.d)[0], tgt = pick.idx;
+    const tp = toLL(tgt % N, Math.floor(tgt / N)), S = starts[bs];
+    const ev = moonEvents(tp.lat, tp.lon, win.from, win.to).events.filter(e => e.t.getTime() >= S.s - 3600e3 && e.t.getTime() <= S.e + 3600e3);
+    const ll = r => guideChaikin(r, A.smooth).concat([]).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; });
+    const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
+    if(dEst) est = true;
+    const here = guideInPoly(half, half, poly);   // lähtöpaikka alueella
+    areas.push({lv: 'full', here, k: kTop, n, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
+      target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
+  }
+  areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
+  const shown = areas.slice(0, A.maxAreas);
+  return {kind: 'ok', ...base, need, models: n, est, areas: shown, polys: areas.map(a => a.poly)};
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2573,7 +2784,8 @@ root.AuroraCore = {
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
-  guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous,
+  guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
+  GUIDE_AREA, guideAreaNeed, guideAreaStarts, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

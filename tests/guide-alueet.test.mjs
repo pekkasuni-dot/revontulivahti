@@ -1,0 +1,117 @@
+// Guide, Alueet-tila (päätös 165, ARCHITECTURE.md §9.13): ääriviivat, tarkkailujakso, mallien raja, ajoajan raja.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const A = createRequire(import.meta.url)('../aurora-core.js');
+
+const ROV = {lat: 66.50, lon: 25.73};
+const NOW = new Date('2026-12-10T16:00:00Z');   // Rovaniemellä pimeää
+// Viisi mallia; cloud(lat, lon, at, m) -> pilvisyys-%.
+const src = cloud => ({
+  cloudsAt: (lat, lon, at) => ({vals: [0, 1, 2, 3, 4].map(m => cloud(lat, lon, at, m)), loading: false}),
+  kpBlockAt: at => ({kp: 4, t: at}),
+});
+const opts = (o = {}) => ({driveMin: 60, window: [17, 29], cloudMax: 60, watch: 60, ...o});
+const NOW2 = new Date(2026, 11, 10, 17, 0);   // puhelimen aikaa klo 17
+
+test('mallien raja: vähintään puolet, vähintään 2; Kehittäjä-näkymän luku', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(n => A.guideAreaNeed(n, 'half')), [1, 2, 2, 2, 3]);
+  assert.equal(A.guideAreaNeed(5, 4), 4);
+  assert.equal(A.guideAreaNeed(3, 4), 3);
+});
+
+test('tarkkailujaksot: 30 min välein, tuntiarvo = tunti ± 30 min, jakso ikkunan sisällä', () => {
+  const win = A.guideWindow([20, 23], NOW2, ROV.lat, ROV.lon);
+  const s60 = A.guideAreaStarts(win, 60);
+  assert.equal(s60[0].s, new Date(2026, 11, 10, 20).getTime());
+  assert.equal(s60[s60.length - 1].e, win.to.getTime());
+  assert.equal(s60.length, 5);                         // 20.00, 20.30, 21.00, 21.30, 22.00
+  assert.deepEqual([s60[0].j0, s60[0].j1], [0, 1]);    // 20–21 = näytteet 20 ja 21
+  assert.deepEqual([s60[1].j0, s60[1].j1], [1, 1]);    // 20.30–21.30 = näyte 21
+  const s120 = A.guideAreaStarts(win, 120);
+  assert.equal(s120.length, 3);
+  assert.equal(A.guideAreaStarts(A.guideWindow([20, 21], NOW2, ROV.lat, ROV.lon), 120).length, 0);
+});
+
+test('ääriviiva: ulkorengas vastapäivään ja reikä myötäpäivään, pinta-ala hilaruutuina', () => {
+  const nx = 8, v = new Float32Array(64).fill(0);
+  for(let j = 2; j < 5; j++) for(let i = 2; i < 6; i++) v[j * nx + i] = 3;
+  v[3 * nx + 3] = 0;
+  const rings = A.guideContours(v, nx, nx, 1.5), polys = A.guidePolys(rings);
+  assert.equal(polys.length, 1);
+  assert.equal(polys[0].length, 2);
+  assert.ok(Math.abs(A.guideRingArea(polys[0][0]) - 11.5) < 1e-9);
+  assert.ok(Math.abs(A.guideRingArea(polys[0][1]) + 0.5) < 1e-9);
+  // reunassa oleva alue sulkeutuu (hilan ulkopuoli = -1)
+  const w = new Float32Array(16).fill(2);
+  assert.equal(A.guidePolys(A.guideContours(w, 4, 4, 1.5)).length, 1);
+});
+
+test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa, ajoajan rajaama', () => {
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src((lat, lon, at, m) => lat > 66.7 && m < 3 ? 10 : 95));
+  assert.equal(r.kind, 'ok'); assert.equal(r.mode, 'areas');
+  assert.equal(r.need, 3);
+  assert.ok(r.areas.length >= 1);
+  const a = r.areas[0];
+  assert.equal(a.k, 3); assert.equal(a.n, 5);
+  assert.ok(a.target.lat > 66.7);
+  assert.ok(a.km2 >= A.GUIDE_AREA.minKm2);
+  assert.ok(a.driveEst);                                     // ilman isokronia ajoaika arviona
+  for(const ring of a.poly) for(const q of ring) assert.ok(A.distKm(ROV.lat, ROV.lon, q[1], q[0]) < 60 / 60 * A.GUIDE.kmh / A.GUIDE.detour + 8);
+  assert.ok(a.best.to - a.best.from === 3600e3);
+});
+
+test('vain 2/5 mallia -> ei aluetta (oletusraja 3); Kehittäjä-raja 2 -> alue', () => {
+  const c = (lat, lon, at, m) => lat > 66.7 && m < 2 ? 10 : 95;
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, src(c)).areas.length, 0);
+  assert.ok(A.guideAreasAnalyze(ROV, opts({need: 2}), NOW2, src(c)).areas.length >= 1);
+});
+
+test('tarkkailuaika: selkeää vain tuntiarvossa 21 (20.30–21.30) -> 1 h kelpaa, 2 h ei', () => {
+  const c = (lat, lon, at) => lat > 66.7 && at.getHours() === 21 ? 10 : 95;
+  const r1 = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
+  assert.ok(r1.areas.length >= 1);
+  assert.equal(r1.areas[0].best.from.getTime(), new Date(2026, 11, 10, 20, 30).getTime());
+  const c2 = (lat, lon, at) => lat > 66.7 && at.getHours() >= 21 && at.getHours() <= 22 ? 10 : 95;   // 20.30–22.30 -> 2 h kelpaa
+  assert.ok(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c2)).areas.length >= 1);
+  assert.equal(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c)).areas.length, 0);
+});
+
+test('alle 10 km² palat karsitaan', () => {
+  // yksi selkeä 0,02°-ruutu (~2 km) -> korkeintaan yhden hilasolmun alue
+  const c = (lat, lon) => Math.abs(lat - 66.8) < 0.011 && Math.abs(lon - 25.73) < 0.021 ? 0 : 95;
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, src(c)).areas.length, 0);
+});
+
+test('isokroni rajaa alueen ja antaa ajoajan; sen ulkopuolelle ei ehdi', () => {
+  const sq = d => [[[ROV.lon - d, ROV.lat - d / 2.3], [ROV.lon + d, ROV.lat - d / 2.3], [ROV.lon + d, ROV.lat + d / 2.3], [ROV.lon - d, ROV.lat + d / 2.3], [ROV.lon - d, ROV.lat - d / 2.3]]];
+  const iso = [{min: 30, polys: [sq(0.5)]}, {min: 60, polys: [sq(1.0)]}];
+  const reach = A.guideIsoReach(60, iso);
+  assert.deepEqual(reach(ROV.lat, ROV.lon + 0.3, 13), {min: 30, est: false});
+  assert.deepEqual(reach(ROV.lat, ROV.lon + 0.8, 35), {min: 60, est: false});
+  assert.equal(reach(ROV.lat + 0.6, ROV.lon, 66), null);
+  // pidempi ajoaika kuin isokroni: ulkopuolella arvio, vähintään isokronin yläraja
+  assert.deepEqual(A.guideIsoReach(120, iso)(ROV.lat + 0.6, ROV.lon, 66), {min: Math.max(60, A.guideDriveEstMin(66)), est: true});
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(() => 0), iso);
+  assert.equal(r.areas.length, 1);
+  assert.equal(r.areas[0].driveEst, false);
+  for(const q of r.areas[0].poly[0]) assert.ok(Math.abs(q[1] - ROV.lat) < 1 / 2.3 + 0.05);
+});
+
+test('latautuva malli -> loading', () => {
+  const s = {cloudsAt: () => ({vals: [null], loading: true}), kpBlockAt: at => ({kp: 4, t: at})};
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, s).kind, 'loading');
+});
+
+test('ikkuna lyhyempi kuin tarkkailuaika -> tyhjä tulos short', () => {
+  const r = A.guideAreasAnalyze(ROV, opts({window: [20, 21], watch: 120}), NOW2, src(() => 0));
+  assert.equal(r.kind, 'ok'); assert.ok(r.short); assert.equal(r.areas.length, 0);
+});
+
+test('paras jakso: kattavimman jakson tasapelissä aikaisin; lähtöpaikka alueella -> here ja ensimmäisenä', () => {
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(() => 0));
+  assert.equal(r.areas.length, 1);
+  const a = r.areas[0];
+  assert.ok(a.here);
+  assert.ok(a.best.from.getHours() < 20, 'paras jakso ' + a.best.from);
+});

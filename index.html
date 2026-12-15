@@ -2522,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.516';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.517';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11330,7 +11330,7 @@ function guideAreaDetailHTML(c){
   // Säämallit-rivi avautuu pilvisyyteen malleittain kuten Paikat-tilassa (Pekka 15.12.2026)
   const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen, cm = guide.res.cloudMax;
   const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-  row('guide.t.clear', e(t('guide.t.clearVal', {k: a.k, n: a.n, p: cm})), btn);
+  row('guide.t.clear', e(t('guide.area.clearVal', {k: a.k, n: a.n, p: cm})), btn);
   if(mvs.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2"><span class="gd-mnote">' + e(t('guide.area.mvNote', {a: fmtClock(a.best.from), b: fmtClock(a.best.to)})) + '</span>' + mvs.map((v, i) => '<span class="gd-mrow"><span>'
     + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
   row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));

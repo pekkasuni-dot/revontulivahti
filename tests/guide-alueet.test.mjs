@@ -59,8 +59,9 @@ test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa
   assert.ok(a.driveEst);                                     // ilman isokronia ajoaika arviona
   for(const ring of a.poly) for(const q of ring) assert.ok(A.distKm(ROV.lat, ROV.lon, q[1], q[0]) < 60 / 60 * A.GUIDE.kmh / A.GUIDE.detour + 8);
   assert.ok(a.best.to - a.best.from === 3600e3);
-  assert.equal(a.mv.length, 5);                               // pilvisyys malleittain reitin kohteessa
+  assert.equal(a.mv.length, 5);                               // alueen keskiarvo malleittain
   assert.equal(a.mv.filter(v => v != null && v <= 60).length, 3);
+  assert.equal(a.k, r.need);
 });
 
 test('vain 2/5 mallia -> ei aluetta (oletusraja 3); Kehittäjä-raja 2 -> alue', () => {
@@ -85,13 +86,14 @@ test('kapea suikale (alle 10 km leveä) karsitaan, vaikka pinta-ala on suuri; le
   assert.ok(A.guideAreasAnalyze(ROV, opts(), NOW2, src(strip(0.09))).areas.length >= 1);           // ~20 km leveä
 });
 
-test('k/n = mallirivit kohteessa; kohde vähintään insideKm reunasta', () => {
-  // malli 4 pilvessä vain alueen eteläosassa: alueen paras kohta 5/5, kohteessa (lähin) 4/5 -> kortti näyttää kohteen luvun
+test('k/n = alueen ehto (need/n), mallirivit alueen keskiarvoja; kohde vähintään insideKm reunasta', () => {
+  // malli 4 pilvessä alueen eteläosassa: keskiarvo välissä 10..95
   const c = (lat, lon, at, m) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.6 ? (m === 4 && lat < 66.85 ? 95 : 10) : 95;
   const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
   assert.ok(r.areas.length >= 1);
   for(const a of r.areas){
-    assert.equal(a.k, a.mv.filter(v => v != null && v <= 60).length);
+    assert.equal(a.k, r.need);
+    assert.ok(a.mv[4] > 10 && a.mv[4] < 95 && a.mv[0] === 10, 'keskiarvo ' + a.mv.join());
     const ring = a.poly[0]; let d = Infinity;
     for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){
       for(let t = 0; t <= 1; t += 0.05){ const lo = ring[j][0] + (ring[i][0] - ring[j][0]) * t, la = ring[j][1] + (ring[i][1] - ring[j][1]) * t; d = Math.min(d, A.distKm(a.target.lat, a.target.lon, la, lo)); }

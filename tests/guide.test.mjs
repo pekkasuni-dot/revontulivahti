@@ -215,7 +215,10 @@ test('tilanteet (päätös 153): laaja käytävä, kauas ajettava, pieni aukko +
   assert.ok(small.plan.single && small.plan.single.here);
   // 4) Huono sää kaikkialla: paras löytynyt, ei hyviä tuloksia.
   const bad = A.guideAnalyze(ROV, [], ring(60), opts({driveMin: 60}), NOW, M(() => [90, 95, 85, 99]));
-  assert.ok(bad.plan.none && bad.allWeak && bad.places.length >= 1);
+  assert.ok(bad.plan.none && bad.allWeak);
+  // Päätös 163: ei aukkoa millekään suunnalle -> ei paikkoja, helmiä, omia listoja eikä varattuja suuntia (tutka himmentää kaikki).
+  assert.equal(bad.places.length, 0); assert.equal(bad.plan.beads.length, 0); assert.equal(bad.ownIn.length, 0);
+  assert.deepEqual(bad.plan.keepDirs, []); assert.equal(bad.plan.single, null);
 });
 
 test('vertailu parhaaseen yksittäiseen paikkaan, kun suositus on muualla (päätös 153)', () => {
@@ -261,15 +264,16 @@ test('järjestys pilvettömyyden mukaan, prosentti kuten ennen; yön otsikko (p�
 });
 
 test('paras aika vain saapumisesta eteenpäin (päätös 142, B5)', () => {
-  // Selkeää vain ikkunan ensimmäisen tunnin; sen jälkeen pilvistä. Paikka on 1,5 h ajon päässä.
+  // Selkeää vain ikkunan ensimmäisen tunnin; sen jälkeen lähes puolipilvistä (49 % = aukko vielä, päätös 163). Paikka on 1,5 h ajon päässä.
   const first = A.guideWindow('dark', NOW, ROV.lat, ROV.lon).hours[0].getTime();
-  const s = {cloudsAt: (lat, lon, at) => ({vals: [at.getTime() < first + 3600e3 ? 0 : 70], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const s = {cloudsAt: (lat, lon, at) => ({vals: [at.getTime() < first + 3600e3 ? 0 : 49], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
   const p = A.guideDest(ROV.lat, ROV.lon, 0, 75);          // 75 km -> n. 84 min
   const r = A.guideAnalyze(ROV, [], [pre(p.lat, p.lon)], opts({driveMin: 120}), NOW, s);
   const c = r.places[0];
   assert.ok(c.first >= 1);
   assert.ok(c.peak.t.getTime() >= r.win.hours[c.first].getTime());           // paras tunti ei ole tunti, johon ei ehdi
-  assert.ok(c.peak.pct < 30);                                                // ensimmäisen tunnin selkeä arvo ei näy
+  const clear = A.guideAnalyze(ROV, [], [pre(p.lat, p.lon)], opts({driveMin: 120}), NOW, {...s, cloudsAt: () => ({vals: [0], loading: false})}).places[0];
+  assert.ok(c.peak.pct < clear.peak.pct);                                    // ensimmäisen tunnin selkeä arvo ei näy
   assert.equal(c.hours[0].chance, null);
   assert.ok(c.best.at.getTime() >= NOW.getTime() + c.driveMin * 60e3 - 1);
   assert.ok(r.plan.window.from.getTime() >= NOW.getTime() + c.driveMin * 60e3 - 1);
@@ -395,10 +399,14 @@ test('helmet (korjaus 8.12.2026): vain malleissa selkeät paikat, kaikki samalle
   // A: paras laatu, mutta yksikään malli ei näytä selkeää (52/55/58 %); B: heikompi laatu, yksi malli selkeä (40 %). Mediaanit 55 ja 60 -> molemmat cloudMarginin sisällä.
   const a = pre(66.75, 25.73, {pts: 99}), b = pre(66.75, 25.95, {pts: 50});
   const s = {cloudsAt: (lat, lon) => ({vals: lat > 66.6 ? (lon < 25.8 ? [52, 55, 58] : [40, 60, 65]) : [95, 95, 95], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
-  const r = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre'}), NOW, s);
+  const r = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre', cloudMax: 50}), NOW, s);
   const beads = r.places.filter(c => !c.alt);
   assert.ok(r.plan && !r.plan.none);
   assert.deepEqual(beads.map(c => c.pts), [50]);
+  // Päätös 164: käyttäjän raja 60 % -> A:n mallit 52 % ja 55 % ovat enintään rajan, A (paras laatu) mukaan.
+  const r60 = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre', cloudMax: 60}), NOW, s);
+  assert.equal(r60.cloudMax, 60);
+  assert.ok(r60.places.some(c => c.pts === 99));
   assert.ok(beads.every(c => c.best.fixed && c.best.i === r.plan.hi && c.best.agree.k >= 1));
 });
 
@@ -500,4 +508,22 @@ test('guideRouteRetry: tilapäiset virheet uusitaan kasvavalla odotuksella, 422 
     assert.equal(A.guideRouteRetry(st, R.max + 1), -1);
   }
   for(const st of [400, 404, 422]) assert.equal(A.guideRouteRetry(st, 1), -1);
+});
+
+test('pilvisyysraja (päätös 164): 5 %:n askel, rajat ja oletus 60 %', () => {
+  assert.equal(A.guideCloudMax(undefined), 60);
+  assert.equal(A.guideCloudMax(null), 60);
+  assert.equal(A.guideCloudMax(62), 60);
+  assert.equal(A.guideCloudMax(63), 65);
+  assert.equal(A.guideCloudMax(0), 0);
+  assert.equal(A.guideCloudMax(-5), 0);
+  assert.equal(A.guideCloudMax(100), 90);
+  assert.equal(A.guideCloudMax('45'), 45);
+});
+
+test('pilvisyyden yläraja 0 % (päätös 164): ehto <=, täysin pilvetön täyttää rajan', () => {
+  const s = {cloudsAt: (lat, lon) => ({vals: [0, 0, 10], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const L = []; for(let b = 0; b < 360; b += 30) for(const km of [10, 30]){ const p = A.guideDest(ROV.lat, ROV.lon, b, km); L.push(pre(p.lat, p.lon)); }
+  const r = A.guideAnalyze(ROV, [], L, opts({driveMin: 60, cloudMax: 0}), NOW, s);
+  assert.ok(r.plan && !r.plan.none && r.plan.k === 2 && r.cloudMax === 0);
 });

@@ -3170,6 +3170,22 @@ const STATES = {
     await page.evaluate(() => { guide.snap = 'small'; guideApplyHeight(guideSnapPx('small')); guideFit && guideFit(); }).catch(() => {});
     await page.waitForTimeout(500);
     await page.screenshot({path: page.__shot ? page.__shot('koko') : undefined}).catch(() => {});
+    // Päätös 163 (15.12.2026): kaikki suunnat pilvessä -> ei paikkoja, merkkejä, nauhaa eikä reittiä; viesti guide.noGap.
+    const n0 = calls.length;
+    const none = await page.evaluate(async () => {
+      const orig = guideCloudsAt; window.__r0 = guide.res;
+      guideCloudsAt = (lat, lon, at) => { const v = orig(lat, lon, at); return {...v, vals: v.vals.map(x => x == null ? x : 95)}; };
+      try{ guideCompute(); }finally{ guideCloudsAt = orig; }
+      guideSetMode('results'); guideSetSnap('half'); renderGuideReport(); guideMarkersDraw(); guidePlanDraw(GUIDE_ANIM_END);
+      await new Promise(ok => setTimeout(ok, 600));
+      const f = map.getSource('guide-anim')._data.features;
+      return {none: guide.res.plan.none, places: guide.res.places.length, mk: guide.markers.length, lines: f.filter(x => x.geometry.type === 'LineString').length,
+        items: document.querySelectorAll('#guideReport .gd-item').length, card: !!document.querySelector('#guideReport .gd-card'),
+        msg: (document.querySelector('#guideReport .gd-none') || {}).textContent, want: t('guide.noGap', {p: guide.res.cloudMax}), nav: !$('guideNav').hidden};
+    }).catch(e => ({err: String(e)}));
+    if(!none.none || none.places || none.mk || none.lines || none.items || none.card || none.msg !== none.want || none.nav || calls.length !== n0) fail('plan.none ' + JSON.stringify(none));
+    await page.screenshot({path: page.__shot ? page.__shot('ei-aukkoa') : undefined}).catch(() => {});
+    await page.evaluate(() => { guide.res = window.__r0; guide.planFor = null; guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guidePlanDraw(GUIDE_ANIM_END); });
     // Lähikuva: kävelyviiva tieltä paikalle (pääkuva).
     await page.evaluate(() => { const w = map.getSource('guide-anim')._data.features.find(x => x.properties.kind === 'walk').geometry.coordinates;
       map.jumpTo({center: [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2 - 0.0015], zoom: 14}); });
@@ -3295,7 +3311,7 @@ const STATES = {
     if(r.nums.join() !== r.nums.map((x, i) => i + 1).join()) fail('numerot eivät ole kokeilujärjestyksessä ' + r.nums);
     if(r.pre_) fail('helmiä piilossa animaation jälkeen ' + r.pre_);
     if(!r.anim.view || r.anim.sweep || r.anim.dots < r.n || r.anim.dim < 5 || (r.alt > 0) !== (r.anim.branch > 0)) fail('reittinauha ' + JSON.stringify(r.anim));
-    for(const w of ['Suositus: ', 'mallia lupaa suunnalle pilviaukon', 'Viiva on ajoreitti', 'selkeää klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
+    for(const w of ['Suositus: ', 'mallia ennustaa pilvisyyttä enintään 60 %', 'Viiva on ajoreitti', 'enintään 60 % klo']) if(!r.card.includes(w)) fail('suosituskortista puuttuu "' + w + '": ' + r.card);
     // 14.12.2026 (Pekka): Muut suunnat pois, ylärivi kiinteänä listan yläpuolella, pienennysnappi, reitin ajoajat, nauha teiden päällä ja nimien alla.
     if(r.dirs.some(d => /Muut suunnat/.test(d))) fail('Muut suunnat näkyy');
     const top = await page.evaluate(() => { const t = $('guideTop'), b = $('guideBody').getBoundingClientRect(), tb = t.getBoundingClientRect(), L = map.getStyle().layers.map(l => l.id);
@@ -3386,7 +3402,7 @@ const STATES = {
       // 14.12.2026 (Pekka): Mahdollisuus- ja Laavu-rivit poistettu.
       if(/Mahdollisuus|Laavu|Lähin varapaikka/.test(det.txt)) fail('poistettu rivi näkyy: ' + det.txt.replace(/\n/g, ' | '));
       // 14.12.2026 (Pekka): ei mahdollisuusprosenttia listan riveillä eikä Paras tunti -rivillä (Säämallit-rivin pilvisyys % sallittu).
-      const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText).filter(x => /%/.test(x)));
+      const pctRows = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-rowh')].map(b => b.innerText.replace(/enintään \d+ %/g, '')).filter(x => /%/.test(x)));   // päätös 164: pilvisyyden yläraja "alle 60 %" sallittu
       if(pctRows.length) fail('listan rivillä prosentti: ' + pctRows[0]);
       if(/Paras tunti[^\n]*%/.test(det.txt)) fail('Paras tunti -rivillä prosentti: ' + det.txt);
       if(!/tunnettu paikka|päässä|ei tietoa, tarkista/.test(det.txt) || !/talvihoidettu|yksityis- tai metsäautotie/.test(det.txt) || !/tielle/.test(det.txt)
@@ -3409,13 +3425,13 @@ const STATES = {
       // 6b) Versio 3 (päätökset 142–146): yön otsikko, mallien yksimielisyys, Omat paikat -osio, talvitiesuodatus ja kokeilukerrokset.
       const v3 = () => page.evaluate(() => { const r = guide.res, det = document.querySelector('#guideReport .gd-det:not([hidden])');
         return {head: (document.querySelector('.gd-headline') || {}).textContent || '', models: r.models, blocks: r.blocks.length, used: r.counts.blocks, road: r.counts.road, roadFilter: r.roadFilter,
-          ownIn: r.ownIn.map(c => [c.name, c.num]), agree: [...document.querySelectorAll('#guideReport .gd-line')].filter(x => /selkeää \d\/\d/.test(x.textContent)).length, full: document.querySelectorAll('#guideReport .gd-line svg').length, unan: r.places.map(c => c.unanimous ? 1 : 0).join(''), skySw: !!document.getElementById('guideDbgSkySwitch'),
+          ownIn: r.ownIn.map(c => [c.name, c.num]), agree: [...document.querySelectorAll('#guideReport .gd-line')].filter(x => /enintään 60 % \d\/\d/.test(x.textContent)).length, full: document.querySelectorAll('#guideReport .gd-line svg').length, unan: r.places.map(c => c.unanimous ? 1 : 0).join(''), skySw: !!document.getElementById('guideDbgSkySwitch'),
           areaBtn: !!document.getElementById('guideArea'), det: det ? det.innerText : '', sw: $('guideRoadsSwitch').getAttribute('aria-checked'), winterOnly: r.places.filter(c => c.kind === 'pre').every(c => c.winter),
           sections: [...document.querySelectorAll('#guideReport .gd-dir h4')].map(x => x.textContent), wide: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1}; });
       let v = await v3();
       console.log('    guide v3: ' + JSON.stringify({...v, det: undefined}));
       if(!/Kp \d+(,\d)? \(yön huippu\)/.test(v.head) || !/Kuu \d+ %/.test(v.head) || !/Pimeää (\d|koko)/.test(v.head)) fail('yön otsikko "' + v.head + '"');
-      if(v.models < 1 || v.agree < 1 || !/Säämallit\s+\d\/\d ennustaa selkeää/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
+      if(v.models < 1 || v.agree < 1 || !/Säämallit\s+\d\/\d ennustaa enintään 60 %/.test(v.det)) fail('mallien yksimielisyys ' + JSON.stringify([v.models, v.agree]));
       // päätös 148: täysin yksimieliset merkittyinä (ei suodatin); järjestys on kokeilujärjestys (päätös 153)
       if(v.full !== (v.unan.match(/1/g) || []).length + (await page.evaluate(() => guide.res.ownIn.filter(c => c.unanimous && c.inRange).length))) fail('yksimielisyysmerkki ' + JSON.stringify([v.full, v.unan]));
       if(v.blocks !== 8 || v.used < 1 || v.used > 7) fail('aluetaso ' + JSON.stringify([v.blocks, v.used]));

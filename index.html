@@ -1798,6 +1798,9 @@
           <input type="range" id="guideWinA" min="17" max="29" step="1" value="17" aria-label="Alkaa" data-i18n-aria="guide.winFrom">
           <input type="range" id="guideWinB" min="17" max="29" step="1" value="29" aria-label="Päättyy" data-i18n-aria="guide.winTo"></div>
         <div class="gd-dual-ends" aria-hidden="true"><span id="guideWinMin"></span><span id="guideWinMax"></span></div></div>
+      <!-- Päätös 164 (15.12.2026, Pekka): pilvisyyden yläraja, 5 %:n askel, oletus 60 %. Malli täyttää rajan, kun pilvisyys jää sen alle. -->
+      <div class="al-sens"><div class="al-sens-head"><span id="guideCloudLabel" data-i18n="guide.cloudMax">Pilvisyyden yläraja</span><span class="al-sens-val" id="guideCloudVal" aria-hidden="true"></span></div>
+        <input type="range" id="guideCloud" min="10" max="90" step="5" value="60" aria-labelledby="guideCloudLabel"></div>
       <div class="set-sub" id="guidePlacesLabel" data-i18n="guide.places">Paikat</div>
       <div class="seg gd-seg" id="guidePlacesSeg" role="radiogroup" aria-labelledby="guidePlacesLabel"></div>
       <!-- Päätös 144: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
@@ -2504,7 +2507,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.502';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.503';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10326,13 +10329,14 @@ const GUIDE_DATA = {url: 'https://data.suniapps.com/guide/kohdepaikat_test.geojs
 const GUIDE_KEY = 'rv-guide';
 const GUIDE_UI = {small: 0.2, smallMin: 150, half: 0.5, fitMaxZoom: 11, swipePx: 40, flick: 0.5, staleMs: 30 * 60e3};
 /* Aluekartta- ja pilvisektorikokeilut (päätökset 146, 153) POISTETTU 8.12.2026 (Pekka: kartalle vain reittinauha). Vanha avain rv-guide-debug jää vaarattomana. */
-var guide = {o: {driveMin: 60, window: AuroraCore.GUIDE.windowRange.def.slice(), places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}, grids: {}, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
+var guide = {o: {driveMin: 60, cloudMax: AuroraCore.GUIDE.cloud.agreePct, window: AuroraCore.GUIDE.windowRange.def.slice(), places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}}, grids: {}, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
   busy: false, ms: 0, open: false, mode: 'form', snap: 'full', hPx: 0, sel: 0, openRow: null, markers: [], originMk: null, listOpen: false,
   locTimer: 0, pickLL: null, mapBound: false};
 try{
   const g = JSON.parse(localStorage.getItem(GUIDE_KEY) || 'null');
   if(g && typeof g === 'object'){
     for(const k of ['driveMin', 'places', 'order', 'allRoads']) if(typeof g[k] === typeof guide.o[k]) guide.o[k] = g[k];
+    if(typeof g.cloudMax === 'number') guide.o.cloudMax = AuroraCore.guideCloudMax(g.cloudMax);   // päätös 164
     // Aikaikkuna (14.12.2026): vanhat valinnat liukusäätimen väleiksi (ilta 17–24, yö 0–5, koko pimeä aika = koko väli).
     const W = {evening: [17, 24], night: [24, 29], dark: AuroraCore.GUIDE.windowRange.def};
     if(AuroraCore.guideWindowRange(g.window) && Array.isArray(g.window)) guide.o.window = g.window.slice();
@@ -10577,6 +10581,7 @@ function guideRender(){
   }
   $('guideRun').disabled = !o || guide.busy;
   inp.value = guide.o.driveMin; $('guideDriveVal').textContent = guideDur(guide.o.driveMin); inp.setAttribute('aria-valuetext', guideDur(guide.o.driveMin));
+  guideCloudSync(AuroraCore.guideCloudMax(guide.o.cloudMax));
   guideWinSync();
   renderSeg($('guidePlacesSeg'), ['own', 'pre', 'both'].map(k => [k, t('guide.places.' + k)]), guide.o.places, v => guideSet('places', v));
   $('guideRoadsSwitch').setAttribute('aria-checked', String(!!guide.o.allRoads));
@@ -10821,6 +10826,8 @@ function guideRouteLoad(r){
 }
 /* 14.12.2026 (Pekka): ajoaika reittiä pitkin ja kävelymatka. Helmet kokeilujärjestyksessä: aika = osuuksien summa lähdöstä (osuus ilman
    aikaa, esim. linnuntiesuora, katkaisee -> loput arviona). Kävely = suora etäisyys reitin päätepisteestä (tie) paikalle. */
+// Päätös 164: analyysin pilvisyysraja (tallennettu tulos ilman kenttää = vanha raja 50 %).
+function guideCloudPct(){ const r = guide.res; return r && r.cloudMax != null ? r.cloudMax : r ? 50 : guide.o.cloudMax; }
 function guideDriveOf(c){ return c.routeMin != null ? c.routeMin : c.driveMin; }
 function guideRouteTimes(r){
   const p = r.plan, m = r.route && r.route.main, br = r.route && r.route.branch, d = (q, c) => AuroraCore.distKm(q[1], q[0], c.lat, c.lon) * 1000;
@@ -11037,8 +11044,8 @@ function guideDetailHTML(c){
     if(b.agree){
       const mv = b.agree.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
       const btn = mv.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-      row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.t.clearVal', {k: b.agree.k, n: b.agree.n})) + (c.unanimous ? '</b>' : ''), btn);
-      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v < G.cloud.agreePct ? ' ok' : '') + '"><span>'
+      row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.t.clearVal', {k: b.agree.k, n: b.agree.n, p: guideCloudPct()})) + (c.unanimous ? '</b>' : ''), btn);
+      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v < guideCloudPct() ? ' ok' : '') + '"><span>'
         + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
     }
   }
@@ -11067,7 +11074,7 @@ function guideItemHTML(c, i, list){
   const b = c.best, key = list + ':' + i, open = guide.openRow === key, far = list === 'ownFar', num = list === 'places' ? c.num || i + 1 : list === 'ownIn' ? c.num : null;
   const sum = [t('guide.driveShort', {t: guideDur(guideDriveOf(c))})];
   if(b && c.inRange && !b.fixed) sum.push(t('guide.arrive', {t: fmtClock(b.at)}));   // nauhan helmet: sama tunti, näkyy otsikossa
-  if(b && b.agree && c.inRange) sum.push(t('guide.rowClear', {k: b.agree.k, n: b.agree.n}));
+  if(b && b.agree && c.inRange) sum.push(t('guide.rowClear', {k: b.agree.k, n: b.agree.n, p: guideCloudPct()}));
   return '<div class="gd-item" data-list="' + list + '" data-i="' + i + '"><button type="button" class="gd-rowh" data-act="toggle" aria-expanded="' + open + '">'
     + '<span class="gd-num ' + (far ? 'far' : 'gd-cls-' + guideCls(c) + (list === 'places' && c.alt ? ' gd-alt' : '')) + '">' + (num || '–') + '</span>'
     + '<span class="gd-rmain"><span class="gd-name">' + (c.kind === 'own' ? GUIDE_STAR : '') + '<span>' + escHtml(guidePlaceName(c)) + '</span>'
@@ -11088,7 +11095,7 @@ function renderGuideReport(){
   $('guideTop').hidden = guide.mode !== 'results';
   if(guide.preErr && guide.o.places !== 'own') h += '<p class="gd-note" style="color:var(--danger)">' + escHtml(t('guide.dataErr')) + '</p>';
   const pl = r.plan;
-  if(pl && pl.none) h += '<p class="gd-none">' + escHtml(t('guide.noGap')) + '</p>';   // päätös 163: ei paikkoja, kun mikään suunta ei saa aukkoa
+  if(pl && pl.none) h += '<p class="gd-none">' + escHtml(t('guide.noGap', {p: guideCloudPct()})) + '</p>';   // päätös 163: ei paikkoja, kun mikään suunta ei saa aukkoa
   else if(!r.places.length) h += '<p class="gd-none">' + escHtml(t('guide.none')) + '</p>';
   if(pl && !pl.none) h += guidePlanCardHTML(r);
   const beads = r.places.filter(c => !c.alt), alt = r.places.find(c => c.alt);
@@ -11119,7 +11126,7 @@ const guideCap = s => s ? s[0].toLocaleUpperCase(langLocale()) + s.slice(1) : s;
 // Suosituskortti (päätös 153): suunta ja ajoaika, aikaikkuna, varmuus x/N mallia, varapaikat, vertailu ja varasuunnitelma.
 function guidePlanCardHTML(r){
   const p = r.plan, P = AuroraCore.GUIDE.plan, d = k => t('guide.dir.' + k);
-  if(p.none) return '<div class="gd-card none"><div class="gd-big"><b>0/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div></div>';
+  if(p.none) return '<div class="gd-card none"><div class="gd-big"><b>0/' + p.n + '</b><span>' + escHtml(t('guide.plan.big', {p: guideCloudPct()})) + '</span></div></div>';
   const first = p.beads.length ? p.beads.reduce((m, c) => c.driveMin < m.driveMin ? c : m) : null;
   const rt = r.route && r.route.main, leg0 = rt && rt.legs[0] && rt.legs[0].min, brMin = r.route && r.route.branch && r.route.branch.min;   // ajoreitin ajat, kun saatu
   const gap = p.cnt < P.backupBelow && p.beads.length <= 1;
@@ -11128,9 +11135,9 @@ function guidePlanCardHTML(r){
   let h = '<div class="gd-card' + (mn ? ' min' : '') + '"><div class="gd-card-h"><h3>' + escHtml(t('guide.plan.title', {dir: d(p.dir)})) + (gap ? ' · ' + escHtml(t('guide.plan.gap')) : '') + '</h3>'
     + '<button class="as-nav gd-min" type="button" aria-expanded="' + !mn + '" aria-label="' + escHtml(t(mn ? 'guide.expand' : 'guide.minimize')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>';
   const sub = [p.far ? t('guide.plan.far', {t: guideDur(leg0 != null ? leg0 : p.transitMin)}) : t('guide.plan.drive', {t: guideDur(leg0 != null ? leg0 : first ? first.driveMin : p.transitMin)}),
-    t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to)})];
+    t('guide.plan.clear', {a: fmtClock(p.window.from), b: fmtClock(p.window.to), p: guideCloudPct()})];
   h += '<p class="gd-sub">' + escHtml(guideCap(sub.join(' · '))) + '</p>';
-  h += '<div class="gd-big"><b>' + p.k + '/' + p.n + '</b><span>' + escHtml(t('guide.plan.big')) + '</span></div>';
+  h += '<div class="gd-big"><b>' + p.k + '/' + p.n + '</b><span>' + escHtml(t('guide.plan.big', {p: guideCloudPct()})) + '</span></div>';
   // Paras yksittäinen paikka (vertailu, päätös 153) vain, jos se on numeroitu (helmi tai varapaikka) eikä nro 1.
   const sn = p.single && p.single.place.num;
   if(sn && sn !== 1) h += '<p>' + escHtml(t('guide.plan.bestIs', {n: sn})) + '</p>';
@@ -11202,6 +11209,14 @@ $('guideNext').addEventListener('click', () => guideStep(1));
 $('guidePickOk').addEventListener('click', guidePickOk);
 $('guideRun').addEventListener('click', guideRun);
 $('guideRoadsSwitch').addEventListener('click', () => guideSet('allRoads', !guide.o.allRoads));
+// Pilvisyysrajan liukusäädin (päätös 164): naksahdus joka 5 %:n askeleella, tallennus vapautettaessa.
+function guideCloudSync(v){ const x = t('guide.cloudMaxVal', {p: v}); $('guideCloud').value = v; $('guideCloudVal').textContent = x; $('guideCloud').setAttribute('aria-valuetext', x); }
+$('guideCloud').addEventListener('input', e => {
+  const v = +e.target.value, was = guide.cloudShown != null ? guide.cloudShown : guide.o.cloudMax;
+  if(v !== was) haptic.tick();
+  guide.cloudShown = v; guideCloudSync(v);
+});
+$('guideCloud').addEventListener('change', e => { haptic.end(); guide.cloudShown = null; guideSet('cloudMax', AuroraCore.guideCloudMax(+e.target.value)); });
 // Ajoajan liukusäädin: kevyt valintanapautus jokaisella askeleella.
 $('guideDrive').addEventListener('input', e => {
   const v = +e.target.value;

@@ -399,10 +399,14 @@ test('helmet (korjaus 8.12.2026): vain malleissa selkeät paikat, kaikki samalle
   // A: paras laatu, mutta yksikään malli ei näytä selkeää (52/55/58 %); B: heikompi laatu, yksi malli selkeä (40 %). Mediaanit 55 ja 60 -> molemmat cloudMarginin sisällä.
   const a = pre(66.75, 25.73, {pts: 99}), b = pre(66.75, 25.95, {pts: 50});
   const s = {cloudsAt: (lat, lon) => ({vals: lat > 66.6 ? (lon < 25.8 ? [52, 55, 58] : [40, 60, 65]) : [95, 95, 95], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
-  const r = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre'}), NOW, s);
+  const r = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre', cloudMax: 50}), NOW, s);
   const beads = r.places.filter(c => !c.alt);
   assert.ok(r.plan && !r.plan.none);
   assert.deepEqual(beads.map(c => c.pts), [50]);
+  // Päätös 164: käyttäjän raja 60 % -> A:n malli 52 % ja 55 % alittavat rajan, A (paras laatu) mukaan.
+  const r60 = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre', cloudMax: 60}), NOW, s);
+  assert.equal(r60.cloudMax, 60);
+  assert.ok(r60.places.some(c => c.pts === 99));
   assert.ok(beads.every(c => c.best.fixed && c.best.i === r.plan.hi && c.best.agree.k >= 1));
 });
 
@@ -504,4 +508,14 @@ test('guideRouteRetry: tilapäiset virheet uusitaan kasvavalla odotuksella, 422 
     assert.equal(A.guideRouteRetry(st, R.max + 1), -1);
   }
   for(const st of [400, 404, 422]) assert.equal(A.guideRouteRetry(st, 1), -1);
+});
+
+test('pilvisyysraja (päätös 164): 5 %:n askel, rajat ja oletus 60 %', () => {
+  assert.equal(A.guideCloudMax(undefined), 60);
+  assert.equal(A.guideCloudMax(null), 60);
+  assert.equal(A.guideCloudMax(62), 60);
+  assert.equal(A.guideCloudMax(63), 65);
+  assert.equal(A.guideCloudMax(0), 10);
+  assert.equal(A.guideCloudMax(100), 90);
+  assert.equal(A.guideCloudMax('45'), 45);
 });

@@ -2094,13 +2094,13 @@ function guideAnalyze(origin, own, pre, o, now, src){
    muotoisina kuin pilvitilanne on. Hilasolmu (GUIDE_AREA.cellKm) kelpaa, kun vähintään `need` mallia näyttää pilvisyyttä enintään
    käyttäjän ylärajan (päätös 164) KOKO tarkkailuajan (30 min / 1 h / 2 h) yhtäjaksoisesti samalla jaksolla; jakso alkaa aikaisintaan
    perilletuloajasta (ajoaika isokronista tai arviona) ja päättyy aikaikkunan sisällä. Tuntiarvo kuvaa väliä tunti ± 30 min.
-   Kelpaavat solmut -> ääriviivat (marching squares, reunat interpoloituina kuten pilvitasossa) -> alle minKm2 palat pois -> pehmennys.
+   Kelpaavat solmut -> ääriviivat (marching squares, reunat interpoloituina kuten pilvitasossa) -> kapeat palat pois (alueeseen mahduttava minWidthKm-levyinen ympyrä) -> pehmennys.
    Ajoajan raja: solmut, joihin ei ehdi, saavat arvon -1, joten raja kulkee isokronia pitkin hilan tarkkuudella.
    Kaikki arvot OLETUS-arvoja (Pekka testaa); yksi taso (Pekka 15.12.: ei haaleita alueita), mallien raja säädettävissä Kehittäjä-näkymässä. */
 const GUIDE_AREA = {
   watchMin: [30, 60, 120], watchDef: 60,   // tarkkailuaika
   cellKm: 3, maxSide: 120,                 // hila 3 km; pitkällä ajoajalla solu kasvaa niin, että hilassa on enintään 120 × 120 solmua
-  minKm2: 10,                              // pienemmät palat pois
+  minWidthKm: 10,                          // vähimmäisleveys (Pekka 15.12.2026): alueeseen mahtuu 10 km:n ympyrä (mallien tarkkuus, katse matalalle pohjoiseen)
   insideKm: 2,                             // reitin kohde vähintään näin syvällä alueen sisällä (jos alue on niin iso)
   fullFrac: 0.5, minModels: 2,             // oletusraja: vähintään puolet malleista, kuitenkin vähintään 2 (jos malleja on 2+)
   isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
@@ -2256,7 +2256,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   const polysG = guidePolys(guideContours(v, N, N, need - 0.5)), areas = [];
   for(const poly of polysG){
     const km2 = (guideRingArea(poly[0]) + poly.slice(1).reduce((s, h) => s + guideRingArea(h), 0)) * cell * cell;
-    if(km2 < A.minKm2) continue;
+    if(km2 < Math.PI * (A.minWidthKm / 2) ** 2) continue;   // ympyrä ei voi mahtua
     let i0 = N, i1 = 0, j0 = N, j1 = 0;
     for(const q of poly[0]){ i0 = Math.min(i0, Math.floor(q[0])); i1 = Math.max(i1, Math.ceil(q[0])); j0 = Math.min(j0, Math.floor(q[1])); j1 = Math.max(j1, Math.ceil(q[1])); }
     const cells = [];
@@ -2265,6 +2265,10 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       if(v[idx] >= need && guideInPoly(i, j, poly)) cells.push(idx);
     }
     if(!cells.length) continue;
+    // solmun etäisyys alueen reunasta (km, myös reiät); syvin solmu = puolet leveydestä (hilan tarkkuudella)
+    const depth = idx => { const p = [idx % N, Math.floor(idx / N)]; let d = Infinity; for(const r of poly) for(let a = 0, b = r.length - 1; a < r.length; b = a++) d = Math.min(d, guideSegDist(p, r[b], r[a])); return d * cell; };
+    const dep = new Map(cells.map(idx => [idx, depth(idx)]));
+    if(Math.max(...dep.values()) < A.minWidthKm / 2) continue;
     const cnt = new Array(ns).fill(0);
     for(const idx of cells) for(let s = 0; s < ns; s++) if(kBy[idx * ns + s] >= need) cnt[s]++;
     // Paras jakso: kelpaavien solmujen määrä (alue kattavimmillaan). Lähes yhtä kattavat (>= bestFrac × paras) ovat tasapeli: niistä ne,
@@ -2280,8 +2284,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     let kTop = 0, dMin = Infinity, dEst = false;
     for(const idx of at){ kTop = Math.max(kTop, kBy[idx * ns + bs]); if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; } }
     // reitin kohde: vähintään insideKm syvällä, lyhyin ajoaika; jos alue on kapeampi, syvin kohta
-    const depth = idx => { const p = [idx % N, Math.floor(idx / N)]; let d = Infinity; for(const r of poly) for(let a = 0, b = r.length - 1; a < r.length; b = a++) d = Math.min(d, guideSegDist(p, r[b], r[a])); return d * cell; };
-    const cand = at.map(idx => ({idx, d: depth(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
+    const cand = at.map(idx => ({idx, d: dep.get(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
     const pick = deep.length ? deep.sort((a, b) => a.m - b.m || b.d - a.d)[0] : cand.sort((a, b) => b.d - a.d)[0], tgt = pick.idx;
     const tp = toLL(tgt % N, Math.floor(tgt / N)), S = starts[bs];
     const ev = moonEvents(tp.lat, tp.lon, win.from, win.to).events.filter(e => e.t.getTime() >= S.s - 3600e3 && e.t.getTime() <= S.e + 3600e3);
@@ -2289,7 +2292,11 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
     if(dEst) est = true;
     const here = guideInPoly(half, half, poly);   // lähtöpaikka alueella
-    areas.push({lv: 'full', here, k: kTop, n, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
+    // Pilvisyys malleittain reitin kohteessa: kunkin mallin suurin arvo tarkkailujakson tunneilta (null = jokin tunti puuttuu), kuten Paikat-tilan Säämallit-rivi.
+    const mv = [];
+    for(let h = S.j0; h <= S.j1; h++){ const c = sky.at(tp.lat, tp.lon, h); (c ? c.mv : []).forEach((x, m) => { if(mv[m] === undefined) mv[m] = x; else if(mv[m] != null) mv[m] = x == null ? null : Math.max(mv[m], x); }); }
+    for(let m = 0; m < n; m++) if(mv[m] === undefined) mv[m] = null;
+    areas.push({lv: 'full', here, k: kTop, n, mv, km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
       target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
   }
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);

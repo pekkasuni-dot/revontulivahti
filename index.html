@@ -1930,11 +1930,9 @@
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
     <!-- Guide-analyysin tila (päätös 165, 15.12.2026; kääntämätön testiteksti, vain DEV_TOOLS + Guide-taso): Paikat (päätökset 153, 158, 159)
-         tai Alueet (rv-guide-mode), Alueet-tilan mallien raja (rv-guide-area-need: ½ = vähintään puolet, oletus). -->
+         tai Alueet (rv-guide-mode). -->
     <div class="set-row" id="guideModeRow" hidden><span id="guideModeLabel">Guide-analyysi</span>
       <div class="seg" id="guideModeSeg" role="radiogroup" aria-labelledby="guideModeLabel"></div></div>
-    <div class="set-row" id="guideNeedRow" hidden><span id="guideNeedLabel">Alueet: malleja</span>
-      <div class="seg" id="guideNeedSeg" role="radiogroup" aria-labelledby="guideNeedLabel"></div></div>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2524,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.508';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.513';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3860,7 +3858,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-fill', 'guide-area-line', 'guide-iso', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-fill', 'guide-area-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -4365,6 +4363,7 @@ function initMap(){
       if(Date.now() < LONG_PRESS.suppressUntil) return;   // pitkän painalluksen jälkeinen napautus
       if(Date.now() < MAP_TAP_GUARD.until) return;        // alapalkin napautuksen perään tullut click (Android, 11.11.2026)
       if(guide && guide.open && guide.mode === 'pick'){ guidePickTap(e.lngLat); return; }   // Guide: lähtöpaikan valinta kartalta
+      if(guideAreaTap(e.point)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
@@ -11233,13 +11232,13 @@ $('guideReport').addEventListener('click', e => {
    Paikat-tilan rinnalla; valinta Kehittäjä-näkymässä (rv-guide-mode, vain DEV_TOOLS). Laskenta AuroraCore.guideAreasAnalyze, ajoajan raja
    reitti-Workerin isokronista (/isokroni, enintään 60 min; pidemmät ja Workerin virhe -> linnuntiearvio). Tulos vain muistissa. Alueet
    näkyvät r.places-taulukossa näennäispaikkoina (kind 'area', kohde = reitin päätepiste), joten merkit, selaus ja rajaus ovat Paikat-tilan. */
-const GUIDE_MODE_KEY = 'rv-guide-mode', GUIDE_NEED_KEY = 'rv-guide-area-need';
-const GUIDE_AREA_STYLE = {fill: '#3DF2A0', fillOp: 0.2, fillOpSel: 0.34, line: '#3DF2A0', lineOp: 0.85, iso: '#F4F7FF', route: '#3DF2A0'};
+const GUIDE_MODE_KEY = 'rv-guide-mode';
+const GUIDE_AREA_STYLE = {fill: '#5CB8FF', fillOp: 0.2, fillOpSel: 0.34, line: '#5CB8FF',   // Sunin sininen --info (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
+  lineOp: 0.85, route: '#3DF2A0'};
 function guideAreasOn(){ if(!DEV_TOOLS) return false; try{ return localStorage.getItem(GUIDE_MODE_KEY) === 'areas'; }catch(e){ return false; } }
-function guideAreaNeedSetting(){ try{ const v = localStorage.getItem(GUIDE_NEED_KEY); return v && /^[1-9]$/.test(v) ? +v : 'half'; }catch(e){ return 'half'; } }
 function renderGuideModeRows(){
   const show = DEV_TOOLS && guideOn();
-  $('guideModeRow').hidden = !show; $('guideNeedRow').hidden = !show || !guideAreasOn();
+  $('guideModeRow').hidden = !show;
   if(!show) return;
   const pick = (key, v) => {
     haptic.selection();
@@ -11249,7 +11248,6 @@ function renderGuideModeRows(){
     renderGuideModeRows();
   };
   renderSeg($('guideModeSeg'), [['places', 'Paikat'], ['areas', 'Alueet']], guideAreasOn() ? 'areas' : 'places', v => pick(GUIDE_MODE_KEY, v));
-  renderSeg($('guideNeedSeg'), [['half', '½'], [2, '2'], [3, '3'], [4, '4'], [5, '5']], guideAreaNeedSetting(), v => pick(GUIDE_NEED_KEY, v));
 }
 // Isokronit reitti-Workerista: 15 min välein enintään 60 min. null = ei saatu (ajoajat arvioina).
 async function guideIsoLoad(o, limit){
@@ -11280,7 +11278,7 @@ function guideComputeAreas(partial){
   const t0 = performance.now();
   nightPinning = true;
   let r;
-  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial, need: guideAreaNeedSetting()}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt}, guide.iso && guide.iso.r); }
+  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, partial: !!partial}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt}, guide.iso && guide.iso.r); }
   finally{ nightPinning = false; }
   if(r.kind === 'loading') return false;
   r.origin = o; r.iso = guide.iso;
@@ -11320,7 +11318,12 @@ function guideAreaDetailHTML(c){
   const a = c.area, R = [], e = escHtml, row = (k, v, btn) => R.push('<tr><th>' + e(t(k)) + '</th><td>' + v + (btn || '') + '</td></tr>');
   row('guide.area.t.drive', e(guideAreaDriveText(c)));
   row('guide.area.t.time', e(fmtClock(a.best.from) + '–' + fmtClock(a.best.to)));
-  row('guide.t.clear', e(t('guide.t.clearVal', {k: a.k, n: a.n, p: guide.res.cloudMax})));
+  // Säämallit-rivi avautuu pilvisyyteen malleittain kuten Paikat-tilassa (Pekka 15.12.2026)
+  const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen, cm = guide.res.cloudMax;
+  const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
+  row('guide.t.clear', e(t('guide.t.clearVal', {k: a.k, n: a.n, p: cm})), btn);
+  if(mvs.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mvs.map((v, i) => '<span class="gd-mrow' + (v != null && v <= cm ? ' ok' : '') + '"><span>'
+    + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
   row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));
   const mv = a.moon.events.map(x => t(x.type === 'rise' ? 'guide.area.moonRise' : 'guide.area.moonSet', {t: fmtClock(x.t)}));
   row('guide.area.t.moon', e(mv.length ? mv.join(', ') : t(a.moon.up ? 'guide.area.moonUp' : 'guide.area.moonDown')));
@@ -11351,26 +11354,32 @@ function guideAreasLayers(){
     paint: {'fill-color': S.fill, 'fill-opacity': ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]}});
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': S.lineOp, 'line-width': ['case', ['==', ['get', 'sel'], 1], 2.2, 1.2]}});
-  map.addLayer({id: 'guide-iso', type: 'line', source: 'guide-areas', filter: k('iso'), layout: {'line-join': 'round'},
-    paint: {'line-color': S.iso, 'line-opacity': 0.55, 'line-width': 1.2, 'line-dasharray': [3, 3]}});
   map.addLayer({id: 'guide-aroute', type: 'line', source: 'guide-areas', filter: k('route'), layout: {'line-cap': 'round', 'line-join': 'round'},
     paint: {'line-color': S.route, 'line-opacity': 0.95, 'line-width': 4}});
   reorderAllLayers();
 }
-// Alueet, isokronin raja (ajoajan sisällä oleva uloin) ja valitun alueen reitti; tyhjä, kun Alueet-tulos ei ole näkyvissä.
+// Alueet ja valitun alueen reitti; tyhjä, kun Alueet-tulos ei ole näkyvissä.
 function guideAreasDraw(){
   if(typeof guide === 'undefined' || !guide || !map || !map.style || !map.style._loaded) return;
   const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok' && r.mode === 'areas';
   if(!map.getSource('guide-areas')){ if(!on) return; guideAreasLayers(); }
   const f = [], F = (geometry, properties) => ({type: 'Feature', geometry, properties});
   if(on){
-    r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', sel: i === guide.sel ? 1 : 0})));
-    const iso = r.iso && r.iso.r.filter(x => x.min <= r.limit).pop();
-    if(iso) for(const poly of iso.polys) f.push(F({type: 'Polygon', coordinates: poly}, {kind: 'iso'}));
+    r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0})));
+    // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel];
     if(c && c.route && c.route.c) f.push(F({type: 'LineString', coordinates: c.route.c}, {kind: 'route'}));
   }
   map.getSource('guide-areas').setData({type: 'FeatureCollection', features: f});
+}
+// Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
+function guideAreaTap(pt){
+  if(typeof guide === 'undefined' || !guide || !guide.open || guide.mode !== 'results' || !guide.res || guide.res.mode !== 'areas' || !map.getLayer('guide-area-fill')) return false;
+  const hits = map.queryRenderedFeatures([pt.x, pt.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i).filter(Number.isFinite);
+  if(!hits.length) return false;
+  const i = hits.includes(guide.sel) ? guide.sel : Math.min(...hits);
+  guideSelect(i); haptic.selection();
+  return true;
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
 // Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.

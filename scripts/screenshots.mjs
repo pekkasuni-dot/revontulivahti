@@ -3209,14 +3209,14 @@ const STATES = {
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     await page.evaluate(() => {
       setProTestMode('guide');
-      localStorage.setItem('rv-guide-mode', 'areas'); localStorage.setItem('rv-guide-area-need', '1'); renderGuideModeRows();
+      localStorage.setItem('rv-guide-mode', 'areas'); renderGuideModeRows();
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
       guide.o = {driveMin: 60, window: [17, 29], cloudMax: 90, watch: 60, places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}};
       map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
-    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !$('guideNeedRow').hidden,
+    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !!document.getElementById('guideNeedRow'),
       sel: [...$('guideModeSeg').querySelectorAll('button')].map(b => b.getAttribute('aria-checked')).join()}));
-    if(!dev.mode || !dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
+    if(!dev.mode || dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
     await page.click('#guideBtn'); await page.waitForTimeout(450);
     const form = await page.evaluate(() => ({watch: !$('guideWatchBox').hidden && $('guideWatchSeg').querySelectorAll('button').length, places: !$('guidePlacesBox').hidden}));
     if(form.watch !== 3 || form.places) fail('syötteet ' + JSON.stringify(form));
@@ -3227,7 +3227,7 @@ const STATES = {
       return {mode: r.mode, n: r.areas.length, iso: !!r.iso, est: r.est, rows: document.querySelectorAll('#guideReport .gd-item').length, mk: guide.markers.length,
         fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
-    if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || !r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
+    if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     // lähtöpaikka on 1. alueella (täysi pilvettömyys) -> ei reittiä; reitti haetaan, kun alue ei sisällä lähtöpaikkaa
     const here = await page.evaluate(() => guide.res.places[0].area.here);
@@ -3238,6 +3238,19 @@ const STATES = {
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
       route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
     if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
+    // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
+    await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
+    const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
+      return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
+    if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
+    const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];
+      guideSelect(i === 1 ? 0 : 0);
+      let x = 0, y = 0; for(const q of ring){ x += q[0]; y += q[1]; } x /= ring.length; y /= ring.length;
+      const p = map.project([x, y]), hit = map.queryRenderedFeatures([p.x, p.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i);
+      if(!hit.includes(i)) return {skip: true, i};
+      guide.sel = -1; guideAreaTap(p); return {i, sel: guide.sel}; });
+    if(!tap.skip && tap.sel !== tap.i) fail('alueen napautus ' + JSON.stringify(tap));
     // alue ilman lähtöpaikkaa: reitti haetaan ja piirretään
     const rt = await page.evaluate(async () => { const c = guide.res.places[0]; c.area.here = false; delete c.route; guideAreaRoute(0);
       await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });

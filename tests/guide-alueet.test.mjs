@@ -109,6 +109,19 @@ test('maa-alue: kohde maalla, kokonaan merellä oleva alue pois (Pekka 15.12.202
   assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, {...src(c), land: () => false}).areas.length, 0);
 });
 
+test('kartan alue = parhaalla jaksolla kelpaava osa (Pekka 15.12.2026)', () => {
+  // länsiosa selkeä vain tuntiarvossa 21, itäosa vain 23: sama komponentti, mutta kartalle vain kortin ajan osa
+  const c = (lat, lon, at) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.9
+    ? ((lon < 25.73 ? at.getHours() === 21 : at.getHours() === 23) ? 10 : 95) : 95;
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas){
+    const west = a.best.from.getHours() === 20, lons = a.poly[0].map(q => q[0]);
+    if(west) assert.ok(Math.max(...lons) < 25.73 + 0.15, 'länsiosa ' + Math.max(...lons));
+    else assert.ok(Math.min(...lons) > 25.73 - 0.15, 'itäosa ' + Math.min(...lons));
+  }
+});
+
 test('alle 10 km² palat karsitaan', () => {
   // yksi selkeä 0,02°-ruutu (~2 km) -> korkeintaan yhden hilasolmun alue
   const c = (lat, lon) => Math.abs(lat - 66.8) < 0.011 && Math.abs(lon - 25.73) < 0.021 ? 0 : 95;

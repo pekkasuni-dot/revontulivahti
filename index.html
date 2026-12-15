@@ -2522,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.515';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.516';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11236,7 +11236,7 @@ $('guideReport').addEventListener('click', e => {
    näkyvät r.places-taulukossa näennäispaikkoina (kind 'area', kohde = reitin päätepiste), joten merkit, selaus ja rajaus ovat Paikat-tilan. */
 const GUIDE_MODE_KEY = 'rv-guide-mode';
 const GUIDE_AREA_STYLE = {fill: '#5CB8FF', fillOp: 0.2, fillOpSel: 0.34, line: '#5CB8FF',   // Sunin sininen --info (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
-  lineOp: 0.85, route: '#3DF2A0'};
+  lineOp: 0.85, route: '#5CB8FF'};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 function guideAreasOn(){ if(!DEV_TOOLS) return false; try{ return localStorage.getItem(GUIDE_MODE_KEY) === 'areas'; }catch(e){ return false; } }
 function renderGuideModeRows(){
   const show = DEV_TOOLS && guideOn();
@@ -11364,7 +11364,7 @@ function guideAreasLayers(){
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': S.lineOp, 'line-width': ['case', ['==', ['get', 'sel'], 1], 2.2, 1.2]}});
   map.addLayer({id: 'guide-aroute', type: 'line', source: 'guide-areas', filter: k('route'), layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': S.route, 'line-opacity': 0.95, 'line-width': 4}});
+    paint: {'line-color': S.route, 'line-opacity': 1, 'line-width': 4}});
   reorderAllLayers();
 }
 // Alueet ja valitun alueen reitti; tyhjä, kun Alueet-tulos ei ole näkyvissä.

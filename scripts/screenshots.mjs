@@ -3191,6 +3191,66 @@ const STATES = {
       map.jumpTo({center: [(w[0][0] + w[1][0]) / 2, (w[0][1] + w[1][1]) / 2 - 0.0015], zoom: 14}); });
     await page.waitForTimeout(600);
   },
+  // Päätös 165 (15.12.2026): Guiden Alueet-tila (Kehittäjä > Guide-analyysi: Alueet). Isokroni ja reitti simuloituina.
+  'guide-alueet': async page => {
+    const fail = m => { throw new Error('guide-alueet: ' + m); };
+    const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
+    const json = (route, body) => route.fulfill({status: 200, contentType: 'application/json', headers: {'access-control-allow-origin': '*'}, body: JSON.stringify(body)});
+    const isoQ = [];
+    await page.route('**/isokroni?*', route => {
+      const u = new URL(route.request().url()); isoQ.push(u.searchParams.get('min'));
+      const [x, y] = u.searchParams.get('p').split(',').map(Number), sq = (dx, dy) => [[[x - dx, y - dy], [x + dx, y - dy * 0.8], [x + dx * 0.9, y + dy], [x - dx, y + dy * 1.1], [x - dx, y - dy]]];
+      return json(route, {r: [{min: 30, polys: [sq(0.55, 0.22)]}, {min: 60, polys: [sq(1.1, 0.45)]}]});
+    });
+    await page.route('**/reitti?p=*', route => {
+      const pts = new URL(route.request().url()).searchParams.get('p').split(';').map(q => q.split(',').map(Number)), a = pts[0], b = pts[1];
+      return json(route, {c: [a, [a[0] + (b[0] - a[0]) * 0.5 + 0.05, (a[1] + b[1]) / 2], [b[0] - 0.01, b[1] - 0.005]], w: [0, 2], km: 40, min: 41, legs: [{km: 40, min: 41}]});
+    });
+    await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
+    await page.evaluate(() => {
+      setProTestMode('guide');
+      localStorage.setItem('rv-guide-mode', 'areas'); localStorage.setItem('rv-guide-area-need', '1'); renderGuideModeRows();
+      state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
+      guide.o = {driveMin: 60, window: [17, 29], cloudMax: 90, watch: 60, places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}};
+      map.jumpTo({center: [25.73, 66.5], zoom: 6});
+    });
+    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !$('guideNeedRow').hidden,
+      sel: [...$('guideModeSeg').querySelectorAll('button')].map(b => b.getAttribute('aria-checked')).join()}));
+    if(!dev.mode || !dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
+    await page.click('#guideBtn'); await page.waitForTimeout(450);
+    const form = await page.evaluate(() => ({watch: !$('guideWatchBox').hidden && $('guideWatchSeg').querySelectorAll('button').length, places: !$('guidePlacesBox').hidden}));
+    if(form.watch !== 3 || form.places) fail('syötteet ' + JSON.stringify(form));
+    await shot('syotteet');
+    await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const r = guide.res, f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
+      return {mode: r.mode, n: r.areas.length, iso: !!r.iso, est: r.est, rows: document.querySelectorAll('#guideReport .gd-item').length, mk: guide.markers.length,
+        fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
+        over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
+    if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || !r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
+    if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
+    // lähtöpaikka on 1. alueella (täysi pilvettömyys) -> ei reittiä; reitti haetaan, kun alue ei sisällä lähtöpaikkaa
+    const here = await page.evaluate(() => guide.res.places[0].area.here);
+    if(!here) await page.waitForFunction(() => { const c = guide.res.places[0]; return c.route && c.route.c; }, null, {timeout: 8000}).catch(() => fail('reittiä ei haettu'));
+    await page.waitForTimeout(400);
+    await shot('tulokset');
+    await page.evaluate(() => document.querySelector('#guideReport .gd-rowh').click()); await page.waitForTimeout(500);
+    const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
+      route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
+    if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
+    // alue ilman lähtöpaikkaa: reitti haetaan ja piirretään
+    const rt = await page.evaluate(async () => { const c = guide.res.places[0]; c.area.here = false; delete c.route; guideAreaRoute(0);
+      await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });
+    if(rt.min !== 41 || rt.f !== 1) fail('reitti alueeseen ' + JSON.stringify(rt));
+    await shot('alue-auki');
+    // Paikat-tilaan takaisin: Alueet-tulos ei jää näkyviin
+    await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'places'); renderGuideModeRows(); guideCloseSheet(); guide.res = null; guideOpen(); });
+    await page.waitForTimeout(300);
+    const back = await page.evaluate(() => ({mode: guide.mode, places: !$('guidePlacesBox').hidden, watch: !$('guideWatchBox').hidden,
+      f: map.getSource('guide-areas')._data.features.length}));
+    if(back.mode !== 'form' || !back.places || back.watch || back.f) fail('paluu Paikat-tilaan ' + JSON.stringify(back));
+    await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'areas'); });
+  },
   'guide': async page => {
     const fail = m => { throw new Error('guide: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
@@ -4965,11 +5025,11 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'nakyvyys'];
+    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'nakyvyys'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
-    const guideTier = state === 'guide' || state === 'guide-nopeus';
+    const guideTier = state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet';
     if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', guideTier ? 'guide' : 'open'); }catch(e){} },
       [state === 'pro-toiminta', guideTier]);

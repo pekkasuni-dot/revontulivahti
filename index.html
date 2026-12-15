@@ -2524,7 +2524,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.509';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.510';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11234,7 +11234,7 @@ $('guideReport').addEventListener('click', e => {
    reitti-Workerin isokronista (/isokroni, enintään 60 min; pidemmät ja Workerin virhe -> linnuntiearvio). Tulos vain muistissa. Alueet
    näkyvät r.places-taulukossa näennäispaikkoina (kind 'area', kohde = reitin päätepiste), joten merkit, selaus ja rajaus ovat Paikat-tilan. */
 const GUIDE_MODE_KEY = 'rv-guide-mode', GUIDE_NEED_KEY = 'rv-guide-area-need';
-const GUIDE_AREA_STYLE = {fill: '#FF4D5E', fillOp: 0.2, fillOpSel: 0.34, line: '#FF4D5E',   // punainen (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
+const GUIDE_AREA_STYLE = {fill: '#5CB8FF', fillOp: 0.2, fillOpSel: 0.34, line: '#5CB8FF',   // Sunin sininen --info (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
   lineOp: 0.85, route: '#3DF2A0'};
 function guideAreasOn(){ if(!DEV_TOOLS) return false; try{ return localStorage.getItem(GUIDE_MODE_KEY) === 'areas'; }catch(e){ return false; } }
 function guideAreaNeedSetting(){ try{ const v = localStorage.getItem(GUIDE_NEED_KEY); return v && /^[1-9]$/.test(v) ? +v : 'half'; }catch(e){ return 'half'; } }

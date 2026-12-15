@@ -3229,6 +3229,7 @@ const STATES = {
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
     if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
+    if(!(await page.evaluate(() => !!guide.land && typeof guideLandFn(guideOrigin()) === 'function'))) fail('maa-aluetta (kuntarajat) ei ladattu');
     // lähtöpaikka on 1. alueella (täysi pilvettömyys) -> ei reittiä; reitti haetaan, kun alue ei sisällä lähtöpaikkaa
     const here = await page.evaluate(() => guide.res.places[0].area.here);
     if(!here) await page.waitForFunction(() => { const c = guide.res.places[0]; return c.route && c.route.c; }, null, {timeout: 8000}).catch(() => fail('reittiä ei haettu'));

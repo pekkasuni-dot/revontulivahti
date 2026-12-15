@@ -85,6 +85,43 @@ test('kapea suikale (alle 10 km leveä) karsitaan, vaikka pinta-ala on suuri; le
   assert.ok(A.guideAreasAnalyze(ROV, opts(), NOW2, src(strip(0.09))).areas.length >= 1);           // ~20 km leveä
 });
 
+test('k/n = mallirivit kohteessa; kohde vähintään insideKm reunasta', () => {
+  // malli 4 pilvessä vain alueen eteläosassa: alueen paras kohta 5/5, kohteessa (lähin) 4/5 -> kortti näyttää kohteen luvun
+  const c = (lat, lon, at, m) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.6 ? (m === 4 && lat < 66.85 ? 95 : 10) : 95;
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas){
+    assert.equal(a.k, a.mv.filter(v => v != null && v <= 60).length);
+    const ring = a.poly[0]; let d = Infinity;
+    for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){
+      for(let t = 0; t <= 1; t += 0.05){ const lo = ring[j][0] + (ring[i][0] - ring[j][0]) * t, la = ring[j][1] + (ring[i][1] - ring[j][1]) * t; d = Math.min(d, A.distKm(a.target.lat, a.target.lon, la, lo)); }
+    }
+    assert.ok(d >= A.GUIDE_AREA.insideKm - 1.5, 'kohde ' + d.toFixed(1) + ' km reunasta');   // pehmennys siirtää reunaa hieman
+  }
+});
+
+test('maa-alue: kohde maalla, kokonaan merellä oleva alue pois (Pekka 15.12.2026)', () => {
+  const c = (lat, lon) => Math.abs(lat - 66.9) < 0.15 && Math.abs(lon - 25.73) < 0.6 ? 10 : 95;
+  const half = {...src(c), land: lat => lat < 66.85};          // alueen eteläosa maata
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, half);
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas) assert.ok(a.target.lat < 66.85, 'kohde maalla');
+  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, {...src(c), land: () => false}).areas.length, 0);
+});
+
+test('kartan alue = parhaalla jaksolla kelpaava osa (Pekka 15.12.2026)', () => {
+  // länsiosa selkeä vain tuntiarvossa 21, itäosa vain 23: sama komponentti, mutta kartalle vain kortin ajan osa
+  const c = (lat, lon, at) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.9
+    ? ((lon < 25.73 ? at.getHours() === 21 : at.getHours() === 23) ? 10 : 95) : 95;
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas){
+    const west = a.best.from.getHours() === 20, lons = a.poly[0].map(q => q[0]);
+    if(west) assert.ok(Math.max(...lons) < 25.73 + 0.15, 'länsiosa ' + Math.max(...lons));
+    else assert.ok(Math.min(...lons) > 25.73 - 0.15, 'itäosa ' + Math.min(...lons));
+  }
+});
+
 test('alle 10 km² palat karsitaan', () => {
   // yksi selkeä 0,02°-ruutu (~2 km) -> korkeintaan yhden hilasolmun alue
   const c = (lat, lon) => Math.abs(lat - 66.8) < 0.011 && Math.abs(lon - 25.73) < 0.021 ? 0 : 95;

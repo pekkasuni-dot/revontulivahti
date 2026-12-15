@@ -3243,6 +3243,14 @@ const STATES = {
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
       return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
+    const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];
+      guideSelect(i === 1 ? 0 : 0);
+      let x = 0, y = 0; for(const q of ring){ x += q[0]; y += q[1]; } x /= ring.length; y /= ring.length;
+      const p = map.project([x, y]), hit = map.queryRenderedFeatures([p.x, p.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i);
+      if(!hit.includes(i)) return {skip: true, i};
+      guide.sel = -1; guideAreaTap(p); return {i, sel: guide.sel}; });
+    if(!tap.skip && tap.sel !== tap.i) fail('alueen napautus ' + JSON.stringify(tap));
     // alue ilman lähtöpaikkaa: reitti haetaan ja piirretään
     const rt = await page.evaluate(async () => { const c = guide.res.places[0]; c.area.here = false; delete c.route; guideAreaRoute(0);
       await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });

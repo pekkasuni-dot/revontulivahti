@@ -2522,7 +2522,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.511';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.512';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4363,6 +4363,7 @@ function initMap(){
       if(Date.now() < LONG_PRESS.suppressUntil) return;   // pitkän painalluksen jälkeinen napautus
       if(Date.now() < MAP_TAP_GUARD.until) return;        // alapalkin napautuksen perään tullut click (Android, 11.11.2026)
       if(guide && guide.open && guide.mode === 'pick'){ guidePickTap(e.lngLat); return; }   // Guide: lähtöpaikan valinta kartalta
+      if(guideAreaTap(e.point)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
@@ -11364,12 +11365,21 @@ function guideAreasDraw(){
   if(!map.getSource('guide-areas')){ if(!on) return; guideAreasLayers(); }
   const f = [], F = (geometry, properties) => ({type: 'Feature', geometry, properties});
   if(on){
-    r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', sel: i === guide.sel ? 1 : 0})));
+    r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0})));
     // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel];
     if(c && c.route && c.route.c) f.push(F({type: 'LineString', coordinates: c.route.c}, {kind: 'route'}));
   }
   map.getSource('guide-areas').setData({type: 'FeatureCollection', features: f});
+}
+// Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
+function guideAreaTap(pt){
+  if(typeof guide === 'undefined' || !guide || !guide.open || guide.mode !== 'results' || !guide.res || guide.res.mode !== 'areas' || !map.getLayer('guide-area-fill')) return false;
+  const hits = map.queryRenderedFeatures([pt.x, pt.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i).filter(Number.isFinite);
+  if(!hits.length) return false;
+  const i = hits.includes(guide.sel) ? guide.sel : Math.min(...hits);
+  guideSelect(i); haptic.selection();
+  return true;
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
 // Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.

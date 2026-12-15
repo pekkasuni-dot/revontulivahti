@@ -671,8 +671,9 @@
   .seg-ind.no-anim{transition:none}
   .seg.has-ind button[aria-checked="true"]{background:none}
   @media (prefers-reduced-motion:reduce){ .seg-ind,.gd-seg button{transition:none !important} }
-  .gd-run{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px;margin:16px 0 4px;border-radius:24px;border:1px solid var(--aurora);background:var(--aurora);
+  .gd-run{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:16px 0 4px;border-radius:25px;border:1px solid var(--aurora);background:var(--aurora);
     color:var(--night);font:700 15px var(--font-sans);cursor:pointer}
+  /* 15.12.2026 (Pekka): Guiden napit yhtä paksuja kuin segmenttivalitsin (44 + 2 × 2 + 2 × 1 = 50 px). */
   .gd-run:disabled{opacity:.55}
   .gd-status{margin:8px 0;font-size:13px;color:var(--dim);min-height:18px}
   .gd-status.err{color:var(--danger)}
@@ -2512,7 +2513,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.505';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.506';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

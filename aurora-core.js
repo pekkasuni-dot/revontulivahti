@@ -2106,7 +2106,6 @@ const GUIDE_AREA = {
   isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
   smooth: 2,                               // Chaikin-pehmennyskierrokset
   maxAreas: 8,
-  stepMin: 60,                             // KOKEILU 15.12.2026: tarkkailujaksot alkavat tasatunneilla (tuntinauha)
   bestFrac: 0.9,                           // paras jakso: vähintään 90 % kattavimman jakson solmuista = tasapeli (aikaisin, kuu alempana)
 };
 // Mallien vähimmäismäärä: setting = 'half' (oletus) tai kokonaisluku (Kehittäjä-näkymä); n = mallien määrä.
@@ -2242,9 +2241,8 @@ function guideMedianLow(vals){
 /* Alueet-analyysi. o = {driveMin, window, cloudMax, watch, partial}; src kuten guideAnalyze (+ land(lat, lon) -> bool, valinnainen); iso = isokronit (guideIsoReach) tai null.
    KOKEILU 15.12.2026 (Pekka, päätös 165): solmu kelpaa jaksolla, kun MALLIEN MEDIAANIPILVISYYS (alempi mediaani, guideMedianLow, sama mediaani kuin
    hälytyksissä, päätös 74) on enintään käyttäjän ylärajan jokaisena jakson tuntina (vähintään 2 mallia arvoineen, jos malleja on 2+) ja solmuun ehtii
-   ennen jakson alkua. Jaksot alkavat tasatunneilla (GUIDE_AREA.stepMin); JOKAISELLE alkutunnille omat alueet -> tuntinauha (hours[]), paras tunti
-   (suurin selkeä pinta-ala; lähes yhtä suuret tasapeliä: kuu alempana, sitten aikaisin) valittuna.
-   Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, models, est, head, hours: [{s, e, km2, reach, areas}], best, areas (= hours[best].areas), polys}
+   ennen jakson alkua. Jaksot alkavat 30 min välein; alueelle oma selkein jakso (Paras aika, tuntinauha hylätty 15.12.2026).
+   Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, models, est, head, areas, polys}
    tai {kind: 'loading' | 'nowindow'}. Alue: {lv, here, n, cloud (mediaanipilvisyys %, alueen keskiarvo), agree, mv (mallien alueen keskiarvot), km2, poly, best: {from, to},
    driveMin, driveEst, target: {lat, lon}, moon: {up, events}}. Järjestys: lähtöpaikan alue ensin, sitten lyhin ajoaika, tasapelissä suurin. */
 function guideAreasAnalyze(origin, o, now, src, iso){
@@ -2252,7 +2250,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   if(!win) return {kind: 'nowindow'};
   const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), watch = A.watchMin.includes(+o.watch) ? +o.watch : A.watchDef;
   const cloudMax = guideCloudMax(o.cloudMax), t0 = now.getTime(), times = guideTimes(win, now), sky = guideSky(src, times, !!o.partial, cloudMax);
-  const starts = guideAreaStarts(win, watch, A.stepMin), ns = starts.length, head = guideHead(origin, win, times, now, src);
+  const starts = guideAreaStarts(win, watch), ns = starts.length, head = guideHead(origin, win, times, now, src);
   const maxKm = limit / 60 * GUIDE.crudeKmh, cell = Math.max(A.cellKm, 2 * maxKm / A.maxSide), half = Math.ceil(maxKm / cell) + 1, N = 2 * half + 1;
   const kmLat = 111.195, kmLon = 111.195 * Math.cos(origin.lat * Math.PI / 180);
   const toLL = (i, j) => ({lat: origin.lat + (j - half) * cell / kmLat, lon: origin.lon + (i - half) * cell / kmLon});
@@ -2260,7 +2258,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   const T = times.length, med = new Float32Array(N * N * T).fill(NaN), cnt = new Uint8Array(N * N * T), CS = new Array(N * N);
   let est = false;
   const base = {mode: 'areas', win, limit, watch, cloudMax, head, cellKm: cell};
-  if(!ns) return {kind: 'ok', ...base, models: 0, est: false, hours: [], best: -1, areas: [], polys: [], short: true};
+  if(!ns) return {kind: 'ok', ...base, models: 0, est: false, areas: [], polys: [], short: true};
   for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){
     const km = Math.hypot(i - half, j - half) * cell;
     if(km > maxKm) continue;
@@ -2300,15 +2298,9 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   };
   const landC = new Int8Array(N * N).fill(-1);
   const isLand = idx => { if(landC[idx] < 0){ const p = toLL(idx % N, Math.floor(idx / N)); landC[idx] = src.land(p.lat, p.lon) ? 1 : 0; } return landC[idx] === 1; };
-  const hours = [];
-  for(let s = 0; s < ns; s++){
-    const S = starts[s], w = new Float32Array(N * N).fill(-1), areas = [];
-    let canReach = false, km2All = 0;
-    for(let idx = 0; idx < N * N; idx++){
-      if(Number.isNaN(drive[idx])) continue;
-      if(t0 + drive[idx] * 60e3 <= S.s) canReach = true;
-      w[idx] = okAt(idx, S) ? 1 : 0;
-    }
+  // Alueet ruudukosta w jaksolle S (1 = kelpaa, 0 = ei, -1 = ei ehdi tai komponentin ulkopuolella).
+  const areasFrom = (w, S) => {
+    const areas = [];
     const dist = guideEdt(w, N, N);
     for(const poly of guidePolys(guideContours(w, N, N, 0.5))){
       const km2 = polyKm2(poly);
@@ -2340,26 +2332,41 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
       }
       const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
-      km2All += km2;
       areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, driveMin: Math.round(dMin), driveEst: dEst,
         target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }
-    areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
-    hours.push({s: new Date(S.s), e: new Date(S.e), km2: Math.round(km2All), reach: canReach, areas: areas.slice(0, A.maxAreas)});
+    return areas;
+  };
+  // 1) Liitoskomponentit solmuista, jotka kelpaavat JOLLAIN jaksolla; 2) komponentille selkein jakso (eniten kelpaavia solmuja; >= bestFrac
+  // yhtä kattavat tasapeliä: kuu horisontin alla, sitten aikaisin); 3) kartalle vain SILLÄ jaksolla kelpaava osa (kuten PR 380).
+  // Paras aika on pilvisyyden kannalta selkein jakso käyttäjän aikaikkunassa kellonajasta riippumatta (Pekka 15.12.2026).
+  const ok = new Uint8Array(N * N * ns), v = new Float32Array(N * N).fill(-1);
+  for(let idx = 0; idx < N * N; idx++){
+    if(Number.isNaN(drive[idx])) continue;
+    v[idx] = 0;
+    for(let s = 0; s < ns; s++) if(okAt(idx, starts[s])){ ok[idx * ns + s] = 1; v[idx] = 1; }
   }
-  // Paras tunti: suurin selkeä pinta-ala; lähes yhtä suuret (>= bestFrac × suurin) tasapeliä -> kuu horisontin alla (lähtöpaikassa jakson keskellä), sitten aikaisin.
-  const top = Math.max(0, ...hours.map(h => h.km2));
-  let best = hours.findIndex(h => h.reach);
-  if(top > 0){
-    let ts = hours.map((h, s) => h.km2 >= A.bestFrac * top ? s : -1).filter(s => s >= 0);
-    const low = ts.filter(s => moonPos(new Date((starts[s].s + starts[s].e) / 2), origin.lat, origin.lon).alt <= NIGHT_CFG.moonHorizon);
+  const moonAlt = starts.map(S => moonPos(new Date((S.s + S.e) / 2), origin.lat, origin.lon).alt);
+  const areas = [];
+  for(const comp of guidePolys(guideContours(v, N, N, 0.5))){
+    if(polyKm2(comp) < minKm2) continue;
+    const cells = cellsIn(comp, v);
+    if(!cells.length) continue;
+    const cnt = new Array(ns).fill(0);
+    for(const idx of cells) for(let s = 0; s < ns; s++) cnt[s] += ok[idx * ns + s];
+    const top = Math.max(...cnt);
+    if(!top) continue;
+    let ts = cnt.map((c, s) => c >= A.bestFrac * top ? s : -1).filter(s => s >= 0);
+    const low = ts.filter(s => moonAlt[s] <= NIGHT_CFG.moonHorizon);
     if(low.length) ts = low;
-    best = ts[0];
+    const bs = ts[0], w = new Float32Array(N * N).fill(-1);
+    for(const idx of cells) w[idx] = ok[idx * ns + bs];
+    areas.push(...areasFrom(w, starts[bs]));
   }
-  if(best < 0) best = 0;
-  const areas = hours[best].areas;
-  return {kind: 'ok', ...base, models: n, est, hours, best, areas, polys: areas.map(a => a.poly)};
+  areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
+  const shown = areas.slice(0, A.maxAreas);
+  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly)};
 }
 
 /* ══════════════════════════════════════════════════════════════

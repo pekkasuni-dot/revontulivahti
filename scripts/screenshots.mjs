@@ -3230,12 +3230,9 @@ const STATES = {
     if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     if(!(await page.evaluate(() => !!guide.land && typeof guideLandFn(guideOrigin()) === 'function'))) fail('maa-aluetta (kuntarajat) ei ladattu');
-    // Tuntinauha (KOKEILU 15.12.2026): näkyy puolivälin paneelissa, paras tunti valittuna, aikajana samassa tunnissa; toinen tunti vaihtaa alueet
-    const hs = await page.evaluate(() => { const r = guide.res, el = $('guideHours'), b = el.getBoundingClientRect(), sh = $('guideSheet').getBoundingClientRect(), sl = $('timeSlider');
-      const want = Math.max(0, Math.min(+sl.max, (r.hours[r.best].s - Date.now()) / 3600e3));
-      return {vis: !el.hidden && b.height >= 40 && b.bottom <= sh.bottom, n: el.querySelectorAll('.gd-hr').length, hours: r.hours.length, sel: +el.querySelector('.gd-hr.sel').dataset.h, best: r.best,
-        hr: Math.abs(state.hour - want) < 0.05, med: r.areas.every(a => a.cloud != null && typeof a.agree === 'boolean')}; });
-    if(!hs.vis || hs.n !== hs.hours || hs.sel !== hs.best || !hs.hr || !hs.med) fail('tuntinauha ' + JSON.stringify(hs));
+    // KOKEILU 15.12.2026: mallien mediaanipilvisyys ja yksimielisyys jokaisella alueella; tuntinauhaa ei ole (hylätty)
+    const med = await page.evaluate(() => ({ok: guide.res.areas.every(a => a.cloud != null && typeof a.agree === 'boolean'), strip: !!document.getElementById('guideHours')}));
+    if(!med.ok || med.strip) fail('mediaani ' + JSON.stringify(med));
     // lähtöpaikka on 1. alueella (täysi pilvettömyys) -> ei reittiä; reitti haetaan, kun alue ei sisällä lähtöpaikkaa
     const here = await page.evaluate(() => guide.res.places[0].area.here);
     if(!here) await page.waitForFunction(() => { const c = guide.res.places[0]; return c.route && c.route.c; }, null, {timeout: 8000}).catch(() => fail('reittiä ei haettu'));
@@ -3263,16 +3260,6 @@ const STATES = {
       await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });
     if(rt.min !== 41 || rt.f !== 1) fail('reitti alueeseen ' + JSON.stringify(rt));
     await shot('alue-auki');
-    // toisen tunnin napautus: valinta, alueet ja aikajana vaihtuvat
-    const sw = await page.evaluate(() => { const r = guide.res, k = r.hours.findIndex((h, i) => i !== r.hourSel && h.reach);
-      if(k < 0) return {skip: true};
-      const btn = $('guideHours').querySelector('.gd-hr[data-h="' + k + '"]'), q = btn.getBoundingClientRect(), o = {clientX: q.left + q.width / 2, clientY: q.top + q.height / 2, pointerId: 1, bubbles: true};
-      btn.dispatchEvent(new PointerEvent('pointerdown', o)); $('guideHours').dispatchEvent(new PointerEvent('pointerup', o));
-      const want = Math.max(0, Math.min(+$('timeSlider').max, (r.hours[k].s - Date.now()) / 3600e3));
-      return {k, sel: r.hourSel, same: r.areas === r.hours[k].areas, mk: guide.markers.length, n: r.places.length, hr: Math.abs(state.hour - want) < 0.05,
-        cls: $('guideHours').querySelector('.gd-hr.sel').dataset.h}; });
-    if(!sw.skip && (sw.sel !== sw.k || !sw.same || sw.mk !== sw.n || !sw.hr || +sw.cls !== sw.k)) fail('tunnin vaihto ' + JSON.stringify(sw));
-    await shot('tunti-vaihdettu');
     // Paikat-tilaan takaisin: Alueet-tulos ei jää näkyviin
     await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'places'); renderGuideModeRows(); guideCloseSheet(); guide.res = null; guideOpen(); });
     await page.waitForTimeout(300);

@@ -76,7 +76,6 @@ test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa
   assert.ok(a.best.to - a.best.from === 3600e3);
   assert.equal(a.mv.length, 5);                               // alueen keskiarvo malleittain
   assert.equal(a.mv.filter(v => v != null && v <= 60).length, 3);
-  assert.ok(r.hours.length >= 1 && r.hours[r.best].areas === r.areas);
 });
 
 test('mediaani: 2/5 mallia -> ei aluetta; 4 mallista 2 -> alue (alempi mediaani = ceil(n/2)); kaikki selkeää -> samaa mieltä', () => {
@@ -92,15 +91,14 @@ test('mediaani: 2/5 mallia -> ei aluetta; 4 mallista 2 -> alue (alempi mediaani 
   assert.equal(all.agree, true); assert.equal(all.cloud, 22);
 });
 
-test('tarkkailuaika tasatunnein: tuntiarvot 21 ja 22 selkeitä -> 21.00–22.00 kelpaa, 2 h ei; pelkkä 21 ei riitä tunnin jaksoon', () => {
-  const c = (lat, lon, at) => lat > 66.7 && at.getHours() >= 21 && at.getHours() <= 22 ? 10 : 95;
+test('tarkkailuaika: selkeää vain tuntiarvossa 21 (20.30–21.30) -> 1 h kelpaa, 2 h ei', () => {
+  const c = (lat, lon, at) => lat > 66.7 && at.getHours() === 21 ? 10 : 95;
   const r1 = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
   assert.ok(r1.areas.length >= 1);
-  assert.equal(r1.areas[0].best.from.getTime(), new Date(2026, 11, 10, 21).getTime());
+  assert.equal(r1.areas[0].best.from.getTime(), new Date(2026, 11, 10, 20, 30).getTime());
+  const c2 = (lat, lon, at) => lat > 66.7 && at.getHours() >= 21 && at.getHours() <= 22 ? 10 : 95;   // 20.30–22.30 -> 2 h kelpaa
+  assert.ok(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c2)).areas.length >= 1);
   assert.equal(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c)).areas.length, 0);
-  const c3 = (lat, lon, at) => lat > 66.7 && at.getHours() >= 21 && at.getHours() <= 23 ? 10 : 95;   // 21.00–23.00 -> 2 h kelpaa
-  assert.ok(A.guideAreasAnalyze(ROV, opts({watch: 120}), NOW2, src(c3)).areas.length >= 1);
-  assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, src((lat, lon, at) => lat > 66.7 && at.getHours() === 21 ? 10 : 95)).areas.length, 0);
 });
 
 test('kapea suikale (alle 10 km leveä) karsitaan, vaikka pinta-ala on suuri; leveä kelpaa', () => {
@@ -134,19 +132,17 @@ test('maa-alue: kohde maalla, kokonaan merellä oleva alue pois (Pekka 15.12.202
   assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, {...src(c), land: () => false}).areas.length, 0);
 });
 
-test('tuntinauha: joka tunnille omat alueet, kartalla vain valitun tunnin osa; paras tunti valittuna', () => {
-  // länsiosa selkeä tuntiarvoissa 21–22 (jakso 21.00), itäosa 23–24 (jakso 23.00); itä isompi
-  const c = (lat, lon, at) => Math.abs(lat - 66.85) < 0.15 && lon > 25.2 && lon < 26.93
-    ? ((lon < 25.73 ? at.getHours() >= 21 && at.getHours() <= 22 : at.getHours() >= 23 || at.getHours() === 0) ? 10 : 95) : 95;
+test('kartan alue = parhaalla jaksolla kelpaava osa (Pekka 15.12.2026)', () => {
+  // länsiosa selkeä vain tuntiarvossa 21, itäosa vain 23: sama komponentti, mutta kartalle vain kortin ajan osa
+  const c = (lat, lon, at) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.9
+    ? ((lon < 25.73 ? at.getHours() === 21 : at.getHours() === 23) ? 10 : 95) : 95;
   const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
-  const H = h => r.hours.find(x => x.s.getHours() === h);
-  assert.ok(H(21).areas.length >= 1 && H(23).areas.length >= 1);
-  assert.equal(H(22).areas.length, 0); assert.equal(H(22).km2, 0);
-  for(const a of H(21).areas) assert.ok(Math.max(...a.poly[0].map(q => q[0])) < 25.73 + 0.15);
-  for(const a of H(23).areas) assert.ok(Math.min(...a.poly[0].map(q => q[0])) > 25.73 - 0.15);
-  assert.ok(H(23).km2 > H(21).km2);
-  assert.equal(r.hours[r.best], H(23));
-  assert.ok(r.hours.every(h => h.reach));
+  assert.ok(r.areas.length >= 1);
+  for(const a of r.areas){
+    const west = a.best.from.getHours() === 20, lons = a.poly[0].map(q => q[0]);
+    if(west) assert.ok(Math.max(...lons) < 25.73 + 0.15, 'länsiosa ' + Math.max(...lons));
+    else assert.ok(Math.min(...lons) > 25.73 - 0.15, 'itäosa ' + Math.min(...lons));
+  }
 });
 
 test('järjestys: lähin ajoaika ensin, tasapelissä suurin', () => {

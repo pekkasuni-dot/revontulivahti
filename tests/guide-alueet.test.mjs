@@ -30,7 +30,21 @@ test('tarkkailujaksot: 30 min välein, tuntiarvo = tunti ± 30 min, jakso ikkuna
   assert.deepEqual([s60[1].j0, s60[1].j1], [1, 1]);    // 20.30–21.30 = näyte 21
   const s120 = A.guideAreaStarts(win, 120);
   assert.equal(s120.length, 3);
+  // Alueet-tila (KOKEILU 15.12.2026): tasatunnit; 1 h jakso kattaa kaksi tuntiarvoa (20.00–21.00 = näytteet 20 ja 21)
+  const h60 = A.guideAreaStarts(win, 60, 60);
+  assert.deepEqual(h60.map(x => new Date(x.s).getHours()), [20, 21, 22]);
+  assert.deepEqual([h60[1].j0, h60[1].j1], [1, 2]);
   assert.equal(A.guideAreaStarts(A.guideWindow([20, 21], NOW2, ROV.lat, ROV.lon), 120).length, 0);
+});
+
+test('etäisyysmuunnos: etäisyys lähimpään kelpaamattomaan solmuun, hilan ulkopuoli kelpaamaton', () => {
+  const nx = 9, v = new Float32Array(81).fill(1);
+  v[4 * nx + 6] = 0;
+  const d = A.guideEdt(v, nx, nx);
+  assert.equal(d[4 * nx + 6], 0);
+  assert.equal(d[4 * nx + 4], 2);                       // 2 solua kelpaamattomaan
+  assert.equal(d[0], 1);                                // kulma: ulkopuoli 1 solun päässä
+  assert.ok(Math.abs(d[2 * nx + 4] - Math.SQRT2 * 2) < 1e-6);
 });
 
 test('ääriviiva: ulkorengas vastapäivään ja reikä myötäpäivään, pinta-ala hilaruutuina', () => {
@@ -50,10 +64,11 @@ test('ääriviiva: ulkorengas vastapäivään ja reikä myötäpäivään, pinta
 test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa, ajoajan rajaama', () => {
   const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src((lat, lon, at, m) => lat > 66.7 && m < 3 ? 10 : 95));
   assert.equal(r.kind, 'ok'); assert.equal(r.mode, 'areas');
-  assert.equal(r.need, 3);
   assert.ok(r.areas.length >= 1);
   const a = r.areas[0];
-  assert.equal(a.k, 3); assert.equal(a.n, 5);
+  assert.equal(a.n, 5);
+  assert.equal(a.cloud, 10);                                 // mallien (alempi) mediaani: 10, 10, 10, 95, 95 -> 10
+  assert.equal(a.agree, false);                              // kaksi mallia pilvessä -> eri mieltä
   assert.ok(a.target.lat > 66.7);
   assert.ok(a.km2 >= Math.PI * (A.GUIDE_AREA.minWidthKm / 2) ** 2);
   assert.ok(a.driveEst);                                     // ilman isokronia ajoaika arviona
@@ -61,13 +76,19 @@ test('alue: pohjoinen selkeä 3/5 mallissa, etelä pilvessä -> alue pohjoisessa
   assert.ok(a.best.to - a.best.from === 3600e3);
   assert.equal(a.mv.length, 5);                               // alueen keskiarvo malleittain
   assert.equal(a.mv.filter(v => v != null && v <= 60).length, 3);
-  assert.equal(a.k, r.need);
 });
 
-test('vain 2/5 mallia -> ei aluetta (oletusraja 3); Kehittäjä-raja 2 -> alue', () => {
+test('mediaani: 2/5 mallia -> ei aluetta; 4 mallista 2 -> alue (alempi mediaani = ceil(n/2)); kaikki selkeää -> samaa mieltä', () => {
+  assert.equal(A.guideMedianLow([95, 10, 95, 10, 95]), 95);
+  assert.equal(A.guideMedianLow([95, 10, 30, 95]), 30);
+  assert.equal(A.guideMedianLow([null, 40, 20]), 20);
+  assert.equal(A.guideMedianLow([null]), null);
   const c = (lat, lon, at, m) => lat > 66.7 && m < 2 ? 10 : 95;
   assert.equal(A.guideAreasAnalyze(ROV, opts(), NOW2, src(c)).areas.length, 0);
-  assert.ok(A.guideAreasAnalyze(ROV, opts({need: 2}), NOW2, src(c)).areas.length >= 1);
+  const four = {cloudsAt: (lat, lon, at) => ({vals: [0, 1, 2, 3].map(m => c(lat, lon, at, m)), loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  assert.ok(A.guideAreasAnalyze(ROV, opts(), NOW2, four).areas.length >= 1);
+  const all = A.guideAreasAnalyze(ROV, opts(), NOW2, src((lat, lon, at, m) => lat > 66.7 ? 20 + m : 95)).areas[0];
+  assert.equal(all.agree, true); assert.equal(all.cloud, 22);
 });
 
 test('tarkkailuaika: selkeää vain tuntiarvossa 21 (20.30–21.30) -> 1 h kelpaa, 2 h ei', () => {
@@ -86,13 +107,13 @@ test('kapea suikale (alle 10 km leveä) karsitaan, vaikka pinta-ala on suuri; le
   assert.ok(A.guideAreasAnalyze(ROV, opts(), NOW2, src(strip(0.09))).areas.length >= 1);           // ~20 km leveä
 });
 
-test('k/n = alueen ehto (need/n), mallirivit alueen keskiarvoja; kohde vähintään insideKm reunasta', () => {
+test('mediaaniluku ja mallirivit alueen keskiarvoja; kohde vähintään insideKm reunasta', () => {
   // malli 4 pilvessä alueen eteläosassa: keskiarvo välissä 10..95
   const c = (lat, lon, at, m) => Math.abs(lat - 66.85) < 0.15 && Math.abs(lon - 25.73) < 0.6 ? (m === 4 && lat < 66.85 ? 95 : 10) : 95;
   const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c));
   assert.ok(r.areas.length >= 1);
   for(const a of r.areas){
-    assert.equal(a.k, r.need);
+    assert.equal(a.cloud, 10);
     assert.ok(a.mv[4] > 10 && a.mv[4] < 95 && a.mv[0] === 10, 'keskiarvo ' + a.mv.join());
     const ring = a.poly[0]; let d = Infinity;
     for(let i = 0, j = ring.length - 1; i < ring.length; j = i++){
@@ -122,6 +143,27 @@ test('kartan alue = parhaalla jaksolla kelpaava osa (Pekka 15.12.2026)', () => {
     if(west) assert.ok(Math.max(...lons) < 25.73 + 0.15, 'länsiosa ' + Math.max(...lons));
     else assert.ok(Math.min(...lons) > 25.73 - 0.15, 'itäosa ' + Math.min(...lons));
   }
+});
+
+test('paras aika = pienin alueen mediaanipilvisyys, kellonajasta riippumatta; alle 2 %-yks. ero = tasapeli -> aikaisin', () => {
+  // alue kelpaa koko illan; klo 21–22 pilvisyys 40 %, klo 23–00 10 %, muulloin 50 %
+  const c = v => (lat, lon, at) => lat > 66.7 ? v(at.getHours()) : 95;
+  const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 40 : 50)));
+  assert.ok(r.areas.length >= 1);
+  assert.equal(r.areas[0].best.from.getTime(), new Date(2026, 11, 10, 22, 30).getTime());   // 22.30–23.30 = tuntiarvo 23 (aikaisin 10 %:n jaksoista)
+  assert.equal(r.areas[0].cloud, 10);
+  // 11 % klo 21–22 ja 10 % klo 23–00: ero alle 2 -> aikaisempi (kuu huomioiden; testipäivänä sama kuun tila)
+  const r2 = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 11 : 50)));
+  assert.ok(r2.areas[0].best.from.getTime() < r.areas[0].best.from.getTime());
+});
+
+test('järjestys: lähin ajoaika ensin, tasapelissä suurin', () => {
+  // kaksi aluetta: pieni lähellä pohjoisessa, iso kauempana etelässä
+  const c = (lat, lon) => (Math.abs(lat - 66.75) < 0.1 && Math.abs(lon - 25.73) < 0.25) || (Math.abs(lat - 66.1) < 0.12 && Math.abs(lon - 25.73) < 0.5) ? 10 : 95;
+  const r = A.guideAreasAnalyze(ROV, opts({driveMin: 90}), NOW2, src(c));
+  assert.ok(r.areas.length >= 2);
+  assert.ok(r.areas[0].driveMin <= r.areas[1].driveMin);
+  assert.ok(r.areas[0].km2 < r.areas[1].km2);
 });
 
 test('alle 10 km² palat karsitaan', () => {

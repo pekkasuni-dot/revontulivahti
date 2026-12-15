@@ -782,14 +782,15 @@
   #guideCross[hidden]{display:none}
   /* Hälytysherkkyys (päätös 56): liukusäädin = sama input[type=range] kuin aikajanassa (kosketusalue 44 px). */
   .al-sens{margin:14px 0 4px}
-  /* Aikaikkuna (14.12.2026): kaksi päällekkäistä range-inputia, vain kahvat napautettavissa; kahva 26 px, kosketusalue 44 px. */
+  /* Aikaikkuna (14.12.2026): kaksi päällekkäistä range-inputia, vain kahvat napautettavissa; kosketusalue 44 px.
+     15.12.2026 (Pekka): kahva 18 px ja ura koko levyinen kuten muissa liukusäätimissä (ennen kahva 26 px ja ura 13 px lyhyempi molemmista päistä). */
   .gd-dual{position:relative;height:44px}
   .gd-dual input[type=range]{position:absolute;left:0;top:0;width:100%;pointer-events:none}
   .gd-dual input[type=range]::-webkit-slider-runnable-track{background:transparent}
   .gd-dual input[type=range]::-moz-range-track{background:transparent}
-  .gd-dual input[type=range]::-webkit-slider-thumb{pointer-events:auto;width:26px;height:26px;margin-top:-10.5px;cursor:grab}
-  .gd-dual input[type=range]::-moz-range-thumb{pointer-events:auto;width:26px;height:26px;cursor:grab}
-  .gd-dual::before{content:'';position:absolute;left:13px;right:13px;top:19.5px;height:5px;border-radius:3px;background:var(--line)}
+  .gd-dual input[type=range]::-webkit-slider-thumb{pointer-events:auto;cursor:grab}
+  .gd-dual input[type=range]::-moz-range-thumb{pointer-events:auto;cursor:grab}
+  .gd-dual::before{content:'';position:absolute;left:0;right:0;top:19.5px;height:5px;border-radius:3px;background:var(--line)}
   .gd-dual-fill{position:absolute;top:19.5px;height:5px;border-radius:3px;background:var(--aurora)}
   .gd-dual-ends{display:flex;justify-content:space-between;margin-top:-6px;font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
   .al-sens-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
@@ -1798,9 +1799,9 @@
           <input type="range" id="guideWinA" min="17" max="29" step="1" value="17" aria-label="Alkaa" data-i18n-aria="guide.winFrom">
           <input type="range" id="guideWinB" min="17" max="29" step="1" value="29" aria-label="Päättyy" data-i18n-aria="guide.winTo"></div>
         <div class="gd-dual-ends" aria-hidden="true"><span id="guideWinMin"></span><span id="guideWinMax"></span></div></div>
-      <!-- Päätös 164 (15.12.2026, Pekka): pilvisyyden yläraja, 5 %:n askel, oletus 60 %. Malli täyttää rajan, kun pilvisyys jää sen alle. -->
+      <!-- Päätös 164 (15.12.2026, Pekka): pilvisyyden yläraja, 5 %:n askel, oletus 60 %. Malli täyttää rajan, kun pilvisyys on enintään raja (0 % = pilvetön). -->
       <div class="al-sens"><div class="al-sens-head"><span id="guideCloudLabel" data-i18n="guide.cloudMax">Pilvisyyden yläraja</span><span class="al-sens-val" id="guideCloudVal" aria-hidden="true"></span></div>
-        <input type="range" id="guideCloud" min="10" max="90" step="5" value="60" aria-labelledby="guideCloudLabel"></div>
+        <input type="range" id="guideCloud" min="0" max="90" step="5" value="60" aria-labelledby="guideCloudLabel"></div>
       <div class="set-sub" id="guidePlacesLabel" data-i18n="guide.places">Paikat</div>
       <div class="seg gd-seg" id="guidePlacesSeg" role="radiogroup" aria-labelledby="guidePlacesLabel"></div>
       <!-- Päätös 144: paikat ilman talvihoidettua tietä piilossa oletuksena; omia paikkoja ei suodateta. -->
@@ -2507,7 +2508,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.503';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.504';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10360,9 +10361,9 @@ function guideWinSync(w){
   const R = AuroraCore.GUIDE.windowRange, a = $('guideWinA'), b = $('guideWinB'), span = R.max - R.min, txt = guideHourTxt(w[0]) + '–' + guideHourTxt(w[1]);
   a.value = w[0]; b.value = w[1];
   a.setAttribute('aria-valuetext', guideHourTxt(w[0])); b.setAttribute('aria-valuetext', guideHourTxt(w[1]));
-  // Täyttö kahvojen keskikohtien välissä (kahva 26 px: keskikohta kulkee 13 px .. leveys - 13 px).
-  const f = $('guideWinFill'), pos = h => 'calc(13px + (100% - 26px) * ' + ((h - R.min) / span) + ')';
-  f.style.left = pos(w[0]); f.style.width = 'calc((100% - 26px) * ' + ((w[1] - w[0]) / span) + ')';
+  // Täyttö kahvojen keskikohtien välissä (kahva 18 px kuten muissa säätimissä: keskikohta kulkee 9 px .. leveys - 9 px).
+  const f = $('guideWinFill'), pos = h => 'calc(9px + (100% - 18px) * ' + ((h - R.min) / span) + ')';
+  f.style.left = pos(w[0]); f.style.width = 'calc((100% - 18px) * ' + ((w[1] - w[0]) / span) + ')';
   a.style.zIndex = w[0] > R.min + span / 2 ? 2 : 1;   // päällekkäin osuessa tarttuu se kahva, joka pääsee liikkumaan
   $('guideWinVal').textContent = txt;
   $('guideWinMin').textContent = guideHourTxt(R.min); $('guideWinMax').textContent = guideHourTxt(R.max);
@@ -11045,7 +11046,7 @@ function guideDetailHTML(c){
       const mv = b.agree.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
       const btn = mv.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
       row('guide.t.clear', (c.unanimous ? '<b class="gd-unan">' : '') + e(t('guide.t.clearVal', {k: b.agree.k, n: b.agree.n, p: guideCloudPct()})) + (c.unanimous ? '</b>' : ''), btn);
-      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v < guideCloudPct() ? ' ok' : '') + '"><span>'
+      if(mv.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2">' + mv.map((v, i) => '<span class="gd-mrow' + (v != null && v <= guideCloudPct() ? ' ok' : '') + '"><span>'
         + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
     }
   }

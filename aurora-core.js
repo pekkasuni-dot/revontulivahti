@@ -1576,8 +1576,8 @@ const GUIDE = {
   /* Versio 3 (1.12.2026, päätökset 142–144). OLETUS-arvot: säde ja painot tarkistetaan jälkitarkistuksella (päätös 147). */
   block: {dirs: 8, ringMin: 60, top: 6, radial: [0.25, 0.5, 0.75], angular: [-0.25, 0, 0.25]},   // aluetaso: 8 suuntaa × 1 h renkaat, 3 × 3 näytettä lohkon keskialueelta, parhaat 6 lohkoa
   cloud: {snapDeg: 0.02,                     // näytteet 0,02° × 0,04° ruudukkoon (n. 2 km): lähekkäiset paikat jakavat näytteet
-    agreePct: 60,                            // oletusraja: malli täyttää rajan, kun kokonaispilvisyys on alle tämän (paikan oma ruutu; päätös 164: käyttäjä valitsee, o.cloudMax)
-    userPct: [10, 90, 5]},                   // päätös 164: käyttäjän pilvisyysraja min, max, askel (5 %: mallien tarkkuus ei tue tarkempaa)
+    agreePct: 60,                            // oletusraja: malli täyttää rajan, kun kokonaispilvisyys on enintään tämä (paikan oma ruutu; päätös 164: käyttäjä valitsee, o.cloudMax)
+    userPct: [0, 90, 5]},                    // päätös 164: käyttäjän pilvisyyden yläraja min, max, askel (5 %: mallien tarkkuus ei tue tarkempaa); ehto <= (0 % = pilvetön)
   /* Päätös 153 (7.12.2026): suunnan arvo = varasuunnitelma. Kaikki OLETUS-arvoja, kalibroidaan jälkitarkistuksella. */
   plan: {sepKm: 15,            // varapaikat lasketaan vain, jos ne ovat vähintään näin kaukana toisistaan (pilvimallien tarkkuus 5–28 km)
     cap: 3,                    // erillisten selkeiden paikkojen katto järjestyksessä
@@ -1728,7 +1728,7 @@ function guideSky(src, times, partial, agree){
     if(loading && !partial){ sky.loading = true; return null; }   // ei muistiin: kysytään uudelleen seuraavalla kierroksella
     const mv = vals.map(x => x != null && Number.isFinite(x) ? x : null);   // malleittain (sama järjestys kuin lähteellä; puuttuva = null)
     vals = mv.filter(x => x != null);
-    v = vals.length ? {med: guideMedian(vals), k: vals.filter(x => x < sky.agree).length, n: vals.length, mv} : null;
+    v = vals.length ? {med: guideMedian(vals), k: vals.filter(x => x <= sky.agree).length, n: vals.length, mv} : null;
     if(v && v.n > sky.models) sky.models = v.n;
     memo.set(key, v);
     return v;
@@ -1852,7 +1852,7 @@ function guideRegionHour(list, hi, sky){
   if(!vs.length) return null;
   const nm = Math.max(...vs.map(x => x[1].mv.length)), per = [];
   for(let m = 0; m < nm; m++){
-    const arr = vs.filter(x => x[1].mv[m] != null && x[1].mv[m] < A).sort((a, b) => a[1].mv[m] - b[1].mv[m] || (b[0].pts || 0) - (a[0].pts || 0));
+    const arr = vs.filter(x => x[1].mv[m] != null && x[1].mv[m] <= A).sort((a, b) => a[1].mv[m] - b[1].mv[m] || (b[0].pts || 0) - (a[0].pts || 0));
     if(!vs.some(x => x[1].mv[m] != null)){ per.push(null); continue; }   // malli puuttuu alueelta
     const got = [];
     for(const [c] of arr){
@@ -1982,7 +1982,7 @@ function guidePlan(origin, pool, blocks, win, now, sky){
     const c = pool[i];
     let mn = null;
     for(let hi = c.firstH; hi < nH; hi++){ const v = sky.cell(c.ij[0], c.ij[1], hi); if(v && (mn == null || v.med < mn)) mn = v.med; }
-    dots.push({lat: c.lat, lon: c.lon, b: c.bearing, clear: mn != null && mn < A});
+    dots.push({lat: c.lat, lon: c.lon, b: c.bearing, clear: mn != null && mn <= A});
   }
   for(const b of blocks) b.used = b === R.block || !!(backup && b === backup.region.block);
   return {none: R.k === 0, region: R.block, dir: GUIDE_DIR8[R.dir], ring: R.ring, hi: R.hi, k: R.k, n: R.n, cnt: R.cnt, med: Math.round(R.med),

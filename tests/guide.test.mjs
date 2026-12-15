@@ -403,7 +403,7 @@ test('helmet (korjaus 8.12.2026): vain malleissa selkeät paikat, kaikki samalle
   const beads = r.places.filter(c => !c.alt);
   assert.ok(r.plan && !r.plan.none);
   assert.deepEqual(beads.map(c => c.pts), [50]);
-  // Päätös 164: käyttäjän raja 60 % -> A:n malli 52 % ja 55 % alittavat rajan, A (paras laatu) mukaan.
+  // Päätös 164: käyttäjän raja 60 % -> A:n mallit 52 % ja 55 % ovat enintään rajan, A (paras laatu) mukaan.
   const r60 = A.guideAnalyze(ROV, [], [a, b], opts({places: 'pre', cloudMax: 60}), NOW, s);
   assert.equal(r60.cloudMax, 60);
   assert.ok(r60.places.some(c => c.pts === 99));
@@ -515,7 +515,15 @@ test('pilvisyysraja (päätös 164): 5 %:n askel, rajat ja oletus 60 %', () => {
   assert.equal(A.guideCloudMax(null), 60);
   assert.equal(A.guideCloudMax(62), 60);
   assert.equal(A.guideCloudMax(63), 65);
-  assert.equal(A.guideCloudMax(0), 10);
+  assert.equal(A.guideCloudMax(0), 0);
+  assert.equal(A.guideCloudMax(-5), 0);
   assert.equal(A.guideCloudMax(100), 90);
   assert.equal(A.guideCloudMax('45'), 45);
+});
+
+test('pilvisyyden yläraja 0 % (päätös 164): ehto <=, täysin pilvetön täyttää rajan', () => {
+  const s = {cloudsAt: (lat, lon) => ({vals: [0, 0, 10], loading: false}), kpBlockAt: at => ({kp: 4, t: at})};
+  const L = []; for(let b = 0; b < 360; b += 30) for(const km of [10, 30]){ const p = A.guideDest(ROV.lat, ROV.lon, b, km); L.push(pre(p.lat, p.lon)); }
+  const r = A.guideAnalyze(ROV, [], L, opts({driveMin: 60, cloudMax: 0}), NOW, s);
+  assert.ok(r.plan && !r.plan.none && r.plan.k === 2 && r.cloudMax === 0);
 });

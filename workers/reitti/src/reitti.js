@@ -77,3 +77,43 @@ export function shapeRoute(gj){
   return {c: s.c, w: s.w, km: Math.round((sum.distance != null ? sum.distance : legs.reduce((a, l) => a + l.km * 1000, 0)) / 100) / 10,
     min: sum.duration != null ? Math.round(sum.duration / 60) : null, legs};
 }
+
+// Isokronit (päätös 165, Guiden Alueet-tila, 15.12.2026): GET /isokroni?p=lon,lat&min=15,30,45,60 -> {r: [{min, polys}]}.
+// ORS:n julkisen rajapinnan yläraja ajoajalle on 60 min ja välejä enintään 10.
+export const ISO = {
+  upstream: 'https://api.heigit.org/openrouteservice/v2/isochrones/driving-car',
+  maxMin: 60, maxRanges: 10,
+  simplifyM: 150,                // ääriviivan yksinkertaistus: sovellus näytteistää 3 km:n hilaan
+};
+// "lon,lat" + "15,30,60" -> {pt: [lon, lat], mins: [15, 30, 60]} tai null.
+export function parseIso(p, min){
+  const pts = parsePts(typeof p === 'string' ? p + ';' + p : null);
+  if(!pts || typeof min !== 'string' || min.length > 60) return null;
+  const mins = min.split(',').map(Number);
+  if(!mins.length || mins.length > ISO.maxRanges || mins.some(m => !Number.isInteger(m) || m < 1 || m > ISO.maxMin)) return null;
+  const u = [...new Set(mins)].sort((a, b) => a - b);
+  return {pt: pts[0], mins: u};
+}
+export function isoBody(q){
+  return {locations: [q.pt], range: q.mins.map(m => m * 60), range_type: 'time'};
+}
+function ringSimplify(r){
+  if(r.length < 8) return r.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]);
+  const s = simplify(r, [], ISO.simplifyM).c;
+  return s.map(q => [Math.round(q[0] * 1e4) / 1e4, Math.round(q[1] * 1e4) / 1e4]);
+}
+// ORS:n GeoJSON -> {r: [{min, polys: [[ulkorengas, reiät...]]}]} nousevassa järjestyksessä, tai null.
+export function shapeIso(gj){
+  const fs = gj && Array.isArray(gj.features) ? gj.features : null;
+  if(!fs || !fs.length) return null;
+  const out = [];
+  for(const f of fs){
+    const g = f && f.geometry, v = f && f.properties && f.properties.value;
+    if(!g || !Number.isFinite(v)) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    const ps = polys.filter(p => Array.isArray(p) && Array.isArray(p[0]) && p[0].length >= 4).map(p => p.map(ringSimplify));
+    if(ps.length) out.push({min: Math.round(v / 60), polys: ps});
+  }
+  out.sort((a, b) => a.min - b.min);
+  return out.length ? {r: out} : null;
+}

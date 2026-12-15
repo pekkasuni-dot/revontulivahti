@@ -64,3 +64,37 @@ test('virheen runkoon ORS:n virhekoodi (14.12.2026), ei muuta', async () => {
   assert.equal(r.status, 422);
   assert.equal(await r.text(), 'upstream 404 2010');
 });
+
+// Isokronit (päätös 165, Guiden Alueet-tila).
+import {ISO, parseIso, isoBody, shapeIso} from '../workers/reitti/src/reitti.js';
+test('isokroni: parametrit, enintään 60 min ja 10 väliä', () => {
+  assert.deepEqual(parseIso('25.72941,66.50389', '30,15,60'), {pt: [25.7294, 66.5039], mins: [15, 30, 60]});
+  for(const [p, m] of [['25.7,66.5', '90'], ['25.7,66.5', '0'], ['25.7,66.5', 'x'], ['2.3,48.8', '30'], [null, '30'], ['25.7,66.5', null], ['25.7,66.5', '1,2,3,4,5,6,7,8,9,10,11']])
+    assert.equal(parseIso(p, m), null, p + ' ' + m);
+  assert.deepEqual(isoBody({pt: [25.7, 66.5], mins: [15, 60]}), {locations: [[25.7, 66.5]], range: [900, 3600], range_type: 'time'});
+  assert.ok(ISO.maxMin === 60);
+});
+test('isokroni: muoto nousevassa järjestyksessä, MultiPolygon, rikkinäinen = null', () => {
+  const ring = n => Array.from({length: n}, (_, i) => [25.7 + Math.cos(i / n * 6.283) * 0.3, 66.5 + Math.sin(i / n * 6.283) * 0.1]).concat([[25.7 + 0.3, 66.5]]);
+  const out = shapeIso({features: [
+    {geometry: {type: 'Polygon', coordinates: [ring(200)]}, properties: {value: 3600}},
+    {geometry: {type: 'MultiPolygon', coordinates: [[ring(40)], [ring(10)]]}, properties: {value: 900}}]});
+  assert.deepEqual(out.r.map(x => x.min), [15, 60]);
+  assert.equal(out.r[0].polys.length, 2);
+  assert.ok(out.r[1].polys[0][0].length < 200);
+  assert.equal(shapeIso({features: []}), null);
+  assert.equal(shapeIso(null), null);
+});
+test('isokroni: Worker ilman avainta 503, väärät parametrit 400, avain otsakkeessa', async () => {
+  assert.equal((await handle(req('/isokroni?p=25.7,66.5&min=30'), {})).status, 503);
+  assert.equal((await handle(req('/isokroni?p=25.7,66.5&min=120'), {ORS_API_KEY: 'k'})).status, 400);
+  let seen = null;
+  const f = async (u, o) => { seen = {u, o}; return new Response(JSON.stringify({features: [{geometry: {type: 'Polygon', coordinates: [[[25, 66], [26, 66], [26, 67], [25, 66]]]}, properties: {value: 1800}}]}), {status: 200}); };
+  const res = await handle(req('/isokroni?p=25.7,66.5&min=30'), {ORS_API_KEY: 'salainen'}, null, f);
+  assert.equal(res.status, 200);
+  assert.equal(seen.o.headers.authorization, 'salainen');
+  assert.ok(!seen.u.includes('salainen') && !seen.o.body.includes('salainen'));
+  assert.deepEqual((await res.json()).r[0].min, 30);
+  const bad = await handle(req('/isokroni?p=25.7,66.5&min=30'), {ORS_API_KEY: 'k'}, null, async () => new Response('{"error":{"code":3002}}', {status: 429}));
+  assert.equal(bad.status, 503);
+});

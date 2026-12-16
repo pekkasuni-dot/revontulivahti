@@ -29,3 +29,15 @@ test('ovalChance: p kasvaa Kp:n mukana, 0..100, ilta/aamu MLT:stä', () => {
   assert.equal(C.calOval(0, 6, 'B'), C.calOval(0, 6.5, 'B'));
   assert.notEqual(C.calOval(0, 6, 'B'), C.calOval(0, 22, 'B'));
 });
+
+test('calBlendNow: kuluva hetki = Nyt-arvo, liukuu Kp-ennusteeseen CAL.nowBlendH:ssa', () => {
+  const now = new Date('2026-12-16T18:00:00Z'), H = 3600e3, aur = {p: 20, pA: 10, kp: 1.7};
+  const n = {p: 39, pA: 42};
+  assert.equal(C.calBlendNow(aur, n, now, now).p, 39);
+  assert.equal(C.calBlendNow(aur, n, now, now).pA, 42);
+  const half = C.calBlendNow(aur, n, new Date(now.getTime() + C.CAL.nowBlendH * H / 2), now);
+  assert.ok(Math.abs(half.p - 29.5) < 1e-9 && half.kp === 1.7);
+  assert.equal(C.calBlendNow(aur, n, new Date(now.getTime() + C.CAL.nowBlendH * H), now).p, 20);
+  assert.equal(C.calBlendNow(aur, null, now, now), aur);
+  assert.equal(C.calBlendNow(null, n, now, now), null);
+});

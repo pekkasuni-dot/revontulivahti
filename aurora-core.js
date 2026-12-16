@@ -281,6 +281,9 @@ function ovalVisibility(kp, geo, t, cfg = OVAL_CFG){
 //   oval7 = yöt 4–7 (vuorokauden suurin Kp). Mitattu Kp = täydellinen ennuste -> Kp-ennusteen virhe EI vielä mukana.
 const CAL = {
   aamuMlt: [5, 12],
+  // Pekka 16.12.2026: Tänä yönä / 7 vrk:n kuluva tunti = Nyt-välilehden arvo (OVATION), joka liukuu lineaarisesti Kp-ennusteeseen
+  // nowBlendH tunnissa (OVATION ennustaa vain 30–90 min eteen). OLETUS, ei sovitettu.
+  nowBlendH: 2,
   nyt: {A: [3.7, 5.5, 7.4, 13.8, 18.5, 28.4, 35.5, 36.4, 38.2, 40.1, 41.1, 42.3, 44.9, 47.6, 50.2, 54.5, 56.4, 62.8, 71.0, 75.8, 80.0, 83.7, 87.3, 91.1, 94.2, 96.1, 98.5],
         B: [5.9, 8.8, 11.8, 18.1, 21.6, 28.4, 33.0, 33.8, 35.4, 36.7, 38.0, 39.3, 41.5, 43.9, 46.2, 49.5, 51.3, 56.7, 63.6, 67.7, 71.3, 74.5, 77.9, 81.8, 85.4, 88.2, 92.7]},
   oval:  {A: {ilta: [-2.966, 1.8259, 1], aamu: [-6.42, 2.0902, 1]},   B: {ilta: [-2.808, 2.624, 1], aamu: [-4.102, 3.1391, 1]}},
@@ -303,6 +306,16 @@ function calOval(delta, mlt, key = 'B', week = false){
 function ovalChance(kp, geo, t, week = false){
   const v = ovalVisibility(kp, geo, t);
   return {...v, raw: v.p, p: calOval(v.delta, v.mlt, 'B', week), pA: calOval(v.delta, v.mlt, 'A', week)};
+}
+
+// Kp-ovaalin arvio (aur) + Nyt-välilehden kalibroitu OVATION-arvio (nowAur {p, pA}) hetkellä at: paino 1 nyt -> 0 CAL.nowBlendH
+// tunnin päästä. Puuttuva nowAur tai aur (ei Kp-jaksoa) -> aur sellaisenaan.
+function calBlendNow(aur, nowAur, at, now){
+  if(!nowAur || nowAur.p == null || !Number.isFinite(nowAur.p)) return aur;
+  const w = Math.min(Math.max(1 - (at.getTime() - now.getTime()) / (CAL.nowBlendH * 3600e3), 0), 1);
+  if(w <= 0 || !aur) return aur;
+  const mix = (a, b) => (a == null || b == null) ? a : w * b + (1 - w) * a;
+  return {...aur, p: mix(aur.p, nowAur.p), pA: mix(aur.pA, nowAur.pA), nowW: w};
 }
 
 // OVATION-arvo pisteessä bilineaarisesti (solun keskipiste kokonaisluvussa:
@@ -604,7 +617,8 @@ function computeNight(lat, lon, now, src){
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);
     // src.cal (päätös 166, Dev V11): kalibroitu % (ovalChance: p = avain B, pA = jyrkkä avain, raw = mallin oma).
-    const aur = blk ? {...(oval ? (src.cal ? ovalChance(blk.kp, geo, at) : ovalVisibility(blk.kp, geo, at)) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
+    let aur = blk ? {...(oval ? (src.cal ? ovalChance(blk.kp, geo, at) : ovalVisibility(blk.kp, geo, at)) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
+    if(src.cal && src.nowAur) aur = calBlendNow(aur, src.nowAur, at, now);   // kuluva tunti = Nyt-välilehden arvo
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? visibilityIndex(aur.p, cloud.factor, dark) : null;
     const chanceA = (cloud && aur && aur.pA != null) ? visibilityIndex(aur.pA, cloud.factor, dark) : null;
@@ -2885,7 +2899,7 @@ function ringsHitTile(rings, size = 256){
 }
 
 root.AuroraCore = {
-  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, BZ, KP_RT, SW_FIELDS,
+  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, calBlendNow, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,

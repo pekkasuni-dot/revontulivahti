@@ -4027,6 +4027,11 @@ const STATES = {
     // Päätös 166 (16.12.2026) palautti mahdollisuuskäyrän kalibroidulla prosentilla.
     if(!(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line')))) fail('mahdollisuus-käyrä puuttuu (päätös 166)');
     if(!(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon'))))) fail('KUU-rivi puuttuu');
+    // Pekka 16.12.2026: Tänä yönä -kaavion kuluva hetki = Nyt-välilehden mahdollisuus (calBlendNow).
+    const same = await page.evaluate(() => { const s = infoSubject(), n = computeNight(s.lat, s.lon, new Date());
+      return {now: state.nowIdx, yo: n.hours && n.hours[0] ? n.hours[0].chance : null}; });
+    console.log('Nyt vs Tänä yönä kuluva:', JSON.stringify(same));
+    if(same.now != null && same.yo != null && Math.abs(same.now - same.yo) > 1) fail('Nyt ' + same.now + ' % ≠ Tänä yönä kuluva ' + same.yo + ' %');
     await scrub('#nightChart');
     const ro = await page.evaluate(() => (document.querySelector('#nightBody .ch-readout') || {}).textContent || '');
     console.log('Tänä yönä arvoikkuna:', ro);

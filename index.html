@@ -2523,7 +2523,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.521';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.522';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13359,10 +13359,17 @@ function nightOutsideArea(lat, lon){
   const ng = nightGridFor();
   return !(ng && AuroraCore.cloudCovers(ng, lat, lon));
 }
+// Nyt-välilehden kalibroitu OVATION-arvio (Pekka 16.12.2026): Tänä yönä / 7 vrk:n kuluva tunti näyttää saman arvon, liukuma
+// Kp-ennusteeseen AuroraCore.calBlendNow. Vain V11 ja vain tuoreesta OVATIONista (Kp-varapolku on jo sama kuin ennuste).
+function nightNowAur(lat, lon){
+  if(!V11.on()) return null;
+  const a = auroraProbAt(lat, lon);
+  return a && !a.est && Number.isFinite(a.p) ? a : null;
+}
 // Yön tunnit, paras jakso ja perustiedot (aurora-core.js computeNight).
 function computeNight(lat, lon, now){
   nightPinning = true;
-  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on(), cal: V11.on()}); }
+  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on(), cal: V11.on(), nowAur: nightNowAur(lat, lon)}); }
   finally{ nightPinning = false; }
 }
 
@@ -14019,6 +14026,7 @@ function weekNight(lat, lon, w, k, tile){
   if(w.none) return {k, kind: 'nodark', date: w.date};
   const H = 3600e3, geo = AuroraCore.ovalGeo(lat, lon), approx = k >= WEEK.exactNights, hours = [];   // päätös 124: ovaalimalli
   const mid = new Date((w.start.getTime() + w.end.getTime()) / 2), day = kp27At(mid);
+  const now = new Date(), nowAur = k === 0 ? nightNowAur(lat, lon) : null;
   for(let t = Math.floor(w.start.getTime()/H)*H; t < w.end.getTime(); t += H){
     const at = new Date(Math.max(t, w.start.getTime()));
     // Kaikki yöt (myös yö 1 = Tänä yönä): valittu malli, sen jälkeen ECMWF 7 vrk (2026-10-27).
@@ -14030,6 +14038,7 @@ function weekNight(lat, lon, w, k, tile){
       if(blk) aur = {...AuroraCore.ovalChance(blk.kp, geo, at), kp: blk.kp, block: blk.t.getTime()};   // päätös 166: kalibroitu %
     // Yöt 4-7 (päätös 124): 27 vrk:n vuorokauden suurin Kp jokaiselle tunnille, malli laskee kellonajan mukaan -> yläraja ("enintään").
     }else if(day) aur = {...AuroraCore.ovalChance(day.kp, geo, at, true), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
+    if(k === 0 && nowAur) aur = AuroraCore.calBlendNow(aur, nowAur, at, now);   // yö 1: kuluva tunti = Nyt-välilehden arvo
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? AuroraCore.visibilityIndex(aur.p, cloud.factor, dark) : null;
     const chanceA = (cloud && aur && aur.pA != null) ? AuroraCore.visibilityIndex(aur.pA, cloud.factor, dark) : null;

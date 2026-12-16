@@ -2525,7 +2525,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.527';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.528';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14372,7 +14372,7 @@ const GLOSSARY = [
   // Versio 1.1 (V11): idxScale pois ja Paras aika -kohta; versio 1.0 (V11 pois): vanha gl.idx + idxScale, ei Paras aika -kohtaa (glShown).
   {id: 'idx',     title: 'info.index',      get body(){ return V11.on() ? 'gl.idx' : 'gl.idx.v10'; }, get extra(){ return V11.on() ? undefined : 'gl.idxScale'; }},
   {id: 'best',    title: 'week.col.vis',    body: 'gl.best', extra: 'gl.bestCls', v11: true},   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
-  {id: 'aurora',  title: 'chip.aurora',     body: 'gl.aurora'},
+  {id: 'aurora',  title: 'chip.aurora',     get body(){ return V11.on() ? 'gl.aurora' : 'gl.aurora.v10'; }},   // päätös 167: kalibroitu merkitys
   {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp', extra: 'gl.kpSrc'},
   {id: 'bz',      title: 'swc.name.bz',     body: 'swc.desc.bz'},
   // Päätös 63 täydennys: raportin Bz-rivi = 10 min keskiarvo (erotettu kaavion Bz:stä) + korostuksen selitys.

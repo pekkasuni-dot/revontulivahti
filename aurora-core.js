@@ -60,6 +60,19 @@ const NIGHT_CFG = {
   goodMin: VIS_CLASSES.good,   // "Hyvä" (päätös 34): Paras aika/yö -korostus = VIS_CLASSES.good
   moonHorizon: 0.125,      // kuun geosentrinen korkeus nousu-/laskuhetkellä (°)
 };
+/* Kiinteä katselukehys (Pekka 16.12.2026, versio 1.1): Tänä yönä- ja 7 vrk -kaaviot näyttävät pimeän ajan, mutta enintään
+   klo NIGHT_FRAME.from-to (16-07) pisteen paikallista aikaa (offH = UTC-siirtymä tunteina, sovellus antaa). Aamusektorilla
+   (MLT ~5-) revontulet ovat heikkoja; Pimeää-laatikko näyttää yhä koko pimeän. Leikkaus tyhjä (esim. aamulla klo 07-09
+   pimeää) -> alkuperäinen jakso. */
+const NIGHT_FRAME = {from: 16, to: 7};
+function nightFrameClip(start, end, offH, fr = NIGHT_FRAME){
+  const H = 3600e3, D = 24*H, off = offH*H, s = start.getTime(), e = end.getTime();
+  const ld = new Date(s - 12*H + off);   // illan päivä paikallisesti (alku klo 12 jälkeen = sama päivä)
+  const f0 = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate(), fr.from) - off;
+  const f1 = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate(), fr.to) - off + D;
+  const a = Math.max(s, f0), b = Math.min(e, f1);
+  return b > a ? {start: new Date(a), end: new Date(b)} : {start, end};
+}
 const BZ = {
   staleMin: 15,              // tätä vanhempi mittaus = "ei tuoretta dataa"
   smoothMin: 10,             // Bz:n liukuvan keskiarvon ikkuna (min)
@@ -269,6 +282,53 @@ function ovalScore(kp, mlat, mltIn, cfg = OVAL_CFG){
 function ovalVisibility(kp, geo, t, cfg = OVAL_CFG){
   const m = magLocalTime(geo.mlon, t), s = ovalScore(kp, geo.mlat, m, cfg);
   return {p: s.p, cls: ovalClass(s.p), delta: s.delta, mlt: m};
+}
+
+// ── Kalibroitu mahdollisuus (päätökset 125 ja 166, 16.12.2026; versio 1.1, Dev-lippu V11) ──
+// Totuus: Ilmatieteen laitoksen R-arkisto (IMAGE, CC BY 4.0), 11 asemaa, pimeät tunnit 2000–2025 (838 520 h).
+// Avain B = kameradatan liukuva käyrä P(näkyy | R), ilta/aamu (näytetään käyttäjälle); A = jyrkkä R-raja (vain Kehittäjä-viiva).
+// Lähde: docs/raportit/kalibrointi/ (sovitus-nyt.json, sovitus-kp.json, RAPORTTI.md). ÄLÄ muuta arvoja käsin: aja sovitukset.
+// nyt: NOAA:n OVATION-% (kokonaisluku 0..26) -> näkymisen %; 0 ja 1 = OLETUS (historiamuunnos ei tuota alle 2 %:ia:
+//   0,5 ja 0,75 × arvo 2 %:ssa); yli 26 % = ylin arvo (historiamuunnoksen yläraja).
+// oval / oval7: logistinen ovaalin syvyydestä δ (ovalScore), pmax / (1 + exp(-(δ - d50) / s)), ilta / aamu (MLT 5–12).
+//   oval7 = yöt 4–7 (vuorokauden suurin Kp). Mitattu Kp = täydellinen ennuste -> Kp-ennusteen virhe EI vielä mukana.
+const CAL = {
+  aamuMlt: [5, 12],
+  // Pekka 16.12.2026: Tänä yönä / 7 vrk:n kuluva tunti = Nyt-välilehden arvo (OVATION), joka liukuu lineaarisesti Kp-ennusteeseen
+  // nowBlendH tunnissa (OVATION ennustaa vain 30–90 min eteen). OLETUS, ei sovitettu.
+  nowBlendH: 2,
+  nyt: {A: [3.7, 5.5, 7.4, 13.8, 18.5, 28.4, 35.5, 36.4, 38.2, 40.1, 41.1, 42.3, 44.9, 47.6, 50.2, 54.5, 56.4, 62.8, 71.0, 75.8, 80.0, 83.7, 87.3, 91.1, 94.2, 96.1, 98.5],
+        B: [5.9, 8.8, 11.8, 18.1, 21.6, 28.4, 33.0, 33.8, 35.4, 36.7, 38.0, 39.3, 41.5, 43.9, 46.2, 49.5, 51.3, 56.7, 63.6, 67.7, 71.3, 74.5, 77.9, 81.8, 85.4, 88.2, 92.7]},
+  oval:  {A: {ilta: [-2.966, 1.8259, 1], aamu: [-6.42, 2.0902, 1]},   B: {ilta: [-2.808, 2.624, 1], aamu: [-4.102, 3.1391, 1]}},
+  oval7: {A: {ilta: [-1.146, 2.5532, 1], aamu: [-5.261, 2.4457, 0.9601]}, B: {ilta: [-0.97, 3.3512, 1], aamu: [-2.428, 3.6901, 0.9872]}},
+};
+const calMorning = mlt => mlt != null && mlt >= CAL.aamuMlt[0] && mlt < CAL.aamuMlt[1];
+// NOAA:n OVATION-% -> kalibroitu %, lineaarinen interpolointi taulukosta. null -> null.
+function calNow(p, key = 'B'){
+  if(p == null || !Number.isFinite(p)) return null;
+  const T = CAL.nyt[key], x = Math.min(Math.max(p, 0), T.length - 1), i = Math.min(Math.floor(x), T.length - 2), f = x - i;
+  return T[i] + f * (T[i + 1] - T[i]);
+}
+// Ovaalin syvyys δ + MLT -> kalibroitu %. week = yöt 4–7 (oval7).
+function calOval(delta, mlt, key = 'B', week = false){
+  if(delta == null || !Number.isFinite(delta)) return null;
+  const [d50, s, pmax] = CAL[week ? 'oval7' : 'oval'][key][calMorning(mlt) ? 'aamu' : 'ilta'];
+  return 100 * pmax / (1 + Math.exp(-(delta - d50) / s));
+}
+// ovalVisibility + kalibrointi: p = kalibroitu % (B), pA = jyrkkä avain, raw = mallin oma %.
+function ovalChance(kp, geo, t, week = false){
+  const v = ovalVisibility(kp, geo, t);
+  return {...v, raw: v.p, p: calOval(v.delta, v.mlt, 'B', week), pA: calOval(v.delta, v.mlt, 'A', week)};
+}
+
+// Kp-ovaalin arvio (aur) + Nyt-välilehden kalibroitu OVATION-arvio (nowAur {p, pA}) hetkellä at: paino 1 nyt -> 0 CAL.nowBlendH
+// tunnin päästä. Puuttuva nowAur tai aur (ei Kp-jaksoa) -> aur sellaisenaan.
+function calBlendNow(aur, nowAur, at, now){
+  if(!nowAur || nowAur.p == null || !Number.isFinite(nowAur.p)) return aur;
+  const w = Math.min(Math.max(1 - (at.getTime() - now.getTime()) / (CAL.nowBlendH * 3600e3), 0), 1);
+  if(w <= 0 || !aur) return aur;
+  const mix = (a, b) => (a == null || b == null) ? a : w * b + (1 - w) * a;
+  return {...aur, p: mix(aur.p, nowAur.p), pA: mix(aur.pA, nowAur.pA), nowW: w};
 }
 
 // OVATION-arvo pisteessä bilineaarisesti (solun keskipiste kokonaisluvussa:
@@ -559,25 +619,33 @@ function computeNight(lat, lon, now, src){
   // V11.on() -> Dev-versiossa ovaali, kauppaversiossa vanha, kunnes 1.1 julkaistaan.
   const p = darkPeriod(lat, lon, now);
   if(p.none) return {kind:'nodark'};
-  const H = 3600e3, start = p.now || p.all ? now : p.from;
-  let end = p.to && !p.all ? p.to : new Date(start.getTime() + NIGHT_CFG.maxHours*H);
+  const H = 3600e3, start0 = p.now || p.all ? now : p.from;
+  let end = p.to && !p.all ? p.to : new Date(start0.getTime() + NIGHT_CFG.maxHours*H);
+  let start = start0;
+  // V11: kehys 16-07 ENNEN maxHours-rajaa (muuten 14.40 + 16 h = 06.40 katkaisi kehyksen, Pekka 16.12.2026).
+  if(src.frameOff != null) ({start, end} = nightFrameClip(start, end, src.frameOff));
   end = new Date(Math.min(end.getTime(), start.getTime() + NIGHT_CFG.maxHours*H));
   // Päätös 124: revontuliarvio ovaalimallista (ovalVisibility: Kp-jakso + hetken MLT), ei enää kpVisibility. Pilvet ja
   // pimeys yhdistetään kuten ennen: chance = visibilityIndex(arvio, pilvien läpäisy, pimeys) = arvio × läpäisy × pimeys.
   const oval = !!src.oval, geo = oval ? ovalGeo(lat, lon) : null, mlat = oval ? null : magLat(lat, lon), hours = [];
-  for(let t = Math.floor(start.getTime()/H)*H; t < end.getTime(); t += H){
+  // V11 kehys (Pekka 16.12.2026): kehyksen loppu tasatunnilla (07.00) -> myös sen tunnin piste, kaavio ja tarkastelu ulottuvat reunaan.
+  const endH = src.frameOff != null && end.getTime() % H === 0 ? end.getTime() : end.getTime() - 1;
+  for(let t = Math.floor(start.getTime()/H)*H; t <= endH; t += H){
     const at = new Date(Math.max(t, start.getTime()));
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);
-    const aur = blk ? {...(oval ? ovalVisibility(blk.kp, geo, at) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
+    // src.cal (päätös 166, Dev V11): kalibroitu % (ovalChance: p = avain B, pA = jyrkkä avain, raw = mallin oma).
+    let aur = blk ? {...(oval ? (src.cal ? ovalChance(blk.kp, geo, at) : ovalVisibility(blk.kp, geo, at)) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
+    if(src.cal && src.nowAur) aur = calBlendNow(aur, src.nowAur, at, now);   // kuluva tunti = Nyt-välilehden arvo
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? visibilityIndex(aur.p, cloud.factor, dark) : null;
-    hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt});
+    const chanceA = (cloud && aur && aur.pA != null) ? visibilityIndex(aur.pA, cloud.factor, dark) : null;
+    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
   const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
-  return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all), hours, best, loading,
+  return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all) && start.getTime() === start0.getTime(), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};
 }
 
@@ -861,7 +929,8 @@ function bzHint(magRows, now = Date.now()){
    {day, none: true} (ei pimeää). */
 function weekWindows(lat, lon, now, cfg){
   const H = 3600e3, D = 24*H, off = lon / 15 * H, t = now.getTime();
-  const cap = (s, e) => new Date(Math.min(e, s + cfg.maxHours*H));
+  // V11-kehys (cfg.frameOff): maxHours-raja vasta kehyksen jälkeen (alla), ettei 16 h katkaise kehystä ennen klo 07.
+  const cap = (s, e) => new Date(cfg.frameOff != null ? e : Math.min(e, s + cfg.maxHours*H));
   const dayOf = ws => new Date(ws + off).toISOString().slice(0, 10);   // keskipäivän päivä pisteessä
   // Pisteen aurinkokeskipäivä samana tai edellisenä hetkenä kuin t.
   const noonAtOrBefore = tt => { const sd = new Date(tt + off); let n = Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate(), 12) - off; return n > tt ? n - D : n; };
@@ -892,7 +961,10 @@ function weekWindows(lat, lon, now, cfg){
   }
   const out = [first];
   for(let k = 1; k < cfg.nights; k++) out.push(windowNight(ws0 + k*D));
-  return out;
+  if(cfg.frameOff == null) return out;
+  return out.map(w => { if(w.none) return w;   // V11: kehys 16-07, sitten maxHours
+    const c = nightFrameClip(w.start, w.end, cfg.frameOff);
+    return {...w, start: c.start, end: new Date(Math.min(c.end.getTime(), c.start.getTime() + cfg.maxHours*H))}; });
 }
 
 
@@ -2849,12 +2921,12 @@ function ringsHitTile(rings, size = 256){
 }
 
 root.AuroraCore = {
-  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, BZ, KP_RT, SW_FIELDS,
+  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, calBlendNow, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud, hourCloudPct,
-  moonPos, moonEvents, nightBest, computeNight, weekWindows,
+  moonPos, moonEvents, nightBest, computeNight, weekWindows, NIGHT_FRAME, nightFrameClip,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
   kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,
   PLACES_CFG, PLACE_ICONS, placeIcon, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesEdit, placesRename, placesRemove,

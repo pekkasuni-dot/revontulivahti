@@ -41,3 +41,15 @@ test('calBlendNow: kuluva hetki = Nyt-arvo, liukuu Kp-ennusteeseen CAL.nowBlendH
   assert.equal(C.calBlendNow(aur, null, now, now), aur);
   assert.equal(C.calBlendNow(null, n, now, now), null);
 });
+
+test('nightFrameClip: pimeä 15:30-08:58 -> 16-07, lyhyt yö ennallaan (Pekka 16.12.2026)', () => {
+  const H = 3600e3, d = (h, m = 0) => new Date(Date.UTC(2026, 11, 16, h - 2, m));   // UTC+2
+  const a = C.nightFrameClip(d(15, 30), new Date(d(8, 58).getTime() + 24*H), 2);
+  assert.equal(a.start.getTime(), d(16).getTime());
+  assert.equal(a.end.getTime(), d(7).getTime() + 24*H);
+  const b = C.nightFrameClip(d(20), new Date(d(4).getTime() + 24*H), 2);
+  assert.equal(b.start.getTime(), d(20).getTime());
+  assert.equal(b.end.getTime(), d(4).getTime() + 24*H);
+  const c = C.nightFrameClip(d(7, 30), d(8, 58), 2);   // aamu kehyksen jälkeen -> ennallaan
+  assert.equal(c.start.getTime(), d(7, 30).getTime());
+});

@@ -2527,7 +2527,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.530';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.531';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13373,7 +13373,7 @@ function nightNowAur(lat, lon){
 // Yön tunnit, paras jakso ja perustiedot (aurora-core.js computeNight).
 function computeNight(lat, lon, now){
   nightPinning = true;
-  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on(), cal: V11.on(), nowAur: nightNowAur(lat, lon)}); }
+  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on(), cal: V11.on(), nowAur: nightNowAur(lat, lon), frameOff: nightFrameOff(lon)}); }
   finally{ nightPinning = false; }
 }
 
@@ -13692,9 +13692,11 @@ function nightChartHTML(n, ids = NIGHT_IDS){
   // avaimen (A) viiva katkoviivana vertailuun; käyttäjä näkee vain yhden.
   const yc = v => G.y0 + C.chanceH - v/100*C.chanceH;
   for(const v of [0, 25, 50, 75, 100]) s += chartGridLine(G.x0, xEnd, yc(v), v, 'dash');
+  // Pekka 16.12.2026: pilvisyys ja mahdollisuus kaavion loppuun asti viimeisen tunnin arvolla (tasatuntipiste kuvaa koko tuntia).
+  const extEnd = run => { const xe = G.x(G.tEnd), l = run[run.length-1]; if(xe > l[0] + 0.5) run.push([xe, l[1]]); };
   const chanceRuns = key => { const out = []; let run = [];
     n.hours.forEach((h, i) => { if(h[key] != null) run.push([G.hx(i), yc(h[key])]); else if(run.length){ out.push(run); run = []; } });
-    if(run.length) out.push(run); return out; };
+    if(run.length){ out.push(run); if(n.hours[n.hours.length-1][key] != null) extEnd(run); } return out; };
   // Pekka 16.12.2026: mahdollisuuskäyrä pehmeänä kuten pilvisyys (monotoninen, ei ylilyöntiä -> tuntiarvot ennallaan).
   const chPath = r => chartSeriesPath(r, {smooth: NIGHT_CHART.chanceSmooth});
   // Kehittäjän avain A -viiva poistettu (Pekka 16.12.2026: vihreä seuraa sitä riittävästi).
@@ -13729,7 +13731,7 @@ function nightChartHTML(n, ids = NIGHT_IDS){
   const cRuns = [];
   let cRun = [];
   n.hours.forEach((h, i) => { if(h.cloud) cRun.push([G.hx(i), ycl(h.cloud.pct)]); else if(cRun.length){ cRuns.push(cRun); cRun = []; } });
-  if(cRun.length) cRuns.push(cRun);
+  if(cRun.length){ cRuns.push(cRun); if(n.hours[n.hours.length-1].cloud) extEnd(cRun); }
   const yb = G.y2 + C.cloudH;
   for(const r of cRuns){
     const d = chartSeriesPath(r, {smooth: NIGHT_CHART.cloudSmooth});
@@ -13985,7 +13987,14 @@ function kp27At(date){
 // Yöt laskee aurora-core.js (weekWindows), jotta ne voidaan testata.
 // Yön nimi = illan päivä PISTEESSÄ (w.day); näytetään puhelimen kalenterissa
 // sinä päivänä (date = paikallinen keskipäivä), kellonajat puhelimen ajassa.
-const weekWindows = (lat, lon, now) => AuroraCore.weekWindows(lat, lon, now, {nights: WEEK.nights, maxHours: NIGHT.maxHours, polarFrom: WEEK.polarFrom, polarTo: WEEK.polarTo})
+// Kiinteä kehys 16-07 (Pekka 16.12.2026, V11): pisteen paikallinen aika = puhelimen aikavyöhyke, jos se on lähellä pisteen
+// aurinkoaikaa (alle 1,5 h), muuten pisteen nimellinen vyöhyke round(lon/15). V11 pois -> null (ei kehystä).
+function nightFrameOff(lon){
+  if(!V11.on()) return null;
+  const ph = -new Date().getTimezoneOffset() / 60, sol = lon / 15;
+  return Math.abs(ph - sol) < 1.5 ? ph : Math.round(sol);
+}
+const weekWindows = (lat, lon, now) => AuroraCore.weekWindows(lat, lon, now, {nights: WEEK.nights, maxHours: NIGHT.maxHours, polarFrom: WEEK.polarFrom, polarTo: WEEK.polarTo, frameOff: nightFrameOff(lon)})
   .map(w => { const [y, m, d] = w.day.split('-').map(Number); return {...w, date: new Date(y, m - 1, d, 12)}; });
 // Versio 1.0 (kauppaversio, V11 pois): alkuperäinen weekNight ennen päätöksiä 122–124. Poistetaan, kun 1.1 julkaistaan.
 function weekNight_v10(lat, lon, w, k, tile){

@@ -60,6 +60,19 @@ const NIGHT_CFG = {
   goodMin: VIS_CLASSES.good,   // "Hyvä" (päätös 34): Paras aika/yö -korostus = VIS_CLASSES.good
   moonHorizon: 0.125,      // kuun geosentrinen korkeus nousu-/laskuhetkellä (°)
 };
+/* Kiinteä katselukehys (Pekka 16.12.2026, versio 1.1): Tänä yönä- ja 7 vrk -kaaviot näyttävät pimeän ajan, mutta enintään
+   klo NIGHT_FRAME.from-to (16-07) pisteen paikallista aikaa (offH = UTC-siirtymä tunteina, sovellus antaa). Aamusektorilla
+   (MLT ~5-) revontulet ovat heikkoja; Pimeää-laatikko näyttää yhä koko pimeän. Leikkaus tyhjä (esim. aamulla klo 07-09
+   pimeää) -> alkuperäinen jakso. */
+const NIGHT_FRAME = {from: 16, to: 7};
+function nightFrameClip(start, end, offH, fr = NIGHT_FRAME){
+  const H = 3600e3, D = 24*H, off = offH*H, s = start.getTime(), e = end.getTime();
+  const ld = new Date(s - 12*H + off);   // illan päivä paikallisesti (alku klo 12 jälkeen = sama päivä)
+  const f0 = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate(), fr.from) - off;
+  const f1 = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate(), fr.to) - off + D;
+  const a = Math.max(s, f0), b = Math.min(e, f1);
+  return b > a ? {start: new Date(a), end: new Date(b)} : {start, end};
+}
 const BZ = {
   staleMin: 15,              // tätä vanhempi mittaus = "ei tuoretta dataa"
   smoothMin: 10,             // Bz:n liukuvan keskiarvon ikkuna (min)
@@ -606,9 +619,11 @@ function computeNight(lat, lon, now, src){
   // V11.on() -> Dev-versiossa ovaali, kauppaversiossa vanha, kunnes 1.1 julkaistaan.
   const p = darkPeriod(lat, lon, now);
   if(p.none) return {kind:'nodark'};
-  const H = 3600e3, start = p.now || p.all ? now : p.from;
-  let end = p.to && !p.all ? p.to : new Date(start.getTime() + NIGHT_CFG.maxHours*H);
-  end = new Date(Math.min(end.getTime(), start.getTime() + NIGHT_CFG.maxHours*H));
+  const H = 3600e3, start0 = p.now || p.all ? now : p.from;
+  let end = p.to && !p.all ? p.to : new Date(start0.getTime() + NIGHT_CFG.maxHours*H);
+  end = new Date(Math.min(end.getTime(), start0.getTime() + NIGHT_CFG.maxHours*H));
+  let start = start0;
+  if(src.frameOff != null) ({start, end} = nightFrameClip(start, end, src.frameOff));   // V11: kehys 16-07
   // Päätös 124: revontuliarvio ovaalimallista (ovalVisibility: Kp-jakso + hetken MLT), ei enää kpVisibility. Pilvet ja
   // pimeys yhdistetään kuten ennen: chance = visibilityIndex(arvio, pilvien läpäisy, pimeys) = arvio × läpäisy × pimeys.
   const oval = !!src.oval, geo = oval ? ovalGeo(lat, lon) : null, mlat = oval ? null : magLat(lat, lon), hours = [];
@@ -627,7 +642,7 @@ function computeNight(lat, lon, now, src){
   const loading = hours.some(h => h.cloud === undefined);
   const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
-  return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all), hours, best, loading,
+  return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all) && start.getTime() === start0.getTime(), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};
 }
 
@@ -942,7 +957,8 @@ function weekWindows(lat, lon, now, cfg){
   }
   const out = [first];
   for(let k = 1; k < cfg.nights; k++) out.push(windowNight(ws0 + k*D));
-  return out;
+  if(cfg.frameOff == null) return out;
+  return out.map(w => w.none ? w : {...w, ...nightFrameClip(w.start, w.end, cfg.frameOff)});   // V11: kehys 16-07
 }
 
 
@@ -2904,7 +2920,7 @@ root.AuroraCore = {
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud, hourCloudPct,
-  moonPos, moonEvents, nightBest, computeNight, weekWindows,
+  moonPos, moonEvents, nightBest, computeNight, weekWindows, NIGHT_FRAME, nightFrameClip,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
   kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,
   PLACES_CFG, PLACE_ICONS, placeIcon, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesEdit, placesRename, placesRemove,

@@ -25,15 +25,17 @@ for(const l of lines.slice(1)){
   const a = g('asema'), lat = +g('lat'), lon = +g('lon'), t = new Date((+g('t') + 1800) * 1000);
   geo[a] ||= C.ovalGeo(lat, lon);
   const ch = C.ovalChance(kp, geo[a], t);
-  rows.push({a, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
+  rows.push({a, okta: (o0 + o1) / 2, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
 }
 const BINS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 80, 101];
-const out = {tunteja: rows.length, ehdokkaat: {}};
-for(const [nimi, T] of Object.entries(cand)){
+const out = {tunteja: rows.length, ehdokkaat: {}, selkea: null};
+// Selkeät tunnit (havaittu pilvisyys <= 1 okta): pilvet eivät vaikuta, joten tämä tarkistaa kalibroidun prosentin ja luokkarajat
+// sellaisenaan (mahdollisuus = ovalChance × pimeys). Luokat sekä VIS_CLASSES (15/40) että OVAL_CLASSES (15/45/80).
+const run = (list, T) => {
   let brier = 0;
   const bins = BINS.slice(0, -1).map((b, i) => ({alue: `${b}-${BINS[i + 1]}`, n: 0, ennuste: 0, havaittu: 0}));
   const cls = {heikko: {n: 0, s: 0}, kohtalainen: {n: 0, s: 0}, hyva: {n: 0, s: 0}};
-  for(const r of rows){
+  for(const r of list){
     const p = r.p0 / 100 * interp(T, r.cloud) * r.dark;
     brier += (p - r.seen) ** 2;
     const b = bins[BINS.findIndex((x, i) => 100 * p >= x && 100 * p < BINS[i + 1])];
@@ -43,6 +45,12 @@ for(const [nimi, T] of Object.entries(cand)){
   }
   for(const b of bins){ b.ennuste = b.n ? +(100 * b.ennuste / b.n).toFixed(1) : null; b.havaittu = b.n ? +(100 * b.havaittu / b.n).toFixed(1) : null; }
   for(const k of Object.values(cls)) k.osuus = k.n ? +(100 * k.s / k.n).toFixed(1) : null;
-  out.ehdokkaat[nimi] = {taulukko: T, brier: +(brier / rows.length).toFixed(4), luotettavuus: bins, luokat_VIS_CLASSES: cls};
-}
+  const oc = {};
+  for(const r of list){ const p = r.p0 / 100 * interp(T, r.cloud) * r.dark, k = C.ovalClass(100 * p); (oc[k] ||= {n: 0, s: 0}).n++; oc[k].s += r.seen; }
+  for(const k of Object.values(oc)) k.osuus = +(100 * k.s / k.n).toFixed(1);
+  return {taulukko: T, n: list.length, brier: +(brier / list.length).toFixed(4), luotettavuus: bins, luokat_VIS_CLASSES: cls, luokat_OVAL_CLASSES: oc};
+};
+for(const [nimi, T] of Object.entries(cand)) out.ehdokkaat[nimi] = run(rows, T);
+out.selkea = run(rows.filter(r => r.okta <= 1), cand.nykyinen);
+out.pilvinen_7_8 = run(rows.filter(r => r.okta >= 7), [[0, 1], [100, 1]]);   // jos pilvet eivät vaikuttaisi lainkaan
 console.log(JSON.stringify(out, null, 1));

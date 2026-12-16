@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p docs/raportit/pilvikalibrointi
           POISTA=1 python3 -u scripts/pilvikalibrointi/lapaisy.py /tmp/z /tmp/z/pilvet.csv docs/raportit/pilvikalibrointi/lapaisy.json /tmp/z/tunnit.csv
-          node scripts/pilvikalibrointi/kokonaisuus.mjs /tmp/z/tunnit.csv > docs/raportit/pilvikalibrointi/kokonaisuus-nykyinen.json
+          node scripts/pilvikalibrointi/kokonaisuus.mjs /tmp/z/tunnit.csv > docs/raportit/pilvikalibrointi/kokonaisuus.json
           gzip -k /tmp/z/tunnit.csv
       - uses: actions/upload-artifact@v4
         with: {name: pilvikalibrointi-tunnit, path: /tmp/z/tunnit.csv.gz, retention-days: 3}

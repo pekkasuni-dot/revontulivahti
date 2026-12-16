@@ -9,7 +9,7 @@ permissions:
 jobs:
   selvitys:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Ajo
@@ -17,7 +17,6 @@ jobs:
           set -a; . .github/r-arkisto.env; set +a
           pip install -q numpy pandas scipy pyarrow 2>&1 | tail -1
           bash scripts/r-arkisto/ajo.sh
-          node scripts/r-arkisto/sovitus.mjs /tmp/z/tunnit.csv docs/raportit/r-arkisto/sovitus.json
       - name: Tuntirivit orpohaaraan r-arkisto-tunnit (sovitukset tehdään niistä ilman uutta 70 min ajoa)
         run: |
           set -e
@@ -30,6 +29,6 @@ jobs:
       - name: Tulokset haaraan
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add docs/raportit/r-arkisto/tulokset.json docs/raportit/r-arkisto/sovitus.json
+          git add docs/raportit/r-arkisto/tulokset.json
           git commit -m "R-arkisto: analyysin tulokset (ajo ${{ github.run_id }})" || exit 0
           for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

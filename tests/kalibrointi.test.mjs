@@ -53,3 +53,13 @@ test('nightFrameClip: pimeä 15:30-08:58 -> 16-07, lyhyt yö ennallaan (Pekka 16
   const c = C.nightFrameClip(d(7, 30), d(8, 58), 2);   // aamu kehyksen jälkeen -> ennallaan
   assert.equal(c.start.getTime(), d(7, 30).getTime());
 });
+
+test('weekWindows + kehys: pitkä pimeä (14.40-10.30) päättyy klo 07, ei 06.40 (Pekka 16.12.2026)', () => {
+  const now = new Date(Date.UTC(2026, 11, 16, 10));   // klo 12 UTC+2
+  const ws = C.weekWindows(68.5, 25.5, now, {nights: 3, maxHours: 16, polarFrom: 16, polarTo: 8, frameOff: 2});
+  for(const w of ws.filter(w => !w.none)){
+    const loc = new Date(w.end.getTime() + 2*3600e3);
+    assert.equal(loc.getUTCHours() * 60 + loc.getUTCMinutes() <= 7*60, true);
+    assert.ok(w.end - w.start <= 16*3600e3);
+  }
+});

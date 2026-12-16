@@ -621,9 +621,10 @@ function computeNight(lat, lon, now, src){
   if(p.none) return {kind:'nodark'};
   const H = 3600e3, start0 = p.now || p.all ? now : p.from;
   let end = p.to && !p.all ? p.to : new Date(start0.getTime() + NIGHT_CFG.maxHours*H);
-  end = new Date(Math.min(end.getTime(), start0.getTime() + NIGHT_CFG.maxHours*H));
   let start = start0;
-  if(src.frameOff != null) ({start, end} = nightFrameClip(start, end, src.frameOff));   // V11: kehys 16-07
+  // V11: kehys 16-07 ENNEN maxHours-rajaa (muuten 14.40 + 16 h = 06.40 katkaisi kehyksen, Pekka 16.12.2026).
+  if(src.frameOff != null) ({start, end} = nightFrameClip(start, end, src.frameOff));
+  end = new Date(Math.min(end.getTime(), start.getTime() + NIGHT_CFG.maxHours*H));
   // Päätös 124: revontuliarvio ovaalimallista (ovalVisibility: Kp-jakso + hetken MLT), ei enää kpVisibility. Pilvet ja
   // pimeys yhdistetään kuten ennen: chance = visibilityIndex(arvio, pilvien läpäisy, pimeys) = arvio × läpäisy × pimeys.
   const oval = !!src.oval, geo = oval ? ovalGeo(lat, lon) : null, mlat = oval ? null : magLat(lat, lon), hours = [];
@@ -928,7 +929,8 @@ function bzHint(magRows, now = Date.now()){
    {day, none: true} (ei pimeää). */
 function weekWindows(lat, lon, now, cfg){
   const H = 3600e3, D = 24*H, off = lon / 15 * H, t = now.getTime();
-  const cap = (s, e) => new Date(Math.min(e, s + cfg.maxHours*H));
+  // V11-kehys (cfg.frameOff): maxHours-raja vasta kehyksen jälkeen (alla), ettei 16 h katkaise kehystä ennen klo 07.
+  const cap = (s, e) => new Date(cfg.frameOff != null ? e : Math.min(e, s + cfg.maxHours*H));
   const dayOf = ws => new Date(ws + off).toISOString().slice(0, 10);   // keskipäivän päivä pisteessä
   // Pisteen aurinkokeskipäivä samana tai edellisenä hetkenä kuin t.
   const noonAtOrBefore = tt => { const sd = new Date(tt + off); let n = Date.UTC(sd.getUTCFullYear(), sd.getUTCMonth(), sd.getUTCDate(), 12) - off; return n > tt ? n - D : n; };
@@ -960,7 +962,9 @@ function weekWindows(lat, lon, now, cfg){
   const out = [first];
   for(let k = 1; k < cfg.nights; k++) out.push(windowNight(ws0 + k*D));
   if(cfg.frameOff == null) return out;
-  return out.map(w => w.none ? w : {...w, ...nightFrameClip(w.start, w.end, cfg.frameOff)});   // V11: kehys 16-07
+  return out.map(w => { if(w.none) return w;   // V11: kehys 16-07, sitten maxHours
+    const c = nightFrameClip(w.start, w.end, cfg.frameOff);
+    return {...w, start: c.start, end: new Date(Math.min(c.end.getTime(), c.start.getTime() + cfg.maxHours*H))}; });
 }
 
 

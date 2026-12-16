@@ -1,0 +1,72 @@
+# Pilvien läpäisykerroin havainnoista (päätös 167 jatko), 16.12.2026
+
+Tehtävä: kalibroida `CLOUD_TRANSMIT` (kuinka paljon havaittu pilvisyys pienentää näkymisen todennäköisyyttä) kamera-aineistosta ja
+Ilmatieteen laitoksen havaitusta pilvisyydestä. 100 % pilvisyys = 0 %, ennusteen epävarmuutta ei lisätä (Pekka 16.12.).
+
+## Tulos lyhyesti
+
+1. **Kamera-aineisto ei pysty kalibroimaan läpäisyä.** Kun revontulia on (R-luku), kamera "näkee" ne yhtä usein 8/8 pilvessä kuin
+   selkeällä: läpäisy on kaikilla pilvisyyksillä 0,96–1,03 (95 %:n väli taulukossa). Syy ei ole laskuvirhe (riippumaton tarkistus,
+   alla), vaan mittari: aineiston kirkkaus on vihreän 557,7 nm viivan keskiarvo noin 45°:n ympyrältä zeniitistä. Pilvikansi hajottaa
+   revontulien valon tasaiseksi hehkuksi, ja lumi ja pilvi heijastavat sitä edestakaisin. Hehku on samaa vihreää viivaa, joten se jää
+   taustan vähennyksen läpi ja keskiarvo pysyy lähes ennallaan. Ihminen näkee pilven läpi korkeintaan himmeän hehkun, ei revontulia.
+   Aineistosta poistettiin vain alle 10 R:n kuvat (noin 0,9 %), ei pilvisiä kuvia (van de Kamp ym. 2026, JSWSC 16, 34).
+2. **Suositus: `CLOUD_TRANSMIT` pysyy ennallaan** (päätöksen 34 lähtöarvot). Aineisto ei tue muutosta kumpaankaan suuntaan. Jos sitä
+   käytettäisiin, läpäisy nousisi virheellisesti 1:een.
+3. **Hyvä uutinen:** käyrä B (päätös 166) ei sisällä pilvien vaikutusta, koska kamera ei reagoi pilviin. Kaikista tunneista ja
+   pelkistä selkeistä tunneista sovitetut käyrät ovat lähes samat (suhde 1,02). Pilvikerroin ei siis laske pilviä kahteen kertaan.
+4. **Uusi havainto kalibroidusta prosentista (päätös 167), selkeät kuuttomat tunnit Kilpisjärvellä:** ennuste 20–40 % -> kamera näki
+   revontulia vain 3 %:ssa tunneista, 40–50 % -> 17 %, 50–60 % -> 44 %, 60–80 % -> 74 %, 80–100 % -> 95 %. Prosentti on alapäässä liian
+   suuri ja yläpäässä hieman liian pieni. Syy todennäköisesti käyrässä B: se sovitettiin kaikista minuuteista, myös kuutamoisista ja
+   valaistuista pilvistä (raportissa mainittu 1–5 %:n pohja), mikä loivensi käyrää. Selkeistä kuuttomista tunneista sovitettu käyrä on
+   jyrkempi (Kilpisjärvi ilta: leveys 0,32 vs. B:n 0,61; P(R = 30) noin 5 % vs. 17 %).
+5. **Luokkarajat:** luokat erottelevat jo nyt hyvin. Kilpisjärvellä selkeinä tunteina Kohtalainen (15–39 %) näkyi 3 %:ssa ja Hyvä
+   (≥ 40 %) 63 %:ssa tunneista; ovaalin luokat 15/45/80 antavat 5 % / 59 % / 95 %. Rajat kannattaa kuitenkin päättää vasta, jos
+   käyrä B sovitetaan uudelleen (kohta 4), koska prosentit siirtyvät.
+
+## Läpäisy pilvisyyden mukaan (molemmat asemat, kuuton, P(selkeä) ≥ 0,2)
+
+| okta | tunteja | läpäisy | 95 % väli |
+|---|---|---|---|
+| 0 | 1261 | 1,00 | 0,99–1,01 |
+| 1 | 343 | 0,96 | 0,88–1,01 |
+| 2 | 241 | 1,00 | 0,93–1,05 |
+| 3 | 290 | 1,01 | 0,96–1,07 |
+| 4 | 490 | 1,01 | 0,97–1,06 |
+| 5 | 409 | 0,99 | 0,93–1,04 |
+| 6 | 486 | 1,03 | 0,97–1,08 |
+| 7 | 1830 | 1,00 | 0,96–1,04 |
+| 8 | 5133 | 1,00 | 0,96–1,03 |
+
+Sama tulos asemittain, illalla ja aamulla, vakaalla pilvisyydellä, kuu mukana, minuuttitasolla ja eri rajauksilla (`lapaisy.json`, `ajot`).
+
+## Menetelmä
+
+- Kamera: Zenodo doi 10.5281/zenodo.19365681 (CC BY 4.0), KIL 2013–2024 ja SOD 2012–2021. "Näkyy" = jokin tunnin minuutti ≥ 2300 R
+  (sama raja kuin käyrässä B); tunnille vähintään 45 kameraminuuttia. SOD:n taustan vähennys kuten `scripts/r-arkisto/analyysi.py`.
+- R: Zenodo doi 10.5281/zenodo.19051454 (CC BY 4.0), tunnin suurin 10 s arvo. Ei riipu pilvistä.
+- Pilvisyys: Ilmatieteen laitos (CC BY 4.0) n_man, Kilpisjärvi kyläkeskus (102016) ja Sodankylä Tähtelä (101932), tunnin alun ja lopun
+  havaintojen keskiarvo. Automaattinen (ceilometri) havainto.
+- Läpäisy T(k) = havaitut näkymiset / odotetut näkymiset selkeän taivaan käyrällä (logistinen ln R:stä, okta 0, asemittain, ilta/aamu).
+  Epäsuora vakiointi: R:n jakauma saa olla eri pilvisyysluokissa erilainen. Bootstrap öittäin (200 kertaa).
+- Koko ketju (`kokonaisuus.mjs`): sovelluksen oma `ovalChance` (mitattu Kp, GFZ) × läpäisy × pimeys vs. kamera, pimeät kuuttomat tunnit.
+- Pimeä = Aurinko alle −6°, kuuton = Kuu laskenut tai alle 25 % valaistu.
+- Skriptit `scripts/pilvikalibrointi/`, ajo väliaikaisella työnkululla GitHub Actionsissa (Zenodo ei vastaa Claude-ympäristöön).
+
+## Riippumaton tarkistus (16.12.)
+
+Erillinen agentti luki koodin ja paperin ja haki FMI:n dataa itse: ei laskuvirheitä, jotka tasoittaisivat tuloksen (aikojen kohdistus,
+asemien erottelu, okta-keskiarvo, sovitus, odotusarvot, bootstrap ja rajaukset kunnossa). Tulkinta sama: tasainen läpäisy johtuu
+mittarista (hajavalo pilven alla), ei pilvien todellisesta vaikutuksesta näkymiseen. Varmuus noin 85 %.
+
+## Mistä läpäisy voitaisiin kalibroida
+
+- Havaintoilmoitukset (ihmiset: näkyikö vai ei) + havaittu pilvisyys. Paras, mutta vaatii aineiston.
+- Kamerakuvien rakenne (kontrasti, vaihtelu kuvassa), ei kirkkauden keskiarvo. Ei tässä aineistossa.
+- Kirkkauden vaimeneminen pilven alla antaisi vain hajavalon ylärajan, ei näkymistä.
+
+## Rajoitukset
+
+- Vain kaksi asemaa (magneettinen leveys 64–66°). Mitattu Kp = täydellinen ennuste (koskee kohtaa 4).
+- Kohdan 4 ennusteen ja havainnon määritelmät eroavat hieman: käyrä B = minuutin todennäköisyys tunnin suurimmalla R:llä, havainto =
+  näkyikö jokin minuutti. Ero nostaisi havaittua, ei laskisi, joten alapään liian suuri prosentti on todellinen.

@@ -256,6 +256,260 @@
    }
   }
  },
+ "selkea_KIL": {
+  "taulukko": [
+   [
+    0,
+    1
+   ],
+   [
+    30,
+    0.9
+   ],
+   [
+    80,
+    0.1
+   ],
+   [
+    90,
+    0.02
+   ],
+   [
+    100,
+    0
+   ]
+  ],
+  "n": 1663,
+  "brier": 0.1502,
+  "luotettavuus": [
+   {
+    "alue": "0-5",
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
+   },
+   {
+    "alue": "5-10",
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
+   },
+   {
+    "alue": "10-15",
+    "n": 2,
+    "ennuste": 14.4,
+    "havaittu": 0
+   },
+   {
+    "alue": "15-20",
+    "n": 17,
+    "ennuste": 17.6,
+    "havaittu": 0
+   },
+   {
+    "alue": "20-30",
+    "n": 134,
+    "ennuste": 25.8,
+    "havaittu": 3
+   },
+   {
+    "alue": "30-40",
+    "n": 339,
+    "ennuste": 36.2,
+    "havaittu": 3.2
+   },
+   {
+    "alue": "40-50",
+    "n": 266,
+    "ennuste": 44.5,
+    "havaittu": 16.5
+   },
+   {
+    "alue": "50-60",
+    "n": 167,
+    "ennuste": 54.5,
+    "havaittu": 44.3
+   },
+   {
+    "alue": "60-80",
+    "n": 411,
+    "ennuste": 70.6,
+    "havaittu": 74.2
+   },
+   {
+    "alue": "80-101",
+    "n": 327,
+    "ennuste": 85.9,
+    "havaittu": 95.4
+   }
+  ],
+  "luokat_VIS_CLASSES": {
+   "heikko": {
+    "n": 2,
+    "s": 0,
+    "osuus": 0
+   },
+   "kohtalainen": {
+    "n": 490,
+    "s": 15,
+    "osuus": 3.1
+   },
+   "hyva": {
+    "n": 1171,
+    "s": 735,
+    "osuus": 62.8
+   }
+  },
+  "luokat_OVAL_CLASSES": {
+   "good": {
+    "n": 327,
+    "s": 312,
+    "osuus": 95.4
+   },
+   "weak": {
+    "n": 641,
+    "s": 30,
+    "osuus": 4.7
+   },
+   "mid": {
+    "n": 693,
+    "s": 408,
+    "osuus": 58.9
+   },
+   "vweak": {
+    "n": 2,
+    "s": 0,
+    "osuus": 0
+   }
+  }
+ },
+ "selkea_SOD": {
+  "taulukko": [
+   [
+    0,
+    1
+   ],
+   [
+    30,
+    0.9
+   ],
+   [
+    80,
+    0.1
+   ],
+   [
+    90,
+    0.02
+   ],
+   [
+    100,
+    0
+   ]
+  ],
+  "n": 2106,
+  "brier": 0.143,
+  "luotettavuus": [
+   {
+    "alue": "0-5",
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
+   },
+   {
+    "alue": "5-10",
+    "n": 8,
+    "ennuste": 9.4,
+    "havaittu": 0
+   },
+   {
+    "alue": "10-15",
+    "n": 58,
+    "ennuste": 13.2,
+    "havaittu": 3.4
+   },
+   {
+    "alue": "15-20",
+    "n": 153,
+    "ennuste": 17.6,
+    "havaittu": 0.7
+   },
+   {
+    "alue": "20-30",
+    "n": 554,
+    "ennuste": 24.3,
+    "havaittu": 1.1
+   },
+   {
+    "alue": "30-40",
+    "n": 289,
+    "ennuste": 33.7,
+    "havaittu": 4.2
+   },
+   {
+    "alue": "40-50",
+    "n": 224,
+    "ennuste": 45,
+    "havaittu": 16.1
+   },
+   {
+    "alue": "50-60",
+    "n": 241,
+    "ennuste": 55.4,
+    "havaittu": 25.3
+   },
+   {
+    "alue": "60-80",
+    "n": 484,
+    "ennuste": 69.4,
+    "havaittu": 66.1
+   },
+   {
+    "alue": "80-101",
+    "n": 95,
+    "ennuste": 84.4,
+    "havaittu": 97.9
+   }
+  ],
+  "luokat_VIS_CLASSES": {
+   "heikko": {
+    "n": 66,
+    "s": 2,
+    "osuus": 3
+   },
+   "kohtalainen": {
+    "n": 996,
+    "s": 19,
+    "osuus": 1.9
+   },
+   "hyva": {
+    "n": 1044,
+    "s": 510,
+    "osuus": 48.9
+   }
+  },
+  "luokat_OVAL_CLASSES": {
+   "mid": {
+    "n": 842,
+    "s": 402,
+    "osuus": 47.7
+   },
+   "weak": {
+    "n": 1103,
+    "s": 34,
+    "osuus": 3.1
+   },
+   "vweak": {
+    "n": 66,
+    "s": 2,
+    "osuus": 3
+   },
+   "good": {
+    "n": 95,
+    "s": 93,
+    "osuus": 97.9
+   }
+  }
+ },
  "pilvinen_7_8": {
   "taulukko": [
    [

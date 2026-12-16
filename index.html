@@ -1419,6 +1419,9 @@
     gap:0;text-align:center;align-items:center;color:var(--ink);line-height:1.25}
   .ch-readout .ch-tip .rt,.ch-readout .ch-tip .rs{display:block;font-size:12px;color:var(--dim)}
   .ch-readout .ch-tip .rs::first-letter{text-transform:uppercase}
+  .ch-readout .ch-tip .rs-ico .rd-it{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
+  .ch-readout .ch-tip .rs-ico .rd-ico{flex:none;color:var(--dim)}
+  .ch-readout .ch-tip .rs-ico .rd-moon.down{opacity:.35}
   .ch-readout .ch-tip .rv{display:block;font-size:12px;font-weight:700;color:var(--ink)}   /* sama koko, erottuu lihavoinnilla ja värillä */
   .ch .ch-marklab.ch-hide{visibility:hidden}
   /* Tänä yönä V2:n omat kaistat */
@@ -2527,7 +2530,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.531';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.532';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13057,14 +13060,17 @@ function renderNow(){
   const ovMissing = !aOk && (!!state.ovation || !!(NET_SRC.ovation && NET_SRC.ovation.fails.size));
   $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
   $('nowVerdict').classList.toggle('warn', outside);
-  const aCls = aOk ? auroraClassFor(a.p) : null;
+  // Pekka 16.12.2026 (V11): laatikossa NOAA:n oma nowcast-% (sama kuin kartan väri, merkintä "NOAA nowcast");
+  // kalibroitu arvo vain isossa Mahdollisuus-luvussa. Kp-arviossa (a.est) ennallaan.
+  const aBox = aOk && !a.est && a.raw != null ? Math.round(a.raw) : aOk ? a.p : null;
+  const aCls = aOk ? auroraClassFor(aBox) : null;
   // Alarivi = lähde, ei luokkasanaa (2026-11-11, käyttäjän päätös; päätös 47 lykätty): OVATIONin % ei ole Tänä yönä
   // -välilehden asteikolla, eikä Heikko/Kohtalainen/Hyvä-raja sovi sille.
   // Kp-arviossa (a.est, OVATION puuttuu) tähti ja selitys alla (nowSrc), kuten ennen 21.11.2026.
-  $('fAurora').innerHTML = aOk ? Math.round(a.p) + ' %' + (a.est ? ' *' : '') + '<span class="cls src">' + (a.est ? '&nbsp;' : escHtml(t('chip.auroraSrc'))) + '</span>'
+  $('fAurora').innerHTML = aOk ? Math.round(aBox) + ' %' + (a.est ? ' *' : '') + '<span class="cls src">' + (a.est ? '&nbsp;' : escHtml(t('chip.auroraSrc'))) + '</span>'
     : noDataHTML() + '<span class="cls">&nbsp;</span>';
   $('fAurora').style.color = aCls && aCls.rgb ? 'rgb(' + aCls.rgb.join(',') + ')' : '';
-  $('bAurora').style.width = (aOk ? a.p : 0) + '%';
+  $('bAurora').style.width = (aOk ? aBox : 0) + '%';
   $('fCloud').innerHTML = (cloudPct==null ? noDataHTML() : cloudPct + ' %') +
     '<span class="cls">' + (outside ? escHtml(t('chip.outsideArea')) : '&nbsp;') + '</span>';
   $('bCloud').style.width = (cloudPct ?? 0) + '%';
@@ -13792,8 +13798,13 @@ function nightReadoutHTML(n, i){
   const moon = up == null ? '' : t(up ? 'night.tip.moonUp' : 'night.tip.moonDown');
   // Päätös 166: mahdollisuus (kalibroitu) takaisin ylimmäksi riviksi; kuu-tieto pilvirivin perään.
   const devA = DEV_TOOLS && h.chanceA != null ? ' (A ' + nightPct(h.chanceA, n.approx) + ')' : '';
-  return chartReadout(nightReadoutTime(h, i, n), t('night.tip.chance', {p: nightPct(h.chance, n.approx)}) + devA,
-    t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()}) + ' · ' + nightAurLabel(h.aur) + (moon ? ' · ' + moon : ''));
+  // Pekka 16.12.2026: alarivi kuvakkeilla (kapeampi): pilvikuvake + %, Kp, kuun vaihekuva (himmeä = ei taivaalla).
+  const cl = '<span class="rd-it" role="img" aria-label="' + escHtml(t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()})) + '">'
+    + cloudLayerIcon('group', 14, 'rd-ico') + escHtml(h.cloud ? h.cloud.pct + ' %' : NO_DATA()) + '</span>';
+  const mo = up == null || !n.moon ? '' : ' · <span class="rd-it rd-moon' + (up ? '' : ' down') + '" role="img" aria-label="' + escHtml(moon) + '">'
+    + moonIconSVG(n.moon, 13) + '</span>';
+  return '<span class="rt">' + escHtml(nightReadoutTime(h, i, n)) + '</span><b class="rv">' + escHtml(t('night.tip.chance', {p: nightPct(h.chance, n.approx)}) + devA) + '</b>'
+    + '<span class="rs rs-ico">' + cl + ' · ' + escHtml(nightAurLabel(h.aur)) + mo + '</span>';
 }
 // Vuorovaikutus yhteisellä komponentilla (bindChartScrub): viiva napsahtaa tasatuntiin.
 // Versio 1.0 (kauppaversio, V11 pois): alkuperäinen bindNightChart ennen päätöksiä 122–124. Poistetaan, kun 1.1 julkaistaan.

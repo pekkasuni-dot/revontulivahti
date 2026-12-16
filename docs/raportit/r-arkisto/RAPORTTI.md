@@ -22,6 +22,14 @@ Raakadata (~1,5 Gt pakattuna) ei ole repossa; ajettu GitHub Actionsissa, koska Z
 (aamun himmeät, diffuusit revontulet nostavat R:ää näkymättä), ja se antaa sovituksen todennäköisyyksiä eikä kyllä/ei-tunteja.
 Molemmat avaimet ovat jo laskettu samoille tunneille, joten valinnan voi tehdä myöhemmin ilman uutta ajoa.
 
+## Kuvat
+
+![Näkyykö revontulia R-luvun mukaan](kayra-r.png)
+
+![Osuus pimeistä tunneista Kp:n mukaan, avaimet A ja B](kp-avaimet.png)
+
+Kuvat tekee `scripts/r-arkisto/kuvat.py` tulokset.json:sta.
+
 ## Menetelmä
 
 - **R**: Zenodo doi 10.5281/zenodo.19051454 (van de Kamp ym. 2026, JSWSC 16, 34), 10 s näytteet 2000–2025, 54 IMAGE-asemaa.

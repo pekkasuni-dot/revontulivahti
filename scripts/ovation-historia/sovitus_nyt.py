@@ -19,9 +19,13 @@ A0, B0 = v['a'], v['b']
 
 T = pd.read_csv(tunnit)
 H = pd.read_csv(hist)
-H['t'] = (pd.to_datetime(H['t'], utc=True).astype('int64') // 10**9).astype('int64')
+# epoch-sekunnit yksiköstä riippumatta (pandas voi palauttaa datetime64[us]; astype('int64') // 1e9 antoi väärän arvon)
+H['t'] = ((pd.to_datetime(H['t'], utc=True) - pd.Timestamp('1970-01-01', tz='UTC')) // pd.Timedelta(seconds=1)).astype('int64')
 T['t'] = T['t'].astype('int64')
 D = T.merge(H[['asema', 't', 'E']], on=['asema', 't'], how='inner')
+print(f'yhdistetty {len(D)} / {len(T)} tuntiriviä', file=sys.stderr)
+if len(D) < 0.5 * len(T):
+    sys.exit('liian vähän yhdistettyjä rivejä: tarkista aikaleimat')
 D['noaa'] = np.clip(A0 + B0 * D['E'], 0, 100)
 x_all = np.log1p(D['noaa'].to_numpy())
 
@@ -75,7 +79,7 @@ for avain in ('A', 'B'):
     tulos['brier'][avain] = dict(nykyinen_noaa_suoraan=brier(D['noaa'].to_numpy() / 100, y), uusi=brier(p_new, y),
                                  uusi_ilta_aamu=brier(p_split, y), perustaso=brier(np.full(len(y), y.mean()), y))
     # Ristiintarkistus: sovitus parittomista vuosista, Brier parillisista (ja päinvastoin) -> ei ylisovitusta
-    vuosi = pd.to_datetime(D['t'], unit='s').dt.year.to_numpy()
+    vuosi = pd.to_datetime(D['t'], unit='s', utc=True).dt.year.to_numpy()
     cv = []
     for opp, tst in ((vuosi % 2 == 1, vuosi % 2 == 0), (vuosi % 2 == 0, vuosi % 2 == 1)):
         f = sovita(x_all[opp], y[opp])

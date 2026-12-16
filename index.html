@@ -1420,7 +1420,7 @@
   .ch-readout .ch-tip .rt,.ch-readout .ch-tip .rs{display:block;font-size:12px;color:var(--dim)}
   .ch-readout .ch-tip .rs::first-letter{text-transform:uppercase}
   .ch-readout .ch-tip .rs-ico .rd-it{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
-  .ch-readout .ch-tip .rs-ico .rd-ico{flex:none;color:var(--dim)}
+  .ch-readout .ch-tip .rs-ico .rd-ico{flex:none;color:var(--dim);transform:translateY(-1.5px)}   /* optinen keskitys numeroiden kanssa (Pekka 16.12.) */
   .ch-readout .ch-tip .rs-ico .rd-moon.down{opacity:.35}
   .ch-readout .ch-tip .rv{display:block;font-size:12px;font-weight:700;color:var(--ink)}   /* sama koko, erottuu lihavoinnilla ja värillä */
   .ch .ch-marklab.ch-hide{visibility:hidden}
@@ -2530,7 +2530,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.533';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.534';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

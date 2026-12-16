@@ -27,6 +27,8 @@ KYNNYS_OLETUS = 60
 AAMU_MLT = 5.0
 AURINKO_PIMEA = -6.0                                 # sama raja kuin sovelluksen SUN_DARK_DEG
 KAMERAT = ['KIL', 'ABK', 'SOD']
+KAYRA_ASEMAT = ['KIL', 'ABK']                        # SOD:n kirkkaudesta puuttuu taustan vähennys -> vain vertailuun
+NOLLA_KATKO_H = 12
 
 
 def log(*a):
@@ -89,6 +91,16 @@ def lue_r(asema):
     if POISTA:
         os.remove(p)
     r[r < 0] = np.nan
+    # Katkot: arkistossa ei ole NaN-arvoja, mutta pitkät yhtäjaksoiset nollat ovat todennäköisesti mittauskatkoja
+    # (melunpoisto voi nollata myös hiljaisen hetken, siksi vain >= NOLLA_KATKO_H tunnin jaksot).
+    z = np.concatenate([[0], (r == 0).astype(np.int8), [0]])
+    d = np.diff(z)
+    alut, loput = np.flatnonzero(d == 1), np.flatnonzero(d == -1)
+    pitkat = (loput - alut) >= NOLLA_KATKO_H * 360
+    for a0, l0 in zip(alut[pitkat], loput[pitkat]):
+        r[a0:l0] = np.nan
+    laatu['nolla_katkot'] = int(pitkat.sum())
+    laatu['nolla_katko_osuus'] = round(float((loput[pitkat] - alut[pitkat]).sum() / len(r)), 4)
     return alku, r, h, laatu
 
 
@@ -220,7 +232,6 @@ for a in K.asema.unique():
     ryhmat[a] = K[K.asema == a]
     ryhmat[a + '_ilta'] = K[(K.asema == a) & ~K.aamu]
     ryhmat[a + '_aamu'] = K[(K.asema == a) & K.aamu]
-ryhmat['KIL+ABK'] = K[K.asema.isin(['KIL', 'ABK'])]
 for nimi, d in ryhmat.items():
     if len(d) < 1000:
         continue
@@ -228,10 +239,15 @@ for nimi, d in ryhmat.items():
     tulos['kayrat'][nimi] = f
     if nimi in ('kaikki', 'ilta', 'aamu', 'KIL', 'ABK', 'SOD'):
         tulos['luokittain'][nimi] = luokittain(d.R.to_numpy(), y)
-for raja in RAJA_ALT:
-    tulos['herkkyys'][str(raja)] = kayra_ryhma('kaikki', K, raja)[0]
 
-KAYRA_ILTA, KAYRA_AAMU = tulos['kayrat']['ilta'], tulos['kayrat']['aamu']
+KB = K[K.asema.isin(KAYRA_ASEMAT)]
+for nimi, d in (('B', KB), ('B_ilta', KB[~KB.aamu]), ('B_aamu', KB[KB.aamu])):
+    f, y = kayra_ryhma(nimi, d)
+    tulos['kayrat'][nimi] = f
+    tulos['luokittain'][nimi] = luokittain(d.R.to_numpy(), y)
+for raja in RAJA_ALT:
+    tulos['herkkyys'][str(raja)] = kayra_ryhma('B', KB, raja)[0]
+KAYRA_ILTA, KAYRA_AAMU = tulos['kayrat']['B_ilta'], tulos['kayrat']['B_aamu']
 
 # ---------- 2. Tuntivertailu A vs. B asemittain ----------
 asema_lista = os.environ.get('ASEMAT', 'KIL ABK SOD MUO KEV HAN').split()
@@ -284,7 +300,7 @@ for a in asema_lista:
     A = Rmax >= kyn
     aamu = (mlt(th + 1800, glon) >= AAMU_MLT) & (mlt(th + 1800, glon) < 12)
     B = np.where(aamu, kayra_arvo(KAYRA_AAMU, Rmax), kayra_arvo(KAYRA_ILTA, Rmax))
-    B1 = kayra_arvo(tulos['kayrat']['kaikki'], Rmax)
+    B1 = kayra_arvo(tulos['kayrat']['B'], Rmax)
     o = dict(glat=glat, glon=glon, maglat=float(hr.get('MAG latitude (deg)', 'nan')), kynnys=kyn, laatu=laatu,
              pimeat_tunnit=int(m.sum()), A_osuus=round(float(A.mean()), 4), B_keskiarvo=round(float(B.mean()), 4),
              B_ilman_mlt_jakoa=round(float(B1.mean()), 4), korrelaatio=round(float(np.corrcoef(A, B)[0, 1]), 3),

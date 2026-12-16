@@ -4067,7 +4067,11 @@ const STATES = {
       const sumNone = await page.evaluate(() => ($('weekSum').querySelector('.nt-best') || {}).textContent === t('week.none'));
       if(sumNone !== !rows.some(r => r.hi)) fail(name + ': otsikko ' + (sumNone ? 'Ei hyviä öitä, vaikka korostus' : 'Paras yö ilman korostusta'));
       console.log('7 vrk otsikko', name, sumNone ? 'Ei hyviä öitä' : 'Paras yö');
-      if(sumNone){ await page.evaluate(() => $('tab7d').scrollIntoView({block: 'start'})); await page.screenshot({path: page.__shot('viikko-' + name + '-otsikko')}); }
+      // Pekka 16.12.2026: Paras aika -riville tila aina varattuna -> taulukon otsikkorivi samassa kohdassa tilasta riippumatta.
+      const headY = await page.evaluate(() => Math.round(document.querySelector('#weekList .wk-head').getBoundingClientRect().top - $('weekSum').getBoundingClientRect().top));
+      page.__wkHeadY = page.__wkHeadY ?? headY;
+      if(Math.abs(headY - page.__wkHeadY) > 1) fail(name + ': taulukko siirtyi otsikon mukaan ' + page.__wkHeadY + ' -> ' + headY);
+      await page.evaluate(() => $('tab7d').scrollIntoView({block: 'start'})); await page.screenshot({path: page.__shot('viikko-' + name + '-otsikko')});
       await page.evaluate(() => $('weekList').scrollIntoView({block: 'start'}));
       await page.screenshot({path: page.__shot('viikko-' + name)});
     }

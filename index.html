@@ -1302,6 +1302,9 @@
   /* 7 vrk (2026-10): yksi rivi per yö, koko rivi kosketusalueena (>= 44 px). */
   .wk-bestsub{margin-top:2px;font-size:13px;color:var(--ink)}
   #weekSum{min-height:40px}   /* = "Paras yö" + alarivi: lista ei siirry tiivistelmän mukaan */
+  /* V11 (Pekka 16.12.2026): kiinteä korkeus = otsikko kahdella rivillä + Paras aika -rivi -> taulukko ei siirry tilan mukaan. */
+  #weekSum.fix{min-height:calc(2 * 1.3 * 17px + 2px + 1.3 * 13px)}
+  #weekSum.fix .wk-bestsub{line-height:1.3}
   .nt-out{display:flex;align-items:center;gap:10px}
   .nt-out .nt-best{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .now-verdict.warn{color:var(--info)}
@@ -2524,7 +2527,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.529';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.530';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14191,6 +14194,7 @@ function renderWeek_v10(){
   if(!panel || panel.hidden) return;
   if(chartScrubbing){ chartPending.add(renderWeek); return; }
   const sub = infoSubject(), sum = $('weekSum'), list = $('weekList'), foot = $('weekFoot');
+  sum.classList.remove('fix');   // V11:n kiinteä korkeus vain V11-polussa
   if(sub.lat == null){
     sum.innerHTML = '<p class="nt-best">' + escHtml(t('info.verdict.noloc')) + '</p>';
     list.innerHTML = foot.innerHTML = '';
@@ -14229,6 +14233,7 @@ function renderWeek(){
   if(!panel || panel.hidden) return;
   if(chartScrubbing){ chartPending.add(renderWeek); return; }
   const sub = infoSubject(), sum = $('weekSum'), list = $('weekList'), foot = $('weekFoot');
+  sum.classList.toggle('fix', sub.lat != null);
   if(sub.lat == null){
     sum.innerHTML = '<p class="nt-best">' + escHtml(t('info.verdict.noloc')) + '</p>';
     list.innerHTML = foot.innerHTML = '';
@@ -14250,7 +14255,8 @@ function renderWeek(){
     ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
       + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // päätös 122: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
-    : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>');
+    : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>') + '<p class="wk-bestsub">\u00a0</p>';
+  // Pekka 16.12.2026: tila "Paras aika" -riville AINA varattuna (#weekSum.fix: myös kun paras aika puuttuu tai otsikko rivittyy) -> lista ei hypi.
   let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis.v10'))
     + '</span><span>' + escHtml(t('week.col.clouds')) + '</span><span>' + escHtml(t('week.col.kp')) + '</span><span>' + escHtml(t('week.col.moon')) + '</span></div>';
   nights.forEach((n, k) => {

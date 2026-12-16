@@ -1429,6 +1429,7 @@
   /* Ei dataa (2026-10-28): selitettä (10 px) suurempi ja himmeä, kaistan keskellä. */
   .nt-chart .nt-nodata{font-size:13px;font-weight:500;fill:var(--dim);opacity:.8;letter-spacing:.02em}
   .nodata{color:var(--dim);font-weight:500}
+  .wk-src.two{flex-direction:column;align-items:flex-end}
   .wk-cl .nodata,.wk-kp .nodata{display:block;font-size:11px;line-height:1.2;white-space:normal}
   #idxNum .nodata,#fAurora .nodata,#fCloud .nodata{font-size:.6em}
   @media (min-width:700px){
@@ -2524,7 +2525,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.526';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.527';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14148,6 +14149,8 @@ function weekSrcMark(n){
   if(n.cloudMean == null) return '';
   // Yön tunneissa käytetyt mallit: valittu malli, ennusteen jälkeen ECMWF (7 vrk -ruudut).
   const k = weekSrcKind(n), m = modelShort(CLOUD_MODELS[state.cloudModel]), e = modelShort(CLOUD_MODELS.ecmwf);
+  // Pekka 16.12.2026 (V11): kaksi mallia kahdelle riville (pitkä "FMI (edited) / ECMWF" ulottui Mahdollisuus-sarakkeeseen).
+  if(V11.on() && k === 'mix' && m !== e) return '<small class="wk-src two"><span>' + escHtml(m) + '</span><span>' + escHtml(e) + '</span></small>';
   const txt = k === 'e7d' ? e : k === 'mix' && m !== e ? m + ' / ' + e : m;
   return '<small class="wk-src">' + escHtml(txt) + '</small>';
 }

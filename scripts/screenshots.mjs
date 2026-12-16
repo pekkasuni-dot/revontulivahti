@@ -4608,7 +4608,7 @@ const VIEWS = typeof args.views === 'string'
 const SAFE_AREA = !args['no-safe-area'];
 const LANG = args.lang || 'fi';
 // --ilme (2026-10-27) ei enää vaikuta: Suni on ainoa ilme 2026-11-02 (päätös 31).
-const V11_STATES = new Set(['paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
+const V11_STATES = new Set(['viikko-malli-vaihtuu', 'paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

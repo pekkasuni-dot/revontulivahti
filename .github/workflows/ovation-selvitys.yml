@@ -1,0 +1,17 @@
+# VÄLIAIKAINEN tutkimustyönkulku (päätös 125, Nyt-välilehden sovitus). Poistetaan ennen mainia.
+name: ovation-selvitys
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/ovation-selvitys.env']
+permissions:
+  contents: read
+jobs:
+  selvitys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/ovation-historia/selvitys.sh

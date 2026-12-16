@@ -4054,13 +4054,14 @@ const STATES = {
       await page.evaluate(P => { window._P = P; renderWeek(); }, P);
       await page.waitForTimeout(300);
       const rows = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
-        const e = r.querySelector('.wk-time'); return {k: +r.dataset.k, txt: e.textContent, hi: e.classList.contains('hi'), cls: weekClass(week.nights[+r.dataset.k].max)}; }));
+        const e = r.querySelector('.wk-vis'); return {k: +r.dataset.k, txt: e.textContent, hi: !!e.querySelector('.wk-bar i.hi'), cls: weekClass(week.nights[+r.dataset.k].max)}; }));
       console.log('7 vrk', name, JSON.stringify(rows.map(r => r.txt + (r.hi ? ' [hi]' : ''))));
       // Päätös 123: yöt 4-7 (k >= 3) eivät korostu koskaan.
       const bad = rows.filter(r => r.hi !== (r.k < 3 && r.cls === want));
       // Päätös 123 (K5): yöt 4-7 "enintään" (luokka) ja "≤" (Kp), ei aaltoviivaa.
-      const up = await page.evaluate(() => [...document.querySelectorAll('#tab7d .wk-row.approx')].map(r => ({word: I18N[LANG]['week.upToWord'], w: (r.querySelector('.wk-time b') || {}).textContent, kp: r.querySelector('.wk-kp').textContent, txt: r.textContent})));
-      if(!up.length || up.some(r => r.w !== r.word || !/^≤ /.test(r.kp) || /~/.test(r.txt))) fail('yöt 4-7 ilman enintään-merkintää: ' + JSON.stringify(up));
+      // Pekka 16.12.2026: palkki + "enintään x %" (week.upTo), rivi ei himmeä.
+      const up = await page.evaluate(() => [...document.querySelectorAll('#tab7d .wk-row.approx')].map(r => ({word: I18N[LANG]['week.upToWord'], w: (r.querySelector('.wk-vis small') || {}).textContent, bar: !!r.querySelector('.wk-bar'), op: getComputedStyle(r).opacity, kp: r.querySelector('.wk-kp').textContent, txt: r.textContent})));
+      if(!up.length || up.some(r => !r.w.includes(r.word) || !r.bar || r.op !== '1' || !/^≤ /.test(r.kp) || /~/.test(r.txt))) fail('yöt 4-7 ilman enintään-merkintää / palkkia: ' + JSON.stringify(up));
       if(bad.length) fail(name + ': korostus väärin ' + JSON.stringify(bad));
       // Päätös 124 (PR #341 jatko): "Ei hyviä öitä lähipäivinä" täsmälleen silloin, kun mikään yö ei korostu.
       const sumNone = await page.evaluate(() => ($('weekSum').querySelector('.nt-best') || {}).textContent === t('week.none'));
@@ -4114,8 +4115,8 @@ const STATES = {
       await page.click('#tabBtn7d'); await page.waitForTimeout(1200);
       await page.evaluate(() => renderWeek()); await page.waitForTimeout(300);
       const wk = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
-        const n = week.nights[+r.dataset.k], e = r.querySelector('.wk-time');
-        return {k: +r.dataset.k, cls: weekClass(n.max), max: n.max == null ? null : Math.round(n.max), hi: e.classList.contains('hi'), txt: e.textContent}; }));
+        const n = week.nights[+r.dataset.k], e = r.querySelector('.wk-vis');
+        return {k: +r.dataset.k, cls: weekClass(n.max), max: n.max == null ? null : Math.round(n.max), hi: !!e.querySelector('.wk-bar i.hi'), txt: e.textContent}; }));
       console.log('7 vrk', name, JSON.stringify(wk.map(r => r.k + 1 + ':' + r.txt + ' (' + r.max + ')' + (r.hi ? ' [hi]' : ''))));
       const top = wk.filter(r => r.k < 3).reduce((m, r) => Math.max(m, ['vweak', 'weak', 'mid', 'good'].indexOf(r.cls)), -1);
       const bad = wk.filter(r => r.hi !== (r.k < 3 && top >= 2 && ['vweak', 'weak', 'mid', 'good'].indexOf(r.cls) === top));

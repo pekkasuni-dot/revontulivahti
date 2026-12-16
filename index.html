@@ -1317,6 +1317,7 @@
   .wk-row:focus-visible{outline:2px solid var(--aurora);outline-offset:-2px}
   /* Parhaan yön kehys poistettu 2026-11-11 (käyttäjän päätös): paras yö näkyy otsikossa. */
   .wk-row.approx{opacity:.6}
+  .wk-row.approx.same{opacity:1}   /* Pekka 16.12.2026: V11:ssä yöt 4–7 samalla värillä, ero vain tekstissä "enintään" */
   .wk-row.off{cursor:default}
   .wk-day b{display:block;font-size:14px;font-weight:700;line-height:1.15}
   .wk-day small{display:block;font-size:11px;color:var(--dim);line-height:1.3}
@@ -2523,7 +2524,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.524';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.525';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14170,15 +14171,13 @@ function weekRowHTML(n, bestK, topCls){
   const cl = n.cloudMean == null ? (n.loading ? '…' : noDataHTML()) : n.cloudMean + ' %';
   // Päätös 123 (K5): yöt 4-7 "enintään" (Kp-sarake 34 px -> merkki ≤, ääneen luettuna sana).
   const kp = n.kpMax == null ? null : n.approx ? '≤ ' + fmtNum(n.kpMax, 0) : fmtNum(n.kpMax, 1);
-  const aria = weekDayDate(n.date) + ': ' + t('week.col.vis') + ' ' + weekVisText(n)
+  const aria = weekDayDate(n.date) + ': ' + t('week.col.vis.v10') + ' ' + weekVisText(n)
     + (n.approx && n.kpMax != null ? ', ' + t('week.kpUpTo', {v: fmtNum(n.kpMax, 0)}) : '');
-  return '<button type="button" class="wk-row' + (n.approx ? ' approx' : '') + (n.k === bestK ? ' best' : '') + '" data-k="' + n.k + '" aria-label="' + escHtml(aria) + '">'
+  return '<button type="button" class="wk-row' + (n.approx ? ' approx same' : '') + (n.k === bestK ? ' best' : '') + '" data-k="' + n.k + '" aria-label="' + escHtml(aria) + '">'
     + dd
-    + (n.approx && cls
-      // Päätös 123: yöillä 4-7 ei tuntiaikaa -> ylärivillä "enintään", alla luokka.
-      // Päätös 166 (16.12.2026): luokkasanan tilalla kalibroitu prosentti (yön suurin mahdollisuus).
-      ? '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b class="upto">' + escHtml(t('week.upToWord')) + '</b><small>' + n.max + ' %</small></span>'
-      : '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b' + (weekTimeText(n) === '–' ? ' class="none"' : '') + '>' + escHtml(weekTimeText(n)) + '</b><small>' + (n.max != null ? n.max + ' %' : '&nbsp;') + '</small></span>')
+    // Pekka 16.12.2026 (päätös 167): mahdollisuuspalkki takaisin kuten versiossa 1.0, kalibroidulla prosentilla. Yöt 4–7 samalla
+    // värillä, tekstinä "enintään x %" (weekVisText); vihreä korostus vain öiden 1–3 parhaalle luokalle (päätös 123).
+    + '<span class="wk-vis"><span class="wk-bar"><i class="' + (hi ? 'hi' : '') + '" style="width:' + (n.max || 0) + '%"></i></span><small>' + escHtml(weekVisText(n)) + '</small></span>'
     + '<span class="wk-cl">' + cl + weekSrcMark(n) + '</span><span class="wk-kp">' + (kp == null ? noDataHTML() : escHtml(kp)) + '</span>'
     + '<span class="wk-moon">' + moonIconSVG(n.moon) + '</span></button>';
 }
@@ -14248,7 +14247,7 @@ function renderWeek(){
       + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // päätös 122: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
     : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>');
-  let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis'))
+  let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis.v10'))
     + '</span><span>' + escHtml(t('week.col.clouds')) + '</span><span>' + escHtml(t('week.col.kp')) + '</span><span>' + escHtml(t('week.col.moon')) + '</span></div>';
   nights.forEach((n, k) => {
     if(k === WEEK.exactNights) html += '<div class="wk-sep">' + escHtml(t('week.approxSep')) + '</div>';

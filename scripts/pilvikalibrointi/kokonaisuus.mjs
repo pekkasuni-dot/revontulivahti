@@ -52,5 +52,7 @@ const run = (list, T) => {
 };
 for(const [nimi, T] of Object.entries(cand)) out.ehdokkaat[nimi] = run(rows, T);
 out.selkea = run(rows.filter(r => r.okta <= 1), cand.nykyinen);
+// Asemittain: SOD:n kamerakirkkaudesta puuttuu taustan vähennys (käyrä B sovitettiin vain KIL+ABK:sta) -> KIL on vertailukelpoisin.
+for(const a of ['KIL', 'SOD']) out['selkea_' + a] = run(rows.filter(r => r.okta <= 1 && r.a === a), cand.nykyinen);
 out.pilvinen_7_8 = run(rows.filter(r => r.okta >= 7), [[0, 1], [100, 1]]);   // jos pilvet eivät vaikuttaisi lainkaan
 console.log(JSON.stringify(out, null, 1));

@@ -1,21 +1,13 @@
 #!/bin/bash
-# Selvitys 2: aurinkotuuliarkistojen kattavuus ja OVATION Prime -koodin syötteet.
+# Selvitys 3: OMNI2-tuntidatan saatavuus ja Python-portti.
 set -u
 D=/tmp/ov; mkdir -p $D; cd $D
-echo "== OMNI hakemistot"
-for u in https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/ https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/ https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/; do
-  echo "-- $u"; curl -sL -w '\nHTTP %{http_code}\n' "$u" | grep -oE 'href="[^"]+"|HTTP [0-9]+' | tail -8; done
-echo "== OMNI 1 min 2026 (vuositiedosto)"
-curl -sL -o m26.asc https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/omni_min2026.asc -w 'HTTP %{http_code}\n'; [ -s m26.asc ] && { wc -l m26.asc; awk '$22<9999 && $15<9999{l=$0} END{print "viimeinen kelvollinen:",l}' m26.asc | cut -c1-120; }
-echo "== DSCOVR NGDC"
-for u in https://www.ngdc.noaa.gov/dscovr/data/ https://www.ngdc.noaa.gov/dscovr/data/2026/ https://www.ngdc.noaa.gov/dscovr/data/2026/12/; do
-  echo "-- $u"; curl -sL -w '\nHTTP %{http_code}\n' "$u" | grep -oE 'href="[^"]+"|HTTP [0-9]+' | tail -6; done
-echo "== OVATION Prime syötteet"
-curl -sL -o op.zip "https://sourceforge.net/projects/ovation-prime/files/latest/download" && unzip -q op.zip
-cd ovation-prime_2.3.0
-sudo apt-get install -qq -y poppler-utils >/dev/null 2>&1; pdftotext README.pdf - | head -150
-echo "-- ov_realtime.pro"; sed -n 1,140p ov_realtime.pro
-echo "-- ap_inter_sol.pro"; cat ap_inter_sol.pro
-echo "-- fast_get_jea.pro"; cat fast_get_jea.pro
-echo "-- season_weights.pro"; cat season_weights.pro
-head -5 premodel/winter_diff.txt; head -5 premodel/winter_prob_b_diff.txt
+for u in https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2025.dat http://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2025.dat https://spdf.sci.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2025.dat https://omniweb.gsfc.nasa.gov/ftpbrowser/ https://cdaweb.gsfc.nasa.gov/pub/data/omni/omni_cdaweb/hourly/2026/ https://spdf.gsfc.nasa.gov/pub/data/omni/omni_cdaweb/hourly/2026/; do
+  echo "-- $u"; curl -sS -L --max-time 60 -o t.bin -w 'HTTP %{http_code} %{size_download}\n' "$u" 2>&1 | tail -2; done
+curl -sS -L --max-time 60 https://cdaweb.gsfc.nasa.gov/pub/data/omni/omni_cdaweb/hourly/2026/ | grep -oE 'omni2_h0_mrg1hr_2026[0-9]*_v[0-9]*\.cdf' | sort -u | tail -3
+curl -sS -L --max-time 120 -o o25.dat https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2025.dat 2>&1|tail -1; [ -s o25.dat ] && { wc -l o25.dat; tail -1 o25.dat | cut -c1-80; }
+curl -sS -L --max-time 120 -o o26.dat https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2026.dat 2>&1|tail -1; [ -s o26.dat ] && { wc -l o26.dat; awk '$25<9999{l=$0} END{print "viimeinen v:",substr(l,1,40)}' o26.dat; }
+echo "== OvationPyme GitHub"
+git clone -q --depth 1 https://github.com/lkilcommons/OvationPyme.git op 2>&1 | tail -1 && { ls op; cat op/LICENSE* 2>/dev/null | head -5; grep -rl testdata op | head; ls op/ovationpyme; }
+echo "== GDL"
+apt-cache policy gnudatalanguage | head -3

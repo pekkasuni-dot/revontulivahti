@@ -1,14 +1,11 @@
 #!/bin/bash
-# Vaihe 1: metatiedot ja tiedostolistat Zenodosta.
+# Vaihe 2: rakenne. Lataa KIL/ABK/SOD/LRV R ja vihreät kamerat, näytä otsakkeet.
 set -u
-mkdir -p /tmp/z
-for r in 19051454 19365681; do
-  curl -sfL -m 60 "https://zenodo.org/api/records/$r" -o /tmp/z/$r.json || echo "HAKU EPÄONNISTUI $r"
-  python3 - "$r" <<'PY'
-import json,sys
-d=json.load(open('/tmp/z/%s.json'%sys.argv[1])); m=d['metadata']
-print('==',m['title']); print('LISENSSI', m.get('license')); print('VERSIO', m.get('version'), m.get('publication_date'))
-print(m.get('description','')[:4000])
-for f in d['files']: print('TIEDOSTO', f['key'], f['size'], f['links']['self'])
-PY
-done
+mkdir -p /tmp/z && cd /tmp/z
+R=https://zenodo.org/api/records/19051454/files; I=https://zenodo.org/api/records/19365681/files
+for s in KIL ABK SOD LRV; do curl -sfL -m 900 "$R/R_$s.7z/content" -o R_$s.7z || echo "EPÄONNISTUI R_$s"; done
+for s in KIL ABK SOD; do curl -sfL -m 900 "$I/I_${s}_Green.7z/content" -o I_${s}_Green.7z || echo "EPÄONNISTUI I_$s"; done
+ls -la; which 7z 7za
+for f in *.7z; do 7z x -y "$f" > /dev/null; done
+ls -la
+for f in *.csv *.txt; do [ -f "$f" ] || continue; echo "=== $f $(wc -l < "$f") riviä"; head -30 "$f"; echo ...; tail -3 "$f"; done

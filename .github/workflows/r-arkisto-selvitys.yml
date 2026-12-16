@@ -1,0 +1,19 @@
+name: R-arkisto selvitys (väliaikainen, päätös 166)
+# Väliaikainen tutkimustyönkulku: Zenodo ei vastaa Claude-ympäristöön. Haara-ajo, ei julkaisua. Poistetaan ennen mainia.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/r-arkisto.env']
+permissions:
+  contents: write
+jobs:
+  selvitys:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ajo
+        run: |
+          set -a; . .github/r-arkisto.env; set +a
+          pip install -q numpy pandas scipy 2>&1 | tail -1
+          bash scripts/r-arkisto/ajo.sh

@@ -18,6 +18,15 @@ jobs:
           pip install -q numpy pandas scipy pyarrow 2>&1 | tail -1
           bash scripts/r-arkisto/ajo.sh
           node scripts/r-arkisto/sovitus.mjs /tmp/z/tunnit.csv docs/raportit/r-arkisto/sovitus.json
+      - name: Tuntirivit orpohaaraan r-arkisto-tunnit (sovitukset tehdään niistä ilman uutta 70 min ajoa)
+        run: |
+          set -e
+          mkdir -p /tmp/dh && cd /tmp/dh && git init -q && git checkout -q --orphan r-arkisto-tunnit
+          gzip -9 -c /tmp/z/tunnit.csv > tunnit.csv.gz
+          printf 'Väliaikainen tutkimusdata (päätös 166): pimeät asematunnit 2000–2025, IMAGE R (CC BY 4.0, van de Kamp ym. 2026), Kp GFZ (CC BY 4.0). Ajo %s.\n' "${{ github.run_id }}" > README.md
+          git add . && git -c user.name="github-actions[bot]" -c user.email="41898283+github-actions[bot]@users.noreply.github.com" commit -qm "tuntirivit (ajo ${{ github.run_id }})"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:r-arkisto-tunnit
+          ls -la tunnit.csv.gz
       - name: Tulokset haaraan
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

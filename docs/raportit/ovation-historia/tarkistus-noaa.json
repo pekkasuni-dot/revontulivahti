@@ -1,0 +1,289 @@
+{
+ "omni_loppu": "2026-11-21T01:00:00",
+ "vaihtoehdot": {
+  "havaintoaika, elektronit": {
+   "n": 2464,
+   "korrelaatio": 0.6875037026198506,
+   "a": 2.7464547232705145,
+   "b": 7.490005674626585,
+   "keskivirhe": 4.07617445686845,
+   "rmse": 5.440841373448768,
+   "noaa_ka": 6.400162337662338,
+   "noaa_max": 38.0,
+   "noaa_vah_10": {
+    "n": 627,
+    "keskivirhe": 7.179032982887213
+   },
+   "paikoittain": {
+    "helsinki": {
+     "n": 224,
+     "korrelaatio": 0.4610434659139223,
+     "keskivirhe": 2.436089668610825
+    },
+    "jyvaskyla": {
+     "n": 224,
+     "korrelaatio": 0.5372207479106856,
+     "keskivirhe": 2.6153771610193286
+    },
+    "kilpisjarvi": {
+     "n": 224,
+     "korrelaatio": 0.6627173474619107,
+     "keskivirhe": 4.946729469707392
+    },
+    "levi": {
+     "n": 224,
+     "korrelaatio": 0.6299289548548955,
+     "keskivirhe": 4.881442645300575
+    },
+    "lyngen": {
+     "n": 224,
+     "korrelaatio": 0.6411216847366458,
+     "keskivirhe": 4.912067357542047
+    },
+    "oulu": {
+     "n": 224,
+     "korrelaatio": 0.6636117020935054,
+     "keskivirhe": 3.5945079150788835
+    },
+    "rovaniemi": {
+     "n": 224,
+     "korrelaatio": 0.6673597278160388,
+     "keskivirhe": 4.260314889284092
+    },
+    "sodankyla": {
+     "n": 224,
+     "korrelaatio": 0.6608431509694034,
+     "keskivirhe": 4.434979319098065
+    },
+    "tampere": {
+     "n": 224,
+     "korrelaatio": 0.09027975312580964,
+     "keskivirhe": 2.9485168996344373
+    },
+    "tromssa": {
+     "n": 224,
+     "korrelaatio": 0.6329800696510679,
+     "keskivirhe": 4.896458686230154
+    },
+    "utsjoki": {
+     "n": 224,
+     "korrelaatio": 0.6589087946181064,
+     "keskivirhe": 4.911435014047145
+    }
+   }
+  },
+  "ennusteaika, elektronit": {
+   "n": 2453,
+   "korrelaatio": 0.7950293173554904,
+   "a": 2.1488924335434354,
+   "b": 8.647255400961122,
+   "keskivirhe": 3.2919428172156016,
+   "rmse": 4.547443236064156,
+   "noaa_ka": 6.376273950264982,
+   "noaa_max": 38.0,
+   "noaa_vah_10": {
+    "n": 619,
+    "keskivirhe": 5.994533200464154
+   },
+   "paikoittain": {
+    "helsinki": {
+     "n": 223,
+     "korrelaatio": 0.44010899498554523,
+     "keskivirhe": 2.091960756185553
+    },
+    "jyvaskyla": {
+     "n": 223,
+     "korrelaatio": 0.4462506414023094,
+     "keskivirhe": 2.4557835736084663
+    },
+    "kilpisjarvi": {
+     "n": 223,
+     "korrelaatio": 0.8088591809727296,
+     "keskivirhe": 3.707600993850961
+    },
+    "levi": {
+     "n": 223,
+     "korrelaatio": 0.7868993604321833,
+     "keskivirhe": 3.6409101375808164
+    },
+    "lyngen": {
+     "n": 223,
+     "korrelaatio": 0.7859140304350538,
+     "keskivirhe": 3.8639117106453242
+    },
+    "oulu": {
+     "n": 223,
+     "korrelaatio": 0.6331824217517813,
+     "keskivirhe": 3.2974282921894282
+    },
+    "rovaniemi": {
+     "n": 223,
+     "korrelaatio": 0.7932207983359629,
+     "keskivirhe": 3.4392822543297865
+    },
+    "sodankyla": {
+     "n": 223,
+     "korrelaatio": 0.8004396235658113,
+     "keskivirhe": 3.353608832271366
+    },
+    "tampere": {
+     "n": 223,
+     "korrelaatio": 0.19175634725648225,
+     "keskivirhe": 2.668369695391569
+    },
+    "tromssa": {
+     "n": 223,
+     "korrelaatio": 0.7859773625805888,
+     "keskivirhe": 3.819447813595275
+    },
+    "utsjoki": {
+     "n": 223,
+     "korrelaatio": 0.7909222129609542,
+     "keskivirhe": 3.8730669297230764
+    }
+   }
+  },
+  "ennusteaika, elektronit, reaaliaikapaino": {
+   "n": 2453,
+   "korrelaatio": 0.7901530245646822,
+   "a": 2.192042117838503,
+   "b": 8.60013668942903,
+   "keskivirhe": 3.3135265304561488,
+   "rmse": 4.5949635976563235,
+   "noaa_ka": 6.376273950264982,
+   "noaa_max": 38.0,
+   "noaa_vah_10": {
+    "n": 619,
+    "keskivirhe": 6.096167193207933
+   },
+   "paikoittain": {
+    "helsinki": {
+     "n": 223,
+     "korrelaatio": 0.43117803888185163,
+     "keskivirhe": 2.128965198315879
+    },
+    "jyvaskyla": {
+     "n": 223,
+     "korrelaatio": 0.534836507065648,
+     "keskivirhe": 2.4132435446702467
+    },
+    "kilpisjarvi": {
+     "n": 223,
+     "korrelaatio": 0.8027581123585276,
+     "keskivirhe": 3.7389380030098276
+    },
+    "levi": {
+     "n": 223,
+     "korrelaatio": 0.7783784043650553,
+     "keskivirhe": 3.690969480731956
+    },
+    "lyngen": {
+     "n": 223,
+     "korrelaatio": 0.7805156351530498,
+     "keskivirhe": 3.878881174983173
+    },
+    "oulu": {
+     "n": 223,
+     "korrelaatio": 0.6277730388955365,
+     "keskivirhe": 3.3000078384288
+    },
+    "rovaniemi": {
+     "n": 223,
+     "korrelaatio": 0.7780196793976136,
+     "keskivirhe": 3.5156825372312266
+    },
+    "sodankyla": {
+     "n": 223,
+     "korrelaatio": 0.7925993463459343,
+     "keskivirhe": 3.3700951899722975
+    },
+    "tampere": {
+     "n": 223,
+     "korrelaatio": 0.19318506208559572,
+     "keskivirhe": 2.679163667470272
+    },
+    "tromssa": {
+     "n": 223,
+     "korrelaatio": 0.7800054927865964,
+     "keskivirhe": 3.8460209416292623
+    },
+    "utsjoki": {
+     "n": 223,
+     "korrelaatio": 0.7867552428500718,
+     "keskivirhe": 3.88682425857469
+    }
+   }
+  },
+  "ennusteaika, elektronit + ionit": {
+   "n": 2453,
+   "korrelaatio": 0.8264580006474032,
+   "a": 1.7552874440668569,
+   "b": 8.028197566273526,
+   "keskivirhe": 2.9842316258979356,
+   "rmse": 4.2207806529567025,
+   "noaa_ka": 6.376273950264982,
+   "noaa_max": 38.0,
+   "noaa_vah_10": {
+    "n": 619,
+    "keskivirhe": 5.607012701136292
+   },
+   "paikoittain": {
+    "helsinki": {
+     "n": 223,
+     "korrelaatio": 0.46110100059883397,
+     "keskivirhe": 1.8712908626615667
+    },
+    "jyvaskyla": {
+     "n": 223,
+     "korrelaatio": 0.49657844591652406,
+     "keskivirhe": 2.3041280681460985
+    },
+    "kilpisjarvi": {
+     "n": 223,
+     "korrelaatio": 0.8439983252790054,
+     "keskivirhe": 3.3266865369265646
+    },
+    "levi": {
+     "n": 223,
+     "korrelaatio": 0.8337922911406027,
+     "keskivirhe": 3.154848295043777
+    },
+    "lyngen": {
+     "n": 223,
+     "korrelaatio": 0.8205400079538038,
+     "keskivirhe": 3.491119064610835
+    },
+    "oulu": {
+     "n": 223,
+     "korrelaatio": 0.6853322135525933,
+     "keskivirhe": 3.132025874335255
+    },
+    "rovaniemi": {
+     "n": 223,
+     "korrelaatio": 0.8337127427358054,
+     "keskivirhe": 3.154111894602858
+    },
+    "sodankyla": {
+     "n": 223,
+     "korrelaatio": 0.841645977272742,
+     "keskivirhe": 2.902187627481824
+    },
+    "tampere": {
+     "n": 223,
+     "korrelaatio": 0.2294389912834752,
+     "keskivirhe": 2.5360012057079984
+    },
+    "tromssa": {
+     "n": 223,
+     "korrelaatio": 0.8206835236139298,
+     "keskivirhe": 3.468842834343282
+    },
+    "utsjoki": {
+     "n": 223,
+     "korrelaatio": 0.8279240721367852,
+     "keskivirhe": 3.4853056210172357
+    }
+   }
+  }
+ }
+}

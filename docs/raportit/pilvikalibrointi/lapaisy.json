@@ -1,0 +1,1154 @@
+{
+ "asetukset": {
+  "RAJA_R": 2300.0,
+  "PCLEAR_MIN": 0.2,
+  "BOOT": 200,
+  "aamu_mlt": 5.0
+ },
+ "aineisto": {
+  "KIL": {
+   "pimeat_kameratunnit": 23314,
+   "pilvihavainnolla": 22774,
+   "okta_jakauma": {
+    "0": 2565,
+    "1": 825,
+    "2": 565,
+    "3": 667,
+    "4": 1111,
+    "5": 994,
+    "6": 1144,
+    "7": 3905,
+    "8": 10998
+   },
+   "jakso": [
+    "2013-09-18T19:00:00",
+    "2024-04-17T22:00:00"
+   ]
+  },
+  "SOD": {
+   "pimeat_kameratunnit": 22745,
+   "pilvihavainnolla": 21370,
+   "okta_jakauma": {
+    "0": 3208,
+    "1": 896,
+    "2": 473,
+    "3": 562,
+    "4": 901,
+    "5": 558,
+    "6": 675,
+    "7": 4162,
+    "8": 9935
+   },
+   "jakso": [
+    "2012-08-24T21:00:00",
+    "2021-04-21T22:00:00"
+   ]
+  }
+ },
+ "ajot": {
+  "paa": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 1261,
+     "havaittu": 963.0,
+     "odotettu": 964.6,
+     "T": 0.998,
+     "T_95": [
+      0.99,
+      1.007
+     ]
+    },
+    {
+     "okta": 1,
+     "tunteja": 343,
+     "havaittu": 246.0,
+     "odotettu": 257.4,
+     "T": 0.956,
+     "T_95": [
+      0.882,
+      1.01
+     ]
+    },
+    {
+     "okta": 2,
+     "tunteja": 241,
+     "havaittu": 187.0,
+     "odotettu": 186.5,
+     "T": 1.003,
+     "T_95": [
+      0.931,
+      1.051
+     ]
+    },
+    {
+     "okta": 3,
+     "tunteja": 290,
+     "havaittu": 227.0,
+     "odotettu": 223.8,
+     "T": 1.014,
+     "T_95": [
+      0.96,
+      1.068
+     ]
+    },
+    {
+     "okta": 4,
+     "tunteja": 490,
+     "havaittu": 379.0,
+     "odotettu": 375.4,
+     "T": 1.01,
+     "T_95": [
+      0.965,
+      1.064
+     ]
+    },
+    {
+     "okta": 5,
+     "tunteja": 409,
+     "havaittu": 314.0,
+     "odotettu": 317.5,
+     "T": 0.989,
+     "T_95": [
+      0.932,
+      1.037
+     ]
+    },
+    {
+     "okta": 6,
+     "tunteja": 486,
+     "havaittu": 380.0,
+     "odotettu": 369.8,
+     "T": 1.027,
+     "T_95": [
+      0.969,
+      1.08
+     ]
+    },
+    {
+     "okta": 7,
+     "tunteja": 1830,
+     "havaittu": 1351.0,
+     "odotettu": 1351.8,
+     "T": 0.999,
+     "T_95": [
+      0.955,
+      1.041
+     ]
+    },
+    {
+     "okta": 8,
+     "tunteja": 5133,
+     "havaittu": 3860.0,
+     "odotettu": 3860.9,
+     "T": 1.0,
+     "T_95": [
+      0.96,
+      1.034
+     ]
+    }
+   ]
+  },
+  "KIL": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 718,
+     "havaittu": 564.0,
+     "odotettu": 567.6,
+     "T": 0.994
+    },
+    {
+     "okta": 1,
+     "tunteja": 201,
+     "havaittu": 147.0,
+     "odotettu": 154.5,
+     "T": 0.951
+    },
+    {
+     "okta": 2,
+     "tunteja": 158,
+     "havaittu": 128.0,
+     "odotettu": 125.2,
+     "T": 1.022
+    },
+    {
+     "okta": 3,
+     "tunteja": 191,
+     "havaittu": 150.0,
+     "odotettu": 149.8,
+     "T": 1.001
+    },
+    {
+     "okta": 4,
+     "tunteja": 323,
+     "havaittu": 249.0,
+     "odotettu": 254.9,
+     "T": 0.977
+    },
+    {
+     "okta": 5,
+     "tunteja": 301,
+     "havaittu": 233.0,
+     "odotettu": 237.6,
+     "T": 0.981
+    },
+    {
+     "okta": 6,
+     "tunteja": 356,
+     "havaittu": 281.0,
+     "odotettu": 277.4,
+     "T": 1.013
+    },
+    {
+     "okta": 7,
+     "tunteja": 1173,
+     "havaittu": 911.0,
+     "odotettu": 899.9,
+     "T": 1.012
+    },
+    {
+     "okta": 8,
+     "tunteja": 3476,
+     "havaittu": 2741.0,
+     "odotettu": 2709.1,
+     "T": 1.012
+    }
+   ]
+  },
+  "SOD": {
+   "kayrat": {
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 543,
+     "havaittu": 399.0,
+     "odotettu": 397.0,
+     "T": 1.005
+    },
+    {
+     "okta": 1,
+     "tunteja": 142,
+     "havaittu": 99.0,
+     "odotettu": 102.9,
+     "T": 0.962
+    },
+    {
+     "okta": 2,
+     "tunteja": 83,
+     "havaittu": 59.0,
+     "odotettu": 61.3,
+     "T": 0.963
+    },
+    {
+     "okta": 3,
+     "tunteja": 99,
+     "havaittu": 77.0,
+     "odotettu": 74.0,
+     "T": 1.04
+    },
+    {
+     "okta": 4,
+     "tunteja": 167,
+     "havaittu": 130.0,
+     "odotettu": 120.5,
+     "T": 1.079
+    },
+    {
+     "okta": 5,
+     "tunteja": 108,
+     "havaittu": 81.0,
+     "odotettu": 79.9,
+     "T": 1.014
+    },
+    {
+     "okta": 6,
+     "tunteja": 130,
+     "havaittu": 99.0,
+     "odotettu": 92.4,
+     "T": 1.071
+    },
+    {
+     "okta": 7,
+     "tunteja": 657,
+     "havaittu": 440.0,
+     "odotettu": 451.9,
+     "T": 0.974
+    },
+    {
+     "okta": 8,
+     "tunteja": 1657,
+     "havaittu": 1119.0,
+     "odotettu": 1151.8,
+     "T": 0.972
+    }
+   ]
+  },
+  "vakaa": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 1261,
+     "havaittu": 963.0,
+     "odotettu": 964.6,
+     "T": 0.998
+    },
+    {
+     "okta": 1,
+     "tunteja": 53,
+     "havaittu": 41.0,
+     "odotettu": 39.4,
+     "T": 1.039
+    },
+    {
+     "okta": 2,
+     "tunteja": 8,
+     "havaittu": 8.0,
+     "odotettu": 6.5,
+     "T": 1.23
+    },
+    {
+     "okta": 3,
+     "tunteja": 13,
+     "havaittu": 9.0,
+     "odotettu": 10.7,
+     "T": 0.839
+    },
+    {
+     "okta": 4,
+     "tunteja": 8,
+     "havaittu": 7.0,
+     "odotettu": 5.2,
+     "T": 1.341
+    },
+    {
+     "okta": 5,
+     "tunteja": 39,
+     "havaittu": 27.0,
+     "odotettu": 28.1,
+     "T": 0.961
+    },
+    {
+     "okta": 6,
+     "tunteja": 19,
+     "havaittu": 14.0,
+     "odotettu": 13.2,
+     "T": 1.061
+    },
+    {
+     "okta": 7,
+     "tunteja": 1479,
+     "havaittu": 1081.0,
+     "odotettu": 1082.3,
+     "T": 0.999
+    },
+    {
+     "okta": 8,
+     "tunteja": 3697,
+     "havaittu": 2787.0,
+     "odotettu": 2779.6,
+     "T": 1.003
+    }
+   ]
+  },
+  "ilta": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 1127,
+     "havaittu": 888.0,
+     "odotettu": 889.3,
+     "T": 0.999
+    },
+    {
+     "okta": 1,
+     "tunteja": 296,
+     "havaittu": 214.0,
+     "odotettu": 227.1,
+     "T": 0.943
+    },
+    {
+     "okta": 2,
+     "tunteja": 221,
+     "havaittu": 173.0,
+     "odotettu": 175.4,
+     "T": 0.987
+    },
+    {
+     "okta": 3,
+     "tunteja": 268,
+     "havaittu": 215.0,
+     "odotettu": 211.8,
+     "T": 1.015
+    },
+    {
+     "okta": 4,
+     "tunteja": 422,
+     "havaittu": 341.0,
+     "odotettu": 332.6,
+     "T": 1.025
+    },
+    {
+     "okta": 5,
+     "tunteja": 356,
+     "havaittu": 280.0,
+     "odotettu": 282.7,
+     "T": 0.99
+    },
+    {
+     "okta": 6,
+     "tunteja": 436,
+     "havaittu": 350.0,
+     "odotettu": 343.8,
+     "T": 1.018
+    },
+    {
+     "okta": 7,
+     "tunteja": 1601,
+     "havaittu": 1219.0,
+     "odotettu": 1208.9,
+     "T": 1.008
+    },
+    {
+     "okta": 8,
+     "tunteja": 4484,
+     "havaittu": 3464.0,
+     "odotettu": 3478.8,
+     "T": 0.996
+    }
+   ]
+  },
+  "aamu": {
+   "kayrat": {
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 134,
+     "havaittu": 75.0,
+     "odotettu": 75.3,
+     "T": 0.996
+    },
+    {
+     "okta": 1,
+     "tunteja": 47,
+     "havaittu": 32.0,
+     "odotettu": 30.4,
+     "T": 1.053
+    },
+    {
+     "okta": 2,
+     "tunteja": 20,
+     "havaittu": 14.0,
+     "odotettu": 11.2,
+     "T": 1.254
+    },
+    {
+     "okta": 3,
+     "tunteja": 22,
+     "havaittu": 12.0,
+     "odotettu": 12.0,
+     "T": 0.998
+    },
+    {
+     "okta": 4,
+     "tunteja": 68,
+     "havaittu": 38.0,
+     "odotettu": 42.9,
+     "T": 0.886
+    },
+    {
+     "okta": 5,
+     "tunteja": 53,
+     "havaittu": 34.0,
+     "odotettu": 34.7,
+     "T": 0.979
+    },
+    {
+     "okta": 6,
+     "tunteja": 50,
+     "havaittu": 30.0,
+     "odotettu": 26.0,
+     "T": 1.152
+    },
+    {
+     "okta": 7,
+     "tunteja": 229,
+     "havaittu": 132.0,
+     "odotettu": 142.8,
+     "T": 0.924
+    },
+    {
+     "okta": 8,
+     "tunteja": 649,
+     "havaittu": 396.0,
+     "odotettu": 382.1,
+     "T": 1.036
+    }
+   ]
+  },
+  "kuu_mukana": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 79.7,
+     "leveys": 0.325,
+     "pmax": 1.0,
+     "n": 2151
+    },
+    "KIL_aamu": {
+     "R50": 127.2,
+     "leveys": 0.39,
+     "pmax": 1.0,
+     "n": 414
+    },
+    "SOD_ilta": {
+     "R50": 138.1,
+     "leveys": 0.41,
+     "pmax": 0.997,
+     "n": 2727
+    },
+    "SOD_aamu": {
+     "R50": 196.0,
+     "leveys": 0.453,
+     "pmax": 1.0,
+     "n": 481
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 2571,
+     "havaittu": 1885.0,
+     "odotettu": 1894.9,
+     "T": 0.995
+    },
+    {
+     "okta": 1,
+     "tunteja": 802,
+     "havaittu": 556.0,
+     "odotettu": 586.6,
+     "T": 0.948
+    },
+    {
+     "okta": 2,
+     "tunteja": 487,
+     "havaittu": 363.0,
+     "odotettu": 362.1,
+     "T": 1.003
+    },
+    {
+     "okta": 3,
+     "tunteja": 595,
+     "havaittu": 455.0,
+     "odotettu": 444.1,
+     "T": 1.024
+    },
+    {
+     "okta": 4,
+     "tunteja": 991,
+     "havaittu": 752.0,
+     "odotettu": 736.0,
+     "T": 1.022
+    },
+    {
+     "okta": 5,
+     "tunteja": 794,
+     "havaittu": 615.0,
+     "odotettu": 603.8,
+     "T": 1.019
+    },
+    {
+     "okta": 6,
+     "tunteja": 926,
+     "havaittu": 737.0,
+     "odotettu": 700.7,
+     "T": 1.052
+    },
+    {
+     "okta": 7,
+     "tunteja": 3822,
+     "havaittu": 2842.0,
+     "odotettu": 2764.6,
+     "T": 1.028
+    },
+    {
+     "okta": 8,
+     "tunteja": 10070,
+     "havaittu": 7653.0,
+     "odotettu": 7388.7,
+     "T": 1.036
+    }
+   ]
+  },
+  "pmin_0": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 2949,
+     "havaittu": 1020.0,
+     "odotettu": 1019.8,
+     "T": 1.0
+    },
+    {
+     "okta": 1,
+     "tunteja": 817,
+     "havaittu": 261.0,
+     "odotettu": 272.7,
+     "T": 0.957
+    },
+    {
+     "okta": 2,
+     "tunteja": 551,
+     "havaittu": 198.0,
+     "odotettu": 196.3,
+     "T": 1.008
+    },
+    {
+     "okta": 3,
+     "tunteja": 638,
+     "havaittu": 244.0,
+     "odotettu": 234.4,
+     "T": 1.041
+    },
+    {
+     "okta": 4,
+     "tunteja": 1047,
+     "havaittu": 413.0,
+     "odotettu": 397.2,
+     "T": 1.04
+    },
+    {
+     "okta": 5,
+     "tunteja": 785,
+     "havaittu": 336.0,
+     "odotettu": 332.2,
+     "T": 1.012
+    },
+    {
+     "okta": 6,
+     "tunteja": 933,
+     "havaittu": 412.0,
+     "odotettu": 386.6,
+     "T": 1.066
+    },
+    {
+     "okta": 7,
+     "tunteja": 4103,
+     "havaittu": 1473.0,
+     "odotettu": 1433.8,
+     "T": 1.027
+    },
+    {
+     "okta": 8,
+     "tunteja": 10855,
+     "havaittu": 4277.0,
+     "odotettu": 4072.3,
+     "T": 1.05
+    }
+   ]
+  },
+  "pmin_05": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 78.3,
+     "leveys": 0.32,
+     "pmax": 0.998,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 137.2,
+     "leveys": 0.431,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_ilta": {
+     "R50": 154.6,
+     "leveys": 0.314,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 209.3,
+     "leveys": 0.448,
+     "pmax": 1.0,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 997,
+     "havaittu": 877.0,
+     "odotettu": 875.9,
+     "T": 1.001
+    },
+    {
+     "okta": 1,
+     "tunteja": 270,
+     "havaittu": 223.0,
+     "odotettu": 233.6,
+     "T": 0.955
+    },
+    {
+     "okta": 2,
+     "tunteja": 191,
+     "havaittu": 168.0,
+     "odotettu": 169.5,
+     "T": 0.991
+    },
+    {
+     "okta": 3,
+     "tunteja": 231,
+     "havaittu": 203.0,
+     "odotettu": 204.1,
+     "T": 0.994
+    },
+    {
+     "okta": 4,
+     "tunteja": 388,
+     "havaittu": 331.0,
+     "odotettu": 341.6,
+     "T": 0.969
+    },
+    {
+     "okta": 5,
+     "tunteja": 332,
+     "havaittu": 287.0,
+     "odotettu": 291.5,
+     "T": 0.985
+    },
+    {
+     "okta": 6,
+     "tunteja": 379,
+     "havaittu": 337.0,
+     "odotettu": 333.6,
+     "T": 1.01
+    },
+    {
+     "okta": 7,
+     "tunteja": 1375,
+     "havaittu": 1186.0,
+     "odotettu": 1201.7,
+     "T": 0.987
+    },
+    {
+     "okta": 8,
+     "tunteja": 3957,
+     "havaittu": 3378.0,
+     "odotettu": 3467.5,
+     "T": 0.974
+    }
+   ]
+  },
+  "minuutti": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 102.3,
+     "leveys": 0.329,
+     "pmax": 0.915,
+     "n": 1087
+    },
+    "KIL_aamu": {
+     "R50": 227.0,
+     "leveys": 0.543,
+     "pmax": 1.0,
+     "n": 222
+    },
+    "SOD_ilta": {
+     "R50": 217.5,
+     "leveys": 0.325,
+     "pmax": 0.838,
+     "n": 1368
+    },
+    "SOD_aamu": {
+     "R50": 284.2,
+     "leveys": 0.348,
+     "pmax": 0.817,
+     "n": 272
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 1261,
+     "havaittu": 733.0,
+     "odotettu": 730.7,
+     "T": 1.003
+    },
+    {
+     "okta": 1,
+     "tunteja": 343,
+     "havaittu": 196.6,
+     "odotettu": 192.7,
+     "T": 1.02
+    },
+    {
+     "okta": 2,
+     "tunteja": 241,
+     "havaittu": 148.6,
+     "odotettu": 144.2,
+     "T": 1.031
+    },
+    {
+     "okta": 3,
+     "tunteja": 290,
+     "havaittu": 173.9,
+     "odotettu": 171.7,
+     "T": 1.012
+    },
+    {
+     "okta": 4,
+     "tunteja": 490,
+     "havaittu": 280.5,
+     "odotettu": 288.5,
+     "T": 0.972
+    },
+    {
+     "okta": 5,
+     "tunteja": 409,
+     "havaittu": 241.2,
+     "odotettu": 245.6,
+     "T": 0.982
+    },
+    {
+     "okta": 6,
+     "tunteja": 486,
+     "havaittu": 290.7,
+     "odotettu": 283.9,
+     "T": 1.024
+    },
+    {
+     "okta": 7,
+     "tunteja": 1830,
+     "havaittu": 981.7,
+     "odotettu": 1018.6,
+     "T": 0.964
+    },
+    {
+     "okta": 8,
+     "tunteja": 5133,
+     "havaittu": 2828.6,
+     "odotettu": 2943.6,
+     "T": 0.961
+    }
+   ]
+  },
+  "selkea_0_1": {
+   "kayrat": {
+    "KIL_ilta": {
+     "R50": 81.0,
+     "leveys": 0.329,
+     "pmax": 1.0,
+     "n": 1368
+    },
+    "KIL_aamu": {
+     "R50": 128.5,
+     "leveys": 0.383,
+     "pmax": 1.0,
+     "n": 294
+    },
+    "SOD_ilta": {
+     "R50": 156.6,
+     "leveys": 0.331,
+     "pmax": 1.0,
+     "n": 1744
+    },
+    "SOD_aamu": {
+     "R50": 222.3,
+     "leveys": 0.488,
+     "pmax": 1.0,
+     "n": 360
+    }
+   },
+   "T": [
+    {
+     "okta": 0,
+     "tunteja": 1260,
+     "havaittu": 963.0,
+     "odotettu": 953.5,
+     "T": 1.01
+    },
+    {
+     "okta": 1,
+     "tunteja": 342,
+     "havaittu": 246.0,
+     "odotettu": 255.3,
+     "T": 0.964
+    },
+    {
+     "okta": 2,
+     "tunteja": 240,
+     "havaittu": 187.0,
+     "odotettu": 184.7,
+     "T": 1.013
+    },
+    {
+     "okta": 3,
+     "tunteja": 290,
+     "havaittu": 227.0,
+     "odotettu": 221.6,
+     "T": 1.024
+    },
+    {
+     "okta": 4,
+     "tunteja": 490,
+     "havaittu": 380.0,
+     "odotettu": 372.3,
+     "T": 1.021
+    },
+    {
+     "okta": 5,
+     "tunteja": 409,
+     "havaittu": 314.0,
+     "odotettu": 315.1,
+     "T": 0.997
+    },
+    {
+     "okta": 6,
+     "tunteja": 487,
+     "havaittu": 381.0,
+     "odotettu": 366.4,
+     "T": 1.04
+    },
+    {
+     "okta": 7,
+     "tunteja": 1824,
+     "havaittu": 1347.0,
+     "odotettu": 1337.1,
+     "T": 1.007
+    },
+    {
+     "okta": 8,
+     "tunteja": 5117,
+     "havaittu": 3852.0,
+     "odotettu": 3821.7,
+     "T": 1.008
+    }
+   ]
+  }
+ },
+ "minuuttiosuus": [
+  {
+   "okta": 0,
+   "osuus": 0.2556
+  },
+  {
+   "okta": 1,
+   "osuus": 0.2456
+  },
+  {
+   "okta": 2,
+   "osuus": 0.2779
+  },
+  {
+   "okta": 3,
+   "osuus": 0.2784
+  },
+  {
+   "okta": 4,
+   "osuus": 0.2788
+  },
+  {
+   "okta": 5,
+   "osuus": 0.3154
+  },
+  {
+   "okta": 6,
+   "osuus": 0.322
+  },
+  {
+   "okta": 7,
+   "osuus": 0.2487
+  },
+  {
+   "okta": 8,
+   "osuus": 0.2763
+  }
+ ],
+ "b_kaikki_vs_selkea": {
+  "kaikki": {
+   "KIL_ilta": {
+    "R50": 72.8,
+    "leveys": 0.409,
+    "pmax": 0.996,
+    "n": 9411
+   },
+   "KIL_aamu": {
+    "R50": 120.2,
+    "leveys": 0.591,
+    "pmax": 0.987,
+    "n": 2050
+   },
+   "SOD_ilta": {
+    "R50": 155.6,
+    "leveys": 0.379,
+    "pmax": 1.0,
+    "n": 9034
+   },
+   "SOD_aamu": {
+    "R50": 247.7,
+    "leveys": 0.649,
+    "pmax": 1.0,
+    "n": 2183
+   }
+  },
+  "selkea": {
+   "KIL_ilta": {
+    "R50": 78.3,
+    "leveys": 0.32,
+    "pmax": 0.998,
+    "n": 1087
+   },
+   "KIL_aamu": {
+    "R50": 137.2,
+    "leveys": 0.431,
+    "pmax": 1.0,
+    "n": 222
+   },
+   "SOD_ilta": {
+    "R50": 154.6,
+    "leveys": 0.314,
+    "pmax": 1.0,
+    "n": 1368
+   },
+   "SOD_aamu": {
+    "R50": 209.3,
+    "leveys": 0.448,
+    "pmax": 1.0,
+    "n": 272
+   }
+  },
+  "suhde_keskiarvo_pc_gt_02": 1.022
+ }
+}

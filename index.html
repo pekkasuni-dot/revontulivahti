@@ -2523,7 +2523,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.522';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.523';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14365,8 +14365,8 @@ $('weekList').addEventListener('click', e => { const r = e.target.closest('.wk-r
    ══════════════════════════════════════════════════════════════ */
 const glShown = g => !g.v11 || V11.on();
 const GLOSSARY = [
-  // Versio 1.1 (V11): idxScale pois ja Paras aika -kohta; versio 1.0 (V11 pois): vanha gl.idx + idxScale, ei Paras aika -kohtaa (glShown).
-  {id: 'idx',     title: 'info.index',      get body(){ return V11.on() ? 'gl.idx' : 'gl.idx.v10'; }, get extra(){ return V11.on() ? undefined : 'gl.idxScale'; }},
+  // Versio 1.1 (V11): idxScale -> idxCal ja Paras aika -kohta; versio 1.0 (V11 pois): vanha gl.idx + idxScale, ei Paras aika -kohtaa (glShown).
+  {id: 'idx',     title: 'info.index',      get body(){ return V11.on() ? 'gl.idx' : 'gl.idx.v10'; }, get extra(){ return V11.on() ? 'gl.idxCal' : 'gl.idxScale'; }},   // gl.idxCal: päätös 167 (sama asteikko, kuluva hetki = Nyt)
   {id: 'best',    title: 'week.col.vis',    body: 'gl.best', extra: 'gl.bestCls', v11: true},   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
   {id: 'aurora',  title: 'chip.aurora',     body: 'gl.aurora'},
   {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp', extra: 'gl.kpSrc'},

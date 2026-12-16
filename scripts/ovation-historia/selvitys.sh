@@ -1,22 +1,21 @@
 #!/bin/bash
-# Selvitys: mistä OVATION Prime -koodi ja aurinkotuulihistoria saadaan, ja kuinka pitkälle ne ulottuvat.
+# Selvitys 2: aurinkotuuliarkistojen kattavuus ja OVATION Prime -koodin syötteet.
 set -u
 D=/tmp/ov; mkdir -p $D; cd $D
-echo "== OVATION Prime (SourceForge, IDL, public domain)"
-curl -sL -o op.zip "https://sourceforge.net/projects/ovation-prime/files/latest/download" && ls -l op.zip && unzip -l op.zip | head -80
-echo "== ovationpyme (PyPI)"
-pip download --no-deps ovationpyme 2>&1 | tail -3; ls -l *.tar.gz *.whl 2>/dev/null
-for f in *.tar.gz; do [ -f "$f" ] && tar tzf "$f" | head -60; done
-pip show ovationpyme 2>/dev/null
-curl -s https://pypi.org/pypi/ovationpyme/json | python3 -c 'import sys,json;d=json.load(sys.stdin)["info"];print(d["version"],d["license"],d["home_page"],d["project_urls"])' || true
-echo "== OMNI 1 min: viimeisimmät tiedostot"
-curl -s https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/ | grep -o 'omni_min20[0-9]*\.asc' | sort -u | tail -3
-curl -s https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/ | grep -o 'omni_min2026[0-9]*\.asc' | sort -u | tail -4
-F=$(curl -s https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/ | grep -o 'omni_min2026[0-9]*\.asc' | sort -u | tail -1)
-if [ -n "$F" ]; then curl -s -o last.asc "https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/$F"; echo "$F rivejä $(wc -l < last.asc)"; awk '$17<9999' last.asc | tail -2; fi
-echo "== NOAA DSCOVR -arkisto (NGDC), joulukuu 2026"
-curl -s "https://www.ngdc.noaa.gov/dscovr/data/2026/12/" | grep -o 'oe_[a-z0-9_]*_s2026120[0-9]*[^"]*\.nc\.gz' | sort -u | head -8
-curl -s "https://www.ngdc.noaa.gov/dscovr/data/2026/12/" | grep -o 'oe_[a-z0-9_]*_s202612[0-9]*' | sort -u | tail -4
-echo "== NGDC OVATION Prime -arkisto"
-curl -s -o /dev/null -w '%{http_code}\n' https://www.ngdc.noaa.gov/stp/ovation_prime/data/
-curl -s https://www.ngdc.noaa.gov/stp/ovation_prime/data/ | grep -o 'href="[^"]*"' | head -20
+echo "== OMNI hakemistot"
+for u in https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/ https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/monthly_1min/ https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/; do
+  echo "-- $u"; curl -sL -w '\nHTTP %{http_code}\n' "$u" | grep -oE 'href="[^"]+"|HTTP [0-9]+' | tail -8; done
+echo "== OMNI 1 min 2026 (vuositiedosto)"
+curl -sL -o m26.asc https://spdf.gsfc.nasa.gov/pub/data/omni/high_res_omni/omni_min2026.asc -w 'HTTP %{http_code}\n'; [ -s m26.asc ] && { wc -l m26.asc; awk '$22<9999 && $15<9999{l=$0} END{print "viimeinen kelvollinen:",l}' m26.asc | cut -c1-120; }
+echo "== DSCOVR NGDC"
+for u in https://www.ngdc.noaa.gov/dscovr/data/ https://www.ngdc.noaa.gov/dscovr/data/2026/ https://www.ngdc.noaa.gov/dscovr/data/2026/12/; do
+  echo "-- $u"; curl -sL -w '\nHTTP %{http_code}\n' "$u" | grep -oE 'href="[^"]+"|HTTP [0-9]+' | tail -6; done
+echo "== OVATION Prime syötteet"
+curl -sL -o op.zip "https://sourceforge.net/projects/ovation-prime/files/latest/download" && unzip -q op.zip
+cd ovation-prime_2.3.0
+sudo apt-get install -qq -y poppler-utils >/dev/null 2>&1; pdftotext README.pdf - | head -150
+echo "-- ov_realtime.pro"; sed -n 1,140p ov_realtime.pro
+echo "-- ap_inter_sol.pro"; cat ap_inter_sol.pro
+echo "-- fast_get_jea.pro"; cat fast_get_jea.pro
+echo "-- season_weights.pro"; cat season_weights.pro
+head -5 premodel/winter_diff.txt; head -5 premodel/winter_prob_b_diff.txt

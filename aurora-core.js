@@ -627,7 +627,9 @@ function computeNight(lat, lon, now, src){
   // Päätös 124: revontuliarvio ovaalimallista (ovalVisibility: Kp-jakso + hetken MLT), ei enää kpVisibility. Pilvet ja
   // pimeys yhdistetään kuten ennen: chance = visibilityIndex(arvio, pilvien läpäisy, pimeys) = arvio × läpäisy × pimeys.
   const oval = !!src.oval, geo = oval ? ovalGeo(lat, lon) : null, mlat = oval ? null : magLat(lat, lon), hours = [];
-  for(let t = Math.floor(start.getTime()/H)*H; t < end.getTime(); t += H){
+  // V11 kehys (Pekka 16.12.2026): kehyksen loppu tasatunnilla (07.00) -> myös sen tunnin piste, kaavio ja tarkastelu ulottuvat reunaan.
+  const endH = src.frameOff != null && end.getTime() % H === 0 ? end.getTime() : end.getTime() - 1;
+  for(let t = Math.floor(start.getTime()/H)*H; t <= endH; t += H){
     const at = new Date(Math.max(t, start.getTime()));
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);

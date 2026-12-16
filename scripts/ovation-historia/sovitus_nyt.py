@@ -1,0 +1,82 @@
+"""Nyt-välilehden sovitus: NOAA:n OVATION-arvo (%) -> kalibroitu mahdollisuus näkyä (avaimet A ja B, päätös 166).
+
+Syötteet: r-arkisto-tunnit-haaran tunnit.csv.gz (asema, lat, lon, t = tunnin alku epoch-sekunteina, kp, kpmax,
+A, B, R, aamu) ja historia.py:n ovation-historia.csv.gz (asema, t ISO, E). NOAA-vastine = a + b * E
+(tarkistus_noaa.py). Sovitus: logistinen P(avain | ln(1 + NOAA%)), yläraja pmax vapaa, erikseen kaikki/ilta/aamu.
+Vertailu: nykyinen sovellus käyttää NOAA%:ia suoraan todennäköisyytenä -> Brier-pisteet molemmille.
+Ajo: python3 sovitus_nyt.py <tunnit.csv.gz> <ovation-historia.csv.gz> <tarkistus-noaa.json> <ulos.json>
+"""
+import json
+import sys
+
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+
+tunnit, hist, tark, out = sys.argv[1:5]
+v = json.load(open(tark))['vaihtoehdot']['ennusteaika, elektronit + ionit']
+A0, B0 = v['a'], v['b']
+
+T = pd.read_csv(tunnit)
+H = pd.read_csv(hist)
+H['t'] = (pd.to_datetime(H['t'], utc=True).astype('int64') // 10**9).astype('int64')
+T['t'] = T['t'].astype('int64')
+D = T.merge(H[['asema', 't', 'E']], on=['asema', 't'], how='inner')
+D['noaa'] = np.clip(A0 + B0 * D['E'], 0, 100)
+x_all = np.log1p(D['noaa'].to_numpy())
+
+BINS = [0, 2, 5, 10, 15, 20, 30, 50, 101]
+
+
+def taulu(d):
+    rows = []
+    for lo, hi in zip(BINS[:-1], BINS[1:]):
+        m = (d['noaa'] >= lo) & (d['noaa'] < hi)
+        if m.sum() >= 30:
+            rows.append(dict(noaa=f'{lo}–{hi - 1 if hi == 101 else hi}', n=int(m.sum()),
+                             A=round(float(d.loc[m, 'A'].mean()), 3), B=round(float(d.loc[m, 'B'].mean()), 3)))
+    return rows
+
+
+def logist(x, k, x50, pmax):
+    return pmax / (1 + np.exp(-k * (x - x50)))
+
+
+def sovita(x, y):
+    def nll(p):
+        k, x50, pm = p
+        if k <= 0 or k > 20 or not (0.05 < pm <= 1) or not (-1 < x50 < 6):
+            return 1e18
+        q = np.clip(logist(x, k, x50, pm), 1e-6, 1 - 1e-6)
+        return -np.sum(y * np.log(q) + (1 - y) * np.log(1 - q))
+    best = min((minimize(nll, p0, method='Nelder-Mead', options=dict(maxiter=4000, xatol=1e-6, fatol=1e-6))
+                for p0 in ([2, 2, 0.9], [1, 2.5, 1.0], [3, 1.5, 0.8])), key=lambda r: r.fun)
+    k, x50, pm = best.x
+    return dict(k=float(k), x50=float(x50), pmax=float(pm), noaa50=float(np.expm1(x50)))
+
+
+def brier(p, y):
+    return float(np.mean((p - y) ** 2))
+
+
+tulos = {'n': int(len(D)), 'asemat': sorted(D['asema'].unique().tolist()), 'muunnos': {'a': A0, 'b': B0},
+         'taulu': {'kaikki': taulu(D), 'ilta': taulu(D[D['aamu'] == 0]), 'aamu': taulu(D[D['aamu'] == 1])},
+         'asemittain': {a: taulu(D[D['asema'] == a]) for a in sorted(D['asema'].unique())},
+         'sovitus': {}, 'brier': {}}
+for avain in ('A', 'B'):
+    y = D[avain].to_numpy(dtype=float)
+    for osa, m in (('kaikki', np.ones(len(D), bool)), ('ilta', D['aamu'].to_numpy() == 0), ('aamu', D['aamu'].to_numpy() == 1)):
+        tulos['sovitus'][f'{avain}_{osa}'] = sovita(x_all[m], y[m])
+    s = tulos['sovitus']
+    p_new = logist(x_all, **{k: s[f'{avain}_kaikki'][k] for k in ('k', 'x50', 'pmax')})
+    am = D['aamu'].to_numpy() == 1
+    p_split = np.where(am, logist(x_all, **{k: s[f'{avain}_aamu'][k] for k in ('k', 'x50', 'pmax')}),
+                       logist(x_all, **{k: s[f'{avain}_ilta'][k] for k in ('k', 'x50', 'pmax')}))
+    tulos['brier'][avain] = dict(nykyinen_noaa_suoraan=brier(D['noaa'].to_numpy() / 100, y), uusi=brier(p_new, y),
+                                 uusi_ilta_aamu=brier(p_split, y), perustaso=brier(np.full(len(y), y.mean()), y))
+    tulos['kayra_' + avain] = [dict(noaa=n, p=round(float(logist(np.log1p(n), **{k: s[f'{avain}_kaikki'][k] for k in ('k', 'x50', 'pmax')})), 3),
+                                    ilta=round(float(logist(np.log1p(n), **{k: s[f'{avain}_ilta'][k] for k in ('k', 'x50', 'pmax')})), 3),
+                                    aamu=round(float(logist(np.log1p(n), **{k: s[f'{avain}_aamu'][k] for k in ('k', 'x50', 'pmax')})), 3))
+                               for n in (0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 50)]
+json.dump(tulos, open(out, 'w'), ensure_ascii=False, indent=1)
+print(json.dumps({k: tulos[k] for k in ('n', 'brier', 'kayra_A', 'kayra_B')}, ensure_ascii=False)[:3000])

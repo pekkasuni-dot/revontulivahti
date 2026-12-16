@@ -1,11 +1,13 @@
 #!/bin/bash
-# Vaihe 2: rakenne. Lataa KIL/ABK/SOD/LRV R ja vihreät kamerat, näytä otsakkeet.
-set -u
-mkdir -p /tmp/z && cd /tmp/z
+# Päätös 166: lataa R-arkiston ja kamerakirkkauden Zenodosta (CC BY 4.0) + Kp GFZ:ltä ja ajaa analyysi.py:n.
+# Raakadata (~1,5 Gt pakattuna) jää ajon väliaikaiseen hakemistoon, EI repoon. Tulos: docs/raportit/r-arkisto/tulokset.json
+set -eu
+D=/tmp/z; mkdir -p $D
 R=https://zenodo.org/api/records/19051454/files; I=https://zenodo.org/api/records/19365681/files
-for s in KIL ABK SOD LRV; do curl -sfL -m 900 "$R/R_$s.7z/content" -o R_$s.7z || echo "EPÄONNISTUI R_$s"; done
-for s in KIL ABK SOD; do curl -sfL -m 900 "$I/I_${s}_Green.7z/content" -o I_${s}_Green.7z || echo "EPÄONNISTUI I_$s"; done
-ls -la; which 7z 7za
-for f in *.7z; do 7z x -y "$f" > /dev/null; done
-ls -la
-for f in *.csv *.txt; do [ -f "$f" ] || continue; echo "=== $f $(wc -l < "$f") riviä"; head -30 "$f"; echo ...; tail -3 "$f"; done
+ASEMAT=${ASEMAT:-"KIL ABK SOD MUO KEV HAN LRV"}
+hae(){ for k in 1 2 3; do curl -sfL -m 1500 "$1" -o "$2" && return 0; sleep 20; done; echo "HAKU EPÄONNISTUI $1"; return 1; }
+for s in KIL ABK SOD; do hae "$I/I_${s}_Green.7z/content" $D/I_${s}_Green.7z || true; done
+for s in $ASEMAT; do hae "$R/R_$s.7z/content" $D/R_$s.7z || true; done
+hae https://kp.gfz-potsdam.de/app/files/Kp_ap_since_1932.txt $D/Kp_ap_since_1932.txt || true
+df -h /tmp | tail -1
+ASEMAT="$ASEMAT" POISTA=1 python3 -u scripts/r-arkisto/analyysi.py $D docs/raportit/r-arkisto

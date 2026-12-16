@@ -83,13 +83,14 @@ for(const a of geoCache.keys()) tulos.asemittain[a] = calib('oval', x => x.a ===
 
 for(const [nimi, dk] of [['oval', 'd'], ['oval7', 'd7']]){
   for(const yk of ['A', 'B']){
+    const base = rows.reduce((s, x) => s + x[yk], 0) / rows.length;  // kerran (ennen: joka rivillä -> O(n²), 90 min)
     const f = fitDelta(dk, yk), fi = fitDelta(dk, yk, x => !x.aamu), fa = fitDelta(dk, yk, x => x.aamu);
     tulos.uusi[`${nimi}_${yk}`] = {...f, ilta: fi, aamu: fa, taulukko: deltaTable(f)};
     tulos.brier[`${nimi}_${yk}`] = {
       nykyinen: brier(x => x[nimi] / 100, yk),
       uusi: brier(x => logi(x[dk], f.d50, f.s), yk),
       uusi_ilta_aamu: brier(x => x.aamu ? logi(x[dk], fa.d50, fa.s) : logi(x[dk], fi.d50, fi.s), yk),
-      perustaso: brier(() => rows.reduce((s, x) => s + x[yk], 0) / rows.length, yk),
+      perustaso: brier(() => base, yk),
     };
     // uusi kalibrointi asemittain: tarkistus, kattaako δ leveyden (ennuste vs. havaittu keskiarvo)
     const as = {};

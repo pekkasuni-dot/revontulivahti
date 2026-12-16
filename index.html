@@ -2530,7 +2530,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.534';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.535';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13078,7 +13078,7 @@ function renderNow(){
   // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); vain Kp-arvion tähtiselitys jää.
   $('nowSrc').textContent = aOk && a.est ? t('note.kpEstimate') : '';
   // Päätös 166 (Dev): kalibroinnin raakaluku ja jyrkkä avain vain kehittäjälle (numerot, ei käännettävää tekstiä).
-  if(V11.on() && DEV_TOOLS && aOk && a.raw != null) $('nowSrc').textContent += (a.est ? ' · ' : '') + (a.est ? 'ovaali ' : 'NOAA ') + Math.round(a.raw) + ' % → ' + a.p + ' % (A ' + a.pA + ' %)';
+  if(V11.on() && DEV_TOOLS && aOk && a.raw != null) $('nowSrc').textContent += (a.est ? ' · ' : '') + (a.est ? 'ovaali ' : 'NOAA ') + Math.round(a.raw) + ' % → ' + a.p + ' %';   // A-luku pois (Pekka 16.12.)
 }
 /* ══════════════════════════════════════════════════════════════
    YHTEINEN KAAVIOKOMPONENTTI (2026-10)
@@ -13797,13 +13797,12 @@ function nightReadoutHTML(n, i){
   const h = n.hours[i], up = nightMoonUpAt(n, h.t.getTime());
   const moon = up == null ? '' : t(up ? 'night.tip.moonUp' : 'night.tip.moonDown');
   // Päätös 166: mahdollisuus (kalibroitu) takaisin ylimmäksi riviksi; kuu-tieto pilvirivin perään.
-  const devA = DEV_TOOLS && h.chanceA != null ? ' (A ' + nightPct(h.chanceA, n.approx) + ')' : '';
   // Pekka 16.12.2026: alarivi kuvakkeilla (kapeampi): pilvikuvake + %, Kp, kuun vaihekuva (himmeä = ei taivaalla).
   const cl = '<span class="rd-it" role="img" aria-label="' + escHtml(t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()})) + '">'
     + cloudLayerIcon('total', 16, 'rd-ico') + escHtml(h.cloud ? h.cloud.pct + ' %' : NO_DATA()) + '</span>';
   const mo = up == null || !n.moon ? '' : ' · <span class="rd-it rd-moon' + (up ? '' : ' down') + '" role="img" aria-label="' + escHtml(moon) + '">'
     + moonIconSVG(n.moon, 13) + '</span>';
-  return '<span class="rt">' + escHtml(nightReadoutTime(h, i, n)) + '</span><b class="rv">' + escHtml(t('night.tip.chance', {p: nightPct(h.chance, n.approx)}) + devA) + '</b>'
+  return '<span class="rt">' + escHtml(nightReadoutTime(h, i, n)) + '</span><b class="rv">' + escHtml(t('night.tip.chance', {p: nightPct(h.chance, n.approx)})) + '</b>'   // A-luku pois (Pekka 16.12.)
     + '<span class="rs rs-ico">' + cl + ' · ' + escHtml(nightAurLabel(h.aur)) + mo + '</span>';
 }
 // Vuorovaikutus yhteisellä komponentilla (bindChartScrub): viiva napsahtaa tasatuntiin.

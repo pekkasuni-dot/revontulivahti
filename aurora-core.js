@@ -271,6 +271,40 @@ function ovalVisibility(kp, geo, t, cfg = OVAL_CFG){
   return {p: s.p, cls: ovalClass(s.p), delta: s.delta, mlt: m};
 }
 
+// ── Kalibroitu mahdollisuus (päätökset 125 ja 166, 16.12.2026; versio 1.1, Dev-lippu V11) ──
+// Totuus: Ilmatieteen laitoksen R-arkisto (IMAGE, CC BY 4.0), 11 asemaa, pimeät tunnit 2000–2025 (838 520 h).
+// Avain B = kameradatan liukuva käyrä P(näkyy | R), ilta/aamu (näytetään käyttäjälle); A = jyrkkä R-raja (vain Kehittäjä-viiva).
+// Lähde: docs/raportit/kalibrointi/ (sovitus-nyt.json, sovitus-kp.json, RAPORTTI.md). ÄLÄ muuta arvoja käsin: aja sovitukset.
+// nyt: NOAA:n OVATION-% (kokonaisluku 0..26) -> näkymisen %; 0 ja 1 = OLETUS (historiamuunnos ei tuota alle 2 %:ia:
+//   0,5 ja 0,75 × arvo 2 %:ssa); yli 26 % = ylin arvo (historiamuunnoksen yläraja).
+// oval / oval7: logistinen ovaalin syvyydestä δ (ovalScore), pmax / (1 + exp(-(δ - d50) / s)), ilta / aamu (MLT 5–12).
+//   oval7 = yöt 4–7 (vuorokauden suurin Kp). Mitattu Kp = täydellinen ennuste -> Kp-ennusteen virhe EI vielä mukana.
+const CAL = {
+  aamuMlt: [5, 12],
+  nyt: {A: [3.7, 5.5, 7.4, 13.8, 18.5, 28.4, 35.5, 36.4, 38.2, 40.1, 41.1, 42.3, 44.9, 47.6, 50.2, 54.5, 56.4, 62.8, 71.0, 75.8, 80.0, 83.7, 87.3, 91.1, 94.2, 96.1, 98.5],
+        B: [5.9, 8.8, 11.8, 18.1, 21.6, 28.4, 33.0, 33.8, 35.4, 36.7, 38.0, 39.3, 41.5, 43.9, 46.2, 49.5, 51.3, 56.7, 63.6, 67.7, 71.3, 74.5, 77.9, 81.8, 85.4, 88.2, 92.7]},
+  oval:  {A: {ilta: [-2.966, 1.8259, 1], aamu: [-6.42, 2.0902, 1]},   B: {ilta: [-2.808, 2.624, 1], aamu: [-4.102, 3.1391, 1]}},
+  oval7: {A: {ilta: [-1.146, 2.5532, 1], aamu: [-5.261, 2.4457, 0.9601]}, B: {ilta: [-0.97, 3.3512, 1], aamu: [-2.428, 3.6901, 0.9872]}},
+};
+const calMorning = mlt => mlt != null && mlt >= CAL.aamuMlt[0] && mlt < CAL.aamuMlt[1];
+// NOAA:n OVATION-% -> kalibroitu %, lineaarinen interpolointi taulukosta. null -> null.
+function calNow(p, key = 'B'){
+  if(p == null || !Number.isFinite(p)) return null;
+  const T = CAL.nyt[key], x = Math.min(Math.max(p, 0), T.length - 1), i = Math.min(Math.floor(x), T.length - 2), f = x - i;
+  return T[i] + f * (T[i + 1] - T[i]);
+}
+// Ovaalin syvyys δ + MLT -> kalibroitu %. week = yöt 4–7 (oval7).
+function calOval(delta, mlt, key = 'B', week = false){
+  if(delta == null || !Number.isFinite(delta)) return null;
+  const [d50, s, pmax] = CAL[week ? 'oval7' : 'oval'][key][calMorning(mlt) ? 'aamu' : 'ilta'];
+  return 100 * pmax / (1 + Math.exp(-(delta - d50) / s));
+}
+// ovalVisibility + kalibrointi: p = kalibroitu % (B), pA = jyrkkä avain, raw = mallin oma %.
+function ovalChance(kp, geo, t, week = false){
+  const v = ovalVisibility(kp, geo, t);
+  return {...v, raw: v.p, p: calOval(v.delta, v.mlt, 'B', week), pA: calOval(v.delta, v.mlt, 'A', week)};
+}
+
 // OVATION-arvo pisteessä bilineaarisesti (solun keskipiste kokonaisluvussa:
 // lon 0..359, lat -90..90). Pituusaste kiertää (359 -> 0), leveysaste
 // rajataan hilaan. Sama funktio ruudukon näytteistykseen ja lippuun.
@@ -569,10 +603,12 @@ function computeNight(lat, lon, now, src){
     const at = new Date(Math.max(t, start.getTime()));
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);
-    const aur = blk ? {...(oval ? ovalVisibility(blk.kp, geo, at) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
+    // src.cal (päätös 166, Dev V11): kalibroitu % (ovalChance: p = avain B, pA = jyrkkä avain, raw = mallin oma).
+    const aur = blk ? {...(oval ? (src.cal ? ovalChance(blk.kp, geo, at) : ovalVisibility(blk.kp, geo, at)) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? visibilityIndex(aur.p, cloud.factor, dark) : null;
-    hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt});
+    const chanceA = (cloud && aur && aur.pA != null) ? visibilityIndex(aur.pA, cloud.factor, dark) : null;
+    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
   const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
@@ -2849,7 +2885,7 @@ function ringsHitTile(rings, size = 256){
 }
 
 root.AuroraCore = {
-  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, BZ, KP_RT, SW_FIELDS,
+  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,

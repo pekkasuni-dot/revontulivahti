@@ -4024,12 +4024,13 @@ const STATES = {
     await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(400);
     await page.screenshot({path: page.__shot('nyt')});
     await page.click('#tabBtnNight'); await page.waitForTimeout(1200);
-    if(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line'))) fail('mahdollisuus-käyrä näkyy yhä');
+    // Päätös 166 (16.12.2026) palautti mahdollisuuskäyrän kalibroidulla prosentilla.
+    if(!(await page.evaluate(() => !!document.querySelector('#nightChart .ch-line')))) fail('mahdollisuus-käyrä puuttuu (päätös 166)');
     if(!(await page.evaluate(() => document.querySelector('#nightChart').textContent.includes(t('night.chart.moon'))))) fail('KUU-rivi puuttuu');
     await scrub('#nightChart');
     const ro = await page.evaluate(() => (document.querySelector('#nightBody .ch-readout') || {}).textContent || '');
     console.log('Tänä yönä arvoikkuna:', ro);
-    if(/\d\s*%/.test(ro.replace(/\S+ \S+ %/g, ''))) fail('arvoikkunassa prosentti: ' + ro);
+    if(!ro.includes(await page.evaluate(() => t('night.tip.chance', {p: ''}).trim()))) fail('arvoikkunasta puuttuu mahdollisuus (päätös 166): ' + ro);
     await page.screenshot({path: page.__shot('yo')});
     await page.mouse.up();
     await page.click('#tabBtn7d'); await page.waitForTimeout(1500);

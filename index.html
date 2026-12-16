@@ -1346,6 +1346,7 @@
   .ch .ch-grid.dash{stroke-dasharray:3 3;opacity:.18}
   .ch .ch-yl{font-size:9px;fill:var(--dim);text-anchor:end;font-variant-numeric:tabular-nums}
   .ch .ch-line{fill:none;stroke:var(--aurora);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
+  .ch .ch-line.dev-a{stroke:var(--info);stroke-width:1.6;stroke-dasharray:4 3;opacity:.85}   /* päätös 166: Kehittäjä, jyrkkä avain A */
   .ch .ch-line.dense{stroke-width:1.6}
   .ch .ch-lab{font-size:10px;font-weight:600;fill:var(--ink);letter-spacing:.04em;
     stroke:var(--chart-bg);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}   /* reunus = kaavion tausta: peittää viivat tekstin alta (2026-10-30) */   /* reunus: pystyviiva ei kulje kirjainten läpi */   /* kaavion selitteet (2026-10-24: isompi ja kirkkaampi) */
@@ -2522,7 +2523,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.520';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.521';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9373,9 +9374,13 @@ function clearGridDebugOverlay(){
 function auroraProbAt(lat, lon){
   const ov = ovNow();
   // Aina nykyhetken OVATION myös tulevaisuuden tunneilla (jäädytetty), ovaali voi näkyä horisontissa (ovationProbAt).
-  if(ov) return {p: AuroraCore.ovationProbAt(ov.grid, lat, lon), est: false};
+  // Päätös 166 (Dev V11): NOAA:n OVATION-% kalibroidaan näkymisen todennäköisyydeksi (AuroraCore.calNow, R-arkisto 2000–2025).
+  if(ov){ const raw = AuroraCore.ovationProbAt(ov.grid, lat, lon);
+    return V11.on() && raw != null ? {p: Math.round(AuroraCore.calNow(raw)), pA: Math.round(AuroraCore.calNow(raw, 'A')), raw, est: false} : {p: raw, est: false}; }
   const k = AuroraCore.kpNowFresh(kpData());
-  return k ? {p: kpVisibility(k.kp, magLat(lat, lon)).p, est: true} : {p: null, est: false};
+  if(!k) return {p: null, est: false};
+  if(V11.on()){ const c = AuroraCore.ovalChance(k.kp, AuroraCore.ovalGeo(lat, lon), new Date()); return {p: Math.round(c.p), pA: Math.round(c.pA), raw: c.raw, est: true}; }
+  return {p: kpVisibility(k.kp, magLat(lat, lon)).p, est: true};
 }
 
 // Pyöristää nykyhetken täyteen tuntiin (alas) ja lisää slider-offsetin
@@ -9651,7 +9656,9 @@ function updateFlag(flagPct){
   cloudRow.querySelector('.cf-title').textContent = unavail ? t('cloud.layer.unavail', {name: t('cloud.layer.' + state.cloudLayer + '.long')})
     : fogRow ? '' : t('cloud.layer.' + state.cloudLayer + '.long');
   aurRow.querySelector('.cf-title').textContent = t(state.hour !== 0 ? 'flag.auroraNow' : 'flag.aurora');
-  aurRow.querySelector('.cf-pct').textContent = p == null ? NO_DATA() : Math.round(p) + '%';
+  // Päätös 166 (Dev V11): lipussa sama kalibroitu luku kuin Nyt-välilehdellä (kartan väritys yhä NOAA:n oma %).
+  const pShow = p == null ? null : V11.on() ? AuroraCore.calNow(p) : p;
+  aurRow.querySelector('.cf-pct').textContent = pShow == null ? NO_DATA() : Math.round(pShow) + '%';
   updateFlagStar();
 }
 // Lippu pinona (päätös 157, 14.12.2026): ylimpänä työkalut + X, alla päällä olevien tasojen rivit. Rivejä
@@ -13060,6 +13067,8 @@ function renderNow(){
   renderDark(lat, lon, now);
   // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); vain Kp-arvion tähtiselitys jää.
   $('nowSrc').textContent = aOk && a.est ? t('note.kpEstimate') : '';
+  // Päätös 166 (Dev): kalibroinnin raakaluku ja jyrkkä avain vain kehittäjälle (numerot, ei käännettävää tekstiä).
+  if(V11.on() && DEV_TOOLS && aOk && a.raw != null) $('nowSrc').textContent += (a.est ? ' · ' : '') + (a.est ? 'ovaali ' : 'NOAA ') + Math.round(a.raw) + ' % → ' + a.p + ' % (A ' + a.pA + ' %)';
 }
 /* ══════════════════════════════════════════════════════════════
    YHTEINEN KAAVIOKOMPONENTTI (2026-10)
@@ -13353,7 +13362,7 @@ function nightOutsideArea(lat, lon){
 // Yön tunnit, paras jakso ja perustiedot (aurora-core.js computeNight).
 function computeNight(lat, lon, now){
   nightPinning = true;
-  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on()}); }
+  try{ return AuroraCore.computeNight(lat, lon, now, {cloudAt: nightCloud, kpBlockAt: kpNightBlockAt, oval: V11.on(), cal: V11.on()}); }
   finally{ nightPinning = false; }
 }
 
@@ -13402,7 +13411,7 @@ function nightSrcOf(hours){
 // näkyvyysprosentti kertoo saman, selitykset yhteisessä selitysikkunassa.
 // Päätös 123 (K5): yöt 4-7 = vuorokauden suurin Kp (27 vrk:n ennuste) -> "enintään", ei aaltoviivaa.
 const nightAurLabel = a => a ? (a.approx ? (V11.on() ? t('week.kpUpTo', {v: fmtNum(a.kp, 0)}) : 'Kp ~' + fmtNum(a.kp, 0)) : 'Kp ' + fmtNum(a.kp, 1)) : 'Kp ' + NO_DATA();
-const nightPct = (v, approx) => v == null ? NO_DATA() : (approx ? '~' : '') + v + ' %';   // versio 1.0 (V11 pois)
+const nightPct = (v, approx) => v == null ? NO_DATA() : approx ? (V11.on() ? t('week.upTo', {v: v + ' %'}) : '~' + v + ' %') : v + ' %';   // V11: päätös 123 "enintään", ei ~
 // Aika-akselin merkintä: tasatunti ilman minuutteja ("20" / "8 pm"), jotta 12 h -muoto mahtuu 360 px:iin.
 // Arvoikkunan kellonaika (2026-11-11): 24 h minuuttien kanssa ("04:00"), 12 h ennallaan ("4 am").
 function nightReadoutTime(h, i, n){
@@ -13550,10 +13559,10 @@ function nightChartGeom(n, ids = NIGHT_IDS){
   const t0 = n.hours[0].t.getTime(), tEnd = Math.max(n.end.getTime(), n.hours[N-1].t.getTime() + (N === 1 ? H : 0));
   const x = tt => x0 + (Math.min(Math.max(tt, t0), tEnd) - t0) / (tEnd - t0) * (x1 - x0);
   // yl0..yl3 = seliterivien yläreunat, y0..y3 = kaistojen yläreunat.
-  // päätös 122: mahdollisuuskaista poistettu -> revontulikaista alkaa piirtoalueen yläreunasta (chanceH ei käytössä).
-  const yl0 = C.top, y0 = yl0 + C.labH, yl1 = y0, y1 = yl1 + C.labH;
+  // päätös 122 poisti mahdollisuuskaistan; päätös 166 (16.12.2026) palautti sen kalibroidulla prosentilla.
+  const yl0 = C.top, y0 = yl0 + C.labH, yl1 = y0 + C.chanceH + C.gap, y1 = yl1 + C.labH;
   const yl2 = y1 + C.aurH + C.gap, y2 = yl2 + C.labH, yl3 = y2 + C.cloudH + C.gap, y3 = yl3 + C.labH, y4 = y3 + (ids.noMoon ? 0 : C.moonH);
-  const bands = [[y1, y1 + C.aurH], [y2, y2 + C.cloudH], [y3, y4]];
+  const bands = [[y0, y0 + C.chanceH], [y1, y1 + C.aurH], [y2, y2 + C.cloudH], [y3, y4]];
   return {w, x0, x1, t0, tEnd, x, hx: i => x(n.hours[i].t.getTime()), hourPx: (x1 - x0) * H / (tEnd - t0),
           yl0, yl1, yl2, yl3, y0, y1, y2, y3, y4, bands, h: y4 + C.axisH};
 }
@@ -13666,9 +13675,17 @@ function nightChartHTML(n, ids = NIGHT_IDS){
   // Selitteet (2026-10-30): kaistan nolla-akselin (alareunan) yläpuolella, vasemmalla; piirretään VIIMEISENÄ
   // (labels alla), jotta taustavärinen reunus peittää viivat tekstin alta.
   const lab = (y, key, unit) => '<text class="ch-lab" x="' + (G.x0 + 5) + '" y="' + y + '">' + escHtml(t(key)) + (unit ? ' ' + unit : '') + '</text>';
-  const labels = lab(G.y1 + C.aurH + 11, 'night.chart.aurora')
+  const labels = lab(G.y0 + C.chanceH + 11, 'night.chart.chance', '%') + lab(G.y1 + C.aurH + 11, 'night.chart.aurora')
     + lab(G.y2 + C.cloudH + 11, 'night.chart.clouds', '%') + (ids.noMoon ? '' : lab(G.y4 - 4, 'night.chart.moon'));
-  // Mahdollisuus-käyrä poistettu (päätös 122): mahdollisuus lasketaan yhä (paras aika, luokka), ei näytetä.
+  // Mahdollisuus (päätös 166, kalibroitu R-arkistosta): murtoviiva kuten versiossa 1.0. Kehittäjälle lisäksi jyrkän
+  // avaimen (A) viiva katkoviivana vertailuun; käyttäjä näkee vain yhden.
+  const yc = v => G.y0 + C.chanceH - v/100*C.chanceH;
+  for(const v of [0, 25, 50, 75, 100]) s += chartGridLine(G.x0, xEnd, yc(v), v, 'dash');
+  const chanceRuns = key => { const out = []; let run = [];
+    n.hours.forEach((h, i) => { if(h[key] != null) run.push([G.hx(i), yc(h[key])]); else if(run.length){ out.push(run); run = []; } });
+    if(run.length) out.push(run); return out; };
+  if(DEV_TOOLS) for(const r of chanceRuns('chanceA')) s += '<path class="ch-line dev-a" d="' + linePath(r) + '"/>';
+  for(const r of chanceRuns('chance')) s += '<path class="ch-line" d="' + linePath(r) + '"/>';
   // Revontulet: porrasviiva (tasainen 3 h, hyppy jakson vaihtuessa), Kp portaan kohdalla
   // Korkeus = Kp, asteikko yön omista arvoista (kokonaisluvuiksi pyöristetty,
   // vähintään kpMinSpan) kuten OP:n kaaviossa -> 3,7 ja 4,3 erottuvat.
@@ -13758,8 +13775,10 @@ function nightReadoutHTML(n, i){
   if(!V11.on()) return nightReadoutHTML_v10.apply(this, arguments);   // versio 1.1 vain Dev-lipulla (V11)
   const h = n.hours[i], up = nightMoonUpAt(n, h.t.getTime());
   const moon = up == null ? '' : t(up ? 'night.tip.moonUp' : 'night.tip.moonDown');
-  return chartReadout(nightReadoutTime(h, i, n),
-    t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()}) + ' · ' + nightAurLabel(h.aur), moon);
+  // Päätös 166: mahdollisuus (kalibroitu) takaisin ylimmäksi riviksi; kuu-tieto pilvirivin perään.
+  const devA = DEV_TOOLS && h.chanceA != null ? ' (A ' + nightPct(h.chanceA, n.approx) + ')' : '';
+  return chartReadout(nightReadoutTime(h, i, n), t('night.tip.chance', {p: nightPct(h.chance, n.approx)}) + devA,
+    t('night.tip.clouds', {c: h.cloud ? h.cloud.pct + ' %' : NO_DATA()}) + ' · ' + nightAurLabel(h.aur) + (moon ? ' · ' + moon : ''));
 }
 // Vuorovaikutus yhteisellä komponentilla (bindChartScrub): viiva napsahtaa tasatuntiin.
 // Versio 1.0 (kauppaversio, V11 pois): alkuperäinen bindNightChart ennen päätöksiä 122–124. Poistetaan, kun 1.1 julkaistaan.
@@ -13972,8 +13991,9 @@ function weekNight_v10(lat, lon, w, k, tile){
     }else if(day) aur = {...kpVisibility(day.kp, mlat), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? AuroraCore.visibilityIndex(aur.p, cloud.factor, dark) : null;
+    const chanceA = (cloud && aur && aur.pA != null) ? AuroraCore.visibilityIndex(aur.pA, cloud.factor, dark) : null;
     const T = tile || null;
-    hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt,
+    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt,
                 temp: T ? weekTileAt(T, lat, lon, at, 't2m') : null, wind: T ? weekTileAt(T, lat, lon, at, 'ws') : null});
   }
   const vals = hours.map(h => h.chance).filter(v => v != null);
@@ -14007,13 +14027,14 @@ function weekNight(lat, lon, w, k, tile){
     if(!approx){
       // Päätös 100: 3 vrk:n ennusteen jälkeen 27 vrk:n Kp 3 h jaksoina samalla viivatyylillä, ei approx-merkintää.
       const blk = kpNightBlockAt(at);
-      if(blk) aur = {...AuroraCore.ovalVisibility(blk.kp, geo, at), kp: blk.kp, block: blk.t.getTime()};
+      if(blk) aur = {...AuroraCore.ovalChance(blk.kp, geo, at), kp: blk.kp, block: blk.t.getTime()};   // päätös 166: kalibroitu %
     // Yöt 4-7 (päätös 124): 27 vrk:n vuorokauden suurin Kp jokaiselle tunnille, malli laskee kellonajan mukaan -> yläraja ("enintään").
-    }else if(day) aur = {...AuroraCore.ovalVisibility(day.kp, geo, at), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
+    }else if(day) aur = {...AuroraCore.ovalChance(day.kp, geo, at, true), kp: day.kp, block: Math.floor(w.start.getTime()/H)*H, end: w.end.getTime(), approx: true};
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? AuroraCore.visibilityIndex(aur.p, cloud.factor, dark) : null;
+    const chanceA = (cloud && aur && aur.pA != null) ? AuroraCore.visibilityIndex(aur.pA, cloud.factor, dark) : null;
     const T = tile || null;
-    hours.push({t: new Date(t), at, cloud, aur, dark, chance, moon: moonPos(at, lat, lon).alt,
+    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt,
                 temp: T ? weekTileAt(T, lat, lon, at, 't2m') : null, wind: T ? weekTileAt(T, lat, lon, at, 'ws') : null});
   }
   const vals = hours.map(h => h.chance).filter(v => v != null);
@@ -14103,9 +14124,10 @@ function weekVisText_v10(n){
 }
 function weekVisText(n){
   if(!V11.on()) return weekVisText_v10.apply(this, arguments);   // versio 1.1 vain Dev-lipulla (V11)
-  const cls = weekClass(n.max);
-  if(n.approx && cls) return t('week.upTo', {v: t('week.cls.' + cls)});   // päätös 123
-  return weekTimeText(n) + (cls ? ' · ' + t('week.cls.' + cls) : '');
+  // Päätös 166 (16.12.2026, korvaa päätöksen 122 luokkasanan): kalibroitu prosentti takaisin; yöt 4–7 "enintään" (päätös 123).
+  if(n.max == null) return n.loading ? '…' : NO_DATA();
+  if(n.approx) return t('week.upTo', {v: n.max + ' %'});
+  return n.max + ' %' + (n.best ? ' · ' + nightBestTimes(n.best) : '');
 }
 // Pilvien säämalli 7 vrk -listassa pienellä prosentin alla (2026-11-14, käyttäjän päätös): valitun mallin ennusteen
 // jälkeen kaikki mallit jatkavat ECMWF 7 vrk -ruuduista -> näkyy, miksi mallinvaihto muuttaa vain ensimmäisiä öitä.
@@ -14145,8 +14167,9 @@ function weekRowHTML(n, bestK, topCls){
     + dd
     + (n.approx && cls
       // Päätös 123: yöillä 4-7 ei tuntiaikaa -> ylärivillä "enintään", alla luokka.
-      ? '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b class="upto">' + escHtml(t('week.upToWord')) + '</b><small>' + escHtml(t('week.cls.' + cls)) + '</small></span>'
-      : '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b' + (weekTimeText(n) === '–' ? ' class="none"' : '') + '>' + escHtml(weekTimeText(n)) + '</b><small>' + (cls ? escHtml(t('week.cls.' + cls)) : '&nbsp;') + '</small></span>')
+      // Päätös 166 (16.12.2026): luokkasanan tilalla kalibroitu prosentti (yön suurin mahdollisuus).
+      ? '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b class="upto">' + escHtml(t('week.upToWord')) + '</b><small>' + n.max + ' %</small></span>'
+      : '<span class="wk-vis wk-time' + (hi ? ' hi' : '') + '"><b' + (weekTimeText(n) === '–' ? ' class="none"' : '') + '>' + escHtml(weekTimeText(n)) + '</b><small>' + (n.max != null ? n.max + ' %' : '&nbsp;') + '</small></span>')
     + '<span class="wk-cl">' + cl + weekSrcMark(n) + '</span><span class="wk-kp">' + (kp == null ? noDataHTML() : escHtml(kp)) + '</span>'
     + '<span class="wk-moon">' + moonIconSVG(n.moon) + '</span></button>';
 }

@@ -29,6 +29,7 @@ AURINKO_PIMEA = -6.0                                 # sama raja kuin sovellukse
 KAMERAT = ['KIL', 'ABK', 'SOD']
 KAYRA_ASEMAT = ['KIL', 'ABK']                        # SOD:n kirkkaudesta puuttuu taustan vähennys -> vain vertailuun
 NOLLA_KATKO_H = 12
+TUNNIT = os.environ.get('TUNNIT')                    # polku: tuntirivit CSV:ksi (ei repoon)
 
 
 def log(*a):
@@ -315,6 +316,12 @@ for a in asema_lista:
     if kp is not None:
         blk = th - th % (3 * 3600)
         kpv = kp.reindex(blk).to_numpy()
+        if TUNNIT:  # tuntirivit sovitukseen (sovitus.mjs laskee niille sovelluksen arvion aurora-core.js:llä)
+            paiva = th - th % 86400
+            kpmax = pd.Series(kp.to_numpy(), index=kp.index - kp.index % 86400).groupby(level=0).max().reindex(paiva).to_numpy()
+            pd.DataFrame(dict(asema=a, lat=glat, lon=glon, t=th, kp=kpv, kpmax=kpmax, A=A.astype(int), B=np.round(B, 4),
+                              R=np.round(Rmax, 1), aamu=aamu.astype(int))).dropna().to_csv(
+                TUNNIT, mode='a', header=not os.path.exists(TUNNIT), index=False)
         rows = []
         for k0 in range(0, 9):
             mm = (kpv >= k0 - 0.34) & (kpv < k0 + 0.66)

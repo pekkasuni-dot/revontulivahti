@@ -1347,7 +1347,6 @@
   .ch .ch-grid.dash{stroke-dasharray:3 3;opacity:.18}
   .ch .ch-yl{font-size:9px;fill:var(--dim);text-anchor:end;font-variant-numeric:tabular-nums}
   .ch .ch-line{fill:none;stroke:var(--aurora);stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round}
-  .ch .ch-line.dev-a{stroke:var(--info);stroke-width:1.6;stroke-dasharray:4 3;opacity:.85}   /* päätös 166: Kehittäjä, jyrkkä avain A */
   .ch .ch-line.dense{stroke-width:1.6}
   .ch .ch-lab{font-size:10px;font-weight:600;fill:var(--ink);letter-spacing:.04em;
     stroke:var(--chart-bg);stroke-width:4px;stroke-linejoin:round;paint-order:stroke}   /* reunus = kaavion tausta: peittää viivat tekstin alta (2026-10-30) */   /* reunus: pystyviiva ei kulje kirjainten läpi */   /* kaavion selitteet (2026-10-24: isompi ja kirkkaampi) */
@@ -2525,7 +2524,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.528';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.529';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13695,7 +13694,7 @@ function nightChartHTML(n, ids = NIGHT_IDS){
     if(run.length) out.push(run); return out; };
   // Pekka 16.12.2026: mahdollisuuskäyrä pehmeänä kuten pilvisyys (monotoninen, ei ylilyöntiä -> tuntiarvot ennallaan).
   const chPath = r => chartSeriesPath(r, {smooth: NIGHT_CHART.chanceSmooth});
-  if(DEV_TOOLS) for(const r of chanceRuns('chanceA')) s += '<path class="ch-line dev-a" d="' + chPath(r) + '"/>';
+  // Kehittäjän avain A -viiva poistettu (Pekka 16.12.2026: vihreä seuraa sitä riittävästi).
   for(const r of chanceRuns('chance')) s += '<path class="ch-line" d="' + chPath(r) + '"/>';
   // Revontulet: porrasviiva (tasainen 3 h, hyppy jakson vaihtuessa), Kp portaan kohdalla
   // Korkeus = Kp, asteikko yön omista arvoista (kokonaisluvuiksi pyöristetty,
@@ -13817,9 +13816,9 @@ function bindNightChart(n, ids = NIGHT_IDS){
     let i = -1;
     n.hours.forEach((h, k) => { if((h.cloud || h.aur) && (i < 0 || Math.abs(G.hx(k) - x) < Math.abs(G.hx(i) - x))) i = k; });
     if(i < 0) return null;
-    // Piste pilvisyyskäyrällä (mahdollisuus-käyrä poistettu, päätös 122).
-    const cl = n.hours[i].cloud, C = NIGHT_CHART;
-    return {key: i, x: G.hx(i), y: cl ? G.y2 + C.cloudH - cl.pct/100*C.cloudH : null, html: nightReadoutHTML(n, i)};
+    // Pekka 16.12.2026 (päätös 167): piste mahdollisuuskäyrällä kuten versiossa 1.0 (sama asteikko kuin nightChartHTML:n yc).
+    const ch = n.hours[i].chance, C = NIGHT_CHART;
+    return {key: i, x: G.hx(i), y: ch == null ? null : G.y0 + C.chanceH - ch/100*C.chanceH, html: nightReadoutHTML(n, i)};
   })});
 }
 function nightFactsHTML(n){

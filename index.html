@@ -2524,7 +2524,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.525';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.526';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13537,7 +13537,7 @@ function nightBestTimes(best, full){
 // kuun selite kaistan sisällä.
 // Päätös 103: top = arvoikkunan korkeus (3 riviä * 12 px * 1,25 = 45, mitattu screenshots.mjs yo-lukitus) + CHART.readoutGap 8;
 // .nt-body:n 4 px:n kanssa otsikkoalueen ja piirtoalueen väli = arvoikkuna + 12 px.
-const NIGHT_CHART = {cloudSmooth: true, top: 53, w: 340, axisW: 26, pad: 6, labH: 0, chanceH: 120, gap: 15, aurH: 66, kpMinSpan: 2, cloudH: 44, moonH: 16, axisH: 18, noDataMinPx: 46};
+const NIGHT_CHART = {cloudSmooth: true, chanceSmooth: true, top: 53, w: 340, axisW: 26, pad: 6, labH: 0, chanceH: 120, gap: 15, aurH: 66, kpMinSpan: 2, cloudH: 44, moonH: 16, axisH: 18, noDataMinPx: 46};
 // Aika-akseli (2026-10, aikakorjaus): x lasketaan AJASTA. Tunnin datapiste ja
 // kellonaika ovat täsmälleen tasatunnilla (h.t), Kp-jaksojen rajat NOAA:n
 // UTC-jaksoista (paikallinen aika tulee Date-olioista -> kesäajan vaihto
@@ -13692,8 +13692,10 @@ function nightChartHTML(n, ids = NIGHT_IDS){
   const chanceRuns = key => { const out = []; let run = [];
     n.hours.forEach((h, i) => { if(h[key] != null) run.push([G.hx(i), yc(h[key])]); else if(run.length){ out.push(run); run = []; } });
     if(run.length) out.push(run); return out; };
-  if(DEV_TOOLS) for(const r of chanceRuns('chanceA')) s += '<path class="ch-line dev-a" d="' + linePath(r) + '"/>';
-  for(const r of chanceRuns('chance')) s += '<path class="ch-line" d="' + linePath(r) + '"/>';
+  // Pekka 16.12.2026: mahdollisuuskäyrä pehmeänä kuten pilvisyys (monotoninen, ei ylilyöntiä -> tuntiarvot ennallaan).
+  const chPath = r => chartSeriesPath(r, {smooth: NIGHT_CHART.chanceSmooth});
+  if(DEV_TOOLS) for(const r of chanceRuns('chanceA')) s += '<path class="ch-line dev-a" d="' + chPath(r) + '"/>';
+  for(const r of chanceRuns('chance')) s += '<path class="ch-line" d="' + chPath(r) + '"/>';
   // Revontulet: porrasviiva (tasainen 3 h, hyppy jakson vaihtuessa), Kp portaan kohdalla
   // Korkeus = Kp, asteikko yön omista arvoista (kokonaisluvuiksi pyöristetty,
   // vähintään kpMinSpan) kuten OP:n kaaviossa -> 3,7 ja 4,3 erottuvat.

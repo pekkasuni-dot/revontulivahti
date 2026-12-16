@@ -267,7 +267,7 @@ def kp_sarja():
             if len(s) >= 8:
                 rows.append((int(s[0]), int(s[1]), int(s[2]), float(s[3]), float(s[7])))
     d = pd.DataFrame(rows, columns=['Y', 'M', 'D', 'hh', 'Kp'])
-    d = d[d.Y >= 2000]
+    d = d[(d.Y >= 2000) & (d.Kp >= 0)]  # -1 = puuttuva (tuoreimmat jaksot)
     t = pd.to_datetime(dict(year=d.Y, month=d.M, day=d.D)).values.astype('datetime64[s]').astype(np.int64) + (d.hh * 3600).astype(np.int64).to_numpy()
     return pd.Series(d.Kp.to_numpy(), index=t)
 

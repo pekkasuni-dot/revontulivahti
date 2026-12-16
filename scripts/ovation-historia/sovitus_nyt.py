@@ -14,8 +14,14 @@ import pandas as pd
 from scipy.optimize import minimize
 
 tunnit, hist, tark, out = sys.argv[1:5]
+MLTDIR = sys.argv[5] if len(sys.argv) > 5 else None   # asemat-mlt.mjs:n hakemisto: ilta/aamu sovelluksen MLT:llä
+AAMU_MLT = 5.0
 v = json.load(open(tark))['vaihtoehdot']['ennusteaika, elektronit + ionit']
 A0, B0 = v['a'], v['b']
+# NOAA-vastine: monotoninen (isotoninen) kuvaus E -> NOAA pimeiltä riveiltä, pyöristettynä kokonaisluvuksi kuten NOAA
+# julkaisee. Lineaarisen sovituksen vakiotermi (~1,8) antaisi jokaiselle tunnille vähintään 1,8 %, vaikka NOAA:n arvo on
+# hiljaisina tunteina 0 -> sovelluksen oikeat 0-arvot jäisivät sovitusalueen ulkopuolelle.
+ISO = v.get('isotoninen')
 
 T = pd.read_csv(tunnit)
 H = pd.read_csv(hist)
@@ -26,7 +32,22 @@ D = T.merge(H[['asema', 't', 'E']], on=['asema', 't'], how='inner')
 print(f'yhdistetty {len(D)} / {len(T)} tuntiriviä', file=sys.stderr)
 if len(D) < 0.5 * len(T):
     sys.exit('liian vähän yhdistettyjä rivejä: tarkista aikaleimat')
-D['noaa'] = np.clip(A0 + B0 * D['E'], 0, 100)
+if ISO:
+    D['noaa'] = np.round(np.interp(D['E'], ISO['E'], ISO['noaa']))
+else:
+    D['noaa'] = np.clip(A0 + B0 * D['E'], 0, 100)
+puuttuu = set(T['asema']) - set(D['asema'])
+if puuttuu:
+    sys.exit(f'OVATION-historia puuttuu asemilta {sorted(puuttuu)}')
+if MLTDIR:   # sama MLT kuin sovelluksessa (AACGM, magLocalTime); analyysi.py:n aamu on likiarvo (UT + lon/15 + 1)
+    meta = json.load(open(f'{MLTDIR}/meta.json'))
+    i = ((D['t'] - 946684800) // 3600).to_numpy()
+    mlt = np.empty(len(D))
+    for a in D['asema'].unique():
+        m = (D['asema'] == a).to_numpy()
+        mlt[m] = np.fromfile(f'{MLTDIR}/{a}-mlt.f32', np.float32)[i[m]]
+    D['aamu_analyysi'] = D['aamu']
+    D['aamu'] = ((mlt >= AAMU_MLT) & (mlt < 12)).astype(int)
 x_all = np.log1p(D['noaa'].to_numpy())
 
 BINS = [0, 2, 5, 10, 15, 20, 30, 50, 101]
@@ -63,7 +84,8 @@ def brier(p, y):
     return float(np.mean((p - y) ** 2))
 
 
-tulos = {'n': int(len(D)), 'asemat': sorted(D['asema'].unique().tolist()), 'muunnos': {'a': A0, 'b': B0},
+tulos = {'n': int(len(D)), 'asemat': sorted(D['asema'].unique().tolist()), 'muunnos': {'a': A0, 'b': B0, 'isotoninen': bool(ISO)},
+         'aamu_mlt': 'AACGM' if MLTDIR else 'likiarvo',
          'taulu': {'kaikki': taulu(D), 'ilta': taulu(D[D['aamu'] == 0]), 'aamu': taulu(D[D['aamu'] == 1])},
          'asemittain': {a: taulu(D[D['asema'] == a]) for a in sorted(D['asema'].unique())},
          'sovitus': {}, 'brier': {}}

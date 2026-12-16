@@ -29,7 +29,8 @@ for await (const line of rl){
   if(!geoCache.has(a)) geoCache.set(a, {geo: C.ovalGeo(lat, lon), mlat: C.magLat(lat, lon)});
   const g = geoCache.get(a), at = new Date((t + 1800) * 1000);
   const ov = C.ovalVisibility(kp, g.geo, at), ov7 = C.ovalVisibility(kpmax, g.geo, at);
-  rows.push({a, t, A: +c[head.A], B: +c[head.B], aamu: +c[head.aamu], kp,
+  const mlt = ov.mlt;  // sovelluksen AACGM-MLT: ilta/aamu-jako samalla tavalla kuin sovelluksessa (analyysi.py:n aamu = likiarvo)
+  rows.push({a, t, A: +c[head.A], B: +c[head.B], aamu: +(mlt >= 5 && mlt < 12), aamuR: +c[head.aamu], kp,
     oval: ov.p, d: ov.delta, oval7: ov7.p, d7: ov7.delta, kpvis: C.kpVisibility(kp, g.mlat).p});
 }
 console.log('tunteja', rows.length);
@@ -48,32 +49,34 @@ function calib(key, sel = () => true){
 }
 
 // Logistinen P(avain | δ) = 1 / (1 + exp(-(δ - d50) / s)); suurin uskottavuus (B: murto-osainen vaste), Nelder–Mead.
-function nelderMead(f, x0, iters = 600){
-  let S = [x0, [x0[0] + 1, x0[1]], [x0[0], x0[1] * 1.5]].map(p => ({p, v: f(p)}));
+function nelderMead(f, x0, iters = 1500){
+  const n = x0.length;
+  let S = [x0, ...x0.map((_, i) => x0.map((v, j) => j === i ? v + (Math.abs(v) > 0.1 ? 0.3 * Math.abs(v) : 0.3) : v))].map(p => ({p, v: f(p)}));
   for(let k = 0; k < iters; k++){
     S.sort((u, w) => u.v - w.v);
-    const c = [0, 1].map(i => (S[0].p[i] + S[1].p[i]) / 2), w = S[2];
-    const pt = t => [0, 1].map(i => c[i] + t * (w.p[i] - c[i]));
+    const c = x0.map((_, i) => S.slice(0, n).reduce((s, q) => s + q.p[i], 0) / n), w = S[n];
+    const pt = t => c.map((ci, i) => ci + t * (w.p[i] - ci));
     const r = {p: pt(-1)}; r.v = f(r.p);
-    if(r.v < S[0].v){ const e = {p: pt(-2)}; e.v = f(e.p); S[2] = e.v < r.v ? e : r; }
-    else if(r.v < S[1].v) S[2] = r;
-    else { const k2 = {p: pt(0.5)}; k2.v = f(k2.p); if(k2.v < w.v) S[2] = k2; else S = S.map(s => ({p: s.p.map((x, i) => (x + S[0].p[i]) / 2), v: 0})).map(s => ({p: s.p, v: f(s.p)})); }
+    if(r.v < S[0].v){ const e = {p: pt(-2)}; e.v = f(e.p); S[n] = e.v < r.v ? e : r; }
+    else if(r.v < S[n - 1].v) S[n] = r;
+    else { const k2 = {p: pt(0.5)}; k2.v = f(k2.p); if(k2.v < w.v) S[n] = k2; else S = S.map(q => ({p: q.p.map((x, i) => (x + S[0].p[i]) / 2)})).map(q => ({p: q.p, v: f(q.p)})); }
   }
   S.sort((u, w) => u.v - w.v);
   return S[0].p;
 }
-const logi = (d, d50, s) => 1 / (1 + Math.exp(-(d - d50) / s));
+const logi = (d, d50, s, pmax = 1) => pmax / (1 + Math.exp(-(d - d50) / s));  // pmax vapaa (avain B on pehmeä, katto < 1)
 function fitDelta(dk, yk, sel = () => true){
   // koonti 0,1° luokkiin nopeuden vuoksi
   const bins = new Map();
   for(const x of rows){ if(!sel(x)) continue; const b = Math.round(x[dk] * 10) / 10, e = bins.get(b) || [0, 0]; e[0]++; e[1] += x[yk]; bins.set(b, e); }
   const L = [...bins].map(([d, [n, k]]) => [d, n, k]);
-  const nll = ([d50, s]) => { if(s <= 0.05 || s > 10 || Math.abs(d50) > 15) return 1e18; let v = 0; for(const [d, n, k] of L){ const p = Math.min(1 - 1e-9, Math.max(1e-9, logi(d, d50, s))); v -= k * Math.log(p) + (n - k) * Math.log(1 - p); } return v; };
-  const [d50, s] = nelderMead(nll, [-2, 1.5]);
-  return {d50: +d50.toFixed(2), s: +s.toFixed(3)};
+  const nll = ([d50, s, pm]) => { if(s <= 0.05 || s > 10 || Math.abs(d50) > 15 || !(pm > 0.05 && pm <= 1)) return 1e18; let v = 0; for(const [d, n, k] of L){ const p = Math.min(1 - 1e-9, Math.max(1e-9, logi(d, d50, s, pm))); v -= k * Math.log(p) + (n - k) * Math.log(1 - p); } return v; };
+  const best = [[-2, 1.5, 0.9], [-4, 2.5, 1], [0, 1, 0.8]].map(x0 => nelderMead(nll, x0)).sort((a, b) => nll(a) - nll(b))[0];
+  const [d50, s, pmax] = best;
+  return {d50: +d50.toFixed(3), s: +s.toFixed(4), pmax: +pmax.toFixed(4)};
 }
 const brier = (pred, yk, sel = () => true) => { let v = 0, n = 0; for(const x of rows){ if(!sel(x)) continue; const p = pred(x); v += (p - x[yk]) ** 2; n++; } return +(v / n).toFixed(4); };
-const deltaTable = f => { const t = []; for(let d = D_LO; d <= D_HI + 1e-9; d += D_STEP) t.push([+d.toFixed(1), +(100 * logi(d, f.d50, f.s)).toFixed(1)]); return t; };
+const deltaTable = f => { const t = []; for(let d = D_LO; d <= D_HI + 1e-9; d += D_STEP) t.push([+d.toFixed(1), +(100 * logi(d, f.d50, f.s, f.pmax)).toFixed(1)]); return t; };
 
 const tulos = {tunteja: rows.length, asemat: [...geoCache].map(([a, g]) => ({asema: a, aacgm: +g.geo.mlat.toFixed(2), src: g.geo.src || 'aacgm'})),
   kalibrointi: {oval: calib('oval'), oval7: calib('oval7'), kpvis: calib('kpvis'),
@@ -88,20 +91,20 @@ for(const [nimi, dk] of [['oval', 'd'], ['oval7', 'd7']]){
     tulos.uusi[`${nimi}_${yk}`] = {...f, ilta: fi, aamu: fa, taulukko: deltaTable(f)};
     tulos.brier[`${nimi}_${yk}`] = {
       nykyinen: brier(x => x[nimi] / 100, yk),
-      uusi: brier(x => logi(x[dk], f.d50, f.s), yk),
-      uusi_ilta_aamu: brier(x => x.aamu ? logi(x[dk], fa.d50, fa.s) : logi(x[dk], fi.d50, fi.s), yk),
+      uusi: brier(x => logi(x[dk], f.d50, f.s, f.pmax), yk),
+      uusi_ilta_aamu: brier(x => x.aamu ? logi(x[dk], fa.d50, fa.s, fa.pmax) : logi(x[dk], fi.d50, fi.s, fi.pmax), yk),
       perustaso: brier(() => base, yk),
     };
     // Ristiintarkistus: sovitus parittomista vuosista, Brier parillisista ja päinvastoin (ylisovituksen tarkistus)
     const odd = x => new Date(x.t * 1000).getUTCFullYear() % 2 === 1;
     tulos.brier[`${nimi}_${yk}`].ristiin = [[odd, x => !odd(x)], [x => !odd(x), odd]].map(([tr, te]) => {
-      const g = fitDelta(dk, yk, tr); return {uusi: brier(x => logi(x[dk], g.d50, g.s), yk, te), nykyinen: brier(x => x[nimi] / 100, yk, te)};
+      const g = fitDelta(dk, yk, tr); return {uusi: brier(x => logi(x[dk], g.d50, g.s, g.pmax), yk, te), nykyinen: brier(x => x[nimi] / 100, yk, te)};
     });
     // uusi kalibrointi asemittain: tarkistus, kattaako δ leveyden (ennuste vs. havaittu keskiarvo)
     const as = {};
     for(const a of geoCache.keys()){
       const r = rows.filter(x => x.a === a);
-      as[a] = {ennuste: +(100 * r.reduce((s, x) => s + logi(x[dk], f.d50, f.s), 0) / r.length).toFixed(1),
+      as[a] = {ennuste: +(100 * r.reduce((s, x) => s + logi(x[dk], f.d50, f.s, f.pmax), 0) / r.length).toFixed(1),
         havaittu: +(100 * r.reduce((s, x) => s + x[yk], 0) / r.length).toFixed(1)};
     }
     tulos.uusi[`${nimi}_${yk}`].asemittain = as;

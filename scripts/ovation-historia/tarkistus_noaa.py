@@ -24,6 +24,17 @@ def mlt_bin(m):
 def mlat_bin(m):
     return min(max(int((m - 50.) * 2), 0), 79)
 
+def pav(x, y):
+    """Isotoninen regressio (pool adjacent violators): kasvava porrasfunktio, palauttaa solmut (x_keskiarvo, y_keskiarvo)."""
+    o = np.argsort(x, kind='stable'); x, y = x[o], y[o]
+    bl = []   # [summa_x, summa_y, n]
+    for xi, yi in zip(x, y):
+        bl.append([xi, yi, 1])
+        while len(bl) > 1 and bl[-2][1] / bl[-2][2] >= bl[-1][1] / bl[-1][2]:
+            a = bl.pop(); bl[-1] = [bl[-1][0] + a[0], bl[-1][1] + a[1], bl[-1][2] + a[2]]
+    return [b[0] / b[2] for b in bl], [b[1] / b[2] for b in bl]
+
+
 grid_cache = {}
 def flux(t, mlat, mlt, types, realtime):
     y = t.year; doy = t.timetuple().tm_yday; sod = t.hour * 3600 + t.minute * 60 + t.second
@@ -75,6 +86,13 @@ for name, tkey, mkey, types, rt in [
         paikat[p] = {'n': int(m.sum()), 'korrelaatio': float(np.corrcoef(E[m], O[m])[0, 1]) if E[m].std() > 0 else None,
                      'keskivirhe': float(np.mean(np.abs(pred[m] - O[m])))}
     res['paikoittain'] = paikat
+    if 'ionit' in name:   # sovitus_nyt.py käyttää tätä: pimeät rivit, isotoninen E -> NOAA (ei vakiotermin lattiaa)
+        dk = np.array(D) > 0
+        ex, ny = pav(E[dk], O[dk])
+        pi = np.round(np.interp(E, ex, ny))
+        res['isotoninen'] = {'E': [round(v, 4) for v in ex], 'noaa': [round(v, 3) for v in ny], 'n_pimea': int(dk.sum()),
+                             'keskivirhe': float(np.mean(np.abs(pi - O))), 'korrelaatio': float(np.corrcoef(pi, O)[0, 1]),
+                             'osuus_nolla_noaa': float((O[dk] == 0).mean()), 'osuus_nolla_oma': float((pi[dk] == 0).mean())}
     tulos['vaihtoehdot'][name] = res
     print(name, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in res.items() if k != 'paikoittain'})
 json.dump(tulos, open(out, 'w'), indent=1, ensure_ascii=False)

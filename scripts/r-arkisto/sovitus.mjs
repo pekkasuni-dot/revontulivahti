@@ -29,7 +29,7 @@ for await (const line of rl){
   if(!geoCache.has(a)) geoCache.set(a, {geo: C.ovalGeo(lat, lon), mlat: C.magLat(lat, lon)});
   const g = geoCache.get(a), at = new Date((t + 1800) * 1000);
   const ov = C.ovalVisibility(kp, g.geo, at), ov7 = C.ovalVisibility(kpmax, g.geo, at);
-  rows.push({a, A: +c[head.A], B: +c[head.B], aamu: +c[head.aamu], kp,
+  rows.push({a, t, A: +c[head.A], B: +c[head.B], aamu: +c[head.aamu], kp,
     oval: ov.p, d: ov.delta, oval7: ov7.p, d7: ov7.delta, kpvis: C.kpVisibility(kp, g.mlat).p});
 }
 console.log('tunteja', rows.length);
@@ -92,6 +92,11 @@ for(const [nimi, dk] of [['oval', 'd'], ['oval7', 'd7']]){
       uusi_ilta_aamu: brier(x => x.aamu ? logi(x[dk], fa.d50, fa.s) : logi(x[dk], fi.d50, fi.s), yk),
       perustaso: brier(() => base, yk),
     };
+    // Ristiintarkistus: sovitus parittomista vuosista, Brier parillisista ja päinvastoin (ylisovituksen tarkistus)
+    const odd = x => new Date(x.t * 1000).getUTCFullYear() % 2 === 1;
+    tulos.brier[`${nimi}_${yk}`].ristiin = [[odd, x => !odd(x)], [x => !odd(x), odd]].map(([tr, te]) => {
+      const g = fitDelta(dk, yk, tr); return {uusi: brier(x => logi(x[dk], g.d50, g.s), yk, te), nykyinen: brier(x => x[nimi] / 100, yk, te)};
+    });
     // uusi kalibrointi asemittain: tarkistus, kattaako δ leveyden (ennuste vs. havaittu keskiarvo)
     const as = {};
     for(const a of geoCache.keys()){

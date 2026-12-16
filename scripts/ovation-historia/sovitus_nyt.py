@@ -74,6 +74,14 @@ for avain in ('A', 'B'):
                        logist(x_all, **{k: s[f'{avain}_ilta'][k] for k in ('k', 'x50', 'pmax')}))
     tulos['brier'][avain] = dict(nykyinen_noaa_suoraan=brier(D['noaa'].to_numpy() / 100, y), uusi=brier(p_new, y),
                                  uusi_ilta_aamu=brier(p_split, y), perustaso=brier(np.full(len(y), y.mean()), y))
+    # Ristiintarkistus: sovitus parittomista vuosista, Brier parillisista (ja päinvastoin) -> ei ylisovitusta
+    vuosi = pd.to_datetime(D['t'], unit='s').dt.year.to_numpy()
+    cv = []
+    for opp, tst in ((vuosi % 2 == 1, vuosi % 2 == 0), (vuosi % 2 == 0, vuosi % 2 == 1)):
+        f = sovita(x_all[opp], y[opp])
+        cv.append(brier(logist(x_all[tst], f['k'], f['x50'], f['pmax']), y[tst]) - brier(np.full(tst.sum(), y[opp].mean()), y[tst]))
+    tulos['brier'][avain]['ristiin_parannus_perustasosta'] = [round(c, 4) for c in cv]
+    tulos['brier'][avain]['otos_parannus_perustasosta'] = round(tulos['brier'][avain]['uusi'] - tulos['brier'][avain]['perustaso'], 4)
     tulos['kayra_' + avain] = [dict(noaa=n, p=round(float(logist(np.log1p(n), **{k: s[f'{avain}_kaikki'][k] for k in ('k', 'x50', 'pmax')})), 3),
                                     ilta=round(float(logist(np.log1p(n), **{k: s[f'{avain}_ilta'][k] for k in ('k', 'x50', 'pmax')})), 3),
                                     aamu=round(float(logist(np.log1p(n), **{k: s[f'{avain}_aamu'][k] for k in ('k', 'x50', 'pmax')})), 3))

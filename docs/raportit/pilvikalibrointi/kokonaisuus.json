@@ -25,106 +25,106 @@
     ]
    ],
    "n": 22678,
-   "brier": 0.3096,
+   "brier": 0.3268,
    "luotettavuus": [
     {
      "alue": "0-5",
-     "n": 14837,
-     "ennuste": 0.7,
-     "havaittu": 37.5
+     "n": 14538,
+     "ennuste": 0.8,
+     "havaittu": 38
     },
     {
      "alue": "5-10",
-     "n": 618,
-     "ennuste": 7.2,
-     "havaittu": 39.3
+     "n": 597,
+     "ennuste": 7.1,
+     "havaittu": 39.7
     },
     {
      "alue": "10-15",
-     "n": 668,
-     "ennuste": 12.7,
-     "havaittu": 29.8
+     "n": 383,
+     "ennuste": 12.8,
+     "havaittu": 40.7
     },
     {
      "alue": "15-20",
-     "n": 628,
-     "ennuste": 17.5,
-     "havaittu": 18
+     "n": 334,
+     "ennuste": 16.9,
+     "havaittu": 38.3
     },
     {
      "alue": "20-30",
-     "n": 1520,
-     "ennuste": 24.6,
-     "havaittu": 17.9
+     "n": 715,
+     "ennuste": 25.1,
+     "havaittu": 28.7
     },
     {
      "alue": "30-40",
-     "n": 1188,
-     "ennuste": 34.9,
-     "havaittu": 23.6
+     "n": 916,
+     "ennuste": 35,
+     "havaittu": 26.6
     },
     {
      "alue": "40-50",
-     "n": 867,
+     "n": 1296,
      "ennuste": 44.7,
-     "havaittu": 37.6
+     "havaittu": 19.4
     },
     {
      "alue": "50-60",
-     "n": 699,
-     "ennuste": 55,
-     "havaittu": 46.6
+     "n": 1188,
+     "ennuste": 54.9,
+     "havaittu": 20
     },
     {
      "alue": "60-80",
-     "n": 1196,
-     "ennuste": 69.7,
-     "havaittu": 73.1
+     "n": 1808,
+     "ennuste": 69.8,
+     "havaittu": 46.2
     },
     {
      "alue": "80-101",
-     "n": 457,
-     "ennuste": 85.4,
-     "havaittu": 96.3
+     "n": 903,
+     "ennuste": 85.7,
+     "havaittu": 90.6
     }
    ],
    "luokat_VIS_CLASSES": {
     "heikko": {
-     "n": 16123,
-     "s": 6003,
-     "osuus": 37.2
+     "n": 15518,
+     "s": 5914,
+     "osuus": 38.1
     },
     "kohtalainen": {
-     "n": 3336,
-     "s": 665,
-     "osuus": 19.9
+     "n": 1965,
+     "s": 577,
+     "osuus": 29.4
     },
     "hyva": {
-     "n": 3219,
-     "s": 1966,
-     "osuus": 61.1
+     "n": 5195,
+     "s": 2143,
+     "osuus": 41.3
     }
    },
    "luokat_OVAL_CLASSES": {
     "vweak": {
-     "n": 16123,
-     "s": 6003,
-     "osuus": 37.2
+     "n": 15518,
+     "s": 5914,
+     "osuus": 38.1
     },
     "weak": {
-     "n": 3795,
-     "s": 811,
-     "osuus": 21.4
+     "n": 2703,
+     "s": 715,
+     "osuus": 26.5
     },
     "mid": {
-     "n": 2303,
-     "s": 1380,
-     "osuus": 59.9
+     "n": 3554,
+     "s": 1187,
+     "osuus": 33.4
     },
     "good": {
-     "n": 457,
-     "s": 440,
-     "osuus": 96.3
+     "n": 903,
+     "s": 818,
+     "osuus": 90.6
     }
    }
   }
@@ -153,7 +153,7 @@
    ]
   ],
   "n": 3766,
-  "brier": 0.1462,
+  "brier": 0.235,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -163,96 +163,91 @@
    },
    {
     "alue": "5-10",
-    "n": 8,
-    "ennuste": 9.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "10-15",
-    "n": 60,
-    "ennuste": 13.2,
-    "havaittu": 3.3
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 170,
-    "ennuste": 17.6,
-    "havaittu": 0.6
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 687,
-    "ennuste": 24.6,
-    "havaittu": 1.5
+    "n": 18,
+    "ennuste": 27,
+    "havaittu": 0
    },
    {
     "alue": "30-40",
-    "n": 627,
-    "ennuste": 35,
-    "havaittu": 3.7
+    "n": 205,
+    "ennuste": 36.2,
+    "havaittu": 2.4
    },
    {
     "alue": "40-50",
-    "n": 489,
-    "ennuste": 44.7,
-    "havaittu": 16.4
+    "n": 661,
+    "ennuste": 44.9,
+    "havaittu": 1.5
    },
    {
     "alue": "50-60",
-    "n": 408,
-    "ennuste": 55,
-    "havaittu": 33.1
+    "n": 746,
+    "ennuste": 55.1,
+    "havaittu": 4.2
    },
    {
     "alue": "60-80",
-    "n": 895,
-    "ennuste": 70,
-    "havaittu": 69.8
+    "n": 1313,
+    "ennuste": 70.1,
+    "havaittu": 37.7
    },
    {
     "alue": "80-101",
-    "n": 422,
-    "ennuste": 85.6,
-    "havaittu": 96
+    "n": 823,
+    "ennuste": 85.9,
+    "havaittu": 89.9
    }
   ],
   "luokat_VIS_CLASSES": {
    "heikko": {
-    "n": 68,
-    "s": 2,
-    "osuus": 2.9
+    "n": 0,
+    "s": 0,
+    "osuus": null
    },
    "kohtalainen": {
-    "n": 1484,
-    "s": 34,
-    "osuus": 2.3
+    "n": 223,
+    "s": 5,
+    "osuus": 2.2
    },
    "hyva": {
-    "n": 2214,
-    "s": 1245,
-    "osuus": 56.2
+    "n": 3543,
+    "s": 1276,
+    "osuus": 36
    }
   },
   "luokat_OVAL_CLASSES": {
    "good": {
-    "n": 422,
-    "s": 405,
-    "osuus": 96
-   },
-   "weak": {
-    "n": 1741,
-    "s": 64,
-    "osuus": 3.7
+    "n": 823,
+    "s": 740,
+    "osuus": 89.9
    },
    "mid": {
-    "n": 1535,
-    "s": 810,
-    "osuus": 52.8
+    "n": 2349,
+    "s": 532,
+    "osuus": 22.6
    },
-   "vweak": {
-    "n": 68,
-    "s": 2,
-    "osuus": 2.9
+   "weak": {
+    "n": 594,
+    "s": 9,
+    "osuus": 1.5
    }
   }
  },
@@ -280,7 +275,7 @@
    ]
   ],
   "n": 1662,
-  "brier": 0.1502,
+  "brier": 0.2251,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -296,90 +291,85 @@
    },
    {
     "alue": "10-15",
-    "n": 2,
-    "ennuste": 14.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 17,
-    "ennuste": 17.6,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 134,
-    "ennuste": 25.8,
-    "havaittu": 3
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "30-40",
-    "n": 338,
-    "ennuste": 36.2,
-    "havaittu": 3.3
+    "n": 16,
+    "ennuste": 36.7,
+    "havaittu": 0
    },
    {
     "alue": "40-50",
-    "n": 266,
-    "ennuste": 44.5,
-    "havaittu": 16.5
+    "n": 112,
+    "ennuste": 46,
+    "havaittu": 3.6
    },
    {
     "alue": "50-60",
-    "n": 167,
-    "ennuste": 54.5,
-    "havaittu": 44.3
+    "n": 409,
+    "ennuste": 56,
+    "havaittu": 3.7
    },
    {
     "alue": "60-80",
-    "n": 411,
-    "ennuste": 70.6,
-    "havaittu": 74.2
+    "n": 595,
+    "ennuste": 69.4,
+    "havaittu": 42
    },
    {
     "alue": "80-101",
-    "n": 327,
-    "ennuste": 85.9,
-    "havaittu": 95.4
+    "n": 530,
+    "ennuste": 86.8,
+    "havaittu": 90.8
    }
   ],
   "luokat_VIS_CLASSES": {
    "heikko": {
-    "n": 2,
+    "n": 0,
+    "s": 0,
+    "osuus": null
+   },
+   "kohtalainen": {
+    "n": 16,
     "s": 0,
     "osuus": 0
    },
-   "kohtalainen": {
-    "n": 489,
-    "s": 15,
-    "osuus": 3.1
-   },
    "hyva": {
-    "n": 1171,
-    "s": 735,
-    "osuus": 62.8
+    "n": 1646,
+    "s": 750,
+    "osuus": 45.6
    }
   },
   "luokat_OVAL_CLASSES": {
    "good": {
-    "n": 327,
-    "s": 312,
-    "osuus": 95.4
-   },
-   "weak": {
-    "n": 640,
-    "s": 30,
-    "osuus": 4.7
+    "n": 530,
+    "s": 481,
+    "osuus": 90.8
    },
    "mid": {
-    "n": 693,
-    "s": 408,
-    "osuus": 58.9
+    "n": 1077,
+    "s": 268,
+    "osuus": 24.9
    },
-   "vweak": {
-    "n": 2,
-    "s": 0,
-    "osuus": 0
+   "weak": {
+    "n": 55,
+    "s": 1,
+    "osuus": 1.8
    }
   }
  },
@@ -407,7 +397,7 @@
    ]
   ],
   "n": 2104,
-  "brier": 0.143,
+  "brier": 0.2429,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -417,96 +407,91 @@
    },
    {
     "alue": "5-10",
-    "n": 8,
-    "ennuste": 9.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "10-15",
-    "n": 58,
-    "ennuste": 13.2,
-    "havaittu": 3.4
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 153,
-    "ennuste": 17.6,
-    "havaittu": 0.7
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 553,
-    "ennuste": 24.3,
-    "havaittu": 1.1
+    "n": 18,
+    "ennuste": 27,
+    "havaittu": 0
    },
    {
     "alue": "30-40",
-    "n": 289,
-    "ennuste": 33.7,
-    "havaittu": 4.2
+    "n": 189,
+    "ennuste": 36.2,
+    "havaittu": 2.6
    },
    {
     "alue": "40-50",
-    "n": 223,
-    "ennuste": 45,
-    "havaittu": 16.1
+    "n": 549,
+    "ennuste": 44.6,
+    "havaittu": 1.1
    },
    {
     "alue": "50-60",
-    "n": 241,
-    "ennuste": 55.4,
-    "havaittu": 25.3
+    "n": 337,
+    "ennuste": 54,
+    "havaittu": 4.7
    },
    {
     "alue": "60-80",
-    "n": 484,
-    "ennuste": 69.4,
-    "havaittu": 66.1
+    "n": 718,
+    "ennuste": 70.7,
+    "havaittu": 34.1
    },
    {
     "alue": "80-101",
-    "n": 95,
+    "n": 293,
     "ennuste": 84.4,
-    "havaittu": 97.9
+    "havaittu": 88.4
    }
   ],
   "luokat_VIS_CLASSES": {
    "heikko": {
-    "n": 66,
-    "s": 2,
-    "osuus": 3
+    "n": 0,
+    "s": 0,
+    "osuus": null
    },
    "kohtalainen": {
-    "n": 995,
-    "s": 19,
-    "osuus": 1.9
+    "n": 207,
+    "s": 5,
+    "osuus": 2.4
    },
    "hyva": {
-    "n": 1043,
-    "s": 510,
-    "osuus": 48.9
+    "n": 1897,
+    "s": 526,
+    "osuus": 27.7
    }
   },
   "luokat_OVAL_CLASSES": {
+   "good": {
+    "n": 293,
+    "s": 259,
+    "osuus": 88.4
+   },
    "mid": {
-    "n": 842,
-    "s": 402,
-    "osuus": 47.7
+    "n": 1272,
+    "s": 264,
+    "osuus": 20.8
    },
    "weak": {
-    "n": 1101,
-    "s": 34,
-    "osuus": 3.1
-   },
-   "vweak": {
-    "n": 66,
-    "s": 2,
-    "osuus": 3
-   },
-   "good": {
-    "n": 95,
-    "s": 93,
-    "osuus": 97.9
+    "n": 539,
+    "s": 8,
+    "osuus": 1.5
    }
   }
  },
@@ -522,7 +507,7 @@
    ]
   ],
   "n": 14429,
-  "brier": 0.1613,
+  "brier": 0.2374,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -532,96 +517,91 @@
    },
    {
     "alue": "5-10",
-    "n": 36,
-    "ennuste": 9.5,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "10-15",
-    "n": 251,
-    "ennuste": 13,
-    "havaittu": 5.6
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 676,
-    "ennuste": 17.7,
-    "havaittu": 4.6
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 2227,
-    "ennuste": 24.7,
-    "havaittu": 3.3
+    "n": 103,
+    "ennuste": 26.7,
+    "havaittu": 5.8
    },
    {
     "alue": "30-40",
-    "n": 2256,
-    "ennuste": 35.3,
-    "havaittu": 10.2
+    "n": 774,
+    "ennuste": 36.3,
+    "havaittu": 4.8
    },
    {
     "alue": "40-50",
-    "n": 1947,
-    "ennuste": 44.9,
-    "havaittu": 22.2
+    "n": 2120,
+    "ennuste": 45,
+    "havaittu": 3.7
    },
    {
     "alue": "50-60",
-    "n": 1544,
-    "ennuste": 55,
-    "havaittu": 39.4
+    "n": 2657,
+    "ennuste": 55.4,
+    "havaittu": 10.4
    },
    {
     "alue": "60-80",
-    "n": 3700,
+    "n": 5228,
     "ennuste": 70.1,
-    "havaittu": 66.7
+    "havaittu": 39.9
    },
    {
     "alue": "80-101",
-    "n": 1792,
-    "ennuste": 85.6,
-    "havaittu": 92.6
+    "n": 3547,
+    "ennuste": 86,
+    "havaittu": 85.5
    }
   ],
   "luokat_VIS_CLASSES": {
    "heikko": {
-    "n": 287,
-    "s": 14,
-    "osuus": 4.9
+    "n": 0,
+    "s": 0,
+    "osuus": null
    },
    "kohtalainen": {
-    "n": 5159,
-    "s": 335,
-    "osuus": 6.5
+    "n": 877,
+    "s": 43,
+    "osuus": 4.9
    },
    "hyva": {
-    "n": 8983,
-    "s": 5167,
-    "osuus": 57.5
+    "n": 13552,
+    "s": 5473,
+    "osuus": 40.4
    }
   },
   "luokat_OVAL_CLASSES": {
-   "weak": {
-    "n": 6109,
-    "s": 489,
-    "osuus": 8
-   },
    "mid": {
-    "n": 6241,
-    "s": 3354,
-    "osuus": 53.7
+    "n": 8894,
+    "s": 2407,
+    "osuus": 27.1
    },
    "good": {
-    "n": 1792,
-    "s": 1659,
-    "osuus": 92.6
+    "n": 3547,
+    "s": 3034,
+    "osuus": 85.5
    },
-   "vweak": {
-    "n": 287,
-    "s": 14,
-    "osuus": 4.9
+   "weak": {
+    "n": 1988,
+    "s": 75,
+    "osuus": 3.8
    }
   }
  },
@@ -761,7 +741,7 @@
    },
    "sovellus_1000": {
     "n": 1662,
-    "brier": 0.1462,
+    "brier": 0.1846,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -777,51 +757,51 @@
      },
      {
       "alue": "10-15",
-      "n": 2,
-      "ennuste": 14.4,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "15-20",
-      "n": 17,
-      "ennuste": 17.7,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 129,
-      "ennuste": 25.8,
-      "havaittu": 11.6
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 333,
-      "ennuste": 36.2,
-      "havaittu": 16.8
+      "n": 16,
+      "ennuste": 36.9,
+      "havaittu": 0
      },
      {
       "alue": "40-50",
-      "n": 260,
-      "ennuste": 44.4,
-      "havaittu": 33.5
+      "n": 107,
+      "ennuste": 46.1,
+      "havaittu": 12.1
      },
      {
       "alue": "50-60",
-      "n": 176,
-      "ennuste": 54.2,
-      "havaittu": 61.9
+      "n": 393,
+      "ennuste": 56.2,
+      "havaittu": 17.3
      },
      {
       "alue": "60-80",
-      "n": 405,
-      "ennuste": 70.6,
-      "havaittu": 87.7
+      "n": 600,
+      "ennuste": 69.2,
+      "havaittu": 58
      },
      {
       "alue": "80-101",
-      "n": 340,
-      "ennuste": 86,
-      "havaittu": 97.6
+      "n": 546,
+      "ennuste": 87,
+      "havaittu": 96.2
      }
     ]
    },
@@ -1159,7 +1139,7 @@
    },
    "sovellus_1000": {
     "n": 2104,
-    "brier": 0.146,
+    "brier": 0.2149,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -1169,57 +1149,57 @@
      },
      {
       "alue": "5-10",
-      "n": 7,
-      "ennuste": 9.4,
-      "havaittu": 14.3
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "10-15",
-      "n": 59,
-      "ennuste": 13.2,
-      "havaittu": 11.9
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "15-20",
-      "n": 146,
-      "ennuste": 17.7,
-      "havaittu": 4.8
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 552,
-      "ennuste": 24.3,
-      "havaittu": 4.5
+      "n": 16,
+      "ennuste": 26.7,
+      "havaittu": 12.5
      },
      {
       "alue": "30-40",
-      "n": 293,
-      "ennuste": 33.7,
-      "havaittu": 16.7
+      "n": 178,
+      "ennuste": 36.1,
+      "havaittu": 9.6
      },
      {
       "alue": "40-50",
-      "n": 222,
-      "ennuste": 45,
-      "havaittu": 33.3
+      "n": 552,
+      "ennuste": 44.7,
+      "havaittu": 4.3
      },
      {
       "alue": "50-60",
-      "n": 241,
-      "ennuste": 55.4,
-      "havaittu": 46.5
+      "n": 333,
+      "ennuste": 54,
+      "havaittu": 18
      },
      {
       "alue": "60-80",
-      "n": 476,
-      "ennuste": 69.4,
-      "havaittu": 77.7
+      "n": 714,
+      "ennuste": 70.6,
+      "havaittu": 49.9
      },
      {
       "alue": "80-101",
-      "n": 108,
-      "ennuste": 84.3,
-      "havaittu": 99.1
+      "n": 311,
+      "ennuste": 84.5,
+      "havaittu": 94.2
      }
     ]
    },
@@ -1456,7 +1436,7 @@
  "tausta_raja": 1231,
  "sovellus_KIL_1231": {
   "n": 1662,
-  "brier": 0.1447,
+  "brier": 0.1943,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -1472,57 +1452,57 @@
    },
    {
     "alue": "10-15",
-    "n": 2,
-    "ennuste": 14.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 17,
-    "ennuste": 17.7,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 129,
-    "ennuste": 25.8,
-    "havaittu": 8.5
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "30-40",
-    "n": 333,
-    "ennuste": 36.2,
-    "havaittu": 12.3
+    "n": 16,
+    "ennuste": 36.9,
+    "havaittu": 0
    },
    {
     "alue": "40-50",
-    "n": 260,
-    "ennuste": 44.4,
-    "havaittu": 27.7
+    "n": 107,
+    "ennuste": 46.1,
+    "havaittu": 8.4
    },
    {
     "alue": "50-60",
-    "n": 176,
-    "ennuste": 54.2,
-    "havaittu": 56.3
+    "n": 393,
+    "ennuste": 56.2,
+    "havaittu": 12.5
    },
    {
     "alue": "60-80",
-    "n": 405,
-    "ennuste": 70.6,
-    "havaittu": 85.2
+    "n": 600,
+    "ennuste": 69.2,
+    "havaittu": 53
    },
    {
     "alue": "80-101",
-    "n": 340,
-    "ennuste": 86,
-    "havaittu": 97.1
+    "n": 546,
+    "ennuste": 87,
+    "havaittu": 95.6
    }
   ]
  },
  "sovellus_KIL_500": {
   "n": 1662,
-  "brier": 0.1603,
+  "brier": 0.1521,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -1538,57 +1518,57 @@
    },
    {
     "alue": "10-15",
-    "n": 2,
-    "ennuste": 14.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 17,
-    "ennuste": 17.7,
-    "havaittu": 17.6
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 129,
-    "ennuste": 25.8,
-    "havaittu": 27.1
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "30-40",
-    "n": 333,
-    "ennuste": 36.2,
-    "havaittu": 39
+    "n": 16,
+    "ennuste": 36.9,
+    "havaittu": 12.5
    },
    {
     "alue": "40-50",
-    "n": 260,
-    "ennuste": 44.4,
-    "havaittu": 56.5
+    "n": 107,
+    "ennuste": 46.1,
+    "havaittu": 27.1
    },
    {
     "alue": "50-60",
-    "n": 176,
-    "ennuste": 54.2,
-    "havaittu": 80.7
+    "n": 393,
+    "ennuste": 56.2,
+    "havaittu": 39.7
    },
    {
     "alue": "60-80",
-    "n": 405,
-    "ennuste": 70.6,
-    "havaittu": 95.1
+    "n": 600,
+    "ennuste": 69.2,
+    "havaittu": 76.3
    },
    {
     "alue": "80-101",
-    "n": 340,
-    "ennuste": 86,
-    "havaittu": 98.2
+    "n": 546,
+    "ennuste": 87,
+    "havaittu": 97.3
    }
   ]
  },
  "sovellus_KIL_1000": {
   "n": 1662,
-  "brier": 0.1462,
+  "brier": 0.1846,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -1604,57 +1584,57 @@
    },
    {
     "alue": "10-15",
-    "n": 2,
-    "ennuste": 14.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 17,
-    "ennuste": 17.7,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 129,
-    "ennuste": 25.8,
-    "havaittu": 11.6
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "30-40",
-    "n": 333,
-    "ennuste": 36.2,
-    "havaittu": 16.8
+    "n": 16,
+    "ennuste": 36.9,
+    "havaittu": 0
    },
    {
     "alue": "40-50",
-    "n": 260,
-    "ennuste": 44.4,
-    "havaittu": 33.5
+    "n": 107,
+    "ennuste": 46.1,
+    "havaittu": 12.1
    },
    {
     "alue": "50-60",
-    "n": 176,
-    "ennuste": 54.2,
-    "havaittu": 61.9
+    "n": 393,
+    "ennuste": 56.2,
+    "havaittu": 17.3
    },
    {
     "alue": "60-80",
-    "n": 405,
-    "ennuste": 70.6,
-    "havaittu": 87.7
+    "n": 600,
+    "ennuste": 69.2,
+    "havaittu": 58
    },
    {
     "alue": "80-101",
-    "n": 340,
-    "ennuste": 86,
-    "havaittu": 97.6
+    "n": 546,
+    "ennuste": 87,
+    "havaittu": 96.2
    }
   ]
  },
  "sovellus_KIL_2300": {
   "n": 1662,
-  "brier": 0.1505,
+  "brier": 0.2268,
   "luotettavuus": [
    {
     "alue": "0-5",
@@ -1670,51 +1650,51 @@
    },
    {
     "alue": "10-15",
-    "n": 2,
-    "ennuste": 14.4,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "15-20",
-    "n": 17,
-    "ennuste": 17.7,
-    "havaittu": 0
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "20-30",
-    "n": 129,
-    "ennuste": 25.8,
-    "havaittu": 3.1
+    "n": 0,
+    "ennuste": null,
+    "havaittu": null
    },
    {
     "alue": "30-40",
-    "n": 333,
-    "ennuste": 36.2,
-    "havaittu": 3
+    "n": 16,
+    "ennuste": 36.9,
+    "havaittu": 0
    },
    {
     "alue": "40-50",
-    "n": 260,
-    "ennuste": 44.4,
-    "havaittu": 14.6
+    "n": 107,
+    "ennuste": 46.1,
+    "havaittu": 3.7
    },
    {
     "alue": "50-60",
-    "n": 176,
-    "ennuste": 54.2,
-    "havaittu": 42.6
+    "n": 393,
+    "ennuste": 56.2,
+    "havaittu": 3.8
    },
    {
     "alue": "60-80",
-    "n": 405,
-    "ennuste": 70.6,
-    "havaittu": 74.1
+    "n": 600,
+    "ennuste": 69.2,
+    "havaittu": 39
    },
    {
     "alue": "80-101",
-    "n": 340,
-    "ennuste": 86,
-    "havaittu": 95
+    "n": 546,
+    "ennuste": 87,
+    "havaittu": 91
    }
   ]
  },
@@ -1730,7 +1710,7 @@
    "raja95": 1231,
    "sovellus_1000": {
     "n": 1662,
-    "brier": 0.1462,
+    "brier": 0.1846,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -1746,57 +1726,57 @@
      },
      {
       "alue": "10-15",
-      "n": 2,
-      "ennuste": 14.4,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "15-20",
-      "n": 17,
-      "ennuste": 17.7,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 129,
-      "ennuste": 25.8,
-      "havaittu": 11.6
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 333,
-      "ennuste": 36.2,
-      "havaittu": 16.8
+      "n": 16,
+      "ennuste": 36.9,
+      "havaittu": 0
      },
      {
       "alue": "40-50",
-      "n": 260,
-      "ennuste": 44.4,
-      "havaittu": 33.5
+      "n": 107,
+      "ennuste": 46.1,
+      "havaittu": 12.1
      },
      {
       "alue": "50-60",
-      "n": 176,
-      "ennuste": 54.2,
-      "havaittu": 61.9
+      "n": 393,
+      "ennuste": 56.2,
+      "havaittu": 17.3
      },
      {
       "alue": "60-80",
-      "n": 405,
-      "ennuste": 70.6,
-      "havaittu": 87.7
+      "n": 600,
+      "ennuste": 69.2,
+      "havaittu": 58
      },
      {
       "alue": "80-101",
-      "n": 340,
-      "ennuste": 86,
-      "havaittu": 97.6
+      "n": 546,
+      "ennuste": 87,
+      "havaittu": 96.2
      }
     ]
    },
    "sovellus_1231": {
     "n": 1662,
-    "brier": 0.1447,
+    "brier": 0.1943,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -1812,57 +1792,57 @@
      },
      {
       "alue": "10-15",
-      "n": 2,
-      "ennuste": 14.4,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "15-20",
-      "n": 17,
-      "ennuste": 17.7,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 129,
-      "ennuste": 25.8,
-      "havaittu": 8.5
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 333,
-      "ennuste": 36.2,
-      "havaittu": 12.3
+      "n": 16,
+      "ennuste": 36.9,
+      "havaittu": 0
      },
      {
       "alue": "40-50",
-      "n": 260,
-      "ennuste": 44.4,
-      "havaittu": 27.7
+      "n": 107,
+      "ennuste": 46.1,
+      "havaittu": 8.4
      },
      {
       "alue": "50-60",
-      "n": 176,
-      "ennuste": 54.2,
-      "havaittu": 56.3
+      "n": 393,
+      "ennuste": 56.2,
+      "havaittu": 12.5
      },
      {
       "alue": "60-80",
-      "n": 405,
-      "ennuste": 70.6,
-      "havaittu": 85.2
+      "n": 600,
+      "ennuste": 69.2,
+      "havaittu": 53
      },
      {
       "alue": "80-101",
-      "n": 340,
-      "ennuste": 86,
-      "havaittu": 97.1
+      "n": 546,
+      "ennuste": 87,
+      "havaittu": 95.6
      }
     ]
    },
    "sovellus_2300": {
     "n": 1662,
-    "brier": 0.1505,
+    "brier": 0.2268,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -1878,51 +1858,51 @@
      },
      {
       "alue": "10-15",
-      "n": 2,
-      "ennuste": 14.4,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "15-20",
-      "n": 17,
-      "ennuste": 17.7,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 129,
-      "ennuste": 25.8,
-      "havaittu": 3.1
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 333,
-      "ennuste": 36.2,
-      "havaittu": 3
+      "n": 16,
+      "ennuste": 36.9,
+      "havaittu": 0
      },
      {
       "alue": "40-50",
-      "n": 260,
-      "ennuste": 44.4,
-      "havaittu": 14.6
+      "n": 107,
+      "ennuste": 46.1,
+      "havaittu": 3.7
      },
      {
       "alue": "50-60",
-      "n": 176,
-      "ennuste": 54.2,
-      "havaittu": 42.6
+      "n": 393,
+      "ennuste": 56.2,
+      "havaittu": 3.8
      },
      {
       "alue": "60-80",
-      "n": 405,
-      "ennuste": 70.6,
-      "havaittu": 74.1
+      "n": 600,
+      "ennuste": 69.2,
+      "havaittu": 39
      },
      {
       "alue": "80-101",
-      "n": 340,
-      "ennuste": 86,
-      "havaittu": 95
+      "n": 546,
+      "ennuste": 87,
+      "havaittu": 91
      }
     ]
    }
@@ -1938,7 +1918,7 @@
    "raja95": 1231,
    "sovellus_1000": {
     "n": 1586,
-    "brier": 0.1454,
+    "brier": 0.1845,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -1960,51 +1940,51 @@
      },
      {
       "alue": "15-20",
-      "n": 3,
-      "ennuste": 18.5,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 112,
-      "ennuste": 25.8,
-      "havaittu": 8
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 323,
-      "ennuste": 36.3,
-      "havaittu": 16.1
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 251,
-      "ennuste": 44.4,
-      "havaittu": 33.1
+      "n": 89,
+      "ennuste": 46.2,
+      "havaittu": 6.7
      },
      {
       "alue": "50-60",
-      "n": 169,
-      "ennuste": 54.1,
-      "havaittu": 61.5
+      "n": 377,
+      "ennuste": 56.3,
+      "havaittu": 16.2
      },
      {
       "alue": "60-80",
-      "n": 391,
-      "ennuste": 70.6,
-      "havaittu": 87.5
+      "n": 579,
+      "ennuste": 69.2,
+      "havaittu": 57.3
      },
      {
       "alue": "80-101",
-      "n": 337,
-      "ennuste": 86.1,
-      "havaittu": 97.6
+      "n": 541,
+      "ennuste": 87,
+      "havaittu": 96.1
      }
     ]
    },
    "sovellus_1231": {
     "n": 1586,
-    "brier": 0.1442,
+    "brier": 0.1945,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -2026,51 +2006,51 @@
      },
      {
       "alue": "15-20",
-      "n": 3,
-      "ennuste": 18.5,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 112,
-      "ennuste": 25.8,
-      "havaittu": 5.4
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 323,
-      "ennuste": 36.3,
-      "havaittu": 11.5
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 251,
-      "ennuste": 44.4,
-      "havaittu": 27.5
+      "n": 89,
+      "ennuste": 46.2,
+      "havaittu": 3.4
      },
      {
       "alue": "50-60",
-      "n": 169,
-      "ennuste": 54.1,
-      "havaittu": 55.6
+      "n": 377,
+      "ennuste": 56.3,
+      "havaittu": 11.4
      },
      {
       "alue": "60-80",
-      "n": 391,
-      "ennuste": 70.6,
-      "havaittu": 84.9
+      "n": 579,
+      "ennuste": 69.2,
+      "havaittu": 52.2
      },
      {
       "alue": "80-101",
-      "n": 337,
-      "ennuste": 86.1,
-      "havaittu": 97
+      "n": 541,
+      "ennuste": 87,
+      "havaittu": 95.6
      }
     ]
    },
    "sovellus_2300": {
     "n": 1586,
-    "brier": 0.1517,
+    "brier": 0.2288,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -2092,45 +2072,45 @@
      },
      {
       "alue": "15-20",
-      "n": 3,
-      "ennuste": 18.5,
-      "havaittu": 0
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "20-30",
-      "n": 112,
-      "ennuste": 25.8,
-      "havaittu": 2.7
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 323,
-      "ennuste": 36.3,
-      "havaittu": 2.2
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 251,
-      "ennuste": 44.4,
-      "havaittu": 13.9
+      "n": 89,
+      "ennuste": 46.2,
+      "havaittu": 2.2
      },
      {
       "alue": "50-60",
-      "n": 169,
-      "ennuste": 54.1,
-      "havaittu": 41.4
+      "n": 377,
+      "ennuste": 56.3,
+      "havaittu": 2.7
      },
      {
       "alue": "60-80",
-      "n": 391,
-      "ennuste": 70.6,
-      "havaittu": 73.4
+      "n": 579,
+      "ennuste": 69.2,
+      "havaittu": 37.7
      },
      {
       "alue": "80-101",
-      "n": 337,
-      "ennuste": 86.1,
-      "havaittu": 95
+      "n": 541,
+      "ennuste": 87,
+      "havaittu": 90.9
      }
     ]
    }
@@ -2146,7 +2126,7 @@
    "raja95": 1292,
    "sovellus_1000": {
     "n": 1201,
-    "brier": 0.1451,
+    "brier": 0.1832,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -2174,45 +2154,45 @@
      },
      {
       "alue": "20-30",
-      "n": 22,
-      "ennuste": 29,
-      "havaittu": 4.5
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 245,
-      "ennuste": 36.6,
-      "havaittu": 14.3
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 192,
-      "ennuste": 44.2,
-      "havaittu": 28.1
+      "n": 5,
+      "ennuste": 49,
+      "havaittu": 0
      },
      {
       "alue": "50-60",
-      "n": 131,
-      "ennuste": 54,
-      "havaittu": 60.3
+      "n": 289,
+      "ennuste": 56.6,
+      "havaittu": 14.2
      },
      {
       "alue": "60-80",
-      "n": 324,
-      "ennuste": 70.9,
-      "havaittu": 86.1
+      "n": 444,
+      "ennuste": 69.3,
+      "havaittu": 55
      },
      {
       "alue": "80-101",
-      "n": 287,
-      "ennuste": 85.8,
-      "havaittu": 97.2
+      "n": 463,
+      "ennuste": 86.9,
+      "havaittu": 95.5
      }
     ]
    },
    "sovellus_1292": {
     "n": 1201,
-    "brier": 0.1459,
+    "brier": 0.1956,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -2240,45 +2220,45 @@
      },
      {
       "alue": "20-30",
-      "n": 22,
-      "ennuste": 29,
-      "havaittu": 4.5
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 245,
-      "ennuste": 36.6,
-      "havaittu": 10.2
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 192,
-      "ennuste": 44.2,
-      "havaittu": 22.4
+      "n": 5,
+      "ennuste": 49,
+      "havaittu": 0
      },
      {
       "alue": "50-60",
-      "n": 131,
-      "ennuste": 54,
-      "havaittu": 50.4
+      "n": 289,
+      "ennuste": 56.6,
+      "havaittu": 9.7
      },
      {
       "alue": "60-80",
-      "n": 324,
-      "ennuste": 70.9,
-      "havaittu": 83.6
+      "n": 444,
+      "ennuste": 69.3,
+      "havaittu": 48.6
      },
      {
       "alue": "80-101",
-      "n": 287,
-      "ennuste": 85.8,
-      "havaittu": 96.5
+      "n": 463,
+      "ennuste": 86.9,
+      "havaittu": 94.8
      }
     ]
    },
    "sovellus_2300": {
     "n": 1201,
-    "brier": 0.1579,
+    "brier": 0.2314,
     "luotettavuus": [
      {
       "alue": "0-5",
@@ -2306,39 +2286,39 @@
      },
      {
       "alue": "20-30",
-      "n": 22,
-      "ennuste": 29,
-      "havaittu": 4.5
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "30-40",
-      "n": 245,
-      "ennuste": 36.6,
-      "havaittu": 2.4
+      "n": 0,
+      "ennuste": null,
+      "havaittu": null
      },
      {
       "alue": "40-50",
-      "n": 192,
-      "ennuste": 44.2,
-      "havaittu": 10.4
+      "n": 5,
+      "ennuste": 49,
+      "havaittu": 0
      },
      {
       "alue": "50-60",
-      "n": 131,
-      "ennuste": 54,
-      "havaittu": 38.9
+      "n": 289,
+      "ennuste": 56.6,
+      "havaittu": 2.8
      },
      {
       "alue": "60-80",
-      "n": 324,
-      "ennuste": 70.9,
-      "havaittu": 71.3
+      "n": 444,
+      "ennuste": 69.3,
+      "havaittu": 35.1
      },
      {
       "alue": "80-101",
-      "n": 287,
-      "ennuste": 85.8,
-      "havaittu": 94.4
+      "n": 463,
+      "ennuste": 86.9,
+      "havaittu": 89.8
      }
     ]
    }

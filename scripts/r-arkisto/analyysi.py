@@ -27,7 +27,7 @@ KYNNYS_OLETUS = 60
 AAMU_MLT = 5.0
 AURINKO_PIMEA = -6.0                                 # sama raja kuin sovelluksen SUN_DARK_DEG
 KAMERAT = ['KIL', 'ABK', 'SOD']
-KAYRA_ASEMAT = ['KIL', 'ABK']                        # SOD:n kirkkaudesta puuttuu taustan vähennys -> vain vertailuun
+KAYRA_ASEMAT = os.environ.get('KAYRA_ASEMAT', 'KIL ABK').split()                        # SOD:n kirkkaudesta puuttuu taustan vähennys -> vain vertailuun
 NOLLA_KATKO_H = 12
 KUUTON = bool(os.environ.get('KUUTON'))                # käyrän sovitus vain kuuttomista minuuteista
 TUNNIT = os.environ.get('TUNNIT')                    # polku: tuntirivit CSV:ksi (ei repoon)
@@ -189,6 +189,7 @@ def luokittain(R, y):
 
 # ---------- 1. Kamerat -> liukuva käyrä (B) ----------
 kamera_min = []
+kamera_h = []
 asemat = {}
 r_cache = {}
 for a in KAMERAT:
@@ -225,6 +226,21 @@ for a in KAMERAT:
         malt, mill = kuu(mins.astype(float), glat, glon)
         m &= (malt < 0) | (mill < 0.25)
     kamera_min.append(pd.DataFrame(dict(asema=a, t=mins[m], R=Rm[m], I=Im[m], mlt=mlt(mins[m], glon))))
+    # Tuntiavain (17.12.2026): näkyikö jokin kuuton kameraminuutti tunnissa >= RAJA_R, vs. tunnin suurin 10 s R samalla tavalla
+    # kuin tuntiriveissä (alla, kattavuus >= 80 %). Minuuttikäyrä tunnin suurimmalla R:llä yliarvioi (10 s huippu > minuutin R).
+    a0 = alku - alku % 3600
+    rr = np.concatenate([np.full((alku - a0) // 10, np.nan, np.float32), r])
+    nh = len(rr) // 360
+    Hh = rr[:nh * 360].reshape(nh, 360)
+    hk = np.isfinite(Hh).mean(axis=1) >= 0.8
+    hRmax = np.nanmax(np.where(np.isfinite(Hh), Hh, -1), axis=1)
+    hi = (mins[m] - a0) // 3600
+    okh = (hi >= 0) & (hi < nh)
+    cnt = np.bincount(hi[okh], minlength=nh)
+    yes = np.bincount(hi[okh], weights=(Im[m][okh] >= RAJA_R).astype(float), minlength=nh)
+    sel = hk & (cnt >= 45)
+    th0 = a0 + np.arange(nh)[sel] * 3600
+    kamera_h.append(pd.DataFrame(dict(asema=a, t=th0, R=hRmax[sel].astype(float), y=yes[sel] > 0, mlt=mlt(th0 + 1800, glon))))
     asemat[a] = dict(glat=glat, glon=glon, maglat=float(hr.get('MAG latitude (deg)', 'nan')), kamera_minuutit=int(m.sum()),
                      kamera_jakso=f"{np.datetime64(int(mins[0]), 's')} - {np.datetime64(int(mins[-1]), 's')}",
                      sod_tausta_mediaani_R=tausta, r_laatu=laatu)
@@ -266,6 +282,14 @@ for nimi, d in (('B', KB), ('B_ilta', KB[~KB.aamu]), ('B_aamu', KB[KB.aamu])):
     f, y = kayra_ryhma(nimi, d)
     tulos['kayrat'][nimi] = f
     tulos['luokittain'][nimi] = luokittain(d.R.to_numpy(), y)
+KH = pd.concat(kamera_h, ignore_index=True)
+KH['aamu'] = (KH.mlt >= AAMU_MLT) & (KH.mlt < 12)
+KHB = KH[KH.asema.isin(KAYRA_ASEMAT)]
+for nimi, d in (('Bh', KHB), ('Bh_ilta', KHB[~KHB.aamu]), ('Bh_aamu', KHB[KHB.aamu])):
+    f = sovita(np.log(np.maximum(d.R.to_numpy(), 0.5)), d.y.to_numpy())
+    tulos['kayrat'][nimi] = f
+    tulos['luokittain'][nimi] = luokittain(d.R.to_numpy(), d.y.to_numpy())
+    log('tuntikäyrä', nimi, f)
 for raja in RAJA_ALT:
     tulos['herkkyys'][str(raja)] = kayra_ryhma('B', KB, raja)[0]
 KAYRA_ILTA, KAYRA_AAMU = tulos['kayrat']['B_ilta'], tulos['kayrat']['B_aamu']

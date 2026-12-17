@@ -83,6 +83,7 @@ for(const a of ['KIL', 'SOD']){
     if(!fs.existsSync(u)) continue;
     const K = JSON.parse(fs.readFileSync(u)).kayrat;
     out.avain_B[a][nimi] = rel(L, r => logi(K[r.mlt >= 5 && r.mlt < 12 ? 'B_aamu' : 'B_ilta'], r.Rmax), r => r.seen1000);
+    if(K.Bh_ilta) out.avain_B[a][nimi.replace('B', 'Bh')] = rel(L, r => logi(K[r.mlt >= 5 && r.mlt < 12 ? 'Bh_aamu' : 'Bh_ilta'], r.Rmax), r => r.seen1000);
   }
 }
 // Taustataso (Pekka 17.12.): "revontulia on taivaalla" = kamera erottaa ne taustasta. Kilpisjärvi (tausta vähennetty lähdedatassa),

@@ -20,6 +20,8 @@ def arvo(f, R):
 
 T = pd.read_csv(src)
 R = T['R'].to_numpy(float)
-T['B'] = np.round(np.where(T['aamu'].to_numpy() == 1, arvo(K['B_aamu'], R), arvo(K['B_ilta'], R)), 4)
+# Tuntikäyrä Bh (P(jokin minuutti tunnissa >= raja | tunnin suurin R)), jos sovitettu; muuten minuuttikäyrä B.
+k = 'Bh' if 'Bh_ilta' in K else 'B'
+T['B'] = np.round(np.where(T['aamu'].to_numpy() == 1, arvo(K[k + '_aamu'], R), arvo(K[k + '_ilta'], R)), 4)
 T.to_csv(out, index=False, compression='gzip')
-print('rivejä', len(T), 'B keskiarvo', round(float(T['B'].mean()), 4), 'raja', json.load(open(tul))['asetukset']['RAJA_R'])
+print('käyrä', k, 'rivejä', len(T), 'B keskiarvo', round(float(T['B'].mean()), 4), 'raja', json.load(open(tul))['asetukset']['RAJA_R'])

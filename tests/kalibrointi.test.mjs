@@ -11,30 +11,34 @@ test('calNow: taulukko, interpolointi, monotoninen, rajat', () => {
   assert.equal(C.calNow(10.5), (C.CAL.nyt.B[10] + C.CAL.nyt.B[11]) / 2);
   assert.equal(C.calNow(80), C.CAL.nyt.B.at(-1));
   assert.equal(C.calNow(-3), C.CAL.nyt.B[0]);
-  for(const k of ['A', 'B']) for(let i = 1; i < C.CAL.nyt[k].length; i++) assert.ok(C.CAL.nyt[k][i] >= C.CAL.nyt[k][i - 1], k + i);
+  for(const k of ['B', 'vanha']) for(let i = 1; i < C.CAL.nyt[k].length; i++) assert.ok(C.CAL.nyt[k][i] >= C.CAL.nyt[k][i - 1], k + i);
 });
 
-test('calOval: sovituksen parametrit = docs/raportit/kalibrointi/sovitus-kp.json', () => {
-  const J = JSON.parse(fs.readFileSync(new URL('../docs/raportit/kalibrointi/sovitus-kp.json', import.meta.url))).uusi;
-  for(const [n, j] of [['oval', 'oval'], ['oval7', 'oval7']]) for(const k of ['A', 'B']) for(const o of ['ilta', 'aamu']){
-    const f = J[`${j}_${k}`][o];
-    assert.deepEqual(C.CAL[n][k][o], [f.d50, f.s, f.pmax], `${n} ${k} ${o}`);
+test('calOval + calNow: arvot = sovitukset (B: kalibrointi-1000, 1000 R; vanha: kalibrointi, 2300 R)', () => {
+  const lue = f => JSON.parse(fs.readFileSync(new URL('../docs/raportit/' + f, import.meta.url)));
+  for(const [k, dir] of [['B', 'kalibrointi-1000'], ['vanha', 'kalibrointi']]){
+    const J = lue(dir + '/sovitus-kp.json').uusi;
+    for(const n of ['oval', 'oval7']) for(const o of ['ilta', 'aamu']){
+      const f = J[`${n}_B`][o];
+      assert.deepEqual(C.CAL[n][k][o], [f.d50, f.s, f.pmax], `${n} ${k} ${o}`);
+    }
   }
+  assert.deepEqual(C.CAL.nyt.B, lue('kalibrointi-1000/sovitus-nyt.json').cal_nyt.B);
 });
 
 test('ovalChance: p kasvaa Kp:n mukana, 0..100, ilta/aamu MLT:stä', () => {
   const g = C.ovalGeo(67.37, 26.63), t = new Date('2025-01-10T21:00Z');
   let prev = -1;
-  for(const kp of [0, 1, 2, 3, 4, 5, 7, 9]){ const v = C.ovalChance(kp, g, t); assert.ok(v.p >= prev && v.p <= 100 && v.pA >= 0); prev = v.p; assert.equal(v.raw, C.ovalVisibility(kp, g, t).p); }
+  for(const kp of [0, 1, 2, 3, 4, 5, 7, 9]){ const v = C.ovalChance(kp, g, t); assert.ok(v.p >= prev && v.p <= 100 && v.pOld >= 0); prev = v.p; assert.equal(v.raw, C.ovalVisibility(kp, g, t).p); }
   assert.equal(C.calOval(0, 6, 'B'), C.calOval(0, 6.5, 'B'));
   assert.notEqual(C.calOval(0, 6, 'B'), C.calOval(0, 22, 'B'));
 });
 
 test('calBlendNow: kuluva hetki = Nyt-arvo, liukuu Kp-ennusteeseen CAL.nowBlendH:ssa', () => {
-  const now = new Date('2026-12-16T18:00:00Z'), H = 3600e3, aur = {p: 20, pA: 10, kp: 1.7};
-  const n = {p: 39, pA: 42};
+  const now = new Date('2026-12-16T18:00:00Z'), H = 3600e3, aur = {p: 20, pOld: 10, kp: 1.7};
+  const n = {p: 39, pOld: 42};
   assert.equal(C.calBlendNow(aur, n, now, now).p, 39);
-  assert.equal(C.calBlendNow(aur, n, now, now).pA, 42);
+  assert.equal(C.calBlendNow(aur, n, now, now).pOld, 42);
   const half = C.calBlendNow(aur, n, new Date(now.getTime() + C.CAL.nowBlendH * H / 2), now);
   assert.ok(Math.abs(half.p - 29.5) < 1e-9 && half.kp === 1.7);
   assert.equal(C.calBlendNow(aur, n, new Date(now.getTime() + C.CAL.nowBlendH * H), now).p, 20);

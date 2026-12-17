@@ -284,10 +284,12 @@ function ovalVisibility(kp, geo, t, cfg = OVAL_CFG){
   return {p: s.p, cls: ovalClass(s.p), delta: s.delta, mlt: m};
 }
 
-// ── Kalibroitu mahdollisuus (päätökset 125 ja 166, 16.12.2026; versio 1.1, Dev-lippu V11) ──
-// Totuus: Ilmatieteen laitoksen R-arkisto (IMAGE, CC BY 4.0), 11 asemaa, pimeät tunnit 2000–2025 (838 520 h).
-// Avain B = kameradatan liukuva käyrä P(näkyy | R), ilta/aamu (näytetään käyttäjälle); A = jyrkkä R-raja (vain Kehittäjä-viiva).
-// Lähde: docs/raportit/kalibrointi/ (sovitus-nyt.json, sovitus-kp.json, RAPORTTI.md). ÄLÄ muuta arvoja käsin: aja sovitukset.
+// ── Kalibroitu mahdollisuus (päätökset 125, 166 ja 168, versio 1.1, Dev-lippu V11) ──
+// Totuus: Ilmatieteen laitoksen R-arkisto (IMAGE, CC BY 4.0), 11 asemaa, pimeät tunnit 2000–2025 (841 660 h).
+// Avain B (Pekka 17.12.2026, päätös 168): "revontulia on taivaalla" = kameran vihreä kirkkaus >= 1000 R jonain kuuttomana minuuttina
+// tunnin aikana (paljaan silmän raja; kameran tausta ~300 R). Tuntikäyrä P(näkyy | tunnin suurin R), ilta/aamu, KIL + ABK.
+// vanha = 16.12.2026:n avain (2300 R, minuuttikäyrä): vain Devin Kehittäjä-tilan vertailuviiva (Pekka 17.12.), poistetaan 1.1-julkaisussa.
+// Lähde: docs/raportit/kalibrointi-1000/ (sovitus-kp.json, sovitus-nyt.json; vanha: docs/raportit/kalibrointi/). ÄLÄ muuta arvoja käsin.
 // nyt: NOAA:n OVATION-% (kokonaisluku 0..26) -> näkymisen %; 0 ja 1 = OLETUS (historiamuunnos ei tuota alle 2 %:ia:
 //   0,5 ja 0,75 × arvo 2 %:ssa); yli 26 % = ylin arvo (historiamuunnoksen yläraja).
 // oval / oval7: logistinen ovaalin syvyydestä δ (ovalScore), pmax / (1 + exp(-(δ - d50) / s)), ilta / aamu (MLT 5–12).
@@ -297,10 +299,10 @@ const CAL = {
   // Pekka 16.12.2026: Tänä yönä / 7 vrk:n kuluva tunti = Nyt-välilehden arvo (OVATION), joka liukuu lineaarisesti Kp-ennusteeseen
   // nowBlendH tunnissa (OVATION ennustaa vain 30–90 min eteen). OLETUS, ei sovitettu.
   nowBlendH: 2,
-  nyt: {A: [3.7, 5.5, 7.4, 13.8, 18.5, 28.4, 35.5, 36.4, 38.2, 40.1, 41.1, 42.3, 44.9, 47.6, 50.2, 54.5, 56.4, 62.8, 71.0, 75.8, 80.0, 83.7, 87.3, 91.1, 94.2, 96.1, 98.5],
-        B: [5.9, 8.8, 11.8, 18.1, 21.6, 28.4, 33.0, 33.8, 35.4, 36.7, 38.0, 39.3, 41.5, 43.9, 46.2, 49.5, 51.3, 56.7, 63.6, 67.7, 71.3, 74.5, 77.9, 81.8, 85.4, 88.2, 92.7]},
-  oval:  {A: {ilta: [-2.966, 1.8259, 1], aamu: [-6.42, 2.0902, 1]},   B: {ilta: [-2.808, 2.624, 1], aamu: [-4.102, 3.1391, 1]}},
-  oval7: {A: {ilta: [-1.146, 2.5532, 1], aamu: [-5.261, 2.4457, 0.9601]}, B: {ilta: [-0.97, 3.3512, 1], aamu: [-2.428, 3.6901, 0.9872]}},
+  nyt: {B: [13.2, 19.9, 26.5, 35.7, 39.6, 46.5, 50.8, 51.4, 52.5, 53.3, 54.5, 55.5, 57.5, 59.7, 61.8, 64.7, 66.4, 70.8, 76.5, 79.7, 82.5, 84.7, 87.1, 89.7, 92.0, 93.7, 96.3],
+        vanha: [5.9, 8.8, 11.8, 18.1, 21.6, 28.4, 33.0, 33.8, 35.4, 36.7, 38.0, 39.3, 41.5, 43.9, 46.2, 49.5, 51.3, 56.7, 63.6, 67.7, 71.3, 74.5, 77.9, 81.8, 85.4, 88.2, 92.7]},
+  oval:  {B: {ilta: [-5.113, 3.3246, 1], aamu: [-7.149, 4.4079, 1]}, vanha: {ilta: [-2.808, 2.624, 1], aamu: [-4.102, 3.1391, 1]}},
+  oval7: {B: {ilta: [-3.597, 4.1604, 1], aamu: [-5.823, 4.9934, 1]}, vanha: {ilta: [-0.97, 3.3512, 1], aamu: [-2.428, 3.6901, 0.9872]}},
 };
 const calMorning = mlt => mlt != null && mlt >= CAL.aamuMlt[0] && mlt < CAL.aamuMlt[1];
 // NOAA:n OVATION-% -> kalibroitu %, lineaarinen interpolointi taulukosta. null -> null.
@@ -315,20 +317,20 @@ function calOval(delta, mlt, key = 'B', week = false){
   const [d50, s, pmax] = CAL[week ? 'oval7' : 'oval'][key][calMorning(mlt) ? 'aamu' : 'ilta'];
   return 100 * pmax / (1 + Math.exp(-(delta - d50) / s));
 }
-// ovalVisibility + kalibrointi: p = kalibroitu % (B), pA = jyrkkä avain, raw = mallin oma %.
+// ovalVisibility + kalibrointi: p = kalibroitu % (B), pOld = vanha avain (Kehittäjän vertailuviiva), raw = mallin oma %.
 function ovalChance(kp, geo, t, week = false){
   const v = ovalVisibility(kp, geo, t);
-  return {...v, raw: v.p, p: calOval(v.delta, v.mlt, 'B', week), pA: calOval(v.delta, v.mlt, 'A', week)};
+  return {...v, raw: v.p, p: calOval(v.delta, v.mlt, 'B', week), pOld: calOval(v.delta, v.mlt, 'vanha', week)};
 }
 
-// Kp-ovaalin arvio (aur) + Nyt-välilehden kalibroitu OVATION-arvio (nowAur {p, pA}) hetkellä at: paino 1 nyt -> 0 CAL.nowBlendH
+// Kp-ovaalin arvio (aur) + Nyt-välilehden kalibroitu OVATION-arvio (nowAur {p, pOld}) hetkellä at: paino 1 nyt -> 0 CAL.nowBlendH
 // tunnin päästä. Puuttuva nowAur tai aur (ei Kp-jaksoa) -> aur sellaisenaan.
 function calBlendNow(aur, nowAur, at, now){
   if(!nowAur || nowAur.p == null || !Number.isFinite(nowAur.p)) return aur;
   const w = Math.min(Math.max(1 - (at.getTime() - now.getTime()) / (CAL.nowBlendH * 3600e3), 0), 1);
   if(w <= 0 || !aur) return aur;
   const mix = (a, b) => (a == null || b == null) ? a : w * b + (1 - w) * a;
-  return {...aur, p: mix(aur.p, nowAur.p), pA: mix(aur.pA, nowAur.pA), nowW: w};
+  return {...aur, p: mix(aur.p, nowAur.p), pOld: mix(aur.pOld, nowAur.pOld), nowW: w};
 }
 
 // OVATION-arvo pisteessä bilineaarisesti (solun keskipiste kokonaisluvussa:
@@ -634,13 +636,13 @@ function computeNight(lat, lon, now, src){
     const at = new Date(Math.max(t, start.getTime()));
     const cloud = nightCloud(lat, lon, at);
     const blk = kpBlockAt(at);
-    // src.cal (päätös 166, Dev V11): kalibroitu % (ovalChance: p = avain B, pA = jyrkkä avain, raw = mallin oma).
+    // src.cal (päätös 166, Dev V11): kalibroitu % (ovalChance: p = avain B, pOld = vanha avain, raw = mallin oma).
     let aur = blk ? {...(oval ? (src.cal ? ovalChance(blk.kp, geo, at) : ovalVisibility(blk.kp, geo, at)) : kpVisibility(blk.kp, mlat)), kp: blk.kp, block: blk.t.getTime()} : null;
     if(src.cal && src.nowAur) aur = calBlendNow(aur, src.nowAur, at, now);   // kuluva tunti = Nyt-välilehden arvo
     const dark = darknessFactor(sunAltitude(at, lat, lon));
     const chance = (cloud && aur) ? visibilityIndex(aur.p, cloud.factor, dark) : null;
-    const chanceA = (cloud && aur && aur.pA != null) ? visibilityIndex(aur.pA, cloud.factor, dark) : null;
-    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt});
+    const chanceOld = (cloud && aur && aur.pOld != null) ? visibilityIndex(aur.pOld, cloud.factor, dark) : null;
+    hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceOld, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
   const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista

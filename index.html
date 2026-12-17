@@ -2562,7 +2562,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.549';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.550';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11395,11 +11395,11 @@ function guideAreasHTML(r){
     + '<p class="gd-note">' + escHtml(t('guide.area.stats', {n: r.models, c: fmtNum(r.cellKm, 1), s: fmtNum(guide.ms / 1000, 1)})) + '</p>';
 }
 function guideAreaDetailHTML(c){
-  const a = c.area, R = [], e = escHtml, row = (k, v, btn) => R.push('<tr><th>' + e(t(k)) + '</th><td>' + v + (btn || '') + '</td></tr>');
+  const a = c.area, R = [], e = escHtml, row = (k, v, btn, vars) => R.push('<tr><th>' + e(t(k, vars)) + '</th><td>' + v + (btn || '') + '</td></tr>');
   row('guide.area.t.drive', e(guideAreaDriveText(c)));
   row('guide.area.t.time', e(fmtClock(a.best.from) + '–' + fmtClock(a.best.to)));   // Paras aika = alueen selkein jakso aikaikkunassa
-  // 18.12.2026 (Pekka): koko selkeä aika parhaan tunnin ympärillä (vähintään tunti)
-  if(a.clear) row('guide.area.t.clear', e(fmtClock(a.clear.from) + '–' + fmtClock(a.clear.to) + ' (' + guideDur(Math.round((a.clear.to - a.clear.from) / 60e3)) + ')'));
+  // 18.12.2026 (Pekka): koko aika, jonka pilvisyysehto täyttyy, parhaan tunnin ympärillä (vähintään tunti)
+  if(a.clear) row('guide.area.t.clear', e(fmtClock(a.clear.from) + '–' + fmtClock(a.clear.to) + ' (' + guideDur(Math.round((a.clear.to - a.clear.from) / 60e3)) + ')'), '', {p: guideCloudPct()});   // 18.12. Pekka: ei "Selkeää" (raja voi olla 60 %)
   // KOKEILU 15.12.2026: yksi luku = mallien mediaanipilvisyys (alueen keskiarvo jakson ajalta); Säämallit-rivi = yksimielisyys sanana,
   // avautuu mallikohtaisiin alueen keskiarvoihin (PR 380).
   // 17.12.2026 (Pekka): Pilvisyys ja Säämallit yhdellä rivillä "38 % · Säämallit eri mieltä"; nuoli avaa mallikohtaiset alueen keskiarvot.

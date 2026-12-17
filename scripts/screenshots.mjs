@@ -3253,7 +3253,7 @@ const STATES = {
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
       route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
     if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
-    if(!(await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].some(x => x.textContent === t('guide.area.t.clear'))))) fail('Selkeää-rivi puuttuu');
+    if(!(await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].some(x => x.textContent === t('guide.area.t.clear', {p: guideCloudPct()}))))) fail('Pilvisyys enintään -rivi puuttuu');
     // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
     await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');

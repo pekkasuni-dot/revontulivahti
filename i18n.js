@@ -259,7 +259,7 @@ const I18N = {
     'guide.area.name': 'Alue {n}',
     'guide.area.title': 'Alueet',
     'guide.area.sub': "Säämallien mediaanipilvisyys enintään {p} % vähintään {w} ajan",   // 18.12.2026 (Pekka): kiinteä vähimmäisaika 1 h
-    'guide.area.t.clear': "Selkeää",
+    'guide.area.t.clear': "Pilvisyys enintään {p} %",
     'guide.area.row': "{d} · klo {a}–{b} · pilvisyys {p}\u00a0%",
     'guide.area.here': 'Olet alueella',
     'guide.area.none': "Valitulle ajalle ei löytynyt aluetta, jolla säämallien mediaanipilvisyys on enintään {p} % vähintään {w} ajan. Aja analyysi uudelleen myöhemmin.",
@@ -1121,7 +1121,7 @@ const I18N = {
     'guide.area.name': 'Area {n}',
     'guide.area.title': 'Areas',
     'guide.area.sub': "Median cloud cover of the weather models at most {p} % for at least {w}",   // 18.12.2026 (Pekka): kiinteä vähimmäisaika 1 h
-    'guide.area.t.clear': "Clear",
+    'guide.area.t.clear': "Cloud cover at most {p} %",
     'guide.area.row': "{d} · {a}–{b} · cloud cover {p}\u00a0%",
     'guide.area.here': 'You are in the area',
     'guide.area.none': "No area was found for the selected time where the median cloud cover of the weather models is at most {p} % for at least {w}. Run the analysis again later.",
@@ -1983,7 +1983,7 @@ const I18N = {
     'guide.area.name': '区域 {n}',
     'guide.area.title': '区域',
     'guide.area.sub': "天气模型云量中位数至少 {w} 内不超过 {p}%",   // 18.12.2026 (Pekka): kiinteä vähimmäisaika 1 h
-    'guide.area.t.clear': "晴朗时段",
+    'guide.area.t.clear': "云量不超过 {p}%",
     'guide.area.row': "{d} · {a}–{b} · 云量 {p}%",
     'guide.area.here': '你在该区域内',
     'guide.area.none': "在所选时间内未找到天气模型云量中位数不超过 {p}% 且持续至少 {w} 的区域。请稍后重新分析。",
@@ -2845,7 +2845,7 @@ const I18N = {
     'guide.area.name': 'Zona {n}',
     'guide.area.title': 'Zonas',
     'guide.area.sub': "Nubosidad mediana de los modelos meteorológicos de como máximo {p} % durante al menos {w}",   // 18.12.2026 (Pekka): kiinteä vähimmäisaika 1 h
-    'guide.area.t.clear': "Despejado",
+    'guide.area.t.clear': "Nubosidad de como máximo {p} %",
     'guide.area.row': "{d} · de {a} a {b} · nubosidad {p}\u00a0%",
     'guide.area.here': 'Estás en la zona',
     'guide.area.none': "No se encontró ninguna zona para el periodo elegido en la que la nubosidad mediana de los modelos meteorológicos sea como máximo {p} % durante al menos {w}. Vuelve a ejecutar el análisis más tarde.",
@@ -3707,7 +3707,7 @@ const I18N = {
     'guide.area.name': 'Zone {n}',
     'guide.area.title': 'Zones',
     'guide.area.sub': "Nébulosité médiane des modèles météo d'au plus {p} % pendant au moins {w}",   // 18.12.2026 (Pekka): kiinteä vähimmäisaika 1 h
-    'guide.area.t.clear': "Dégagé",
+    'guide.area.t.clear': "Nébulosité d'au plus {p} %",
     'guide.area.row': "{d} · de {a} à {b} · nébulosité {p}\u00a0%",
     'guide.area.here': 'Vous êtes dans la zone',
     'guide.area.none': "Aucune zone trouvée pour la période choisie où la nébulosité médiane des modèles météo est d'au plus {p} % pendant au moins {w}. Relancez l'analyse plus tard.",

@@ -202,7 +202,7 @@ async function napautusKysely(page, mode){
   const hg = await headCheck();
   if(!hg.back || hg.over.length) fail('Selitykset: takaisin-nuoli puuttuu tai peittää otsikon ' + JSON.stringify(hg));
   if(glTop.title !== 'Selitykset' || glTop.d < -2 || (glTop.d > 40 && glTop.st < glTop.sh - glTop.ch - 1) || !glTop.flash) fail('Selitykset-näkymä ei Bz (10 min) -kohdassa ' + JSON.stringify(glTop));
-  if(!gv.open || !gv.gl || gv.rep || !/(^|\|)Bz \(10 min\)(\||$)/.test(gv.h) || !/liukuva keskiarvo/.test(gv.txt) || !/herkkyysrajan/.test(gv.txt) || !gv.same || gv.exp !== 'true'
+  if(!gv.open || !gv.gl || gv.rep || !/(^|\|)Bz \(10 min\)(\||$)/.test(gv.h) || !/10 minuutin keskiarvo/.test(gv.txt) || !gv.same || gv.exp !== 'true'
     || gv.btn[0] < 44 || gv.btn[1] < 44 || gv.btn[2] < 0) fail('raportin selite ' + JSON.stringify(gv));
   await page.screenshot({path: page.__shot ? page.__shot('selite') : undefined}).catch(() => {});
   await page.click('#alertGlBack'); await page.waitForTimeout(150);
@@ -213,7 +213,7 @@ async function napautusKysely(page, mode){
   // Infoikkunan Selityksissä uusi kohta heti kaavion Bz-kohdan perässä; kaavion Bz-selite ennallaan.
   const gi = await page.evaluate(() => { renderGlossary(); const ids = [...document.querySelectorAll('#glBody .gl-sec')].map(x => x.dataset.gl);
     return {ids: ids.join(','), bz: document.querySelector('#glBody [data-gl="bz"] p').textContent}; });
-  if(!/,bz,bz10,bt,/.test(gi.ids) || !/^Bz – magneettikentän/.test(gi.bz)) fail('Selitykset ' + JSON.stringify(gi));
+  if(!/,bz,bz10,bt,/.test(gi.ids) || !/^Aurinkotuulen magneettikentän suunta/.test(gi.bz)) fail('Selitykset ' + JSON.stringify(gi));
   await page.evaluate(() => { alerts.sens = {now: 'h', bz: 'h'}; fbRenderTab(); });
   if(!list.startsWith('KohdeOma sijainti (viimeisin tunnettu), Testipaikka') || list.includes('Eihälytystä')) fail('raportin kohde väärin: ' + list);   // päätös 62: saman ruudun kohteet samalla sivulla
   // Tuore paikannus samassa ruudussa -> "Oma sijainti"; tuore sijainti toisessa ruudussa -> ei omaa sijaintia (vanha ruutu ei kelpaa)

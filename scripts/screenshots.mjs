@@ -3247,6 +3247,14 @@ const STATES = {
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
       return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // 17.12.2026 (Pekka): Pilvisyys + yksimielisyys samalla rivillä (ei erillistä Säämallit-riviä), ajoajassa ei n.-sanaa, Navigate lasinappina
+    const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('th')].map(x => x.textContent);
+      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.cloud'));
+      const nb = d.parentElement.querySelector('.gd-navb'), cs = getComputedStyle(nb);
+      return {clear: ths.includes(t('guide.t.clear')), cloud: tr ? tr.querySelector('td').textContent : null, tog: !!(tr && tr.querySelector('.gd-mtog')),
+        est: t('guide.area.driveEst', {t: 'X'}), nbH: Math.round(nb.getBoundingClientRect().height), nbBorder: cs.borderTopWidth, v11: document.documentElement.classList.contains('v11')}; });
+    if(row1.clear || !row1.tog || !/ % · /.test(row1.cloud || '') || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
+    if(row1.v11 && (row1.nbH !== 44 || row1.nbBorder !== '0px')) fail('Navigate-lasinappi ' + JSON.stringify(row1));
     // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
     const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];
       guideSelect(i === 1 ? 0 : 0);
@@ -4681,10 +4689,23 @@ async function liukunapit(page, on){
   await page.mouse.move(run.x + run.width * .4, run.y + run.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
   const pr = await page.evaluate(() => ({press: $('guideRun').classList.contains('gb-press'), tr: getComputedStyle($('guideRun')).transform}));
   await shot('analysoi-painettu');
-  await page.mouse.up(); await page.waitForTimeout(100);
+  await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(100);   // irrotus napin ulkopuolella: ei analyysiä
   if(on && (!pr.press || pr.tr === 'none')) fail('Analysoi ei painu ' + JSON.stringify(pr));
   if(!on && pr.press) fail('1.0:ssa Analysoi painuu');
-  if(on && !(await page.evaluate(() => window.__hap)).includes('impact')) fail('Analysoi ei anna iskua');
+  // Vahvista lähtöpaikka (17.12. ilta): sama lasinappi kuin Analysoi.
+  await page.click('#guideStartSeg button:nth-of-type(2)'); await page.waitForTimeout(600);
+  if(await page.evaluate(() => $('guidePick').hidden)) fail('kartalta valinta ei auennut');
+  const ok = await (await page.$('#guidePickOk')).boundingBox();
+  await page.mouse.move(ok.x + ok.width * .5, ok.y + ok.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
+  const pk = await page.evaluate(() => ({press: $('guidePickOk').classList.contains('gb-press'), h: Math.round($('guidePickOk').offsetHeight)}));
+  await shot('kartalta-painettu');
+  await page.evaluate(() => { const b = $('guidePickOk'); b.classList.remove('gb-press'); });
+  await page.mouse.move(5, 5); await page.mouse.up();
+  if(on && (!pk.press || pk.h !== 44)) fail('Vahvista-nappi ei lasinappi ' + JSON.stringify(pk));
+  if(!on && pk.press) fail('1.0:ssa Vahvista-nappi painuu');
+  // Isku kuten X (installHaptics click): Analysoi ja Vahvista samassa valitsimessa -> tarkistetaan Vahvista-napin klikkauksella.
+  await page.evaluate(() => { window.__hap = []; }); await page.click('#guidePickOk'); await page.waitForTimeout(150);
+  if(on && !(await page.evaluate(() => window.__hap)).includes('impact')) fail('Vahvista-napista ei iskua');
   console.log('    liukunapit ' + (on ? 'päällä' : 'pois') + ': info ' + infoH + ' px, guide ' + gH + ' px, painallus ' + JSON.stringify(pr));
 }
 

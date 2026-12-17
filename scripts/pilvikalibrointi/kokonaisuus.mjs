@@ -26,7 +26,7 @@ for(const l of lines.slice(1)){
   const a = g('asema'), lat = +g('lat'), lon = +g('lon'), t = new Date((+g('t') + 1800) * 1000);
   geo[a] ||= C.ovalGeo(lat, lon);
   const ch = C.ovalChance(kp, geo[a], t);
-  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), Imax: +g('Imax'), sun: +g('sun'), kp, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
+  rows.push({a, t0: +g('t'), okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), Imax: +g('Imax'), sun: +g('sun'), kp, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
 }
 const BINS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 80, 101];
 const out = {tunteja: rows.length, ehdokkaat: {}, selkea: null};
@@ -117,4 +117,23 @@ out.heikot = {
   kp_alle1: bg(Q18.filter(r => r.kp < 1).map(r => r.Imax)), kp_1_tai_yli: bg(Q18.filter(r => r.kp >= 1).map(r => r.Imax)),
   R_0_5: bg(Q18.filter(r => r.Rmax < 5).map(r => r.Imax)), R_5_15: bg(Q18.filter(r => r.Rmax >= 5).map(r => r.Imax)),
 };
+// Nyt-välilehti (Pekka 17.12.): kalibroitu OVATION (CAL.nyt, calNow) vs. kamera 1000 R, selkeät kuuttomat tunnit.
+// NOAA-% = itse laskettu OVATION Prime 2010 -historia (scripts/ovation-historia/, isotoninen muunnos NOAA:n asteikolle).
+{
+  const zlib = await import('node:zlib');
+  const u = new URL('../../docs/raportit/pilvikalibrointi/ovation-kil-sod.csv.gz', import.meta.url);
+  if(fs.existsSync(u)){
+    const ov = new Map();
+    for(const l of zlib.gunzipSync(fs.readFileSync(u)).toString().trim().split('\n').slice(1)){ const [a, t, n] = l.split(','); ov.set(a + t, +n); }
+    out.nyt = {};
+    for(const a of ['KIL', 'SOD']){
+      const L = rows.filter(r => r.a === a && r.okta <= 1 && ov.has(a + r.t0)).map(r => ({...r, noaa: ov.get(a + r.t0)}));
+      out.nyt[a] = {
+        kalibroitu_1000: rel(L, r => C.calNow(r.noaa) / 100 * r.dark, r => r.seen1000),
+        noaa_suoraan_1000: rel(L, r => r.noaa / 100 * r.dark, r => r.seen1000),
+        tanaan_yona_1000: rel(L, r => r.p0 / 100 * r.dark, r => r.seen1000),
+      };
+    }
+  }
+}
 console.log(JSON.stringify(out, null, 1));

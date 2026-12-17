@@ -3220,16 +3220,25 @@ const STATES = {
     const dev = await page.evaluate(() => ({row: !!document.getElementById('guideModeRow'), areas: guideAreasOn(), need: !!document.getElementById('guideNeedRow')}));
     if(dev.row || !dev.areas || dev.need) fail('Kehittäjä-rivit ' + JSON.stringify(dev));
     await page.click('#guideBtn'); await page.waitForTimeout(450);
-    const form = await page.evaluate(() => ({watch: !$('guideWatchBox').hidden && $('guideWatchSeg').querySelectorAll('button').length, places: !$('guidePlacesBox').hidden}));
-    if(form.watch !== 3 || form.places) fail('syötteet ' + JSON.stringify(form));
+    // 18.12.2026 (Pekka): ei tarkkailuajan valintaa (kiinteä 1 h)
+    const form = await page.evaluate(() => ({watch: !!document.getElementById('guideWatchSeg'), places: !$('guidePlacesBox').hidden}));
+    if(form.watch || form.places) fail('syötteet ' + JSON.stringify(form));
     await shot('syotteet');
     await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    // Skannausanimaatio (päätös 172 jatko): pyyhkäisy ja hilapisteet näkyvät, sitten lopputila ilman niitä
+    await page.waitForTimeout(700);
+    const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
+      return {anim: !!guideAnim, dots: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, clear: guide.res.dots.filter(d => d.clear).length}; });
+    if(!an.anim || !an.dots || an.sweep !== 1 || !an.clear) fail('skannaus ' + JSON.stringify(an));
+    await shot('skannaus');
+    await page.waitForFunction(() => !guideAnim, null, {timeout: 6000}).catch(() => fail('animaatio ei päättynyt'));
     await page.waitForTimeout(500);
     const r = await page.evaluate(() => { const r = guide.res, f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
       return {mode: r.mode, n: r.areas.length, iso: !!r.iso, est: r.est, rows: document.querySelectorAll('#guideReport .gd-item').length, mk: guide.markers.length,
         fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
     if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
+    if(await page.evaluate(() => map.getSource('guide-areas')._data.features.some(x => x.properties.kind === 'dot' || x.properties.kind === 'sweep'))) fail('skannauksen pisteet jäivät');
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     if(!(await page.evaluate(() => !!guide.land && typeof guideLandFn(guideOrigin()) === 'function'))) fail('maa-aluetta (kuntarajat) ei ladattu');
     // KOKEILU 15.12.2026: mallien mediaanipilvisyys ja yksimielisyys jokaisella alueella; tuntinauhaa ei ole (hylätty)
@@ -3244,6 +3253,7 @@ const STATES = {
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
       route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
     if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
+    if(!(await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].some(x => x.textContent === t('guide.area.t.clear', {p: guideCloudPct()}))))) fail('Pilvisyys enintään -rivi puuttuu');
     // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
     await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
@@ -4683,7 +4693,7 @@ async function liukunapit(page, on){
   if(on && gH !== infoH) fail('Guiden segmentti ' + gH + ' px, Info ' + infoH + ' px');
   if(!on && gH <= infoH) fail('1.0:ssa Guiden segmentti ei 50 px (' + gH + ')');
   // Napautusalue >= 44 px myös kapeassa segmentissä (::after).
-  const tap = await page.evaluate(() => { const b = document.querySelector('#guideWatchSeg button'), r = b.getBoundingClientRect(), y = r.top - 6;   // päätös 172: Alueet-tila ainoa
+  const tap = await page.evaluate(() => { const b = document.querySelector('#guideStartSeg button'), r = b.getBoundingClientRect(), y = r.top - 6;   // päätös 172: Alueet-tila ainoa, tarkkailuaika kiinteä
     return document.elementFromPoint(r.left + r.width / 2, y) === b; });
   if(on && !tap) fail('segmentin napautusalue alle 44 px');
   // Täyttö

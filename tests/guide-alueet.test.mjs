@@ -204,3 +204,30 @@ test('paras jakso: kattavimman jakson tasapelissä aikaisin; lähtöpaikka aluee
   assert.ok(a.here);
   assert.ok(a.best.from.getHours() < 20, 'paras jakso ' + a.best.from);
 });
+
+test('skannauksen pisteet (päätös 172 jatko): suunta pohjoisesta myötäpäivään, selkeät merkitty, harvennus', () => {
+  // itä (lon > lähtö) selkeä, länsi pilvessä
+  const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, src((lat, lon) => lon > ROV.lon + 0.1 ? 0 : 100), null);
+  assert.equal(r.kind, 'ok');
+  assert.ok(r.dots.length > 50 && r.dots.length <= A.GUIDE_AREA.dotMax * 1.3, 'pisteitä ' + r.dots.length);
+  assert.ok(r.dotKm >= A.GUIDE_AREA.cellKm);
+  for(const d of r.dots){
+    assert.ok(d.b >= 0 && d.b < 360);
+    if(d.lon > ROV.lon + 0.3) assert.ok(d.b > 0 && d.b < 180, 'itä ' + d.b);
+    if(d.lon < ROV.lon - 0.3) assert.ok(d.b > 180, 'länsi ' + d.b);
+    if(d.lon < ROV.lon) assert.equal(d.clear, 0);
+  }
+  assert.ok(r.dots.some(d => d.clear === 1));
+  const n = r.dots.find(d => Math.abs(d.lon - ROV.lon) < 0.01 && d.lat > ROV.lat + 0.2);
+  if(n) assert.ok(n.b < 1 || n.b > 359, 'pohjoinen ' + n.b);
+});
+
+test('Selkeää-aika (Pekka 18.12.2026): parhaan tunnin ympärillä koko selkeä jakso', () => {
+  // selkeää klo 20–24 puhelimen aikaa, muuten pilvessä
+  const c = (lat, lon, at) => { const h = (new Date(at).getHours() + 24 - 12) % 24 + 12; return h >= 20 && h < 24 ? 0 : 100; };
+  const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, src(c), null);
+  assert.ok(r.areas.length >= 1);
+  const a = r.areas[0], mins = (a.clear.to - a.clear.from) / 60e3;
+  assert.ok(a.clear.from <= a.best.from && a.clear.to >= a.best.to);
+  assert.ok(mins >= 150 && mins <= 240, 'selkeää ' + mins + ' min');
+});

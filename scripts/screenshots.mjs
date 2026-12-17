@@ -4011,6 +4011,28 @@ const STATES = {
     if(!(await page.evaluate(() => GLOSSARY.filter(glShown).some(g => g.id === 'best')))) fail('Paras aika -selitys puuttuu');
     console.log('v11-paalla: OK');
   },
+  // Päätös 170 (17.12.2026, V11): kalibroidun Mahdollisuuden luokat 10 / 20 / 50 ja Nyt-tulkintalauseet.
+  'paatos-170': async page => {
+    const fail = m => { throw new Error('paatos-170: ' + m); };
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(300);
+    // [selkeän taivaan %, pilvisyys %, pilvien läpäisy, odotettu avain]
+    const cases = [[80, 0, 1, 'good'], [35, 0, 1, 'mid'], [80, 50, 0.4, 'midCloudy'], [45, 71, 0.38, 'cloudy'], [12, 0, 1, 'weak'], [50, 0, 1, 'good'], [20, 0, 1, 'mid'], [19, 0, 1, 'weak']];
+    for(const [p, cl, f, want] of cases){
+      const r = await page.evaluate(([p, cl, f]) => {
+        window._ap = window._ap || auroraProbAt; window._cp = window._cp || cloudGridPctAt; window._cf = window._cf || cloudVisibilityFactorAt;
+        auroraProbAt = () => ({p, raw: p / 3, est: false}); cloudGridPctAt = () => cl; cloudVisibilityFactorAt = () => f;
+        renderNow(); return {idx: state.nowIdx, txt: $('nowVerdict').textContent, lo: $('idxNum').classList.contains('lo')};
+      }, [p, cl, f]);
+      const exp = await page.evaluate(k => t('info.verdict.' + k), want);
+      console.log('Nyt', p, cl, '->', r.idx, '%', want, r.lo ? '' : '[vihreä]'); // raja = CAL_CLASSES.good 50
+      if(r.txt !== exp) fail(p + '/' + cl + ': odotettiin ' + want + ', saatiin "' + r.txt + '"');
+      if(r.lo !== (r.idx < 50)) fail('vihreä korostus väärin luvulla ' + r.idx);
+      if(want === 'cloudy') await page.screenshot({path: page.__shot('nyt-pilvet')});
+      if(want === 'midCloudy') await page.screenshot({path: page.__shot('nyt-kohtalainen-pilvet')});
+      if(want === 'good' && p === 80) await page.screenshot({path: page.__shot('nyt-hyva')});
+    }
+  },
   'paatos-122': async page => {
     const fail = m => { throw new Error('paatos-122: ' + m); };
     const scrub = async (sel, frac = 0.45) => {
@@ -4046,11 +4068,11 @@ const STATES = {
         if(!n || n.kind !== 'ok' || !n.hours || !n.hours.length) return n;
         const H = n.hours, i = Math.min(2, H.length - 1), j = Math.min(i + 2, H.length - 1), P = window._P;
         n.max = P[k];
-        n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= AuroraCore.OVAL_CLASSES.mid, peaks: [i + 1]};
+        n.best = {...(n.best || {}), runs: [{from: H[i].t, to: H[j].t}], max: P[k], good: P[k] >= AuroraCore.CAL_CLASSES.good, peaks: [i + 1]};
         return n;
       });
     });
-    for(const [name, P, want] of [['hyva-paras', [85, 50, 5, 30, 90, 40, 3], 'good'], ['kohtalainen-paras', [55, 30, 5, 30, 20, 40, 3], 'mid'], ['heikko-paras', [30, 20, 5, 30, 18, 40, 3], null], ['heikko-enintaan-hyva', [30, 20, 5, 30, 90, 40, 3], null]]){
+    for(const [name, P, want] of [['hyva-paras', [85, 50, 5, 30, 90, 40, 3], 'good'], ['kohtalainen-paras', [45, 30, 5, 30, 20, 40, 3], null], ['heikko-paras', [30, 20, 5, 30, 18, 40, 3], null], ['heikko-enintaan-hyva', [30, 20, 5, 30, 90, 40, 3], null]]){
       await page.evaluate(P => { window._P = P; renderWeek(); }, P);
       await page.waitForTimeout(300);
       const rows = await page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row[data-k]')].map(r => {
@@ -4612,7 +4634,7 @@ const VIEWS = typeof args.views === 'string'
 const SAFE_AREA = !args['no-safe-area'];
 const LANG = args.lang || 'fi';
 // --ilme (2026-10-27) ei enää vaikuta: Suni on ainoa ilme 2026-11-02 (päätös 31).
-const V11_STATES = new Set(['viikko-malli-vaihtuu', 'paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
+const V11_STATES = new Set(['viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

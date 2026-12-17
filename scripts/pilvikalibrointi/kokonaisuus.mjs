@@ -26,7 +26,7 @@ for(const l of lines.slice(1)){
   const a = g('asema'), lat = +g('lat'), lon = +g('lon'), t = new Date((+g('t') + 1800) * 1000);
   geo[a] ||= C.ovalGeo(lat, lon);
   const ch = C.ovalChance(kp, geo[a], t);
-  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), Imax: +g('Imax'), p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
+  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), Imax: +g('Imax'), sun: +g('sun'), kp, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
 }
 const BINS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 80, 101];
 const out = {tunteja: rows.length, ehdokkaat: {}, selkea: null};
@@ -91,4 +91,22 @@ for(const lim of [5, 10, 15, 20]){
 const raja = out.tausta_KIL['R<15'].p95;
 out.tausta_raja = raja;
 for(const th of [raja, 500, 1000, 2300]) out['sovellus_KIL_' + th] = rel(KC, r => r.p0 / 100 * r.dark, r => +(r.Imax >= th));
+// Lisäys 17.12. (Pekka): sama tiukemmalla pimeydellä (aurinko alle -12° ja -18°), ja heikkojen tasaisten revontulien arvio
+// hiljaisilla tunneilla: tausta magneettisen keskiyön ympärillä (MLT 21-03) vs. muut, ja Kp < 1 vs. Kp >= 1.
+const bg = L => ({n: L.length, p50: pct(L, 50), p90: pct(L, 90), p95: pct(L, 95)});
+out.pimeys = {};
+for(const s of [-6, -12, -18]){
+  const K = KC.filter(r => r.sun < s), Q = K.filter(r => r.Rmax < 15);
+  const raja2 = pct(Q.map(r => r.Imax), 95);
+  const v = {tunteja: K.length, tausta_R15: bg(Q.map(r => r.Imax)), raja95: raja2};
+  for(const th of [1000, raja2, 2300]) v['sovellus_' + th] = rel(K, r => r.p0 / 100 * r.dark, r => +(r.Imax >= th));
+  out.pimeys['aurinko<' + s] = v;
+}
+const Q18 = KC.filter(r => r.sun < -12 && r.Rmax < 15);
+const yo = r => r.mlt >= 21 || r.mlt < 3;
+out.heikot = {
+  mlt_21_03: bg(Q18.filter(yo).map(r => r.Imax)), mlt_muu: bg(Q18.filter(r => !yo(r)).map(r => r.Imax)),
+  kp_alle1: bg(Q18.filter(r => r.kp < 1).map(r => r.Imax)), kp_1_tai_yli: bg(Q18.filter(r => r.kp >= 1).map(r => r.Imax)),
+  R_0_5: bg(Q18.filter(r => r.Rmax < 5).map(r => r.Imax)), R_5_15: bg(Q18.filter(r => r.Rmax >= 5).map(r => r.Imax)),
+};
 console.log(JSON.stringify(out, null, 1));

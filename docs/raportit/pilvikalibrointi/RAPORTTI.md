@@ -118,3 +118,17 @@ Sovellus vs. kamera (1662 h), havaittu osuus luokittain:
 | Brier | 0,160 | 0,146 | 0,145 | 0,151 |
 
 Johtopäätös: taustasta johdettu raja (~1200 R) ja 1000 R antavat lähes saman tuloksen ja parhaan osuvuuden. 500 R on taustakohinan tasolla (laskisi tähtitaivaankin "revontuliksi").
+
+## Lisätarkistus 17.12. (3): tiukempi pimeys ja heikot revontulet
+
+Hiljaisten tuntien (R < 15) tausta, KIL selkeät kuuttomat:
+
+| Aurinko | hiljaisia h | mediaani | 90 % | 95 % | Brier 1000 R | Brier 95 %-raja | Brier 2300 R |
+|---|---|---|---|---|---|---|---|
+| < −6° | 185 | 292 R | 761 R | 1231 R | 0,146 | 0,145 | 0,151 |
+| < −12° | 184 | 292 R | 761 R | 1231 R | 0,145 | 0,144 | 0,152 |
+| < −18° | 152 | 290 R | 800 R | 1292 R | 0,145 | 0,146 | 0,158 |
+
+Tausta ei muutu pimeyden rajasta (kamerakuvia on käytännössä vain hyvin pimeältä ajalta). Raja 1000–1300 R pysyy.
+
+Heikot revontulet hiljaisilla tunneilla (aurinko < −12°): mediaani on kaikissa ryhmissä ~300 R, mutta yläpää on korkeampi magneettisen keskiyön ympärillä (MLT 21–03: 90 % 976 R, 95 % 1366 R) kuin muulloin (618 / 761 R), ja korkeampi kun R 5–15 kuin R < 5 (95 %: 1292 vs. 754 R). Osa "taustan" 800–1300 R:n huipuista on siis todennäköisesti heikkoja revontulia, joita magnetometri ei näe. Puhdas tausta ilman niitä on ~300 R, yläpää ~750 R.

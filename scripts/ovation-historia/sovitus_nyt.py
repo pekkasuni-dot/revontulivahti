@@ -112,5 +112,22 @@ for avain in ('A', 'B'):
                                     ilta=round(float(logist(np.log1p(n), **{k: s[f'{avain}_ilta'][k] for k in ('k', 'x50', 'pmax')})), 3),
                                     aamu=round(float(logist(np.log1p(n), **{k: s[f'{avain}_aamu'][k] for k in ('k', 'x50', 'pmax')})), 3))
                                for n in (0, 1, 2, 3, 5, 7, 10, 15, 20, 30, 50)]
+# CAL.nyt-taulukko (aurora-core.js): havaittu osuus jokaiselle NOAA-kokonaisluvulle 2..26 (26 = 26 tai yli), %.
+# 0 ja 1 = OLETUS 0,5 ja 0,75 × arvo 2 %:ssa (historiamuunnos ei tuota alle 2 %:ia). Monotonisuus pakotetaan (PAVA).
+def pava(v, w):
+    v, w = list(map(float, v)), list(map(float, w)); blk = [[v[0], w[0], 1]]
+    for a, b in zip(v[1:], w[1:]):
+        blk.append([a, b, 1])
+        while len(blk) > 1 and blk[-2][0] > blk[-1][0]:
+            x, y = blk.pop(), blk.pop(); blk.append([(x[0] * x[1] + y[0] * y[1]) / (x[1] + y[1]), x[1] + y[1], x[2] + y[2]])
+    return [b[0] for b in blk for _ in range(b[2])]
+nv = np.minimum(D['noaa'].to_numpy(), 26)
+tulos['cal_nyt'] = {}
+for avain in ('A', 'B'):
+    y = D[avain].to_numpy(dtype=float)
+    ka, n = [y[nv == k].mean() for k in range(2, 27)], [int((nv == k).sum()) for k in range(2, 27)]
+    m = pava(ka, n)
+    tulos['cal_nyt'][avain] = [round(100 * m[0] * 0.5, 1), round(100 * m[0] * 0.75, 1)] + [round(100 * x, 1) for x in m]
+    tulos['cal_nyt'][avain + '_n'] = n
 json.dump(tulos, open(out, 'w'), ensure_ascii=False, indent=1)
 print(json.dumps({k: tulos[k] for k in ('n', 'brier', 'kayra_A', 'kayra_B')}, ensure_ascii=False)[:3000])

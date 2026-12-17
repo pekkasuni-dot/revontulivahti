@@ -29,6 +29,7 @@ AURINKO_PIMEA = -6.0                                 # sama raja kuin sovellukse
 KAMERAT = ['KIL', 'ABK', 'SOD']
 KAYRA_ASEMAT = ['KIL', 'ABK']                        # SOD:n kirkkaudesta puuttuu taustan vähennys -> vain vertailuun
 NOLLA_KATKO_H = 12
+KUUTON = bool(os.environ.get('KUUTON'))                # käyrän sovitus vain kuuttomista minuuteista
 TUNNIT = os.environ.get('TUNNIT')                    # polku: tuntirivit CSV:ksi (ei repoon)
 
 
@@ -120,6 +121,22 @@ def aurinko_korkeus(ts, lat, lon):
     return np.degrees(np.arcsin(np.sin(la) * np.sin(dec) + math.cos(la) * np.cos(dec) * np.cos(ha)))
 
 
+def kuu(ts, lat, lon):
+    """Kuun korkeus (astetta) ja valaistu osuus, sama kaava kuin aurora-core.js moonPos."""
+    r = math.pi / 180
+    d = ts / 86400.0 - 10957.5
+    L, M, F = r * (218.316 + 13.176396 * d), r * (134.963 + 13.064993 * d), r * (93.272 + 13.229350 * d)
+    l, b, e = L + r * 6.289 * np.sin(M), r * 5.128 * np.sin(F), r * 23.4397
+    ra = np.arctan2(np.sin(l) * math.cos(e) - np.tan(b) * math.sin(e), np.cos(l))
+    dec = np.arcsin(np.sin(b) * math.cos(e) + np.cos(b) * math.sin(e) * np.sin(l))
+    H = r * (280.16 + 360.9856235 * d + lon) - ra
+    alt = np.arcsin(math.sin(r * lat) * np.sin(dec) + math.cos(r * lat) * np.cos(dec) * np.cos(H))
+    g = r * (357.529 + 0.98560028 * d)
+    Ls = 280.459 + 0.98564736 * d + 1.915 * np.sin(g) + 0.020 * np.sin(2 * g)
+    dl = ((l / r - Ls) % 360 + 360) % 360
+    return alt / r, (1 - np.cos(np.arccos(np.cos(b) * np.cos(dl * r)))) / 2
+
+
 def mlt(ts, glon):
     """Magneettinen paikallisaika, likiarvo Fennoskandialle: MLT ~ paikallinen aurinkoaika + 1 h
     (magneettinen keskiyö ~21.30 UT Kilpisjärvellä). Tarkkuus ~0,5 h riittää ilta/aamu-jakoon."""
@@ -204,6 +221,9 @@ for a in KAMERAT:
         Im = Im - q5
     Im = np.maximum(Im, 0)
     m = np.isfinite(Rm) & np.isfinite(Im)
+    if KUUTON:  # vain kuuttomat minuutit (kuu laskenut tai alle 25 % valaistu): kuunvalo nostaa kirkkautta lähellä 1000 R:ää
+        malt, mill = kuu(mins.astype(float), glat, glon)
+        m &= (malt < 0) | (mill < 0.25)
     kamera_min.append(pd.DataFrame(dict(asema=a, t=mins[m], R=Rm[m], I=Im[m], mlt=mlt(mins[m], glon))))
     asemat[a] = dict(glat=glat, glon=glon, maglat=float(hr.get('MAG latitude (deg)', 'nan')), kamera_minuutit=int(m.sum()),
                      kamera_jakso=f"{np.datetime64(int(mins[0]), 's')} - {np.datetime64(int(mins[-1]), 's')}",
@@ -213,7 +233,7 @@ for a in KAMERAT:
 
 K = pd.concat(kamera_min, ignore_index=True)
 K['aamu'] = (K.mlt >= AAMU_MLT) & (K.mlt < 12)
-tulos = dict(asetukset=dict(RAJA_R=RAJA_R, kynnys=KYNNYS, kynnys_oletus=KYNNYS_OLETUS, aamu_mlt=AAMU_MLT,
+tulos = dict(asetukset=dict(RAJA_R=RAJA_R, kuuton=KUUTON, kynnys=KYNNYS, kynnys_oletus=KYNNYS_OLETUS, aamu_mlt=AAMU_MLT,
                             aurinko_pimea=AURINKO_PIMEA), asemat=asemat, kayrat={}, luokittain={}, herkkyys={})
 
 

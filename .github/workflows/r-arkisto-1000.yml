@@ -17,7 +17,7 @@ jobs:
           set -a; . .github/r-arkisto-1000.env; set +a
           pip install -q numpy pandas scipy pyarrow 2>&1 | tail -1
           mkdir -p docs/raportit/r-arkisto-1000
-          ASEMAT="KIL ABK SOD" VAIN_KAYRAT=1 RAJA_R=1000 OUT_DIR=docs/raportit/r-arkisto-1000 bash scripts/r-arkisto/ajo.sh
+          ASEMAT="KIL ABK SOD" VAIN_KAYRAT=1 KUUTON=1 RAJA_R=1000 OUT_DIR=docs/raportit/r-arkisto-1000 bash scripts/r-arkisto/ajo.sh
       - name: Tulokset haaraan
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"

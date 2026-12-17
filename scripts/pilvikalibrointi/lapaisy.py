@@ -160,7 +160,8 @@ for a in ASEMAT:
     log(a, 'kameraminuutteja', len(mins))
     # Tunnit, joille kameraa >= 45 min.
     hr = mins // 3600
-    d = pd.DataFrame(dict(h=hr, seen=Im >= RAJA_R, I=Im)).groupby('h').agg(n=('I', 'size'), seen=('seen', 'max'),
+    d = pd.DataFrame(dict(h=hr, seen=Im >= RAJA_R, s1000=Im >= 1000, I=Im)).groupby('h').agg(n=('I', 'size'), seen=('seen', 'max'),
+                                                                         seen1000=('s1000', 'max'),
                                                                          frac=('seen', 'mean'), Imax=('I', 'max'))
     d = d[d.n >= 45]
     hs = d.index.to_numpy(np.int64) * 3600
@@ -181,7 +182,7 @@ for a in ASEMAT:
     mltv = ((mid % 86400) / 3600.0 + glon / 15.0 + 1.0) % 24
     kpv = kp.reindex((mid // 10800) * 10800).to_numpy(float) if kp is not None else np.full(len(hs), np.nan)
     H.append(pd.DataFrame(dict(asema=a, t=hs, lat=glat, lon=glon, n=d.n.to_numpy(), seen=d.seen.to_numpy().astype(int),
-                               frac=d.frac.to_numpy(), Rmax=Rmax, sun=sun, moon=malt, moonill=mill, o0=o0, o1=o1,
+                               frac=d.frac.to_numpy(), seen1000=d.seen1000.to_numpy().astype(int), Imax=d.Imax.to_numpy(), Rmax=Rmax, sun=sun, moon=malt, moonill=mill, o0=o0, o1=o1,
                                mlt=mltv, kp=kpv)))
     del mins, Im, r, blk
 H = pd.concat(H, ignore_index=True)

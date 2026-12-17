@@ -19,13 +19,14 @@ const rows = [];
 for(const l of lines.slice(1)){
   const c = l.split(','), g = k => c[ix[k]];
   const o0 = +g('o0'), o1 = +g('o1'), kp = +g('kp');
-  if(!(o0 <= 8 && o1 <= 8) || !Number.isFinite(kp) || g('o0') === '' || g('kp') === '') continue;
+  // Korjaus 17.12.: tyhjä kenttä (+'' = 0) luettiin selkeäksi -> kaikki kolme vaaditaan.
+  if(g('o0') === '' || g('o1') === '' || g('kp') === '' || !(o0 <= 8 && o1 <= 8) || !Number.isFinite(kp)) continue;
   const moon = +g('moon'), ill = +g('moonill');
   if(!(moon < 0 || ill < 0.25)) continue;   // sama kuuton-rajaus kuin lapaisy.py:n päätuloksessa
   const a = g('asema'), lat = +g('lat'), lon = +g('lon'), t = new Date((+g('t') + 1800) * 1000);
   geo[a] ||= C.ovalGeo(lat, lon);
   const ch = C.ovalChance(kp, geo[a], t);
-  rows.push({a, okta: (o0 + o1) / 2, p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
+  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
 }
 const BINS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 80, 101];
 const out = {tunteja: rows.length, ehdokkaat: {}, selkea: null};
@@ -55,4 +56,26 @@ out.selkea = run(rows.filter(r => r.okta <= 1), cand.nykyinen);
 // Asemittain: SOD:n kamerakirkkaudesta puuttuu taustan vähennys (käyrä B sovitettiin vain KIL+ABK:sta) -> KIL on vertailukelpoisin.
 for(const a of ['KIL', 'SOD']) out['selkea_' + a] = run(rows.filter(r => r.okta <= 1 && r.a === a), cand.nykyinen);
 out.pilvinen_7_8 = run(rows.filter(r => r.okta >= 7), [[0, 1], [100, 1]]);   // jos pilvet eivät vaikuttaisi lainkaan
+
+// Vastausavain B itse (Pekka 17.12.): käyrä B tunnin suurimmalla R:llä (kuten Kp-sovituksessa) vs. näkyikö jokin minuutti, selkeät
+// kuuttomat tunnit. Rajat 2300 R (B_ilta / B_aamu) ja 1000 R (herkkyys '1000', ei ilta/aamu-jakoa). Lisäksi sovelluksen prosentti vs. 1000 R.
+const RT = JSON.parse(fs.readFileSync(new URL('../../docs/raportit/r-arkisto/tulokset.json', import.meta.url)));
+const logi = (f, R) => f.pmax / (1 + Math.exp(-(Math.log(Math.max(R, 0.5)) - Math.log(f.R50)) / f.leveys_ln));
+const rel = (list, pf, of) => {
+  const bins = BINS.slice(0, -1).map((b, i) => ({alue: `${b}-${BINS[i + 1]}`, n: 0, ennuste: 0, havaittu: 0}));
+  let brier = 0;
+  for(const r of list){ const p = pf(r), o = of(r); brier += (p - o) ** 2;
+    const b = bins[BINS.findIndex((x, i) => 100 * p >= x && 100 * p < BINS[i + 1])]; b.n++; b.ennuste += p; b.havaittu += o; }
+  for(const b of bins){ b.ennuste = b.n ? +(100 * b.ennuste / b.n).toFixed(1) : null; b.havaittu = b.n ? +(100 * b.havaittu / b.n).toFixed(1) : null; }
+  return {n: list.length, brier: +(brier / list.length).toFixed(4), luotettavuus: bins};
+};
+out.avain_B = {};
+for(const a of ['KIL', 'SOD']){
+  const L = rows.filter(r => r.okta <= 1 && r.a === a && Number.isFinite(r.Rmax));
+  out.avain_B[a] = {
+    B_2300: rel(L, r => logi(RT.kayrat[r.mlt >= 5 && r.mlt < 12 ? 'B_aamu' : 'B_ilta'], r.Rmax), r => r.seen),
+    B_1000: rel(L, r => logi(RT.herkkyys['1000'], r.Rmax), r => r.seen1000),
+    sovellus_1000: rel(L, r => r.p0 / 100 * r.dark, r => r.seen1000),
+  };
+}
 console.log(JSON.stringify(out, null, 1));

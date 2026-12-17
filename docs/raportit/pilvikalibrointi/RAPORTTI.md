@@ -70,3 +70,26 @@ mittarista (hajavalo pilven alla), ei pilvien todellisesta vaikutuksesta näkymi
 - Vain kaksi asemaa (magneettinen leveys 64–66°). Mitattu Kp = täydellinen ennuste (koskee kohtaa 4).
 - Kohdan 4 ennusteen ja havainnon määritelmät eroavat hieman: käyrä B = minuutin todennäköisyys tunnin suurimmalla R:llä, havainto =
   näkyikö jokin minuutti. Ero nostaisi havaittua, ei laskisi, joten alapään liian suuri prosentti on todellinen.
+
+## Lisätarkistus 17.12.: onko vika vastausavaimessa B vai Kp-sovituksessa?
+
+Kilpisjärvi, selkeät kuuttomat tunnit (1662 h), havainto = näkyikö jokin tunnin minuutti rajan yli. Puuttuvan pilvihavainnon bugi
+korjattu (`kokonaisuus.mjs`: tyhjä kenttä luettiin selkeäksi). `kokonaisuus.json` -> `avain_B`.
+
+| ennuste | B, 2300 R | sovellus, 2300 R | sovellus, 1000 R |
+|---|---|---|---|
+| 0–15 % | 1 % | – | – |
+| 15–20 % | 10 % | 0 % (17 h) | 0 % (17 h) |
+| 20–30 % | 10 % | 3 % | 12 % |
+| 30–40 % | 26 % | 3 % | 17 % |
+| 40–50 % | 25 % | 17 % | 34 % |
+| 50–60 % | 45 % | 44 % | 62 % |
+| 60–80 % | 65 % | 74 % | 88 % |
+| 80–100 % | 96 % | 95 % | 98 % |
+
+- Avain B on kohtuullinen: välillä 20–50 % se on noin 1,5–2,5 kertaa liian suuri, ääripäät osuvat. Se ei yksin selitä virhettä.
+- Suurin virhe on Kp-sovituksessa: Kilpisjärvellä sovelluksen 20–40 % vastaa 3 %:a, vaikka B samoissa olosuhteissa antaa noin 10–25 %.
+  Sovitus on tehty 11 aseman keskiarvona, ja Kp:n 3 tunnin jakso ei erottele tunteja.
+- Kirkkausraja muuttaa kuvaa paljon: 1000 R:n rajalla (klassinen paljaan silmän raja) sovelluksen prosentti on lähellä oikeaa, vain
+  hieman liian loiva (alapää liian suuri, yläpää liian pieni).
+- Sodankylä: kaikki osumat selvästi pienempiä (taustan vähennys puuttuu lähdedatasta), ei käytetä johtopäätöksiin.

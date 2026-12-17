@@ -77,6 +77,13 @@ for(const a of ['KIL', 'SOD']){
     B_1000: rel(L, r => logi(RT.herkkyys['1000'], r.Rmax), r => r.seen1000),
     sovellus_1000: rel(L, r => r.p0 / 100 * r.dark, r => r.seen1000),
   };
+  // Pekan päätös 17.12.: 1000 R. Ilta/aamu-käyrät rajalla 1000 R (analyysi.py VAIN_KAYRAT), kuun kanssa ja kuuttomista minuuteista.
+  for(const [nimi, f] of [['B1000_kuu_mukana', 'tulokset-kuu-mukana.json'], ['B1000_kuuton', 'tulokset.json']]){
+    const u = new URL('../../docs/raportit/r-arkisto-1000/' + f, import.meta.url);
+    if(!fs.existsSync(u)) continue;
+    const K = JSON.parse(fs.readFileSync(u)).kayrat;
+    out.avain_B[a][nimi] = rel(L, r => logi(K[r.mlt >= 5 && r.mlt < 12 ? 'B_aamu' : 'B_ilta'], r.Rmax), r => r.seen1000);
+  }
 }
 // Taustataso (Pekka 17.12.): "revontulia on taivaalla" = kamera erottaa ne taustasta. Kilpisjärvi (tausta vähennetty lähdedatassa),
 // selkeät kuuttomat hiljaiset tunnit (tunnin suurin R < raja): tunnin suurimman minuuttikirkkauden jakauma. Ehdotettu raja = 95. persentiili

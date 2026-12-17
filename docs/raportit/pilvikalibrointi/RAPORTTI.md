@@ -132,3 +132,14 @@ Hiljaisten tuntien (R < 15) tausta, KIL selkeät kuuttomat:
 Tausta ei muutu pimeyden rajasta (kamerakuvia on käytännössä vain hyvin pimeältä ajalta). Raja 1000–1300 R pysyy.
 
 Heikot revontulet hiljaisilla tunneilla (aurinko < −12°): mediaani on kaikissa ryhmissä ~300 R, mutta yläpää on korkeampi magneettisen keskiyön ympärillä (MLT 21–03: 90 % 976 R, 95 % 1366 R) kuin muulloin (618 / 761 R), ja korkeampi kun R 5–15 kuin R < 5 (95 %: 1292 vs. 754 R). Osa "taustan" 800–1300 R:n huipuista on siis todennäköisesti heikkoja revontulia, joita magnetometri ei näe. Puhdas tausta ilman niitä on ~300 R, yläpää ~750 R.
+
+## 1000 R -uudelleensovitus 17.12. (Pekan päätös 1000 R): EI otettu käyttöön
+
+- Käyrä rajalla 1000 R sovitettu kuuttomista minuuteista ja tuntitasolla (`docs/raportit/r-arkisto-1000/`), Kp- ja Nyt-sovitukset
+  uudelleen (`docs/raportit/kalibrointi-1000/`; OVATION-historia laskettu uudelleen, toistaa vanhan Nyt-taulukon täsmälleen).
+- Kameran oma tausta: R lähes 0 -tunneillakin ~15 % tunneista ylittää 1000 R (KIL+ABK). R-arkiston kautta tämä siirtyy kaikille
+  asemille: Nurmijärvellä 32 % pimeistä tunneista (2300 R: 17 %, julkaisun heikkojen kynnys A: 13 %).
+- Suora tarkistus kameraa vastaan (KIL selkeät kuuttomat, 1000 R): uusi sovitus Brier 0,185 (sovellus 50–60 % -> näkyi 17 %),
+  nykyinen 0,146. SOD 0,215 vs. 0,146. Uusi sovitus on selvästi huonompi.
+- Johtopäätös: nykyiset arvot (sovitettu 2300 R:n avaimella) vastaavat jo hyvin kysymystä "onko taivaalla >= 1000 R revontulia"
+  Kilpisjärven kameralla. Sovellusta ei muutettu.

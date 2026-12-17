@@ -1,0 +1,26 @@
+name: R-arkisto 1000 R (väliaikainen)
+# Väliaikainen: käyrä B rajalla 1000 R (Pekan päätös 17.12.2026). Zenodo ei vastaa Claude-ympäristöön. Poistetaan ennen mainia.
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/r-arkisto-1000.env']
+permissions:
+  contents: write
+jobs:
+  kayrat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ajo
+        run: |
+          set -a; . .github/r-arkisto-1000.env; set +a
+          pip install -q numpy pandas scipy pyarrow 2>&1 | tail -1
+          mkdir -p docs/raportit/r-arkisto-1000
+          ASEMAT="KIL ABK SOD" VAIN_KAYRAT=1 RAJA_R=1000 OUT_DIR=docs/raportit/r-arkisto-1000 bash scripts/r-arkisto/ajo.sh
+      - name: Tulokset haaraan
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/raportit/r-arkisto-1000/tulokset.json
+          git commit -m "R-arkisto: käyrät rajalla 1000 R (ajo ${{ github.run_id }})" || exit 0
+          for i in 1 2 3; do git pull --rebase -q origin "${GITHUB_REF_NAME}" && git push -q origin "HEAD:${GITHUB_REF_NAME}" && break; sleep 5; done

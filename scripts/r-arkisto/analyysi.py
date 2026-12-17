@@ -249,6 +249,11 @@ for nimi, d in (('B', KB), ('B_ilta', KB[~KB.aamu]), ('B_aamu', KB[KB.aamu])):
 for raja in RAJA_ALT:
     tulos['herkkyys'][str(raja)] = kayra_ryhma('B', KB, raja)[0]
 KAYRA_ILTA, KAYRA_AAMU = tulos['kayrat']['B_ilta'], tulos['kayrat']['B_aamu']
+if os.environ.get('VAIN_KAYRAT'):  # vain käyrät (esim. RAJA_R=1000, päätös 17.12.2026): tuntirivit lasketaan valmiista R:stä
+    with open(os.path.join(OUT, 'tulokset.json'), 'w') as f:
+        json.dump(tulos, f, ensure_ascii=False, indent=1)
+    log('valmis (vain käyrät)')
+    sys.exit(0)
 
 # ---------- 2. Tuntivertailu A vs. B asemittain ----------
 asema_lista = os.environ.get('ASEMAT', 'KIL ABK SOD MUO KEV HAN').split()

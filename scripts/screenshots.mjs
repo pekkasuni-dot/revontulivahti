@@ -3212,14 +3212,13 @@ const STATES = {
     await page.waitForFunction(() => typeof places !== 'undefined' && !places.loading && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
     await page.evaluate(() => {
       setProTestMode('guide');
-      localStorage.setItem('rv-guide-mode', 'areas'); renderGuideModeRows();
       state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker();
       guide.o = {driveMin: 60, window: [17, 29], cloudMax: 90, watch: 60, places: 'both', order: 'best', allRoads: false, start: {kind: 'own'}};
       map.jumpTo({center: [25.73, 66.5], zoom: 6});
     });
-    const dev = await page.evaluate(() => ({mode: !$('guideModeRow').hidden, need: !!document.getElementById('guideNeedRow'),
-      sel: [...$('guideModeSeg').querySelectorAll('button')].map(b => b.getAttribute('aria-checked')).join()}));
-    if(!dev.mode || dev.need || dev.sel !== 'false,true') fail('Kehittäjä-rivit ' + JSON.stringify(dev));
+    // Päätös 172: Kehittäjä-kytkin Paikat | Alueet poistettu, Alueet-tila (Pilvianalyysi) ainoa
+    const dev = await page.evaluate(() => ({row: !!document.getElementById('guideModeRow'), areas: guideAreasOn(), need: !!document.getElementById('guideNeedRow')}));
+    if(dev.row || !dev.areas || dev.need) fail('Kehittäjä-rivit ' + JSON.stringify(dev));
     await page.click('#guideBtn'); await page.waitForTimeout(450);
     const form = await page.evaluate(() => ({watch: !$('guideWatchBox').hidden && $('guideWatchSeg').querySelectorAll('button').length, places: !$('guidePlacesBox').hidden}));
     if(form.watch !== 3 || form.places) fail('syötteet ' + JSON.stringify(form));
@@ -3271,13 +3270,17 @@ const STATES = {
       await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });
     if(rt.min !== 41 || rt.f !== 1) fail('reitti alueeseen ' + JSON.stringify(rt));
     await shot('alue-auki');
-    // Paikat-tilaan takaisin: Alueet-tulos ei jää näkyviin
-    await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'places'); renderGuideModeRows(); guideCloseSheet(); guide.res = null; guideOpen(); });
-    await page.waitForTimeout(300);
-    const back = await page.evaluate(() => ({mode: guide.mode, places: !$('guidePlacesBox').hidden, watch: !$('guideWatchBox').hidden,
-      f: map.getSource('guide-areas')._data.features.length}));
-    if(back.mode !== 'form' || !back.places || back.watch || back.f) fail('paluu Paikat-tilaan ' + JSON.stringify(back));
-    await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'areas'); });
+    // Päätös 172: nimi Pilvianalyysi ja i-nappi -> Selitykset (Pilvianalyysi-kohta auki), takaisin palaa tuloksiin
+    const nm = await page.evaluate(() => ({btn: $('guideBtn').getAttribute('aria-label'), ttl: t('guide.title')}));
+    if(nm.ttl !== 'Pilvianalyysi' || nm.btn !== nm.ttl) fail('nimi ' + JSON.stringify(nm));
+    await page.click('#guideInfo'); await page.waitForTimeout(500);
+    const hp = await page.evaluate(() => { const sec = document.querySelector('#glBody [data-gl="guide"]');
+      return {gl: gl.open, guide: guide.open, sec: !!sec, open: sec && !sec.querySelector('.gl-b').hidden, p: sec ? sec.querySelectorAll('.gl-b p').length : 0, back: $('glBackTxt').textContent}; });
+    if(!hp.gl || hp.guide || !hp.sec || !hp.open || hp.p !== 4 || hp.back !== 'Pilvianalyysi') fail('ohje ' + JSON.stringify(hp));
+    await shot('ohje');
+    await page.click('#glBack'); await page.waitForTimeout(500);
+    const bk = await page.evaluate(() => ({gl: gl.open, info: state.infoOpen, guide: guide.open, mode: guide.mode}));
+    if(bk.gl || bk.info || !bk.guide || bk.mode !== 'results') fail('ohjeesta takaisin ' + JSON.stringify(bk));
   },
   // Liukunapit (17.12.2026, versio 1.1): Info-ikkunan sijaintivalinta liukuu, Guiden segmentit yhtä kapeita kuin Info,
   // pilleri kohotettu kuten X, Analysoi lasinappina joka painuu kuten X, liukusäätimen täyttö. liukunapit-pois = rv-v11 '0' (1.0:n ilme).
@@ -4680,7 +4683,7 @@ async function liukunapit(page, on){
   if(on && gH !== infoH) fail('Guiden segmentti ' + gH + ' px, Info ' + infoH + ' px');
   if(!on && gH <= infoH) fail('1.0:ssa Guiden segmentti ei 50 px (' + gH + ')');
   // Napautusalue >= 44 px myös kapeassa segmentissä (::after).
-  const tap = await page.evaluate(() => { const b = document.querySelector('#guidePlacesSeg button'), r = b.getBoundingClientRect(), y = r.top - 6;
+  const tap = await page.evaluate(() => { const b = document.querySelector('#guideWatchSeg button'), r = b.getBoundingClientRect(), y = r.top - 6;   // päätös 172: Alueet-tila ainoa
     return document.elementFromPoint(r.left + r.width / 2, y) === b; });
   if(on && !tap) fail('segmentin napautusalue alle 44 px');
   // Täyttö
@@ -5158,6 +5161,8 @@ for(const size of sizes){
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
     const guideTier = state.startsWith('liukunapit') || state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet';
+    // Päätös 172: Paikat-tila pois käytöstä; vanhat Paikat-tilan kuvaustilat ajetaan testilipulla, kunnes koodi poistetaan.
+    if(state === 'guide' || state === 'guide-nopeus' || state === 'guide-reitti') await ctx.addInitScript(() => { window.RV_GUIDE_PLACES = true; });
     if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', guideTier ? 'guide' : 'open'); }catch(e){} },
       [state === 'pro-toiminta', guideTier]);

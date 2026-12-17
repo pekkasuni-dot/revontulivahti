@@ -203,7 +203,12 @@ const I18N = {
     'about.paituli': 'Korkeusmallin ja puustotiedon jakelu',
     'settings.devRc': 'RevenueCat-testikauppa',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
-    'guide.title': 'Aurora Atlas Guide',
+    'guide.title': "Pilvianalyysi",   // päätös 172 (18.12.2026): työkalun nimi, pari näkyvyystyökalun kanssa
+    'guide.help.aria': "Ohje: pilvianalyysi",
+    'guide.help.p1': "Pilvianalyysi kertoo, mihin suuntaan kannattaa ajaa: se etsii säämalleista alueet, joilla taivas pysyy riittävän selkeänä.",
+    'guide.help.p2': "Syötä lähtöpaikka, ajoaika yhteen suuntaan, aikaikkuna, pilvisyyden yläraja ja tarkkailuaika eli kuinka kauan taivaan pitää pysyä selkeänä.",
+    'guide.help.p3': "Tulos: kartalla sininen alue, jolla säämallien mediaanipilvisyys ei ylitä ylärajaa koko tarkkailuajan aikana. Alueelle näytetään paras aika, ajoreitti ja kunkin säämallin pilvisyys.",
+    'guide.help.p4': "Analyysi osoittaa alueen, ei tarkkaa paikkaa, koska pilviennuste ei ole niin tarkka. Katselupaikan näkymän voit tarkistaa näkyvyystyökalulla.",
     'guide.start.own': 'Oma sijainti',
     'guide.start.point': 'Valittu piste',
     'guide.start.none': 'Oma sijainti ei ole tiedossa. Salli paikannus tai valitse lähtöpaikka kartalta.',
@@ -1057,7 +1062,12 @@ const I18N = {
     'about.paituli': 'Distribution of the elevation model and tree data',
     'settings.devRc': 'RevenueCat test store',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
-    'guide.title': 'Aurora Atlas Guide',
+    'guide.title': "Cloud analysis",   // päätös 172 (18.12.2026): työkalun nimi, pari näkyvyystyökalun kanssa
+    'guide.help.aria': "Help: cloud analysis",
+    'guide.help.p1': "Cloud analysis shows which way to drive: it searches the weather models for areas where the sky stays clear enough.",
+    'guide.help.p2': "Enter the starting point, driving time one way, time window, cloud cover upper limit and watching time, that is, how long the sky must stay clear.",
+    'guide.help.p3': "Result: a blue area on the map where the median cloud cover of the weather models stays within the upper limit for the whole watching time. Each area shows the best time, the driving route and the cloud cover of each weather model.",
+    'guide.help.p4': "The analysis points to an area, not an exact spot, because cloud forecasts are not that precise. Check the view from a spot with the visibility tool.",
     'guide.start.own': 'My location',
     'guide.start.point': 'Selected point',
     'guide.start.none': 'Your location is not known. Allow location or pick a starting point on the map.',
@@ -1911,7 +1921,12 @@ const I18N = {
     'about.paituli': '高程模型和树木数据的分发',
     'settings.devRc': 'RevenueCat 测试商店',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
-    'guide.title': 'Aurora Atlas Guide',
+    'guide.title': "云量分析",   // päätös 172 (18.12.2026): työkalun nimi, pari näkyvyystyökalun kanssa
+    'guide.help.aria': "帮助：云量分析",
+    'guide.help.p1': "云量分析告诉你该往哪个方向开车：它在各天气模型中寻找天空足够晴朗的区域。",
+    'guide.help.p2': "输入出发地、单程车程、时间段、云量上限和观测时长，即天空需要保持晴朗多久。",
+    'guide.help.p3': "结果：地图上的蓝色区域，在整个观测时长内各天气模型的云量中位数不超过上限。每个区域显示最佳时间、驾车路线和各天气模型的云量。",
+    'guide.help.p4': "分析给出的是区域，而不是精确地点，因为云量预报没有那么精确。可用视野工具查看某地点的视野。",
     'guide.start.own': '我的位置',
     'guide.start.point': '所选地点',
     'guide.start.none': '无法获取您的位置。请允许定位，或在地图上选择出发地。',
@@ -2765,7 +2780,12 @@ const I18N = {
     'about.paituli': 'Distribución del modelo de elevación y de los datos de arbolado',
     'settings.devRc': 'Tienda de pruebas de RevenueCat',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
-    'guide.title': 'Aurora Atlas Guide',
+    'guide.title': "Análisis de nubes",   // päätös 172 (18.12.2026): työkalun nimi, pari näkyvyystyökalun kanssa
+    'guide.help.aria': "Ayuda: análisis de nubes",
+    'guide.help.p1': "El análisis de nubes indica hacia dónde conducir: busca en los modelos meteorológicos zonas donde el cielo se mantiene lo bastante despejado.",
+    'guide.help.p2': "Introduce el punto de salida, el tiempo de conducción (solo ida), la franja horaria, el límite máximo de nubosidad y el tiempo de observación, es decir, cuánto tiempo debe seguir despejado el cielo.",
+    'guide.help.p3': "Resultado: una zona azul en el mapa donde la nubosidad mediana de los modelos meteorológicos no supera el límite durante todo el tiempo de observación. Para cada zona se muestran la mejor hora, la ruta en coche y la nubosidad de cada modelo meteorológico.",
+    'guide.help.p4': "El análisis señala una zona, no un punto exacto, porque los pronósticos de nubes no son tan precisos. Comprueba la vista desde un punto con la herramienta de visibilidad.",
     'guide.start.own': 'Mi ubicación',
     'guide.start.point': 'Punto seleccionado',
     'guide.start.none': 'No se conoce tu ubicación. Permite la ubicación o elige el punto de salida en el mapa.',
@@ -3619,7 +3639,12 @@ const I18N = {
     'about.paituli': 'Diffusion du modèle d’élévation et des données sur les arbres',
     'settings.devRc': 'Boutique de test RevenueCat',
     // Aurora Atlas Guide (30.11.2026, §9): 1. versio, vain Dev-version Kehittäjä-näkymässä.
-    'guide.title': 'Aurora Atlas Guide',
+    'guide.title': "Analyse des nuages",   // päätös 172 (18.12.2026): työkalun nimi, pari näkyvyystyökalun kanssa
+    'guide.help.aria': "Aide : analyse des nuages",
+    'guide.help.p1': "L'analyse des nuages indique dans quelle direction rouler : elle cherche dans les modèles météo les zones où le ciel reste assez dégagé.",
+    'guide.help.p2': "Indiquez le point de départ, le temps de trajet (aller simple), la plage horaire, la nébulosité maximale et la durée d'observation, c'est-à-dire combien de temps le ciel doit rester dégagé.",
+    'guide.help.p3': "Résultat : une zone bleue sur la carte où la nébulosité médiane des modèles météo ne dépasse pas la limite pendant toute la durée d'observation. Pour chaque zone s'affichent le meilleur moment, l'itinéraire en voiture et la nébulosité de chaque modèle météo.",
+    'guide.help.p4': "L'analyse désigne une zone, pas un endroit précis, car les prévisions de nuages ne sont pas aussi fines. Vérifiez la vue depuis un endroit avec l'outil de visibilité.",
     'guide.start.own': 'Ma position',
     'guide.start.point': 'Point sélectionné',
     'guide.start.none': 'Votre position est inconnue. Autorisez la localisation ou choisissez le point de départ sur la carte.',

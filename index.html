@@ -1233,8 +1233,9 @@
   #glBody{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px 16px}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
     .sc.gl .sc-box{background:var(--glass-bg-solid)} }
-  .gl-sec{margin-top:14px;scroll-margin-top:8px}
-  .gl-sec h3{font-size:14px;font-weight:700;color:var(--ink)}
+  .gl-sec{margin-top:0;scroll-margin-top:8px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+  .gl-sec h3{font-size:15px;font-weight:700;color:var(--ink)}
+  .gl-sec .gl-b{padding-bottom:10px}
   .gl-sec p{margin-top:4px;font-size:13px;line-height:1.45;color:var(--ink)}
   .gl-sec.flash h3{color:var(--aurora)}
   /* Näkyvyystyökalun ohjeen kaaviokuva (päätös 152). */
@@ -1636,7 +1637,7 @@
   /* Paikan kuvake (päätös 160): 3 valintaa rivissä, kuvake + nimi, valittu = korostusreunus. */
   #placeDlgIcons{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
   #placeDlgIcons[hidden]{display:none}
-  #placeDlgIcons button{min-height:56px;padding:6px 2px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);
+  #placeDlgIcons button{min-height:52px;padding:6px 2px;border-radius:12px;border:1px solid var(--line);background:none;color:var(--ink);
     display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:500 11.5px var(--font-body);cursor:pointer}
   #placeDlgIcons button[aria-checked="true"]{border-color:var(--aurora);box-shadow:inset 0 0 0 1px var(--aurora);
     background:color-mix(in srgb,var(--aurora) 12%,transparent)}
@@ -2564,7 +2565,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.545';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.547';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11746,7 +11747,7 @@ function openPlaceDlg({title, text, value, ok, danger, choices, onCancel, icon},
   const ic = $('placeDlgIcons');
   ic.hidden = !icon; ic.setAttribute('aria-label', t('places.icon'));
   ic.innerHTML = icon ? AuroraCore.PLACE_ICONS.map(k => '<button type="button" role="radio" data-icon="' + k + '" aria-checked="'
-    + (k === icon) + '">' + placeIconSvg(k, 20) + '<span>' + escHtml(t('places.icon.' + k)) + '</span></button>').join('') : '';
+    + (k === icon) + '" aria-label="' + escHtml(t('places.icon.' + k)) + '">' + placeIconSvg(k, 26) + '</button>').join('') : '';   // 18.12.2026 (Pekka): vain kuvake, nimi ruudunlukijalle
   const ch = $('placeDlgChoices');
   ch.hidden = !choices; $('placeDlgOk').hidden = !!choices; ch.innerHTML = '';
   for(const [val, label] of choices || []){
@@ -12440,7 +12441,7 @@ function fbGlShow(on){
   $('alertSurvey').classList.toggle('gl-open', !!on);
   $('alertInfoBtn').setAttribute('aria-expanded', String(!!on));
   $('alertGlBack').hidden = !on;
-  if(on) $('alertGlBody').innerHTML = GLOSSARY.filter(glShown).map(glSectionHTML).join('');
+  if(on){ gl.openSet = new Set(['bz10']); $('alertGlBody').innerHTML = GLOSSARY.filter(glShown).map(glSectionHTML).join(''); }
   $('alertReportTabs').hidden = on || !tab || fb.tabs.length < 2;
   $('alertReport').hidden = on || !(tab && tab.rep);
   $('alertSurveyTitle').textContent = on ? t('gl.title') : t('alert.report.title');
@@ -14456,25 +14457,34 @@ const glShown = g => !g.v11 || V11.on();
 const GLOSSARY = [
   // Versio 1.1 (V11): idxScale pois ja Paras aika -kohta; versio 1.0 (V11 pois): vanha gl.idx + idxScale, ei Paras aika -kohtaa (glShown).
   {id: 'idx',     title: 'info.index',      get body(){ return V11.on() ? 'gl.idx' : 'gl.idx.v10'; }, get extra(){ return V11.on() ? undefined : 'gl.idxScale'; }},
-  {id: 'best',    title: 'week.col.vis',    body: 'gl.best', extra: 'gl.bestCls', v11: true},   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
+  {id: 'best',    title: 'week.col.vis',    body: 'gl.best', v11: true},   // 18.12.2026 (Pekka): luokan selitys pois, ytimekäs   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
   {id: 'aurora',  title: 'chip.aurora',     get body(){ return V11.on() ? 'gl.aurora' : 'gl.aurora.v10'; }},   // päätös 167: kalibroitu merkitys
-  {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp', extra: 'gl.kpSrc'},
+  {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp'},
   {id: 'bz',      title: 'swc.name.bz',     body: 'swc.desc.bz'},
   // Päätös 63 täydennys: raportin Bz-rivi = 10 min keskiarvo (erotettu kaavion Bz:stä) + korostuksen selitys.
-  {id: 'bz10',    title: 'gl.bz10.t',       body: 'gl.bz10', extra: 'gl.reportHl'},
+  {id: 'bz10',    title: 'gl.bz10.t',       body: 'gl.bz10'},
   {id: 'bt',      title: 'swc.name.bt',     body: 'swc.desc.bt'},
   {id: 'speed',   title: 'swc.name.speed',  body: 'swc.desc.speed'},
   {id: 'density', title: 'swc.name.density', body: 'swc.desc.density'},
   {id: 'power',   title: 'swc.name.power',  body: 'swc.desc.power'},
-  {id: 'clouds',  title: 'swc.name.clouds', body: 'gl.clouds', extra: 'gl.cloudsMedian'},   // päätös 74
+  {id: 'clouds',  title: 'swc.name.clouds', body: 'gl.clouds'},   // päätös 74
   {id: 'dark',    title: 'gl.dark.t',       body: 'gl.dark'},
   {id: 'moon',    title: 'night.fact.moon', body: 'gl.moon'},
   {id: 'moonEv',  title: 'gl.moonEv.t',     body: 'gl.moonEv'},   // päätös 103: Kuu-laatikon nuolet
 ];
-const gl = {open: false, skipPop: false, from: null};
+const gl = {open: false, skipPop: false, from: null, openSet: new Set()};
 // Yksi kohta HTML:ksi: sama teksti infoikkunan Selityksissä ja raportin i-napin selitteessä (ei rinnakkaista versiota).
-const glSectionHTML = g => '<section class="gl-sec" data-gl="' + g.id + '"><h3>' + escHtml(t(g.title))
-  + '</h3><p>' + escHtml(t(g.body)) + '</p>' + (g.extra ? '<p>' + escHtml(t(g.extra)) + '</p>' : '') + '</section>';
+// 18.12.2026 (Pekka): kohdat avattavia kuten Tietoa tasoista (oletus kiinni; avattu kohta = gl.openSet, i-napista avattu kohta auki).
+const glHead = (id, title) => '<h3><button type="button" class="lmi-tog gl-tog" aria-expanded="' + gl.openSet.has(id) + '">'
+  + '<span>' + escHtml(title) + '</span>' + LM_CHEV + '</button></h3>';
+const glSectionHTML = g => '<section class="gl-sec" data-gl="' + g.id + '">' + glHead(g.id, t(g.title))
+  + '<div class="gl-b"' + (gl.openSet.has(g.id) ? '' : ' hidden') + '><p>' + escHtml(t(g.body)) + '</p>' + (g.extra ? '<p>' + escHtml(t(g.extra)) + '</p>' : '') + '</div></section>';
+function glToggle(e){
+  const b = e.target.closest('.gl-tog'); if(!b) return;
+  const sec = b.closest('.gl-sec'), id = sec.dataset.gl, open = !gl.openSet.has(id);
+  if(open) gl.openSet.add(id); else gl.openSet.delete(id);
+  b.setAttribute('aria-expanded', String(open)); sec.querySelector('.gl-b').hidden = !open;
+}
 function renderGlossary(){
   $('glBody').innerHTML = GLOSSARY.filter(glShown).map(glSectionHTML).join('') + (Features.canUse('visibilityTool') ? viewHelpHTML() : '');
 }
@@ -14485,7 +14495,8 @@ function viewHelpHTML(){
   const d = ft ? fmtNum(VIEW_FT.move, 0) + ' ft' : fmtNum(VIEW.move.radiusM, 0) + ' m';
   const h = ft ? fmtNum(VIEW_FT.eye, 1) + ' ft' : fmtNum(VIEW.eyeM, 1) + ' m';
   const ps = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map(k => '<p>' + escHtml(t('view.help.' + k, {d, h})) + '</p>');
-  return '<section class="gl-sec gl-view" data-gl="view"><h3>' + escHtml(t('view.help.t')) + '</h3>' + ps[0] + viewHelpSvg(ft, h) + ps.slice(1).join('') + '</section>';
+  return '<section class="gl-sec gl-view" data-gl="view">' + glHead('view', t('view.help.t')) + '<div class="gl-b"' + (gl.openSet.has('view') ? '' : ' hidden') + '>'
+    + ps[0] + viewHelpSvg(ft, h) + ps.slice(1).join('') + '</div></section>';
 }
 function viewHelpSvg(ft, eye){
   const T = s => escHtml(s), C = '#00c8ff', ink = 'var(--ink)', mut = 'var(--ink-muted)';
@@ -14544,6 +14555,7 @@ function openGlossary(section){
     infoSubSync();
     try{ history.pushState({rvGloss: 1}, ''); }catch(e){}
   }
+  gl.openSet = new Set(section ? [section] : []);   // i-napista avattu kohta auki, muut kiinni
   renderGlossary();
   const box = $('glBody'), el = section && box.querySelector('[data-gl="' + section + '"]');   // vain sisältö vierii (lasi)
   box.scrollTop = 0;
@@ -14565,6 +14577,7 @@ window.addEventListener('popstate', () => {
 });
 $('glossary').addEventListener('click', e => { if(e.target === $('glossary')) closeGlossary(); });
 $('glossaryBtn').addEventListener('click', () => openGlossary());
+$('glBody').addEventListener('click', glToggle); $('alertGlBody').addEventListener('click', glToggle);
 $('scInfo').addEventListener('click', () => openGlossary(swc.key));
 $('ndInfo').addEventListener('click', () => openGlossary(V11.on() ? 'best' : 'idx'));
 

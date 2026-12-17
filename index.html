@@ -680,7 +680,7 @@
      - Guiden segmentit yhtä kapeita kuin Info-ikkunan (suni-ui .seg: näkyvä 30 px, napautusalue 44 px ::after).
      - Pilleri litteä mutta kohotettu kuten X (.gbtn-sm): tasainen täyttö + valoreuna --gbtn-rim + tumma reuna + sisähehku + varjo.
        EI liukuväriä (kupera hylätty 17.12.).
-     - Analysoi (#guideRun) lasinappina kuten X: painettuna kasvaa (1,05; leveä nappi -> sama kasvu pikseleinä) ja sininen sävy.
+     - Analysoi (#guideRun) ja Vahvista lähtöpaikka (#guidePickOk, Pekka 17.12. ilta) lasinappeina kuten X: painettuna kasvaa (1,05; leveä nappi -> sama kasvu pikseleinä) ja sininen sävy.
      - Liukusäätimien nuppi kohotettuna kiekkona, kasvaa painettaessa 1,33 kuten X; viiva litteä, Guiden yksikahvaiset täyttyvät
        vihreäksi nuppiin asti (.rng-fill, --p, rngFill). */
   html.v11 .gd-seg button{min-height:30px;padding:0 10px}
@@ -689,12 +689,12 @@
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   html.v11 .seg{position:relative}
   html.v11 .seg button{z-index:1;transition:color .25s}
-  html.v11 #guideRun{position:relative;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
+  html.v11 :is(#guideRun,#guidePickOk){position:relative;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
     -webkit-tap-highlight-color:transparent;transition:transform var(--press-out) var(--press-out-ease),color .2s,opacity .2s}
-  html.v11 #guideRun::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
+  html.v11 :is(#guideRun,#guidePickOk)::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-  html.v11 #guideRun.gb-press{transform:scale(1.05);color:#fff;
+  html.v11 :is(#guideRun,#guidePickOk).gb-press{transform:scale(1.05);color:#fff;
     --gb-tint:linear-gradient(var(--press-tint),var(--press-tint));
     --gb-glint:radial-gradient(circle at var(--gx,50%) var(--gy,50%),var(--press-glint),transparent 62%);
     transition:transform var(--press-in) var(--press-in-ease),color var(--press-in)}
@@ -707,7 +707,7 @@
     transition:transform var(--press-in) var(--press-in-ease)}
   html.v11 input.rng-fill::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--aurora) var(--p,0%),var(--line) var(--p,0%))}
   html.v11 input.rng-fill::-moz-range-progress{height:5px;border-radius:3px;background:var(--aurora)}
-  @media (prefers-reduced-motion:reduce){ html.v11 #guideRun,html.v11 input[type=range]::-webkit-slider-thumb{transition:none !important} }
+  @media (prefers-reduced-motion:reduce){ html.v11 :is(#guideRun,#guidePickOk),html.v11 input[type=range]::-webkit-slider-thumb{transition:none !important} }
   .gd-status{margin:8px 0;font-size:13px;color:var(--dim);min-height:18px}
   .gd-status.err{color:var(--danger)}
   #guidePick p{margin:0 0 10px;font-size:13.5px;line-height:1.4}
@@ -2563,7 +2563,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.542';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.543';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12709,7 +12709,7 @@ function hapticAndroidResolve(){
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
+SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
    kiillon), EI :active eikä hoveria. Kosketuskiilto seuraa sormea (--gx/--gy). Haptiikka ennallaan click-käsittelijässä.
@@ -12757,7 +12757,7 @@ function gbLensStart(el){
 }
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
-  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
+  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
   onPress: el => { if(el.matches(GBTN.lensSel)) gbLensStart(el); },
   onRelease: () => { gbLens = null; },
 });

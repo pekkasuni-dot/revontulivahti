@@ -4681,10 +4681,23 @@ async function liukunapit(page, on){
   await page.mouse.move(run.x + run.width * .4, run.y + run.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
   const pr = await page.evaluate(() => ({press: $('guideRun').classList.contains('gb-press'), tr: getComputedStyle($('guideRun')).transform}));
   await shot('analysoi-painettu');
-  await page.mouse.up(); await page.waitForTimeout(100);
+  await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(100);   // irrotus napin ulkopuolella: ei analyysiä
   if(on && (!pr.press || pr.tr === 'none')) fail('Analysoi ei painu ' + JSON.stringify(pr));
   if(!on && pr.press) fail('1.0:ssa Analysoi painuu');
-  if(on && !(await page.evaluate(() => window.__hap)).includes('impact')) fail('Analysoi ei anna iskua');
+  // Vahvista lähtöpaikka (17.12. ilta): sama lasinappi kuin Analysoi.
+  await page.click('#guideStartSeg button:nth-of-type(2)'); await page.waitForTimeout(600);
+  if(await page.evaluate(() => $('guidePick').hidden)) fail('kartalta valinta ei auennut');
+  const ok = await (await page.$('#guidePickOk')).boundingBox();
+  await page.mouse.move(ok.x + ok.width * .5, ok.y + ok.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
+  const pk = await page.evaluate(() => ({press: $('guidePickOk').classList.contains('gb-press'), h: Math.round($('guidePickOk').offsetHeight)}));
+  await shot('kartalta-painettu');
+  await page.evaluate(() => { const b = $('guidePickOk'); b.classList.remove('gb-press'); });
+  await page.mouse.move(5, 5); await page.mouse.up();
+  if(on && (!pk.press || pk.h !== 44)) fail('Vahvista-nappi ei lasinappi ' + JSON.stringify(pk));
+  if(!on && pk.press) fail('1.0:ssa Vahvista-nappi painuu');
+  // Isku kuten X (installHaptics click): Analysoi ja Vahvista samassa valitsimessa -> tarkistetaan Vahvista-napin klikkauksella.
+  await page.evaluate(() => { window.__hap = []; }); await page.click('#guidePickOk'); await page.waitForTimeout(150);
+  if(on && !(await page.evaluate(() => window.__hap)).includes('impact')) fail('Vahvista-napista ei iskua');
   console.log('    liukunapit ' + (on ? 'päällä' : 'pois') + ': info ' + infoH + ' px, guide ' + gH + ' px, painallus ' + JSON.stringify(pr));
 }
 

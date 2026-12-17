@@ -689,12 +689,12 @@
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   html.v11 .seg{position:relative}
   html.v11 .seg button{z-index:1;transition:color .25s}
-  html.v11 :is(#guideRun,#guidePickOk){position:relative;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
+  html.v11 :is(#guideRun,#guidePickOk,.gd-navb){position:relative;display:flex;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
     -webkit-tap-highlight-color:transparent;transition:transform var(--press-out) var(--press-out-ease),color .2s,opacity .2s}
-  html.v11 :is(#guideRun,#guidePickOk)::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
+  html.v11 :is(#guideRun,#guidePickOk,.gd-navb)::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
-  html.v11 :is(#guideRun,#guidePickOk).gb-press{transform:scale(1.05);color:#fff;
+  html.v11 :is(#guideRun,#guidePickOk,.gd-navb).gb-press{transform:scale(1.05);color:#fff;
     --gb-tint:linear-gradient(var(--press-tint),var(--press-tint));
     --gb-glint:radial-gradient(circle at var(--gx,50%) var(--gy,50%),var(--press-glint),transparent 62%);
     transition:transform var(--press-in) var(--press-in-ease),color var(--press-in)}
@@ -707,7 +707,8 @@
     transition:transform var(--press-in) var(--press-in-ease)}
   html.v11 input.rng-fill::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--aurora) var(--p,0%),var(--line) var(--p,0%))}
   html.v11 input.rng-fill::-moz-range-progress{height:5px;border-radius:3px;background:var(--aurora)}
-  @media (prefers-reduced-motion:reduce){ html.v11 :is(#guideRun,#guidePickOk),html.v11 input[type=range]::-webkit-slider-thumb{transition:none !important} }
+  html.v11 .gd-navb svg{color:var(--aurora)}   /* Navigate: lasinappi, kuvake vihreänä (Pekka 17.12.2026) */
+  @media (prefers-reduced-motion:reduce){ html.v11 :is(#guideRun,#guidePickOk,.gd-navb),html.v11 input[type=range]::-webkit-slider-thumb{transition:none !important} }
   .gd-status{margin:8px 0;font-size:13px;color:var(--dim);min-height:18px}
   .gd-status.err{color:var(--danger)}
   #guidePick p{margin:0 0 10px;font-size:13.5px;line-height:1.4}
@@ -2563,7 +2564,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.543';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.544';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11388,10 +11389,11 @@ function guideAreaDetailHTML(c){
   row('guide.area.t.time', e(fmtClock(a.best.from) + '–' + fmtClock(a.best.to)));   // Paras aika = alueen selkein jakso aikaikkunassa
   // KOKEILU 15.12.2026: yksi luku = mallien mediaanipilvisyys (alueen keskiarvo jakson ajalta); Säämallit-rivi = yksimielisyys sanana,
   // avautuu mallikohtaisiin alueen keskiarvoihin (PR 380).
-  row('guide.area.t.cloud', e(a.cloud == null ? NO_DATA() : t('guide.area.cloudVal', {p: Math.round(a.cloud)})));
+  // 17.12.2026 (Pekka): Pilvisyys ja Säämallit yhdellä rivillä "38 % · Säämallit eri mieltä"; nuoli avaa mallikohtaiset alueen keskiarvot.
+  // Mediaanin selitys Selityksissä (gl.cloudsMedian), ei rivillä.
   const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
   const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-  row('guide.t.clear', e(t(a.agree ? 'guide.area.agree' : 'guide.area.disagree')), btn);
+  row('guide.area.t.cloud', e(a.cloud == null ? NO_DATA() : Math.round(a.cloud) + ' % · ' + t(a.agree ? 'guide.area.agree' : 'guide.area.disagree')), btn);
   if(mvs.length) R.push('<tr class="gd-models"' + (open ? '' : ' hidden') + '><td colspan="2"><span class="gd-mnote">' + e(t('guide.area.mvNote', {a: fmtClock(a.best.from), b: fmtClock(a.best.to)})) + '</span>' + mvs.map((v, i) => '<span class="gd-mrow"><span>'
     + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</span><span>' + (v == null ? e(NO_DATA()) : e(t('guide.t.modelCloud', {p: Math.round(v)}))) + '</span></span>').join('') + '</td></tr>');
   row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));
@@ -12709,7 +12711,7 @@ function hapticAndroidResolve(){
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
+SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
    kiillon), EI :active eikä hoveria. Kosketuskiilto seuraa sormea (--gx/--gy). Haptiikka ennallaan click-käsittelijässä.
@@ -12757,7 +12759,7 @@ function gbLensStart(el){
 }
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
-  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
+  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
   onPress: el => { if(el.matches(GBTN.lensSel)) gbLensStart(el); },
   onRelease: () => { gbLens = null; },
 });

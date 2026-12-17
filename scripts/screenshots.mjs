@@ -3247,6 +3247,14 @@ const STATES = {
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
       return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // 17.12.2026 (Pekka): Pilvisyys + yksimielisyys samalla rivillä (ei erillistä Säämallit-riviä), ajoajassa ei n.-sanaa, Navigate lasinappina
+    const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('th')].map(x => x.textContent);
+      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.cloud'));
+      const nb = d.parentElement.querySelector('.gd-navb'), cs = getComputedStyle(nb);
+      return {clear: ths.includes(t('guide.t.clear')), cloud: tr ? tr.querySelector('td').textContent : null, tog: !!(tr && tr.querySelector('.gd-mtog')),
+        est: t('guide.area.driveEst', {t: 'X'}), nbH: Math.round(nb.getBoundingClientRect().height), nbBorder: cs.borderTopWidth, v11: document.documentElement.classList.contains('v11')}; });
+    if(row1.clear || !row1.tog || !/ % · /.test(row1.cloud || '') || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
+    if(row1.v11 && (row1.nbH !== 44 || row1.nbBorder !== '0px')) fail('Navigate-lasinappi ' + JSON.stringify(row1));
     // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
     const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];
       guideSelect(i === 1 ? 0 : 0);

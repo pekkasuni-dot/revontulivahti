@@ -93,3 +93,28 @@ korjattu (`kokonaisuus.mjs`: tyhjä kenttä luettiin selkeäksi). `kokonaisuus.j
 - Kirkkausraja muuttaa kuvaa paljon: 1000 R:n rajalla (klassinen paljaan silmän raja) sovelluksen prosentti on lähellä oikeaa, vain
   hieman liian loiva (alapää liian suuri, yläpää liian pieni).
 - Sodankylä: kaikki osumat selvästi pienempiä (taustan vähennys puuttuu lähdedatasta), ei käytetä johtopäätöksiin.
+
+## Lisätarkistus 17.12. (2): kameran taustataso
+
+Kilpisjärvi, selkeät (0–1/8) kuuttomat pimeät tunnit. Hiljaiset tunnit = FMI:n R-luku < 15. Kameran tunnin suurin lukema (45° keskiarvo):
+
+| Hiljaiset tunnit | n | mediaani | 90 % | 95 % |
+|---|---|---|---|---|
+| R < 10 | 93 | 270 R | 642 R | 754 R |
+| R < 15 | 185 | 292 R | 761 R | 1231 R |
+
+Taustan (tähdet, ilmahehku, kohina) tunnin huippu on tavallisesti ~300 R ja yltää usein 700–1200 R:iin ilman revontulia. 500 R jää taustan sisään; datasta johdettu raja (95 %) on ~1200 R.
+
+Sovellus vs. kamera (1662 h), havaittu osuus luokittain:
+
+| Sovellus | 500 R | 1000 R | 1231 R | 2300 R |
+|---|---|---|---|---|
+| 20–30 % | 27 | 12 | 9 | 3 |
+| 30–40 % | 39 | 17 | 12 | 3 |
+| 40–50 % | 57 | 34 | 28 | 15 |
+| 50–60 % | 81 | 62 | 56 | 43 |
+| 60–80 % | 95 | 88 | 85 | 74 |
+| 80+ % | 98 | 98 | 97 | 95 |
+| Brier | 0,160 | 0,146 | 0,145 | 0,151 |
+
+Johtopäätös: taustasta johdettu raja (~1200 R) ja 1000 R antavat lähes saman tuloksen ja parhaan osuvuuden. 500 R on taustakohinan tasolla (laskisi tähtitaivaankin "revontuliksi").

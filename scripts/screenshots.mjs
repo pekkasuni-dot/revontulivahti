@@ -190,15 +190,18 @@ async function napautusKysely(page, mode){
   await page.click('#alertInfoBtn'); await page.waitForTimeout(200);
   const gv = await page.evaluate(() => ({open: $('alertSurveyBackdrop').classList.contains('open'), gl: !$('alertGl').hidden, rep: !$('alertReport').hidden,
     h: [...document.querySelectorAll('#alertGlBody .gl-sec h3')].map(x => x.textContent).join('|'), txt: $('alertGlBody').textContent,
-    same: $('alertGlBody').innerHTML.replace(/ flash/g, '') === GLOSSARY.map(glSectionHTML).join(''), exp: $('alertInfoBtn').getAttribute('aria-expanded'),
+    same: (d => (d.innerHTML = GLOSSARY.filter(glShown).map(glSectionHTML).join(''), d.innerHTML))(document.createElement('div')) === $('alertGlBody').innerHTML.replace(/ flash/g, ''), exp: $('alertInfoBtn').getAttribute('aria-expanded'),
     btn: (r => [Math.round(r.width), Math.round(r.height), Math.round($('alertSurveyClose').getBoundingClientRect().left - r.right)])($('alertInfoBtn').getBoundingClientRect())}));
   const glIds = await page.evaluate(() => [...document.querySelectorAll('#alertGlBody .gl-sec')].map(x => x.dataset.gl).join(','));
-  if(glIds !== await page.evaluate(() => GLOSSARY.map(g => g.id).join(','))) fail('raportin selitykset eivät ole samat kuin infoikkunan: ' + glIds);
+  if(glIds !== await page.evaluate(() => GLOSSARY.filter(glShown).map(g => g.id).join(','))) fail('raportin selitykset eivät ole samat kuin infoikkunan: ' + glIds);
   const glTop = await page.evaluate(() => { const b = $('alertSurvey').querySelector('.rv-modal-body'), el = document.querySelector('#alertGlBody [data-gl="bz10"]');
     return {sh: b.scrollHeight, ch: b.clientHeight, st: b.scrollTop, title: $('alertSurveyTitle').textContent, d: Math.round(el.getBoundingClientRect().top - b.getBoundingClientRect().top), flash: el.classList.contains('flash')}; });
+  // 18.12.2026: kohdat avattavia, i-napista vain Bz (10 min) auki
+  const glOpen = await page.evaluate(() => [...document.querySelectorAll('#alertGlBody .gl-sec')].filter(x => !x.querySelector('.gl-b').hidden).map(x => x.dataset.gl).join());
+  if(glOpen !== 'bz10') fail('avoimet selitykset ' + glOpen);
   const hg = await headCheck();
   if(!hg.back || hg.over.length) fail('Selitykset: takaisin-nuoli puuttuu tai peittää otsikon ' + JSON.stringify(hg));
-  if(glTop.title !== 'Selitykset' || glTop.d < -2 || glTop.d > 40 || !glTop.flash) fail('Selitykset-näkymä ei Bz (10 min) -kohdassa ' + JSON.stringify(glTop));
+  if(glTop.title !== 'Selitykset' || glTop.d < -2 || (glTop.d > 40 && glTop.st < glTop.sh - glTop.ch - 1) || !glTop.flash) fail('Selitykset-näkymä ei Bz (10 min) -kohdassa ' + JSON.stringify(glTop));
   if(!gv.open || !gv.gl || gv.rep || !/(^|\|)Bz \(10 min\)(\||$)/.test(gv.h) || !/liukuva keskiarvo/.test(gv.txt) || !/herkkyysrajan/.test(gv.txt) || !gv.same || gv.exp !== 'true'
     || gv.btn[0] < 44 || gv.btn[1] < 44 || gv.btn[2] < 0) fail('raportin selite ' + JSON.stringify(gv));
   await page.screenshot({path: page.__shot ? page.__shot('selite') : undefined}).catch(() => {});
@@ -2296,7 +2299,7 @@ const STATES = {
     await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });
     await page.evaluate(() => openPlaceSave(66.5, 25.7)); await page.waitForTimeout(300);
     const n = await page.locator('#placeDlgIcons button').count();
-    if(n !== 4) fail('valintoja ' + n);
+    if(n !== 3) fail('valintoja ' + n);   // laavu poistettu 14.12.2026
     if(await page.getAttribute('#placeDlgIcons [data-icon="star"]', 'aria-checked') !== 'true') fail('oletus ei tähti');
     await page.click('#placeDlgIcons [data-icon="fire"]');
     await page.fill('#placeDlgInput', 'Nuotiopaikka'); await page.click('#placeDlgOk'); await page.waitForTimeout(400);

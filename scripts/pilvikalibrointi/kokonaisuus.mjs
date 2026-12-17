@@ -26,7 +26,7 @@ for(const l of lines.slice(1)){
   const a = g('asema'), lat = +g('lat'), lon = +g('lon'), t = new Date((+g('t') + 1800) * 1000);
   geo[a] ||= C.ovalGeo(lat, lon);
   const ch = C.ovalChance(kp, geo[a], t);
-  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
+  rows.push({a, okta: (o0 + o1) / 2, Rmax: +g('Rmax'), mlt: +g('mlt'), seen1000: +g('seen1000'), Imax: +g('Imax'), p0: ch.p, cloud: (o0 + o1) / 2 * 12.5, dark: C.darknessFactor(+g('sun')), seen: +g('seen')});
 }
 const BINS = [0, 5, 10, 15, 20, 30, 40, 50, 60, 80, 101];
 const out = {tunteja: rows.length, ehdokkaat: {}, selkea: null};
@@ -78,4 +78,17 @@ for(const a of ['KIL', 'SOD']){
     sovellus_1000: rel(L, r => r.p0 / 100 * r.dark, r => r.seen1000),
   };
 }
+// Taustataso (Pekka 17.12.): "revontulia on taivaalla" = kamera erottaa ne taustasta. Kilpisjärvi (tausta vähennetty lähdedatassa),
+// selkeät kuuttomat hiljaiset tunnit (tunnin suurin R < raja): tunnin suurimman minuuttikirkkauden jakauma. Ehdotettu raja = 95. persentiili
+// rajalla R < 15 (hiljaisessa tunnissa "näkyy" väärin enintään 5 %:ssa), ja sovelluksen prosentti vs. kamera tällä rajalla.
+const pct = (a, q) => { const s = [...a].sort((x, y) => x - y); return s.length ? +s[Math.min(s.length - 1, Math.floor(q / 100 * s.length))].toFixed(0) : null; };
+const KC = rows.filter(r => r.a === 'KIL' && r.okta <= 1 && Number.isFinite(r.Rmax) && Number.isFinite(r.Imax));
+out.tausta_KIL = {};
+for(const lim of [5, 10, 15, 20]){
+  const q = KC.filter(r => r.Rmax < lim).map(r => r.Imax);
+  out.tausta_KIL['R<' + lim] = {n: q.length, p50: pct(q, 50), p90: pct(q, 90), p95: pct(q, 95), p99: pct(q, 99)};
+}
+const raja = out.tausta_KIL['R<15'].p95;
+out.tausta_raja = raja;
+for(const th of [raja, 500, 1000, 2300]) out['sovellus_KIL_' + th] = rel(KC, r => r.p0 / 100 * r.dark, r => +(r.Imax >= th));
 console.log(JSON.stringify(out, null, 1));

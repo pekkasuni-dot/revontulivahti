@@ -1195,7 +1195,7 @@ const STATES = {
     await page.click('#devSeg .dev-opt:nth-child(2)'); await page.waitForTimeout(200);
     if(await page.evaluate(() => window.__devSet) !== 'claude/esim-a') fail('lähteen vaihto ei kutsunut RV_DEV.set');
     // Android (7.12.2026): haptiikan tapa Auto | Natiivi | 30 ms; testi = varatapa + natiivit rivit (vanha APK: "ei käännöksessä").
-    const seg = await page.evaluate(() => $('hapticAndroidRow').hidden ? null : [...$('hapticAndroidSeg').children].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join());
+    const seg = await page.evaluate(() => $('hapticAndroidRow').hidden ? null : [...$('hapticAndroidSeg').querySelectorAll('button')].map(b => b.textContent + ':' + b.getAttribute('aria-checked')).join());
     if(seg !== 'Auto:true,Natiivi:false,30 ms:false') fail('Android-haptiikan valinta: ' + seg);
     await page.click('#hapticTestRow'); await page.waitForTimeout(11000);
     const hl = await page.evaluate(() => [$('hapticTestLog').textContent, window.__hap.join(',')]);
@@ -1831,8 +1831,8 @@ const STATES = {
     await page.click('#devNavRow'); await page.waitForTimeout(400);
     if(!await vis('proTestRow')) fail('Pro-tila-valinta ei näy Kehittäjä-näkymässä');
     if(await ev(() => $('devDebugSwitch').getAttribute('aria-checked')) !== 'false') fail('Debug-kytkin päällä oletuksena');
-    if(await ev(() => [...$('proTestSeg').children].map(b => b.getAttribute('aria-checked')).join()) !== await ev(() => Features.TEST_MODES.map(m => String(m === 'free')).join())) fail('valinta ei ole Ilmainen');
-    await page.click('#proTestSeg button:nth-child(' + (await ev(() => Features.TEST_MODES.indexOf('pro')) + 1) + ')'); await page.waitForTimeout(400);
+    if(await ev(() => [...$('proTestSeg').querySelectorAll('button')].map(b => b.getAttribute('aria-checked')).join()) !== await ev(() => Features.TEST_MODES.map(m => String(m === 'free')).join())) fail('valinta ei ole Ilmainen');
+    await page.click('#proTestSeg button:nth-of-type(' + (await ev(() => Features.TEST_MODES.indexOf('pro')) + 1) + ')'); await page.waitForTimeout(400);
     if(await ev(() => Features.getTestMode()) !== 'pro') fail('valinta ei asettanut Pro-tilaa');
     if(await ev(() => $('proChip').hidden)) fail('PRO-kyltti ei näy');
     // Vanha tallennettu rv-dev-tools '0' (poistetusta kytkimestä) ei saa enää piilottaa työkaluja.
@@ -1871,7 +1871,7 @@ const STATES = {
     // Guide Kehittäjä-näkymän Pro-tila-valinnasta (päätös 156 täydennys: Asetusten Guide-tila (testi) poistettu)
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
     await page.click('#devNavRow'); await page.waitForTimeout(400);
-    await page.click('#proTestSeg button:nth-child(' + (await ev(() => Features.TEST_MODES.indexOf('guide')) + 1) + ')'); await page.waitForTimeout(300);
+    await page.click('#proTestSeg button:nth-of-type(' + (await ev(() => Features.TEST_MODES.indexOf('guide')) + 1) + ')'); await page.waitForTimeout(300);
     if(await ev(() => Features.getTestMode()) !== 'guide') fail('valinta ei asettanut Guide-tilaa');
     await page.screenshot({path: page.__shot('kytkin')});
     await ev(() => closeMenu()); await page.waitForTimeout(300);
@@ -2133,7 +2133,7 @@ const STATES = {
     await ev(() => setProTestMode('open'));
     // Ilmainen: HARMONIE valittuna -> palaa ECMWF:ään, lukitut avaavat alaikkunan
     await ev(() => switchCloudModel('harmonie')); await page.waitForTimeout(600);
-    await page.click('#proTestSeg [role=radio]:nth-child(2)'); await page.waitForTimeout(800);
+    await page.click('#proTestSeg [role=radio]:nth-of-type(2)'); await page.waitForTimeout(800);
     if(await ev(() => Features.getTestMode()) !== 'free') fail('Ilmainen ei valittunut');
     if(await ev(() => !document.getElementById('proChip').hidden)) fail('Pro-kyltti näkyy Ilmainen-tilassa');
     if(await ev(() => state.cloudModel) !== 'ecmwf') fail('malli ei palannut ECMWF:ään');
@@ -3268,6 +3268,11 @@ const STATES = {
     if(back.mode !== 'form' || !back.places || back.watch || back.f) fail('paluu Paikat-tilaan ' + JSON.stringify(back));
     await page.evaluate(() => { localStorage.setItem('rv-guide-mode', 'areas'); });
   },
+  // Liukunapit (17.12.2026, versio 1.1): Info-ikkunan sijaintivalinta liukuu, Guiden segmentit yhtä kapeita kuin Info,
+  // pilleri kohotettu kuten X, Analysoi lasinappina joka painuu kuten X, liukusäätimen täyttö. liukunapit-pois = rv-v11 '0' (1.0:n ilme).
+  //   node scripts/screenshots.mjs --offline --sizes=360x640,390x844 --states=liukunapit,liukunapit-pois
+  'liukunapit': async page => liukunapit(page, true),
+  'liukunapit-pois': async page => liukunapit(page, false),
   'guide': async page => {
     const fail = m => { throw new Error('guide: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
@@ -4612,7 +4617,56 @@ const VIEWS = typeof args.views === 'string'
 const SAFE_AREA = !args['no-safe-area'];
 const LANG = args.lang || 'fi';
 // --ilme (2026-10-27) ei enää vaikuta: Suni on ainoa ilme 2026-11-02 (päätös 31).
-const V11_STATES = new Set(['viikko-malli-vaihtuu', 'paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
+async function liukunapit(page, on){
+  const fail = m => { throw new Error('liukunapit: ' + m); };
+  const shot = async n => { await page.screenshot({path: page.__shot(n)}).catch(() => {}); };
+  await page.waitForFunction(() => typeof places !== 'undefined' && state.cloudGrid && map && map.loaded(), null, {timeout: 20000});
+  if(on !== await page.evaluate(() => document.documentElement.classList.contains('v11'))) fail('html.v11 väärin, odotettiin ' + on);
+  await page.evaluate(() => { window.__hap = []; haptic.call = (fn, a) => { window.__hap.push(fn); };
+    state.ownLoc = {lat: 66.50, lon: 25.73}; state.infoMode = 'own'; drawOwnMarker(); setPoint(67.1, 24.9); state.infoMode = 'own'; setInfoOpen(true); renderInfo(); });
+  await page.waitForTimeout(600);
+  await shot('info-oma');
+  const ind = sel => page.evaluate(s => { const i = document.querySelector(s + ' .seg-ind'), b = document.querySelector(s + ' [aria-checked="true"]');
+    if(!i || i.hidden) return null; const a = i.getBoundingClientRect(), c = b.getBoundingClientRect(); return {dx: Math.round(a.left - c.left), dw: Math.round(a.width - c.width)}; }, sel);
+  const h = sel => page.evaluate(s => Math.round(document.querySelector(s).getBoundingClientRect().height), sel);
+  if(on){
+    const r = await ind('#infoLocSeg'); if(!r || Math.abs(r.dx) > 1 || Math.abs(r.dw) > 1) fail('Info-pilleri ei valinnan kohdalla ' + JSON.stringify(r));
+    await page.evaluate(() => { window.__hap = []; }); await page.click('#locPointBtn'); await page.waitForTimeout(120);
+    await shot('info-liukuu');
+    await page.waitForTimeout(500);
+    const r2 = await ind('#infoLocSeg'); if(!r2 || Math.abs(r2.dx) > 1) fail('Info-pilleri ei siirtynyt ' + JSON.stringify(r2));
+    if(!(await page.evaluate(() => window.__hap)).length) fail('Info-valinnasta ei haptiikkaa');
+    await shot('info-piste');
+  } else if(await ind('#infoLocSeg')) fail('1.0:ssa Info-valinnassa liukuva pilleri');
+  const infoH = await h('#infoLocSeg');
+  await page.evaluate(() => { setInfoOpen(false); setProTestMode('guide'); guide.o = {driveMin: 60, window: [17, 29], places: 'both', order: 'best', cloudMax: 60, start: {kind: 'own'}}; });
+  await page.waitForTimeout(300);
+  await page.click('#guideBtn'); await page.waitForTimeout(500);
+  await shot('guide');
+  const gH = await h('#guideStartSeg');
+  if(on && gH !== infoH) fail('Guiden segmentti ' + gH + ' px, Info ' + infoH + ' px');
+  if(!on && gH <= infoH) fail('1.0:ssa Guiden segmentti ei 50 px (' + gH + ')');
+  // Napautusalue >= 44 px myös kapeassa segmentissä (::after).
+  const tap = await page.evaluate(() => { const b = document.querySelector('#guidePlacesSeg button'), r = b.getBoundingClientRect(), y = r.top - 6;
+    return document.elementFromPoint(r.left + r.width / 2, y) === b; });
+  if(on && !tap) fail('segmentin napautusalue alle 44 px');
+  // Täyttö
+  const p = await page.evaluate(() => $('guideDrive').style.getPropertyValue('--p'));
+  if(on && !p) fail('ajoajan täyttö puuttuu');
+  // Analysoi painettuna
+  const run = await (await page.$('#guideRun')).boundingBox();
+  await page.evaluate(() => { window.__hap = []; });
+  await page.mouse.move(run.x + run.width * .4, run.y + run.height / 2); await page.mouse.down(); await page.waitForTimeout(250);
+  const pr = await page.evaluate(() => ({press: $('guideRun').classList.contains('gb-press'), tr: getComputedStyle($('guideRun')).transform}));
+  await shot('analysoi-painettu');
+  await page.mouse.up(); await page.waitForTimeout(100);
+  if(on && (!pr.press || pr.tr === 'none')) fail('Analysoi ei painu ' + JSON.stringify(pr));
+  if(!on && pr.press) fail('1.0:ssa Analysoi painuu');
+  if(on && !(await page.evaluate(() => window.__hap)).includes('impact')) fail('Analysoi ei anna iskua');
+  console.log('    liukunapit ' + (on ? 'päällä' : 'pois') + ': info ' + infoH + ' px, guide ' + gH + ' px, painallus ' + JSON.stringify(pr));
+}
+
+const V11_STATES = new Set(['liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -5053,11 +5107,11 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'nakyvyys'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'nakyvyys'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
-    const guideTier = state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet';
+    const guideTier = state.startsWith('liukunapit') || state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet';
     if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{
       if(!keepFree && localStorage.getItem('rv-pro-test') === null) localStorage.setItem('rv-pro-test', guideTier ? 'guide' : 'open'); }catch(e){} },
       [state === 'pro-toiminta', guideTier]);
@@ -5068,6 +5122,7 @@ for(const size of sizes){
       const resp = await r.fetch();
       r.fulfill({response: resp, body: (await resp.text()).replace('<html lang="fi">', '<html lang="fi"' + htmlAttr + '>')});
     });
+    if(state === 'liukunapit-pois') await ctx.addInitScript(() => { try{ localStorage.setItem('rv-v11', '0'); }catch(e){} });
     const page = await ctx.newPage();
     page.__size = size;
     page.__shot = n => path.join(OUT, `${size.w}x${size.h}-${size.id}-${state}-${n}.png`);

@@ -11,4 +11,4 @@ for s in $ASEMAT; do hae "$R/R_$s.7z/content" $D/R_$s.7z || true; done
 hae https://kp.gfz-potsdam.de/app/files/Kp_ap_since_1932.txt $D/Kp_ap_since_1932.txt || true
 df -h /tmp | tail -1
 rm -f $D/tunnit.csv
-ASEMAT="$ASEMAT" POISTA=1 TUNNIT=$D/tunnit.csv python3 -u scripts/r-arkisto/analyysi.py $D docs/raportit/r-arkisto
+ASEMAT="$ASEMAT" POISTA=1 TUNNIT=$D/tunnit.csv python3 -u scripts/r-arkisto/analyysi.py $D ${OUT_DIR:-docs/raportit/r-arkisto}

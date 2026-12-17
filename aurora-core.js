@@ -193,6 +193,17 @@ function kpRequired(mlat){
    uudelleentarkistus ~15.1.2027 (OVAALIMALLI-2). */
 const OVAL_CFG = {zero: -6, full: 4, polarK: 1.5, mltShift: 1.5, kpExt: 5};
 const OVAL_CLASSES = {weak: 15, mid: 45, good: 80};
+/* Kalibroidun Mahdollisuuden luokat (päätös 170, 17.12.2026, Dev V11; korvaa V11:ssä VIS_CLASSES- ja OVAL_CLASSES-rajat
+   Nyt-, Tänä yönä- ja 7 vrk -näkymissä): prosentti = todennäköisyys, että revontulia (>= 1000 R) näkyy tunnin aikana
+   (päätös 169), joten rajat luetaan suoraan siitä. Erittäin heikko < 10 (Tänä yönä "Ei hyviä hetkiä"), Heikko 10–19,
+   Kohtalainen 20–49, Hyvä >= 50 (todennäköisemmin kyllä kuin ei; vihreä korostus alkaa tästä kaikissa näkymissä). */
+const CAL_CLASSES = {weak: 10, mid: 20, good: 50};
+// 'vweak' | 'weak' | 'mid' | 'good' (sama avaimisto kuin ovalClass / week.cls.*) tai null.
+function calClass(p){
+  if(p == null || !Number.isFinite(p)) return null;
+  const L = CAL_CLASSES;
+  return p >= L.good ? 'good' : p >= L.mid ? 'mid' : p >= L.weak ? 'weak' : 'vweak';
+}
 // 'vweak' | 'weak' | 'mid' | 'good' (sama avaimisto kuin 7 vrk:n week.cls.*) tai null.
 function ovalClass(p){
   if(p == null || !Number.isFinite(p)) return null;
@@ -643,7 +654,7 @@ function computeNight(lat, lon, now, src){
     hours.push({t: new Date(t), at, cloud, aur, dark, chance, chanceA, moon: moonPos(at, lat, lon).alt});
   }
   const loading = hours.some(h => h.cloud === undefined);
-  const best = nightBest(hours, oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
+  const best = nightBest(hours, src.cal ? CAL_CLASSES.good : oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // päätös 170: kalibroitu -> Hyvä (50)   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
   return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all) && start.getTime() === start0.getTime(), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};
@@ -2921,7 +2932,7 @@ function ringsHitTile(rings, size = 256){
 }
 
 root.AuroraCore = {
-  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, calBlendNow, BZ, KP_RT, SW_FIELDS,
+  SUN_DARK_DEG, KP_VIS, NIGHT_CFG, OVAL_CFG, OVAL_CLASSES, ovalClass, CAL_CLASSES, calClass, starkovBoundary, gussenhovenEq, magLocalTime, ovalGeo, ovalScore, ovalVisibility, CAL, calNow, calOval, ovalChance, calBlendNow, BZ, KP_RT, SW_FIELDS,
   clamp, sunAltitude, magLat, darknessFactor, darkPeriod, kpVisibility, kpRequired,
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,

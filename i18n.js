@@ -805,10 +805,15 @@ const I18N = {
     'info.dark.noneShort': 'Ei pimeää',
     'info.verdict.noloc': 'Valitse piste kartalta tai salli paikannus, niin näet tilanteen juuri siinä.',
     'info.verdict.bright': 'Liian valoisaa: revontulet eivät erotu taivaalta juuri nyt.',
-    'info.verdict.good': 'Hyvät mahdollisuudet: aktiivisuutta on ja taivas on riittävän selkeä.',
-    'info.verdict.mid': 'Kohtalaiset mahdollisuudet: revontulia voi näkyä, mutta aktiivisuus on vähäistä tai pilvet rajoittavat.',
-    'info.verdict.cloudy': 'Pilvet peittävät: aktiivisuutta olisi, mutta pilvet estävät näkymän.',
-    'info.verdict.weak': 'Heikot mahdollisuudet: revontuliaktiivisuus on nyt vähäistä täällä.',
+    'info.verdict.good': 'Hyvät mahdollisuudet: revontulia näkyy todennäköisesti tämän tunnin aikana.',   // päätös 170 (V11): kalibroitu asteikko
+    'info.verdict.mid': 'Kohtalaiset mahdollisuudet: revontulia voi näkyä tämän tunnin aikana.',
+    'info.verdict.midCloudy': 'Kohtalaiset mahdollisuudet: aktiivisuutta on, mutta pilvet rajoittavat näkymää.',
+    'info.verdict.good.v10': 'Hyvät mahdollisuudet: aktiivisuutta on ja taivas on riittävän selkeä.',
+    'info.verdict.mid.v10': 'Kohtalaiset mahdollisuudet: revontulia voi näkyä, mutta aktiivisuus on vähäistä tai pilvet rajoittavat.',
+    'info.verdict.cloudy': 'Heikot mahdollisuudet: revontulia voisi näkyä, mutta pilvet peittävät taivaan.',   // päätös 170 (V11), Pekka 17.12.
+    'info.verdict.cloudy.v10': 'Pilvet peittävät: aktiivisuutta olisi, mutta pilvet estävät näkymän.',
+    'info.verdict.weak': 'Heikot mahdollisuudet: revontuliaktiivisuus on nyt vähäistä.',   // päätös 170 (V11), Pekka 17.12.: ilman "täällä"
+    'info.verdict.weak.v10': 'Heikot mahdollisuudet: revontuliaktiivisuus on nyt vähäistä täällä.',
     'info.src.ovation': 'Revontulet (NOAA OVATION): {times}',
     'info.src.clouds': 'Pilvet: {model}, nykyhetki.',
     'sw.title': 'Avaruussää',
@@ -1658,10 +1663,15 @@ const I18N = {
     'info.dark.noneShort': 'None',
     'info.verdict.noloc': 'Pick a point on the map or allow location to see the conditions there.',
     'info.verdict.bright': 'Too bright: the northern lights cannot be seen right now.',
-    'info.verdict.good': 'Good chances: there is activity and the sky is clear enough.',
-    'info.verdict.mid': 'Moderate chances: the aurora may be visible, but activity is low or clouds limit the view.',
-    'info.verdict.cloudy': 'Clouds in the way: there is activity, but clouds block the view.',
-    'info.verdict.weak': 'Low chances: aurora activity is low here right now.',
+    'info.verdict.good': 'Good chances: auroras are likely to be visible during this hour.',   // päätös 170 (V11): kalibroitu asteikko
+    'info.verdict.mid': 'Moderate chances: auroras may be visible during this hour.',
+    'info.verdict.midCloudy': 'Moderate chances: there is activity, but clouds limit the view.',
+    'info.verdict.good.v10': 'Good chances: there is activity and the sky is clear enough.',
+    'info.verdict.mid.v10': 'Moderate chances: the aurora may be visible, but activity is low or clouds limit the view.',
+    'info.verdict.cloudy': 'Low chances: auroras could be visible, but clouds cover the sky.',   // päätös 170 (V11), Pekka 17.12.
+    'info.verdict.cloudy.v10': 'Clouds in the way: there is activity, but clouds block the view.',
+    'info.verdict.weak': 'Low chances: aurora activity is low right now.',   // päätös 170 (V11), Pekka 17.12.: ilman "täällä"
+    'info.verdict.weak.v10': 'Low chances: aurora activity is low here right now.',
     'info.src.ovation': 'Northern lights (NOAA OVATION): {times}',
     'info.src.clouds': 'Clouds: {model}, current time.',
     'sw.title': 'Space weather',
@@ -2511,10 +2521,15 @@ const I18N = {
     'info.dark.noneShort': '无',
     'info.verdict.noloc': '在地图上选择地点或允许定位，即可查看该处的情况。',
     'info.verdict.bright': '天太亮：现在无法看到极光。',
-    'info.verdict.good': '机会很好：有极光活动，天空也足够晴朗。',
-    'info.verdict.mid': '机会一般：可能看到极光，但活动较弱或云层限制了视野。',
-    'info.verdict.cloudy': '云层遮挡：有极光活动，但云层挡住了视线。',
-    'info.verdict.weak': '机会较低：此处目前极光活动较弱。',
+    'info.verdict.good': '机会很好：这一小时内很可能看到极光。',   // päätös 170 (V11): kalibroitu asteikko
+    'info.verdict.mid': '机会一般：这一小时内可能看到极光。',
+    'info.verdict.midCloudy': '机会一般：有极光活动，但云层限制了视野。',
+    'info.verdict.good.v10': '机会很好：有极光活动，天空也足够晴朗。',
+    'info.verdict.mid.v10': '机会一般：可能看到极光，但活动较弱或云层限制了视野。',
+    'info.verdict.cloudy': '机会较低：可能出现极光，但云层遮住了天空。',   // päätös 170 (V11), Pekka 17.12.
+    'info.verdict.cloudy.v10': '云层遮挡：有极光活动，但云层挡住了视线。',
+    'info.verdict.weak': '机会较低：目前极光活动较弱。',   // päätös 170 (V11), Pekka 17.12.: ilman "täällä"
+    'info.verdict.weak.v10': '机会较低：此处目前极光活动较弱。',
     'info.src.ovation': '极光（NOAA OVATION）：{times}',
     'info.src.clouds': '云量：{model}，当前时刻。',
     'sw.title': '空间天气',
@@ -3364,10 +3379,15 @@ const I18N = {
     'info.dark.noneShort': 'Ninguna',
     'info.verdict.noloc': 'Elige un punto en el mapa o permite la ubicación para ver las condiciones allí.',
     'info.verdict.bright': 'Demasiada luz: ahora no pueden verse auroras.',
-    'info.verdict.good': 'Buenas probabilidades: hay actividad y el cielo está bastante despejado.',
-    'info.verdict.mid': 'Probabilidades moderadas: puede verse la aurora, pero la actividad es baja o las nubes limitan la vista.',
-    'info.verdict.cloudy': 'Nubes de por medio: hay actividad, pero las nubes tapan la vista.',
-    'info.verdict.weak': 'Probabilidades bajas: la actividad auroral es baja aquí ahora.',
+    'info.verdict.good': 'Buenas probabilidades: es probable que se vea la aurora durante esta hora.',   // päätös 170 (V11): kalibroitu asteikko
+    'info.verdict.mid': 'Probabilidades moderadas: puede verse la aurora durante esta hora.',
+    'info.verdict.midCloudy': 'Probabilidades moderadas: hay actividad, pero las nubes limitan la vista.',
+    'info.verdict.good.v10': 'Buenas probabilidades: hay actividad y el cielo está bastante despejado.',
+    'info.verdict.mid.v10': 'Probabilidades moderadas: puede verse la aurora, pero la actividad es baja o las nubes limitan la vista.',
+    'info.verdict.cloudy': 'Probabilidades bajas: podría verse la aurora, pero las nubes cubren el cielo.',   // päätös 170 (V11), Pekka 17.12.
+    'info.verdict.cloudy.v10': 'Nubes de por medio: hay actividad, pero las nubes tapan la vista.',
+    'info.verdict.weak': 'Probabilidades bajas: la actividad auroral es baja ahora.',   // päätös 170 (V11), Pekka 17.12.: ilman "täällä"
+    'info.verdict.weak.v10': 'Probabilidades bajas: la actividad auroral es baja aquí ahora.',
     'info.src.ovation': 'Auroras (NOAA OVATION): {times}',
     'info.src.clouds': 'Nubes: {model}, hora actual.',
     'sw.title': 'Clima espacial',
@@ -4217,10 +4237,15 @@ const I18N = {
     'info.dark.noneShort': 'Aucune',
     'info.verdict.noloc': 'Choisissez un point sur la carte ou autorisez la localisation pour voir les conditions sur place.',
     'info.verdict.bright': 'Trop clair : les aurores ne sont pas visibles en ce moment.',
-    'info.verdict.good': 'Bonnes chances : il y a de l’activité et le ciel est assez dégagé.',
-    'info.verdict.mid': 'Chances moyennes : des aurores peuvent être visibles, mais l’activité est faible ou les nuages gênent la vue.',
-    'info.verdict.cloudy': 'Nuages gênants : il y a de l’activité, mais les nuages bouchent la vue.',
-    'info.verdict.weak': 'Faibles chances : l’activité aurorale est faible ici en ce moment.',
+    'info.verdict.good': 'Bonnes chances : des aurores seront probablement visibles pendant cette heure.',   // päätös 170 (V11): kalibroitu asteikko
+    'info.verdict.mid': 'Chances moyennes : des aurores peuvent être visibles pendant cette heure.',
+    'info.verdict.midCloudy': 'Chances moyennes : il y a de l’activité, mais les nuages gênent la vue.',
+    'info.verdict.good.v10': 'Bonnes chances : il y a de l’activité et le ciel est assez dégagé.',
+    'info.verdict.mid.v10': 'Chances moyennes : des aurores peuvent être visibles, mais l’activité est faible ou les nuages gênent la vue.',
+    'info.verdict.cloudy': 'Chances faibles : des aurores pourraient être visibles, mais les nuages couvrent le ciel.',   // päätös 170 (V11), Pekka 17.12.
+    'info.verdict.cloudy.v10': 'Nuages gênants : il y a de l’activité, mais les nuages bouchent la vue.',
+    'info.verdict.weak': 'Faibles chances : l’activité aurorale est faible en ce moment.',   // päätös 170 (V11), Pekka 17.12.: ilman "täällä"
+    'info.verdict.weak.v10': 'Faibles chances : l’activité aurorale est faible ici en ce moment.',
     'info.src.ovation': 'Aurores (NOAA OVATION) : {times}',
     'info.src.clouds': 'Nuages : {model}, heure actuelle.',
     'sw.title': 'Météo spatiale',

@@ -143,3 +143,20 @@ Heikot revontulet hiljaisilla tunneilla (aurinko < −12°): mediaani on kaikiss
   nykyinen 0,146. SOD 0,215 vs. 0,146. Uusi sovitus on selvästi huonompi.
 - Johtopäätös: nykyiset arvot (sovitettu 2300 R:n avaimella) vastaavat jo hyvin kysymystä "onko taivaalla >= 1000 R revontulia"
   Kilpisjärven kameralla. Sovellusta ei muutettu.
+
+## Nyt-välilehti kameraa vastaan (17.12.2026)
+
+Kalibroitu Nyt-prosentti (`CAL.nyt`, `calNow`) itse lasketusta OVATION-historiasta (scripts/ovation-historia, `ovation-kil-sod.csv.gz`)
+verrattuna kameraan rajalla 1000 R, selkeät (okta ≤ 1) kuuttomat tunnit, pimeyskerroin mukana.
+
+| KIL (1656 h) | 20–30 % | 30–40 % | 40–50 % | 50–60 % | 60–80 % | 80+ % | Brier |
+|---|---|---|---|---|---|---|---|
+| Nyt kalibroitu | 17 % | 32 % | 53 % | 72 % | 89 % | 100 % | 0,175 |
+| Tänä yönä (mitattu Kp) | 12 % | 17 % | 33 % | 62 % | 88 % | 98 % | 0,146 |
+
+NOAA:n raaka-% suoraan: 6 % -> 24 %, 12 % -> 44 %, 17 % -> 73 %, 23 % -> 99 % (Brier 0,40).
+SOD (kamera ilman taustan vähennystä): kalibroitu 37 % -> 20 %, 55 % -> 43 %, 70 % -> 68 %, 89 % -> 95 % (Brier 0,163).
+
+Tulkinta: Nyt-prosentti osuu Kilpisjärvellä keskialueella (20–50 %) ja on yläpäässä varovainen (55 % -> 72 %, 70 % -> 89 %).
+Sodankylässä päinvastoin keskialueella liian suuri. Raaka NOAA-% on 3–4x liian pieni, kuten aiemmin. Varaukset: OVATION on
+itse laskettu (korrelaatio NOAA:n lokiin 0,83), ei NOAA:n oikeita arvoja; tarkistus tammikuussa omalla lokilla. Ei muutoksia sovellukseen.

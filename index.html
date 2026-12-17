@@ -675,6 +675,39 @@
     color:var(--night);font:700 15px var(--font-sans);cursor:pointer}
   /* 15.12.2026 (Pekka): Guiden napit yhtä paksuja kuin segmenttivalitsin (44 + 2 × 2 + 2 × 1 = 50 px). */
   .gd-run:disabled{opacity:.55}
+  /* Versio 1.1 (17.12.2026, Pekka, html.v11 = V11.on()): liukunapit yhtenäisiksi.
+     - Kaikki segmentit (renderSeg + Info-ikkunan #infoLocSeg) liukuvalla pilleillä (.seg-ind, jousi).
+     - Guiden segmentit yhtä kapeita kuin Info-ikkunan (suni-ui .seg: näkyvä 30 px, napautusalue 44 px ::after).
+     - Pilleri litteä mutta kohotettu kuten X (.gbtn-sm): tasainen täyttö + valoreuna --gbtn-rim + tumma reuna + sisähehku + varjo.
+       EI liukuväriä (kupera hylätty 17.12.).
+     - Analysoi (#guideRun) lasinappina kuten X: painettuna kasvaa (1,05; leveä nappi -> sama kasvu pikseleinä) ja sininen sävy.
+     - Liukusäätimien nuppi kohotettuna kiekkona, kasvaa painettaessa 1,33 kuten X; viiva litteä, Guiden yksikahvaiset täyttyvät
+       vihreäksi nuppiin asti (.rng-fill, --p, rngFill). */
+  html.v11 .gd-seg button{min-height:30px;padding:0 10px}
+  html.v11 .seg-ind{box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow)}
+  html.v11 .seg-ind::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  html.v11 .seg{position:relative}
+  html.v11 .seg button{z-index:1;transition:color .25s}
+  html.v11 #guideRun{position:relative;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
+    background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
+    -webkit-tap-highlight-color:transparent;transition:transform var(--press-out) var(--press-out-ease),color .2s,opacity .2s}
+  html.v11 #guideRun::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  html.v11 #guideRun.gb-press{transform:scale(1.05);color:#fff;
+    --gb-tint:linear-gradient(var(--press-tint),var(--press-tint));
+    --gb-glint:radial-gradient(circle at var(--gx,50%) var(--gy,50%),var(--press-glint),transparent 62%);
+    transition:transform var(--press-in) var(--press-in-ease),color var(--press-in)}
+  html.v11 :is(#guideBody,#alertsBody,#timeline) input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-7.5px;border:1px solid transparent;
+    background:linear-gradient(var(--aurora),var(--aurora)) padding-box,
+      linear-gradient(135deg,#fff,rgba(255,255,255,.25) 32%,rgba(255,255,255,.25) 68%,rgba(255,255,255,.8)) border-box;
+    box-shadow:var(--gbtn-edge),inset 0 0 6px rgba(255,255,255,.3),0 3px 8px rgba(0,0,0,.4);
+    transition:transform var(--press-out) var(--press-out-ease)}
+  html.v11 :is(#guideBody,#alertsBody,#timeline) input[type=range]:active::-webkit-slider-thumb{transform:scale(var(--press-scale));
+    transition:transform var(--press-in) var(--press-in-ease)}
+  html.v11 input.rng-fill::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--aurora) var(--p,0%),var(--line) var(--p,0%))}
+  html.v11 input.rng-fill::-moz-range-progress{height:5px;border-radius:3px;background:var(--aurora)}
+  @media (prefers-reduced-motion:reduce){ html.v11 #guideRun,html.v11 input[type=range]::-webkit-slider-thumb{transition:none !important} }
   .gd-status{margin:8px 0;font-size:13px;color:var(--dim);min-height:18px}
   .gd-status.err{color:var(--danger)}
   #guidePick p{margin:0 0 10px;font-size:13.5px;line-height:1.4}
@@ -1805,7 +1838,7 @@
       <p class="gd-start" id="guideStart"></p>
       <div class="seg gd-seg" id="guideStartSeg" role="radiogroup" aria-labelledby="guideStartLabel"></div>
       <div class="al-sens"><div class="al-sens-head"><span id="guideDriveLabel" data-i18n="guide.drive">Ajoaika yhteen suuntaan</span><span class="al-sens-val" id="guideDriveVal" aria-hidden="true"></span></div>
-        <input type="range" id="guideDrive" min="30" max="360" step="30" value="60" aria-labelledby="guideDriveLabel"></div>
+        <input type="range" class="rng-fill" id="guideDrive" min="30" max="360" step="30" value="60" aria-labelledby="guideDriveLabel"></div>
       <!-- 14.12.2026 (Pekka): aikaikkuna kahden kahvan liukusäätimellä 17–05, tasatunnit (ennen Ilta / Yö / Koko pimeä aika). -->
       <div class="al-sens gd-win"><div class="al-sens-head"><span id="guideWinLabel" data-i18n="guide.window">Aikaikkuna</span><span class="al-sens-val" id="guideWinVal" aria-hidden="true"></span></div>
         <div class="gd-dual" id="guideWinRange"><span class="gd-dual-fill" id="guideWinFill"></span>
@@ -1814,7 +1847,7 @@
         <div class="gd-dual-ends" aria-hidden="true"><span id="guideWinMin"></span><span id="guideWinMax"></span></div></div>
       <!-- Päätös 164 (15.12.2026, Pekka): pilvisyyden yläraja, 5 %:n askel, oletus 60 %. Malli täyttää rajan, kun pilvisyys on enintään raja (0 % = pilvetön). -->
       <div class="al-sens"><div class="al-sens-head"><span id="guideCloudLabel" data-i18n="guide.cloudMax">Pilvisyyden yläraja</span><span class="al-sens-val" id="guideCloudVal" aria-hidden="true"></span></div>
-        <input type="range" id="guideCloud" min="0" max="90" step="5" value="60" aria-labelledby="guideCloudLabel"></div>
+        <input type="range" class="rng-fill" id="guideCloud" min="0" max="90" step="5" value="60" aria-labelledby="guideCloudLabel"></div>
       <!-- Päätös 165 (15.12.2026): Alueet-tilassa tarkkailuaika 30 min / 1 h / 2 h (oletus 1 h); Paikat-valinta ja tiekytkin piiloon. -->
       <div id="guideWatchBox" hidden><div class="set-sub" id="guideWatchLabel" data-i18n="guide.watch">Tarkkailuaika</div>
         <div class="seg gd-seg" id="guideWatchSeg" role="radiogroup" aria-labelledby="guideWatchLabel"></div></div>
@@ -2530,7 +2563,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.541';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.542';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3060,6 +3093,8 @@ const V11 = {key: 'rv-v11', release: false,
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
 // 1.1:n mallit (v11: true, nyt GFS) pois rekistereistä, kun V11 on pois: kaikki, mikä käy CLOUD_MODELS/WIND_SOURCES/MODEL_INFO
 // läpi (säämallivalikko, tallennetun mallin palautus, Guiden mallien mediaani guideLoadGrids, Tietoa tasoista), näkee vain 1.0:n mallit.
+// Liukunapit (17.12.2026): ulkoasu CSS-säännöillä html.v11 (index.html <style>, "Versio 1.1 ... liukunapit").
+if(V11.on()) document.documentElement.classList.add('v11');
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
@@ -9904,7 +9939,12 @@ function renderSeg(el, opts, cur, onPick){
     b.addEventListener('click', () => { if(val !== cur) onPick(val); });
     el.appendChild(b);
   }
+  if(V11.on()) segIndPlace(el);   // 17.12.2026: kaikki segmentit liukuvalla pillerillä (versio 1.1)
 }
+// Täytetty liukusäädin (17.12.2026, versio 1.1): viiva vihreäksi nuppiin asti (.rng-fill, CSS html.v11). Kutsu, kun arvo
+// asetetaan koodista; käyttäjän veto päivittyy dokumentin input-kuuntelijassa.
+function rngFill(el){ if(el) el.style.setProperty('--p', ((el.value - el.min) / ((el.max - el.min) || 1) * 100) + '%'); }
+document.addEventListener('input', e => { if(e.target.classList && e.target.classList.contains('rng-fill')) rngFill(e.target); }, true);
 // Liukuva valintapilleri (15.12.2026, Pekka): .seg-ind säilyy segmentin uudelleenpiirrossa (segClear poistaa vain
 // napit), joten se liukuu edellisestä valinnasta uuteen samalla jousella kuin välilehtien alleviivaus (SuniUI.placeTabInd).
 // Ensimmäinen sijoitus ja piilossa olleen segmentin sijoitus ilman animaatiota. Käytössä Guiden segmenteissä.
@@ -9915,18 +9955,18 @@ function segIndPlace(el){
   if(!ind){
     ind = document.createElement('span'); ind.className = 'seg-ind no-anim'; ind.setAttribute('aria-hidden', 'true');
     el.prepend(ind); el.classList.add('has-ind');
-    if(window.ResizeObserver) new ResizeObserver(() => segIndPlace.sync(el, false)).observe(el);
+    if(window.ResizeObserver) new ResizeObserver(() => segIndSync(el, false)).observe(el);
   }
-  segIndPlace.sync(el, ind.dataset.placed === '1');
+  segIndSync(el, ind.dataset.placed === '1');
 }
-segIndPlace.sync = (el, animate) => {
+function segIndSync(el, animate){
   const ind = el.querySelector('.seg-ind'), sel = el.querySelector('[aria-checked="true"]');
   if(!ind) return;
   ind.hidden = !sel;
   if(!sel || !sel.offsetWidth){ ind.dataset.placed = ''; return; }
   SuniUI.placeTabInd(ind, sel, animate);
   ind.dataset.placed = '1';
-};
+}
 // Kielivalinta: nimet omalla kielellään. Kellonaika ja etäisyydet: ks. UNITS.
 function renderLangList(){
   $('langPickName').textContent = LANG_META[LANG].name;
@@ -10619,7 +10659,7 @@ function guideRender(){
   }
   segIndPlace(seg);
   $('guideRun').disabled = !o || guide.busy;
-  inp.value = guide.o.driveMin; $('guideDriveVal').textContent = guideDur(guide.o.driveMin); inp.setAttribute('aria-valuetext', guideDur(guide.o.driveMin));
+  inp.value = guide.o.driveMin; rngFill(inp); $('guideDriveVal').textContent = guideDur(guide.o.driveMin); inp.setAttribute('aria-valuetext', guideDur(guide.o.driveMin));
   guideCloudSync(AuroraCore.guideCloudMax(guide.o.cloudMax));
   guideWinSync();
   const ar = guideAreasOn();
@@ -11431,7 +11471,7 @@ $('guidePickOk').addEventListener('click', guidePickOk);
 $('guideRun').addEventListener('click', guideRun);
 $('guideRoadsSwitch').addEventListener('click', () => guideSet('allRoads', !guide.o.allRoads));
 // Pilvisyysrajan liukusäädin (päätös 164): naksahdus joka 5 %:n askeleella, tallennus vapautettaessa.
-function guideCloudSync(v){ const x = t('guide.cloudMaxVal', {p: v}); $('guideCloud').value = v; $('guideCloudVal').textContent = x; $('guideCloud').setAttribute('aria-valuetext', x); }
+function guideCloudSync(v){ const x = t('guide.cloudMaxVal', {p: v}); $('guideCloud').value = v; rngFill($('guideCloud')); $('guideCloudVal').textContent = x; $('guideCloud').setAttribute('aria-valuetext', x); }
 $('guideCloud').addEventListener('input', e => {
   const v = +e.target.value, was = guide.cloudShown != null ? guide.cloudShown : guide.o.cloudMax;
   if(v !== was) haptic.tick();
@@ -12669,7 +12709,7 @@ function hapticAndroidResolve(){
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm'});   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
+SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
    kiillon), EI :active eikä hoveria. Kosketuskiilto seuraa sormea (--gx/--gy). Haptiikka ennallaan click-käsittelijässä.
@@ -12717,6 +12757,7 @@ function gbLensStart(el){
 }
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
+  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
   onPress: el => { if(el.matches(GBTN.lensSel)) gbLensStart(el); },
   onRelease: () => { gbLens = null; },
 });
@@ -12971,6 +13012,7 @@ function renderInfoLocation(){
   $('locPointBtn').setAttribute('aria-checked', String(!own));
   $('locPointBtn').classList.toggle('dim', !state.point);
   $('locPointBtn').setAttribute('aria-disabled', String(!state.point));
+  if(V11.on()) segIndPlace($('infoLocSeg'));   // 17.12.2026: liukuva pilleri kuten Guidessa (versio 1.1)
   if(locHintTimer && !state.point) return;   // vihje näkyvissä hetken (kunnes piste valitaan)
   clearTimeout(locHintTimer); locHintTimer = null;
   let txt;
@@ -12990,6 +13032,7 @@ function showLocHint(){
 // Kytkimen vaihto päivittää kaikki välilehdet ja alapalkin.
 $('locOwnBtn').addEventListener('click', ()=>{
   if(state.infoMode === 'own' && state.ownLoc) return;
+  if(V11.on() && state.infoMode !== 'own') haptic.selection();   // 17.12.2026: valinta vaihtuu (pilleri liukuu)
   state.infoMode = 'own';
   renderInfo();
   ensureOwnLocation();
@@ -12997,6 +13040,7 @@ $('locOwnBtn').addEventListener('click', ()=>{
 $('locPointBtn').addEventListener('click', ()=>{
   if(!state.point){ showLocHint(); return; }
   if(state.infoMode === 'point') return;
+  if(V11.on()) haptic.selection();
   state.infoMode = 'point';
   renderInfo();
 });

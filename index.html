@@ -2563,7 +2563,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.539';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.542';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -13093,13 +13093,24 @@ function renderNow(){
   state.nowIdx = idx;
   const outside = cloudOutsideArea(lat, lon);
   if(idx == null) $('idxNum').innerHTML = noDataHTML(); else $('idxNum').textContent = idx + ' %';
-  $('idxNum').classList.toggle('lo', idx == null || idx < INFO_BAR.idxHiMin);
+  $('idxNum').classList.toggle('lo', idx == null || idx < idxHiMin());
   const clear = cloudPct == null ? null : 100 - cloudPct;
   // Sanaluokat (päätös 34): AuroraCore.visClass (Heikko 0–14, Kohtalainen 15–39, Hyvä >= 40). Pilvet peittävät =
   // näkyvyys heikko, vaikka OVATION olisi vähintään Kohtalainen ja taivas yli 60 % pilvessä.
-  const VC = AuroraCore.VIS_CLASSES, vc = AuroraCore.visClass(idx);
-  const vk = idx == null ? null : df===0 ? 'bright' : vc === 'good' ? 'good' : vc === 'mid' ? 'mid'
-    : (a.p>=VC.mid && clear!=null && clear<40) ? 'cloudy' : 'weak';
+  let vk;
+  if(V11.on()){
+    // Päätös 170 (17.12.2026, V11): luokka kalibroidusta luvusta (AuroraCore.calClass: Heikko < 20, Kohtalainen 20–49,
+    // Hyvä >= 50). Syy = selkeän taivaan mahdollisuus (a.p × pimeys) vs. lopullinen luku: pilvet pudottavat Hyvästä ->
+    // midCloudy, alle 20 vaikka selkeällä taivaalla >= 20 -> cloudy.
+    const CC = AuroraCore.CAL_CLASSES, clearIdx = aOk ? Math.round(a.p * df) : null;
+    vk = idx == null ? null : df===0 ? 'bright' : idx >= CC.good ? 'good'
+      : idx >= CC.mid ? (clearIdx >= CC.good ? 'midCloudy' : 'mid')
+      : (clearIdx >= CC.mid && cloudPct != null && cloudPct > 0) ? 'cloudy' : 'weak';
+  } else {
+    const VC = AuroraCore.VIS_CLASSES, vc = AuroraCore.visClass(idx);
+    vk = idx == null ? null : df===0 ? 'bright' : vc === 'good' ? 'good.v10' : vc === 'mid' ? 'mid.v10'
+      : (a.p>=VC.mid && clear!=null && clear<40) ? 'cloudy.v10' : 'weak.v10';
+  }
   // OVATION vanhentunut tai sen haku epäonnistunut -> "Ei dataa" (ei "Ladataan…" loputtomiin, kohta 4.5).
   const ovMissing = !aOk && (!!state.ovation || !!(NET_SRC.ovation && NET_SRC.ovation.fails.size));
   $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
@@ -13561,7 +13572,8 @@ function renderNight(){
 // pillerin pystykeskikohdat tasattuina (ei enää yläreunat), otsikkoalue kiinteän korkuinen (.nt-sum, tyhjä 2. rivi säilyy).
 // Päätös 102: yön paras mahdollisuus alle NIGHT_WEAK_MAX % -> "Ei hyviä hetkiä" (päätös 103; ennen "Ei hyviä mahdollisuuksia") ajan sijaan.
 // Päätös 124 (ovaalimalli): raja = Erittäin heikon yläraja ovaalimallin asteikolla (AuroraCore.OVAL_CLASSES.weak, 15; ennen 5).
-const nightWeakMax = () => V11.on() ? AuroraCore.OVAL_CLASSES.weak : 5;   // versio 1.0: 5 (V11 pois)
+// Päätös 170 (V11): kalibroidun asteikon Erittäin heikko (AuroraCore.CAL_CLASSES.weak, 10).
+const nightWeakMax = () => V11.on() ? AuroraCore.CAL_CLASSES.weak : 5;   // versio 1.0: 5 (V11 pois)
 function nightBestHeadHTML(n){
   if(n.best.max < nightWeakMax()) return '<div class="nt-head"><p class="nt-best">' + escHtml(t('night.noGood')) + '</p>'
     + nightModelPillHTML(nightSrcOf(n.hours)) + '</div>';
@@ -14118,7 +14130,7 @@ function weekNight(lat, lon, w, k, tile){
   }
   const vals = hours.map(h => h.chance).filter(v => v != null);
   // Pilvisyys = parhaan ajan (huippu +-1 h) keskiarvo, ilman parasta aikaa pimeän ajan keskiarvo.
-  const bestH = nightBest(hours, AuroraCore.OVAL_CLASSES.mid), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
+  const bestH = nightBest(hours, AuroraCore.CAL_CLASSES.good), inBest = bestH ? hours.filter((h, i) => bestH.idx.includes(i)) : hours;
   const cl = inBest.filter(h => h.cloud).map(h => h.cloud.pct);
   const kps = hours.filter(h => h.aur).map(h => h.aur.kp);
   const temps = hours.filter(h => h.temp != null), winds = hours.filter(h => h.wind != null).map(h => h.wind);
@@ -14181,12 +14193,14 @@ function moonIconSVG(m, size = 18){
 const WEEK_CLASSES = ['vweak', 'weak', 'mid', 'good'];
 // Päätös 124: luokat ovaalimallin asteikolla (AuroraCore.ovalClass: Erittäin heikko < 15, Heikko < 45, Kohtalainen < 80, Hyvä),
 // yön suurimmasta arvosta (= arvio × pilvien läpäisy × pimeys). Korvaa päätöksen 122 väliaikaiset rajat 5 / 15 / 40.
-const weekClass = max => AuroraCore.ovalClass(max);
+// Päätös 170 (17.12.2026): V11:ssä luku on kalibroitu -> AuroraCore.calClass (10 / 20 / 50); vihreä Hyvästä (weekTopClass).
+const weekClass = max => V11.on() ? AuroraCore.calClass(max) : AuroraCore.ovalClass(max);
 function weekTopClass(nights){
   let top = -1;
   // Päätös 123 (Pekka 3.12.): yöt 4-7 ("enintään") eivät koskaan korostu eivätkä vaikuta parhaaseen luokkaan; yläraja ei ole lupaus.
   for(const n of nights || []) if(n && n.kind === 'ok' && !n.approx) top = Math.max(top, WEEK_CLASSES.indexOf(weekClass(n.max)));
-  return top >= WEEK_CLASSES.indexOf('mid') ? WEEK_CLASSES[top] : null;
+  // Päätös 170 (V11): vihreä vasta Hyvästä (kalibroitu >= 50 %); ennen Kohtalaisesta.
+  return top >= WEEK_CLASSES.indexOf('good') ? WEEK_CLASSES[top] : null;
 }
 function weekTimeText(n){
   if(n.max == null) return n.loading ? '…' : NO_DATA();
@@ -14571,11 +14585,13 @@ function renderInfo(){
    Sama värilogiikka infoikkunassa (idxNum, Bz-solu). Puuttuva arvo "–",
    vanhentunut Bz himmennettynä (SPACE_WX.staleMin). */
 const INFO_BAR = {idxHiMin: AuroraCore.VIS_CLASSES.good, bzHiMax: 0};   // korostus alkaa "Hyvästä" (päätös 34)
+// Päätös 170 (V11): kalibroidun luvun Hyvä alkaa 50 %:sta (AuroraCore.CAL_CLASSES.good).
+const idxHiMin = () => V11.on() ? AuroraCore.CAL_CLASSES.good : INFO_BAR.idxHiMin;
 function renderInfoBar(){
   const idx = state.nowIdx;
   const ei = $('ibIdx');
   ei.textContent = idx == null ? '–' : idx + ' %';
-  ei.classList.toggle('ib-hi', idx != null && idx >= INFO_BAR.idxHiMin);
+  ei.classList.toggle('ib-hi', idx != null && idx >= idxHiMin());
   const kpN = kpNowVal();
   $('ibKp').textContent = 'Kp ' + (kpN != null ? fmtNum(kpN, 1) : '–');
   const row = swLatest(swx.mag, 'bz'), eb = $('ibBz');

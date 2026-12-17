@@ -956,6 +956,72 @@
       "havaittu": 92.9
      }
     ]
+   },
+   "Bh1000_kuuton": {
+    "n": 1662,
+    "brier": 0.1162,
+    "luotettavuus": [
+     {
+      "alue": "0-5",
+      "n": 47,
+      "ennuste": 2.7,
+      "havaittu": 2.1
+     },
+     {
+      "alue": "5-10",
+      "n": 68,
+      "ennuste": 7.8,
+      "havaittu": 7.4
+     },
+     {
+      "alue": "10-15",
+      "n": 66,
+      "ennuste": 12.6,
+      "havaittu": 9.1
+     },
+     {
+      "alue": "15-20",
+      "n": 55,
+      "ennuste": 17.5,
+      "havaittu": 18.2
+     },
+     {
+      "alue": "20-30",
+      "n": 157,
+      "ennuste": 25,
+      "havaittu": 10.8
+     },
+     {
+      "alue": "30-40",
+      "n": 96,
+      "ennuste": 35.2,
+      "havaittu": 17.7
+     },
+     {
+      "alue": "40-50",
+      "n": 103,
+      "ennuste": 44.6,
+      "havaittu": 26.2
+     },
+     {
+      "alue": "50-60",
+      "n": 126,
+      "ennuste": 55.1,
+      "havaittu": 37.3
+     },
+     {
+      "alue": "60-80",
+      "n": 212,
+      "ennuste": 70.5,
+      "havaittu": 61.8
+     },
+     {
+      "alue": "80-101",
+      "n": 732,
+      "ennuste": 94.3,
+      "havaittu": 94.7
+     }
+    ]
    }
   },
   "SOD": {
@@ -1286,6 +1352,72 @@
       "n": 804,
       "ennuste": 94.1,
       "havaittu": 78.9
+     }
+    ]
+   },
+   "Bh1000_kuuton": {
+    "n": 2104,
+    "brier": 0.1526,
+    "luotettavuus": [
+     {
+      "alue": "0-5",
+      "n": 88,
+      "ennuste": 3.2,
+      "havaittu": 2.3
+     },
+     {
+      "alue": "5-10",
+      "n": 136,
+      "ennuste": 7.7,
+      "havaittu": 2.2
+     },
+     {
+      "alue": "10-15",
+      "n": 128,
+      "ennuste": 12.6,
+      "havaittu": 3.1
+     },
+     {
+      "alue": "15-20",
+      "n": 107,
+      "ennuste": 17.4,
+      "havaittu": 1.9
+     },
+     {
+      "alue": "20-30",
+      "n": 185,
+      "ennuste": 24.9,
+      "havaittu": 4.3
+     },
+     {
+      "alue": "30-40",
+      "n": 173,
+      "ennuste": 34.9,
+      "havaittu": 6.4
+     },
+     {
+      "alue": "40-50",
+      "n": 155,
+      "ennuste": 45,
+      "havaittu": 7.1
+     },
+     {
+      "alue": "50-60",
+      "n": 120,
+      "ennuste": 55.1,
+      "havaittu": 13.3
+     },
+     {
+      "alue": "60-80",
+      "n": 289,
+      "ennuste": 70.3,
+      "havaittu": 29.8
+     },
+     {
+      "alue": "80-101",
+      "n": 723,
+      "ennuste": 94.5,
+      "havaittu": 84.2
      }
     ]
    }

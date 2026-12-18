@@ -643,6 +643,12 @@
   #guideBtn[hidden]{display:none}
   /* Guide-kuvake (Pekka 14.12.2026, ehdotus B): oma violetti tutka = Pro-väri, kiinteät värit (ei currentColor). */
   #guideBtn svg.gd-radar{width:26px;height:26px} .gd-run svg.gd-radar{width:24px;height:24px;flex:none}
+  /* Tutkasäde laskennan aikana CSS-animaationa (18.12.2026, Pekka: tökkäys): grafiikkasäie pyörittää sen, vaikka laskenta varaa pääsäikeen */
+  #guideSweep{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1;border-radius:50%;display:none;will-change:transform;
+    background:conic-gradient(from -40deg, color-mix(in srgb, #B79CFF 22%, transparent) 0 40deg, transparent 40deg);
+    transform:translate(-50%,-50%) rotate(0deg);animation:gdSweep 2s linear infinite}
+  #guideSweep.on{display:block}
+  @keyframes gdSweep{from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)}}
   #guideSheet{position:fixed;z-index:32;left:0;right:0;bottom:0;height:50%;max-height:var(--sheet-max);display:flex;flex-direction:column;
     color:var(--ink);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
     border:var(--glass-border);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:var(--glass-shadow);
@@ -2587,7 +2593,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.558';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.559';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3907,7 +3913,8 @@ const ROUTE_API = 'https://aurora-reitti.pekka-suni.workers.dev';
 const MML_ORTO = {id: 'mml-orto', minzoom: 3, maxzoom: 16, bounds: [19.0, 59.3, 31.7, 70.2]};
 // Esri World Imagery Suomen ulkopuolelle (päätös 161, 14.12.2026): saman Workerin kautta (/esri/, avain vain Workerissa), MML:n alla.
 // Tiilet kokonaan Suomen sisällä jätetään hakematta (AuroraCore.tileInsidePoly) -> Esrin kiintiö kuluu vain muualla.
-const ESRI_IMG = {id: 'esri-img', minzoom: 3, maxzoom: 17, bounds: [-25.0, 54.0, 45.0, 81.5], fallbackAttr: 'Esri, Maxar, Earthstar Geographics'};
+// 18.12.2026 (Pekka): Esri koko maapallolle ja kaikille zoomaustasoille (ennen z3- ja -25..45 E / 54..81,5 N; kartan uloin zoom on 2).
+const ESRI_IMG = {id: 'esri-img', minzoom: 0, maxzoom: 17, bounds: [-180, -85.0511, 180, 85.0511], fallbackAttr: 'Esri, Maxar, Earthstar Geographics'};
 /* Päätös 152: näkyvä alue yhtenä alueena Pekan QGIS-tyylillä (täyttö 0,200,255,70 = #00c8ff 27 %, reuna 0,5 mm ≈ 2 px).
    Arvot PÄÄTETTY; vain tekstien kynnykset (VIEW_TXT) ovat lähtöarvoja. */
 const VIEW_STYLE = {
@@ -11086,6 +11093,7 @@ function guideAnimStop(){
   if(!a) return;
   guideAnim = null; cancelAnimationFrame(a.raf);
   document.removeEventListener('pointerdown', a.skip, true);
+  if(a.css) a.css.stop();
 }
 // Lopputila: kaikki helmet näkyviin, nauha valmiina, paneeli puoliväliin.
 function guideAnimFinish(){
@@ -11388,33 +11396,54 @@ function guideAreasPlaces(r){
 /* Yli isokronin (60 min) olevat alueet (18.12.2026, Pekka): ajoaika reittiä pitkin ennen tulosten näyttämistä (ORS directions, sama Worker
    kuin reitti). Reitti yli ajoajan -> alue pois; järjestys oikeilla ajoajoilla. Haku epäonnistuu -> alue jää linnuntiearviona.
    Kaksi hakua kerrallaan (reitityspalvelun minuuttikiintiö). */
-/* Reitti alueen kohteeseen (18.12.2026, Pekka: reitit puuttuivat analyysistä). Reitityspalvelu hylkää koko haun, jos lähtö tai kohde on yli 5 km
-   tiestä (tunturi, rannikon lähivesi kuntarajoissa). Silloin lähtö ja kohde siirretään lähimmälle tielle (OpenFreeMap, kuten reittiohjeissa)
-   ja haetaan uudelleen. Virheet talteen r.routeErr (Kehittäjä-tiedoissa). */
+/* Reitti alueeseen (18.12.2026, Pekka: "reitti saa löytyä alueen sisälle tai alueen reunalle mistä vain"; KORVAA kohteen "vähintään 5 km reunasta",
+   joka vei kohteen tunturissa yli 5 km tiestä -> reitityspalvelu 404/2010). Kokeilupisteet AuroraCore.guideAreaRoadCands (ulkoreuna lähtöpaikkaa
+   lähimmästä alkaen, lopuksi alueen oma kohde) -> lähin tie (OpenFreeMap, myös metsäautotiet) -> kelpaa, jos tie on alueella tai enintään
+   GUIDE_AREA.road.edgeKm reunasta -> reitti (reitityspalvelu = nopein, suosii pääteitä). Ensimmäinen onnistunut voittaa ja siitä tulee alueen kohde
+   (neula, Navigoi). Palauttaa {rt, to} | {none: true} (ei tietä eikä reittiä: alue pois) | {err: true} (verkko/palvelu: linnuntie). Virheet r.routeErr (Dev). */
 async function guideAreaRouteGet(r, a){
-  const k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k], tg = [a.target.lon, a.target.lat], log = [];
-  let rt = await guideRouteGet([o, tg], log);
-  if(rt) return rt;
-  if(!r.originRoadP) r.originRoadP = nearestRoad(r.origin.lat, r.origin.lon);
-  const [so, sr] = await Promise.all([r.originRoadP, nearestRoad(a.target.lat, a.target.lon)]);
-  if(so || sr){
-    rt = await guideRouteGet([so ? [so.lon, so.lat] : o, sr ? [sr.lon, sr.lat] : tg], log);
-    if(rt) return rt;
+  const k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k], log = [];
+  const R = AuroraCore.GUIDE_AREA.road, cands = AuroraCore.guideAreaRoadCands(a, r.origin.lat, r.origin.lon), tried = [];
+  let soft = false;
+  const get = async (pts) => {
+    const n = log.length, rt = await guideRouteGet(pts, log);
+    if(!rt && log.length > n && !/^(422|404|400)\b/.test(log[log.length - 1])) soft = true;   // muu kuin "ei reittiä" -> ei pudoteta aluetta
+    return rt;
+  };
+  for(const c of cands){
+    const road = await nearestRoad(c.lat, c.lon, {always: true});
+    if(!road || AuroraCore.guideGeoPolyKm(road.lat, road.lon, a.poly) > R.edgeKm) continue;
+    if(tried.some(q => AuroraCore.distKm(q.lat, q.lon, road.lat, road.lon) < 1)) continue;
+    tried.push(road);
+    const to = [road.lon, road.lat];
+    let rt = await get([o, to]);
+    if(!rt){
+      if(!r.originRoadP) r.originRoadP = nearestRoad(r.origin.lat, r.origin.lon);
+      const so = await r.originRoadP;
+      if(so) rt = await get([[so.lon, so.lat], to]);
+    }
+    if(rt) return {rt, to: {lat: +road.lat.toFixed(5), lon: +road.lon.toFixed(5)}};
   }
-  (r.routeErr = r.routeErr || []).push(log.join(' / ') + (so || sr ? ' (tie ' + (so ? fmtNum(so.km, 1) : '–') + ' / ' + (sr ? fmtNum(sr.km, 1) : '–') + ' km)' : ''));
+  (r.routeErr = r.routeErr || []).push((log.length ? log.join(' / ') : 'ei tietä') + ' (teitä ' + tried.length + ' / ' + cands.length + ')');
   if(DEV_TOOLS) console.info('Pilvianalyysi, reitti:', r.routeErr[r.routeErr.length - 1]);
-  return null;
+  return soft || !log.length && tried.length ? {err: true} : {none: true};
 }
+// Ennen tuloksia: reitit kaikkiin alueisiin (paitsi lähtöpaikan alue). Ei reittiä -> alue pois (Pekka 18.12.2026); yli ajoajan -> pois; järjestys oikeilla ajoajoilla.
 async function guideAreasRouteTimes(r){
   if(!ROUTE_API || !r.origin) return;
-  const todo = r.areas.filter(a => a.driveEst && !a.here);
+  const todo = r.areas.filter(a => !a.here);
   if(!todo.length) return;
-  const work = async () => { for(let a; (a = todo.shift());){ const rt = await guideAreaRouteGet(r, a); a.route = rt || false; } };
-  await Promise.all([work(), work()]);
+  const work = async () => {
+    for(let a; (a = todo.shift());){
+      const g = await guideAreaRouteGet(r, a);
+      if(g.rt){ a.route = g.rt; a.target = g.to; } else if(g.none) a.noRoute = true; else a.route = false;
+    }
+  };
+  await Promise.all([work(), work()]);   // kaksi kerrallaan (reitityspalvelun minuuttikiintiö)
   const dm = a => a.route && a.route.min != null ? a.route.min : a.driveMin;
-  r.areas = r.areas.filter(a => !(a.route && a.route.min != null && a.route.min > r.limit));
+  r.areas = r.areas.filter(a => !a.noRoute && !(a.route && a.route.min != null && a.route.min > r.limit));
   r.areas.sort((a, b) => b.here - a.here || dm(a) - dm(b) || b.km2 - a.km2);
-  r.est = r.areas.some(a => a.driveEst && !(a.route && a.route.min != null));
+  r.est = r.areas.some(a => !a.here && !(a.route && a.route.min != null));
   guideAreasPlaces(r);
 }
 function guideAreaDriveText(c){
@@ -11475,13 +11504,15 @@ function guideAreaDetailHTML(c){
   return '<table class="gd-tab gd-atab">' + R.join('') + '</table>'
     + '<button type="button" class="gd-btn primary gd-navb" data-act="nav">' + PL_ICO.nav + e(t('guide.navigate')) + '</button>';
 }
-// Reitti valittuun alueeseen (kohde vähintään GUIDE_AREA.insideKm alueen sisällä; Worker päättää reitin lähimmälle tielle, enintään 5 km).
+// Reitti valittuun alueeseen, jos sitä ei haettu ennen tuloksia (reitityspalvelu ei vastannut). Kohde tieltä, ks. guideAreaRouteGet.
 function guideAreaRoute(i){
   const r = guide.res, c = r && r.places[i];
   if(!ROUTE_API || !c || c.route !== undefined || c.area.here) return;
   c.route = null;   // haku käynnissä
-  guideAreaRouteGet(r, c.area).then(rt => {
+  guideAreaRouteGet(r, c.area).then(g => {
+    const rt = g.rt;
     c.route = rt || false;
+    if(rt){ c.area.target = g.to; c.lat = g.to.lat; c.lon = g.to.lon; }
     if(guide.res !== r) return;
     if(rt && rt.min != null) c.routeMin = rt.min;
     guideAreasDraw();
@@ -11539,12 +11570,33 @@ function guideAreasDraw(st){
    säde paljastaa seuraavan kierroksen aikana todelliset pilviaukot (r.gaps: mallien mediaanipilvisyys enintään ylärajan jollain jaksolla,
    ajoajan sisällä) korostettuina; sitten aukot häipyvät, ehdotetut alueet tulevat näkyviin, reitti piirtyy alueeseen 1 ja merkit ilmestyvät.
    Napautus ohittaa (vasta kun tulos on valmis), vähennetty liike -> ei skannausta. Tasaisin välein olleet hilapisteet poistettu (Pekka 18.12.). */
-const GUIDE_AREA_ANIM = {maxDtMs: 34, revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
+const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
+/* Tutkasäde laskennan ajaksi CSS-animaationa (18.12.2026, Pekka: säde tökki). Karttatasona säde piirtyy pääsäikeessä, jonka pilvilaskenta varaa
+   puhelimella satoja millisekunteja; CSS-animaation pyörittää grafiikkasäie, joten säde pyörii tasaisesti (myös vanhoilla puhelimilla). Elementti
+   seuraa karttaa (move). Kun tulos on valmis, säde siirtyy samasta kulmasta karttatasolle (paljastuskierros). Palauttaa {ms(), stop()} tai null. */
+function guideSweepCss(o, km, revMs){
+  const host = map && map.getCanvasContainer && map.getCanvasContainer();
+  if(!host) return null;
+  let el = document.getElementById('guideSweep');
+  if(!el){ el = document.createElement('div'); el.id = 'guideSweep'; el.setAttribute('aria-hidden', 'true'); }
+  if(el.parentNode !== host) host.appendChild(el);
+  const edge = AuroraCore.guideDest(o.lat, o.lon, 0, km);
+  const place = () => {
+    const c = map.project([o.lon, o.lat]), n = map.project([edge.lon, edge.lat]), d = 2 * Math.hypot(n.x - c.x, n.y - c.y);
+    el.style.left = c.x + 'px'; el.style.top = c.y + 'px'; el.style.width = el.style.height = d + 'px';
+  };
+  place(); map.on('move', place);
+  el.style.animationDuration = revMs + 'ms';
+  el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');   // animaatio alusta
+  const t0 = performance.now();
+  return {ms: () => performance.now() - t0, stop: () => { map.off('move', place); el.classList.remove('on'); }};
+}
 function guideScanStart(o, driveMin){
   guideAnimStop();
   if(!o || !map || fbReduceMotion() || !map.style || !map.style._loaded) return null;
   const A = GUIDE_AREA_ANIM, G = AuroraCore.GUIDE, km = Math.max(G.driveMin[0], Math.min(G.driveMin[1], +driveMin || 0)) / 60 * G.crudeKmh;
   const run = {last: 0, t: 0, raf: 0, areas: true, o, km, res: null, a0: null, tr: 0, shown: false};
+  run.css = guideSweepCss(o, km, A.revMs);   // ennen tulosta säde DOM-elementtinä (CSS-animaatio), ei karttatasona
   run.skip = () => { if(guideAnim === run && run.res) guideAnimFinish(); };
   document.addEventListener('pointerdown', run.skip, true);
   guideAnim = run;
@@ -11555,8 +11607,9 @@ function guideScanStart(o, driveMin){
   try{ map.fitBounds(b, {padding: guideMapPad(), maxZoom: GUIDE_UI.fitMaxZoom, duration: 600}); }catch(e){}
   const frame = now => {
     if(guideAnim !== run) return;
-    // Animaation oma kello: laskennan aikana ruudun väli enintään A.maxDtMs, jotta raskas laskenta ei hypäytä sädettä eteenpäin (18.12.2026, Pekka: tökkäys)
-    run.t += run.last ? (run.res ? now - run.last : Math.min(now - run.last, A.maxDtMs)) : 0; run.last = now;
+    if(!run.res){ run.raf = requestAnimationFrame(frame); return; }   // laskenta kesken: CSS-säde pyörii itsestään
+    if(run.css){ run.t = run.css.ms(); run.css.stop(); run.css = null; run.last = now; }   // jatketaan samasta kulmasta karttatasolla
+    run.t += run.last ? now - run.last : 0; run.last = now;
     const t = run.t, ang = 360 * t / A.revMs;
     let span = 0, u = 0, rib = 0;
     if(run.res){
@@ -12707,7 +12760,7 @@ async function fetchOfmTile(tl, timeoutMs, parse){
 // (AuroraCore.ROAD_SNAP, nearestRoadPoint). Tarkka tiilitaso ensin, sitten karkeammat ja laajempi säde.
 // Palauttaa {lat, lon, km} tai null (tie jo lähellä, ei tietä tai haku epäonnistui -> alkuperäinen piste).
 const ROAD_LOOKUP = {timeoutMs: 6000};
-async function nearestRoad(lat, lon){
+async function nearestRoad(lat, lon, opt){   // opt.always: palauta tiepiste myös keepKm-säteellä (Pilvianalyysin reitin kohde)
   try{
     if(!(await ofmTileTemplate())) return null;
     const RS = AuroraCore.ROAD_SNAP, got = new Map();   // saman haun tiilet kerran (z14 0,5 km ⊂ 2 km)
@@ -12720,7 +12773,7 @@ async function nearestRoad(lat, lon){
     for(const [z, km] of RS.steps){
       const feats = (await Promise.all(AuroraCore.tilesInRadius(lat, lon, z, km).map(tileFeats))).flat();
       const best = AuroraCore.nearestRoadPoint(feats, lat, lon, km);
-      if(best) return best.km <= RS.keepKm ? null : best;
+      if(best) return best.km <= RS.keepKm && !(opt && opt.always) ? null : best;
     }
   }catch(e){ console.warn('Lähin tie:', e); }
   return null;

@@ -3238,6 +3238,9 @@ const STATES = {
     const dev = await page.evaluate(() => ({row: !!document.getElementById('guideModeRow'), areas: guideAreasOn(), need: !!document.getElementById('guideNeedRow')}));
     if(dev.row || !dev.areas || dev.need) fail('Kehittäjä-rivit ' + JSON.stringify(dev));
     await page.click('#guideBtn'); await page.waitForTimeout(450);
+    await page.evaluate(() => {
+      window.__roadQ = []; window.nearestRoad = async (lat, lon) => { window.__roadQ.push([lat, lon]); return {lat, lon, km: 0}; };   // tie joka kokeilupisteessä
+    });
     // 18.12.2026 (Pekka): ei tarkkailuajan valintaa (kiinteä 1 h)
     const form = await page.evaluate(() => ({watch: !!document.getElementById('guideWatchSeg'), places: !$('guidePlacesBox').hidden}));
     if(form.watch || form.places) fail('syötteet ' + JSON.stringify(form));
@@ -3247,14 +3250,17 @@ const STATES = {
     await page.evaluate(() => { const orig = guideLoadGrids; window.guideLoadGrids = guideLoadGrids = async () => { await new Promise(ok => setTimeout(ok, 1500)); return orig(); }; });
     await page.click('#guideRun'); await page.waitForTimeout(500);
     const pre = await page.evaluate(() => { const f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
-      return {busy: guide.busy, anim: !!guideAnim, sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.filter(x => x.properties.kind !== 'sweep').length}; });
-    if(!pre.busy || !pre.anim || pre.sweep !== 1 || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));
+      const el = document.getElementById('guideSweep'), w = el ? el.getBoundingClientRect().width : 0;
+      return {busy: guide.busy, anim: !!guideAnim, css: !!(el && el.classList.contains('on') && w > 50), sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.length}; });
+    // 18.12.2026 (Pekka: tökkäys): laskennan aikana säde on CSS-animaatio (#guideSweep), ei karttataso
+    if(!pre.busy || !pre.anim || !pre.css || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));
     await shot('skannaus-laskenta');
     await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
     await page.waitForTimeout(1300);
     const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
       return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, gaps: guide.res.gaps.length}; });
     if(!an.anim || !an.gap || an.dot || an.sweep !== 1 || !an.gaps) fail('skannaus ' + JSON.stringify(an));
+    if(await page.evaluate(() => document.getElementById('guideSweep').classList.contains('on'))) fail('CSS-säde jäi näkyviin tuloksen jälkeen');
     await shot('skannaus');
     await page.waitForFunction(() => !guideAnim, null, {timeout: 6000}).catch(() => fail('animaatio ei päättynyt'));
     await page.waitForTimeout(500);
@@ -3307,9 +3313,18 @@ const STATES = {
     if(!tap.skip && tap.sel !== tap.i) fail('alueen napautus ' + JSON.stringify(tap));
     // alue ilman lähtöpaikkaa: reitti haetaan ja piirretään
     const rt = await page.evaluate(async () => { const c = guide.res.places[0]; c.area.here = false; delete c.route; guideAreaRoute(0);
-      await new Promise(ok => setTimeout(ok, 800)); return {min: c.routeMin, f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });
+      await new Promise(ok => setTimeout(ok, 1500)); return {min: c.routeMin, e: (guide.res.routeErr || []).join(';'), f: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}; });
     if(rt.min !== 41 || rt.f !== 1) fail('reitti alueeseen ' + JSON.stringify(rt));
     await shot('alue-auki');
+    // 18.12.2026 (Pekka): kohde alueen tieltä; ei tietä alueella tai reunalla -> {none} (alue pois), verkkovirhe -> {err} (linnuntie)
+    const rd = await page.evaluate(async () => { const r = guide.res, a = r.places[0].area, nr = window.nearestRoad;
+      const cands = AuroraCore.guideAreaRoadCands(a, r.origin.lat, r.origin.lon);
+      window.nearestRoad = async () => ({lat: a.poly[0][0][1] + 3, lon: a.poly[0][0][0], km: 3});   // tie kaukana alueesta
+      const none = await guideAreaRouteGet(r, a);
+      window.nearestRoad = nr;
+      const ok = await guideAreaRouteGet(r, a);
+      return {cands: cands.length, none: !!none.none, ok: !!(ok.rt && ok.to && AuroraCore.guideGeoPolyKm(ok.to.lat, ok.to.lon, a.poly) <= AuroraCore.GUIDE_AREA.road.edgeKm)}; });
+    if(!rd.cands || !rd.none || !rd.ok) fail('reitin kohde tieltä ' + JSON.stringify(rd));
     // Päätös 172: nimi Pilvianalyysi ja i-nappi -> Selitykset (Pilvianalyysi-kohta auki), takaisin palaa tuloksiin
     const nm = await page.evaluate(() => ({btn: $('guideBtn').getAttribute('aria-label'), ttl: t('guide.title'), fi: I18N.fi['guide.title']}));
     if(nm.fi !== 'Pilvianalyysi' || nm.btn !== nm.ttl) fail('nimi ' + JSON.stringify(nm));

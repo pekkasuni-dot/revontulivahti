@@ -27,8 +27,9 @@ export const upstreamUrl = t => ORTO.upstream + '/' + t.z + '/' + t.y + '/' + t.
    Ilmainen kiintiö 2 milj. tiiltä/kk, sen jälkeen 0,15 $ / 1 000. Maininta "Powered by Esri" + kuvalähteet (/esri/attr). */
 export const ESRI = {
   upstream: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer',
-  minZoom: 3, maxZoom: 17,
-  bounds: {lon0: -25.0, lat0: 54.0, lon1: 45.0, lat1: 81.5},
+  // 18.12.2026 (Pekka): koko maapallo ja kaikki zoomaustasot (ennen 3–17, -25..45 E / 54..81,5 N)
+  minZoom: 0, maxZoom: 17,
+  bounds: {lon0: -180, lat0: -85.0511, lon1: 180, lat1: 85.0511},
   maxAge: 7 * 86400, attrMaxAge: 86400,
 };
 export function parseEsriPath(pathname){
@@ -36,7 +37,7 @@ export function parseEsriPath(pathname){
   return m ? {z: +m[1], x: +m[2], y: +m[3]} : null;
 }
 export function esriAllowed(t){
-  if(!t || t.z < ESRI.minZoom || t.z > ESRI.maxZoom) return false;
+  if(!t || t.z < ESRI.minZoom || t.z > ESRI.maxZoom || t.x >= 2 ** t.z || t.y >= 2 ** t.z) return false;
   const b = ESRI.bounds;
   return t.x >= lon2x(b.lon0, t.z) && t.x <= lon2x(b.lon1, t.z) && t.y >= lat2y(b.lat1, t.z) && t.y <= lat2y(b.lat0, t.z);
 }

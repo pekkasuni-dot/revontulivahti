@@ -2596,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.565';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.566';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3120,7 +3120,7 @@ const DEV_BUILD = DEV_LOADER || (!document.documentElement.dataset.native && new
 // (124) ja viides säämalli GFS (CLOUD_MODELS.gfs.v11). Vain Dev-versiossa (DEV_BUILD), oletuksena PÄÄLLÄ; Kehittäjä-näkymän kytkin
 // "Versio 1.1" (rv-v11 '0' = pois) vertailuun. Kauppaversiossa AINA pois, kunnes 1.1 julkaistaan: silloin release = true ja
 // versio 1.0:n haarat (*_v10-funktiot, i18n *.v10 -avaimet) poistetaan. ÄLÄ lue rv-v11:tä muualta.
-const V11 = {key: 'rv-v11', release: false,
+const V11 = {key: 'rv-v11', release: true,   // 18.12.2026: kauppakäännös 1.1 (päätös 168), ks. ARCHITECTURE.md
   // ?v11 (vain selain, ei data-native): kuvaustilat paatos-122 ja ovaali ilman ?debugia (screenshots.mjs V11_STATES).
   qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v11'),
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};

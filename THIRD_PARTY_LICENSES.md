@@ -104,14 +104,72 @@ ja `vendor/suni-ui/fonts/sora-latin-ext-wght-normal.woff2` (muuttuva fontti 100-
 `aurora-core.js` sisältää Starkovin (1994) ja Gussenhovenin ym. (1983) ovaalimallien kertoimet sellaisinaan
 ocbpy-kirjaston tiedostosta `ocbpy/boundaries/models.py` (versio 0.7.0, tarkistettu 3.12.2026). Koodia ei ole kopioitu.
 
-ocbpy: BSD 3-Clause License, Copyright (c) 2017, Angeline G. Burrell and Gareth Chisham
-(https://github.com/aburrell/ocbpy, LICENSE). Mukana vain julkaistujen mallien lukuarvot, joten maininta riittää
-(OVAALIMALLI-1 luku 2). TARKISTA ennen julkaisua: lisenssin koko teksti (ehdot ja vastuuvapauslauseke) tähän
-ocbpy:n LICENSE-tiedostosta sanatarkasti, jos maininta halutaan lisenssin muodossa.
+ocbpy: BSD 3-Clause License (https://github.com/aburrell/ocbpy, LICENSE). Mukana vain julkaistujen mallien lukuarvot.
+Lisenssi sanatarkasti (tarkistettu 18.12.2026, myös sovelluksen lisenssiluettelossa `lib/oss-licenses.json`):
 
-AACGM-v2-taulukko (1° hila, 55–85° N, 30° W–60° E) on laskettu aacgmv2 2.7.1 -paketilla (MIT) skriptillä
-`scripts/ovaali/aacgm_taulukko.py`. AACGM-v2-kertoimien käyttöehtoja ei ole mainittu (viittausohje: Shepherd 2014);
-avoin kysymys ennen julkaisua (docs/raportit/OVAALIMALLI-1.md luku 12 kohta 5).
+```
+Copyright (c) 2017, Angeline G. Burrell (AGB) and Gareth Chisham (GC)
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+* Neither the name of ocbpy nor the names of its contributors may be used to
+  endorse or promote products derived from this software without specific
+  prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+```
+
+AACGM-v2-taulukko (1° hila, 55–85° N, 30° W–60° E) on laskettu aacgmv2 2.7.1 -paketilla skriptillä
+`scripts/ovaali/aacgm_taulukko.py`. AACGM-v2-kertoimet jaetaan aacgmv2-paketin mukana MIT-lisenssillä; taulukko sisältää
+vain laskettuja koordinaattiarvoja (ei koodia eikä kerroinaineistoa). Viittausohje: Shepherd (2014), JGR 119.
+Lisenssi sanatarkasti (myös sovelluksen lisenssiluettelossa):
+
+```
+The MIT License (MIT)
+
+Copyright (c) [2019] Burrell, van der Meeren, Laundal
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Kp→AL-muunnos |AL| = 18 − 12,3 Kp + 27,2 Kp² − 2 Kp³ (nT) on Starkovin (1994) artikkelista, sellaisena kuin sen
+esittävät Sigernes ym. (2011), Two methods to forecast auroral displays, J. Space Weather Space Clim. 1, A03
+(avoin julkaisu, https://doi.org/10.1051/swsc/2011003). Kaava on julkaistu tieteellinen tulos, ei tekijänoikeudellista
+aineistoa; sovelluksen teksteissä ei mainita mallien eikä artikkelien nimiä (ARCHITECTURE.md §8).
 
 ## Kuntarajat (omien paikkojen nimiehdotus, päätös 59, 2026-11-16)
 

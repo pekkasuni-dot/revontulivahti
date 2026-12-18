@@ -2596,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.567';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.568';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12633,7 +12633,9 @@ function fbRenderReport(r, pg){
     ['alert.report.vis', or(pct(r.pct)), hl.pct],
     ['alert.report.at', r.at ? fmtClock(new Date(r.at)) : D],
     ['alert.report.cloud', or(pct(r.cloud))],
-    // Päätös 74: Säämallit-rivi (2/4) poistettu; ok/avail jäävät viestiin vanhojen versioiden takia.
+    // Päätös 120 kohta 12 (18.12.2026): Säämallit-rivi takaisin lisätietona (päätös 74 poisti sen); ok = selkeää ennustavat
+    // mallit, avail = saatavilla olevat (palvelin: Nyt majority, Bz cloudMedianRule). Ei vaikuta hälytyksen lähtemiseen.
+    ['alert.report.models', r.ok == null || !r.avail ? D : t('alert.report.modelsVal', {ok: r.ok, n: r.avail})],
     ['alert.report.bz10', r.bzm == null ? D : num(r.bzm, 1) + ' nT', hl.bz],
     ['alert.report.south', r.south == null ? D : t('alert.report.southVal', {min: Math.round(r.south)})],
     ['Bt', r.bt == null ? D : num(r.bt, 1) + ' nT'],

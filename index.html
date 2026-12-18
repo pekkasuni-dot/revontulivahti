@@ -765,8 +765,8 @@
   .gd-atab td:has(.gd-ico){display:table-cell}
   .gd-atab th:has(.gd-ico){position:relative;padding-right:44px}
   .gd-atab th .gd-ico{position:absolute;right:4px;top:50%;width:40px;height:40px;margin:0;transform:translateY(-50%)}   /* nuoli ja kopiointi samalla linjalla arvosarakkeen vasemmalla puolella (Pekka 18.12.) */
-  .gd-atab tr.gd-msub{height:30px}
-  .gd-atab tr.gd-mhead{height:28px}
+  .gd-atab tr.gd-msub,.gd-atab tr.gd-mhead{height:24px}   /* säämallirivit tiiviit (Pekka 18.12.), muut rivit 40 px */
+  .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > *{padding-bottom:6px}
   .gd-atab tr.gd-msub > *,.gd-atab tr.gd-mhead > *,.gd-atab tr.gd-mhead + tr > *{border-top:0}
   .gd-atab tr.gd-msub th,.gd-atab tr.gd-mhead th{padding-left:14px}
   .gd-atab tr.gd-mhead > *{font-size:11.5px;color:var(--dim)}
@@ -2580,7 +2580,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.555';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.556';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11456,7 +11456,7 @@ function guideAreaDetailHTML(c){
   // 18.12.2026 (Pekka): mallit omina riveinään otsikolla "Säämallit | Alueen keskiarvo" (aika = Paras aika, ei toisteta)
   if(mvs.length){
     const hid = open ? '' : ' hidden';
-    R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('guide.area.mvHead')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
+    R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
     mvs.forEach((v, i) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
       + e(v == null ? NO_DATA() : t('guide.area.pct', {p: Math.round(v)})) + '</td></tr>'));
   }

@@ -50,6 +50,8 @@ const MODELS = {
     legacyT0: true, ageFromFirstStep: true},
   // IL:n editoitu ennuste (M, 2026-11-07, päätös 36: Tänä yönä 4 mallia). PNG 255 = ei dataa (meta.missing) -> NaN.
   edited:   {name: 'IL (editoitu)', meta: 'clouds-edited-meta.json', step: i => 'clouds-edited-step' + String(i).padStart(2, '0') + '.json'},
+  // GFS (NOAA, 1.1, 18.12.2026): hälytysajossa VAIN varjolaskentaan (FCM_ALERT_CFG.shadowModels, diag.gfs), ei päätöksiin.
+  gfs:      {name: 'GFS', meta: 'clouds-gfs-meta.json', step: i => 'clouds-gfs-step' + String(i).padStart(2, '0') + '.json'},
 };
 
 const b64 = s => typeof Buffer !== 'undefined' ? new Uint8Array(Buffer.from(s, 'base64'))

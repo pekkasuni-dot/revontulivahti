@@ -1,7 +1,7 @@
 name: Ennustevertailuloki (pilvisyys yöllä)
 
 # Ennustevertailu (2026-10-27, MUISTIO-selvitykset.md "Ennustevertailuloki"):
-# kerran tunnissa testipaikoille IL editoitu, HARMONIE ja ECMWF yön tunneille
+# kerran tunnissa testipaikoille IL editoitu, HARMONIE, ECMWF ja GFS (18.12.2026, 0-48 h) yön tunneille
 # (klo 18-06 Suomen aikaa) 1/6/24/48/72 h etukäteen + lähimmän aseman havaittu
 # pilvisyys (scripts/forecast-log.mjs). Loki ja raportti haaraan ennuste-loki
 # (EI mainiin, EI gh-pagesille) yhtenä orpokommittina, joka korvaa edellisen.
@@ -19,10 +19,12 @@ on:
 permissions:
   contents: read
 
+# 2. keräysjakso (18.12.2026): GFS mukaan (scripts/forecast-log.mjs). 1. jakso päättyi 18.11. ja jää haaraan ennuste-loki;
+# uusi jakso omaan haaraansa ennuste-loki-2 (tila alkaa alusta).
 env:
-  MIN_END: '2026-11-17'   # vähintään 3 viikkoa
-  MAX_END: '2026-12-15'   # enintään (jos selkeitä öitä ei kerry)
-  LOKI: ennuste-loki
+  MIN_END: '2027-01-08'   # vähintään 3 viikkoa
+  MAX_END: '2027-01-31'   # enintään (jos selkeitä öitä ei kerry)
+  LOKI: ennuste-loki-2
 
 concurrency:
   group: ennustevertailu

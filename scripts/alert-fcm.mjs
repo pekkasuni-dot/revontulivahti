@@ -34,7 +34,7 @@ const GHA = !!process.env.GITHUB_ACTIONS;
 const warn = msg => console.log((GHA ? '::warning::' : 'VAROITUS: ') + msg);
 // Päätös 56: lähetysnopeus rajattu (SEND_RATE viestiä/s), jotta FCM:n samanaikaisten aihejakelujen raja (1 000) ei täyty;
 // 3 024 viestiä (pahin tapaus) ~2 min. Ylikuormitus ja tilapäiset virheet yritetään uudelleen (fcm.sendWithRetry).
-const LOG_KEEP_DAYS = 14, SEND_PARALLEL = 4, SEND_RATE = 25;
+const LOG_KEEP_DAYS = 14, GFS_KEEP_DAYS = 60, SEND_PARALLEL = 4, SEND_RATE = 25;
 
 // ── Lähetys (vaihe 3) ──
 if(args['send-outbox']){
@@ -122,6 +122,17 @@ for(const k of Object.keys(grids)){
   modelState[k] = f.reason;
   if(!f.ok) grids[k] = null;
 }
+// GFS varjolaskenta (18.12.2026): ladataan erikseen data.shadow-kenttään, EI grids-olioon -> ei vaikuta päätöksiin,
+// vahtiin (dataWatch) eikä viestiin. Virhe ei ole ajon virhe (ei errors-listaan), vain modelState.gfs.
+const shadow = {};
+for(const k of cfg.shadowModels || []){
+  let g = null;
+  try{ g = await CM.loadLazyGrid(C, k, dates, u => getData(u + '?v=' + Math.floor(Date.now() / 600e3)), inflate); }
+  catch(e){ modelState[k] = 'vain loki: ' + String(e && e.message || e).slice(0, 120); continue; }
+  const f = CM.gridFresh(g, now, cfg.maxAgeH[k]);
+  modelState[k] = 'vain loki: ' + f.reason;
+  shadow[k] = f.ok ? g : null;
+}
 const kpRows = kpObs ? C.kpRows(kpObs) : [];
 const data = {
   // Julkaisutarkistus 2, kohta 4.8 (21.11.2026): yli C.OVATION_MAX_AGE_MIN vanha tai ilman havaintoaikaa = puuttuva
@@ -135,6 +146,7 @@ const data = {
   wind: windRaw ? (() => { try{ return C.swRows(windRaw, C.SW_FIELDS.wind); }catch(e){ return null; } })() : null,   // vain loki (päätös 118)
   kp: {rt: kpRt ? C.kpRtRows(kpRt) : [], obsRows: kpRows, obs: kpRows[kpRows.length - 1] || null, forecast: kpForecast ? C.kpRows(kpForecast) : []},
   grids,
+  shadow,   // GFS, vain loki (diag.gfs)
 };
 
 const res = F.evaluateCells(C, data, cells, prev, now);
@@ -155,9 +167,18 @@ const record = {run: sentAt, models: modelState, dataSrc: {pages: getData.state.
     ov: a.ov, models: a.models, ...(a.clouds ? {clouds: a.clouds} : {}), report: a.report})), diag: res.diag, ilDiff: res.ilDiff, mode: args.outbox ? 'lähetysjono' : 'kuivaharjoitus'};
 fs.appendFileSync(path.join(OUT, 'logs', sentAt.slice(0, 10) + '.jsonl'), JSON.stringify(record) + '\n');
 fs.writeFileSync(statePath, JSON.stringify(res.state));
+// GFS varjolaskennan tiivis loki omaan kansioonsa (säilyy GFS_KEEP_DAYS, pidempään kuin logs/): simulointia varten.
+if(res.diag.gfs){
+  fs.mkdirSync(path.join(OUT, 'gfs'), {recursive: true});
+  fs.appendFileSync(path.join(OUT, 'gfs', sentAt.slice(0, 10) + '.jsonl'), JSON.stringify({run: sentAt, models: modelState, dark: need.dark,
+    sent: res.alerts.map(a => a.trig + ':' + a.lv + ':' + a.cell.key), gfs: res.diag.gfs}) + '\n');
+}
 // Vanhat lokit pois (tilahaara korvataan joka ajolla, joten se ei kasva).
 const keepFrom = new Date(now.getTime() - LOG_KEEP_DAYS * 864e5).toISOString().slice(0, 10);
 for(const f of fs.readdirSync(path.join(OUT, 'logs'))) if(/^\d{4}-\d\d-\d\d\.jsonl$/.test(f) && f.slice(0, 10) < keepFrom) fs.rmSync(path.join(OUT, 'logs', f));
+const gfsKeepFrom = new Date(now.getTime() - GFS_KEEP_DAYS * 864e5).toISOString().slice(0, 10);
+if(fs.existsSync(path.join(OUT, 'gfs'))) for(const f of fs.readdirSync(path.join(OUT, 'gfs')))
+  if(/^\d{4}-\d\d-\d\d\.jsonl$/.test(f) && f.slice(0, 10) < gfsKeepFrom) fs.rmSync(path.join(OUT, 'gfs', f));
 // 4.14: vahti - pimeällä kaikki mallit tai OVATION vanhoja -> työnkulun viimeinen vaihe punaiseksi (tila ja loki tallentuvat silti).
 const watch = F.dataWatch({dark: need.dark, grids, ovation: data.ovation});
 if(watch){
@@ -185,6 +206,9 @@ for(const [k, w] of Object.entries(D.watch)) console.log('  seuranta', k, '| pim
   '| pilvisääntö', w.cloudRule ? w.cloudRule.count + '/' + w.cloudRule.avail : '–', '| lähti', w.sent || '–');
 for(const a of res.alerts) console.log(' ', (a.type + '/' + a.trig + '/' + a.lv).padEnd(14), a.cell.key, a.cell.tz, a.pct + ' %', a.ok + '/' + a.avail, 'mallia',
   '| pilvet', a.report.cloud, '% | Bz', a.report.bz, '| Bt', a.report.bt, '| Kp', a.report.kp);
+const G = D.gfs;   // GFS varjolaskenta (vain loki)
+console.log('GFS (vain loki)', G ? 'ruutuja ' + G.cells + ' | Nyt-luokka eroaa ' + G.now.diff + ' (5 mallia tiukempi ' + G.now.up + ', löysempi ' + G.now.down +
+  ') | pilvisääntö nyt eroaa ' + G.cloud.diff + ' | Bz-pilvisääntö eroaa ' + G.bz.diff + '/' + G.bz.evaluated : 'ei käytössä (' + (modelState.gfs || '–') + ')');
 console.log('IL eroaa muista malleista', res.ilDiff.length, 'ruudussa' + (res.ilDiff.length ? ':' : ''),
   res.ilDiff.slice(0, 12).map(d => d.cell + ' IL ' + d.il + ' % (' + (d.ok3 ? '3 mallia ok' : '3 mallia ei') + ', 4: ' + d.count + '/' + d.avail + ')').join('; '));
 console.log('Viestejä', msgs.length, args.outbox ? '-> ' + args.outbox : '(kuivaharjoitus, ei lähetetä)');

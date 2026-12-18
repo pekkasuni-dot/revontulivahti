@@ -2596,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.561';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.562';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11350,8 +11350,8 @@ $('guideReport').addEventListener('click', e => {
    reitti-Workerin isokronista (/isokroni, enintään 60 min; pidemmät ja Workerin virhe -> linnuntiearvio). Tulos vain muistissa. Alueet
    näkyvät r.places-taulukossa näennäispaikkoina (kind 'area', kohde = reitin päätepiste), joten merkit, selaus ja rajaus ovat Paikat-tilan. */
 const GUIDE_MODE_KEY = 'rv-guide-mode';
-const GUIDE_AREA_STYLE = {fill: '#5CB8FF', fillOp: 0.2, fillOpSel: 0.34, line: '#5CB8FF',   // Sunin sininen --info (Pekka 15.12.2026: vihreä sekoittui revontulitasoon)
-  lineOp: 0.85, route: '#5CB8FF'};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
+const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.2, fillOpSel: 0.34, line: '#00c8ff',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
+  lineOp: 0.85, route: '#00c8ff'};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat
    asettavat window.RV_GUIDE_PLACES (ei tallennusta). Vanha valinta rv-guide-mode poistetaan. */
@@ -11587,7 +11587,7 @@ function guideAreasDraw(st){
    säde paljastaa seuraavan kierroksen aikana todelliset pilviaukot (r.gaps: mallien mediaanipilvisyys enintään ylärajan jollain jaksolla,
    ajoajan sisällä) korostettuina; sitten aukot häipyvät, ehdotetut alueet tulevat näkyviin, reitti piirtyy alueeseen 1 ja merkit ilmestyvät.
    Napautus ohittaa (vasta kun tulos on valmis), vähennetty liike -> ei skannausta. Tasaisin välein olleet hilapisteet poistettu (Pekka 18.12.). */
-const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
+const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#00c8ff', gapOp: 0.55};
 /* Tutkasäde laskennan ajaksi CSS-animaationa (18.12.2026, Pekka: säde tökki). Karttatasona säde piirtyy pääsäikeessä, jonka pilvilaskenta varaa
    puhelimella satoja millisekunteja; CSS-animaation pyörittää grafiikkasäie, joten säde pyörii tasaisesti (myös vanhoilla puhelimilla). Elementti
    seuraa karttaa (move). Kun tulos on valmis, säde siirtyy samasta kulmasta karttatasolle (paljastuskierros). Palauttaa {ms(), stop()} tai null. */

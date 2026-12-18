@@ -22,8 +22,9 @@ test('JPEG-kohina ja vaalea reunus poistuvat', () => {
   aerialNoData(px, W, W);
   assert.equal(alpha(px, 3, 3), 0); assert.equal(alpha(px, 20, 10), 0); assert.equal(alpha(px, 22, 10), 255);
 });
+const ROOF = [243, 241, 238];   // vaalea katto / lumi: valkoinen, mutta ei puhdasta 255-valkoista
 test('pieni valkoinen katto reunalla ja keskellä säilyy', () => {
-  const px = tile((x, y) => (x < 4 && y > 10 && y < 14) || (x > 30 && x < 40 && y > 30 && y < 40) ? WHITE : FOREST);
+  const px = tile((x, y) => (x < 4 && y > 10 && y < 14) || (x > 30 && x < 40 && y > 30 && y < 40) ? ROOF : FOREST);
   assert.equal(aerialNoData(px, W, W), 0);
 });
 test('ohut valkoinen kaistale ja kulma tiilirajalla poistuvat (14.12.)', () => {
@@ -31,6 +32,15 @@ test('ohut valkoinen kaistale ja kulma tiilirajalla poistuvat (14.12.)', () => {
   assert.ok(aerialNoData(px, W, W) >= 2 * 39 + 7 * 7);
   assert.equal(alpha(px, 30, 0), 0); assert.equal(alpha(px, 30, 1), 0); assert.equal(alpha(px, 60, 60), 0);
   assert.equal(alpha(px, 30, 10), 255); assert.equal(alpha(px, 5, 0), 255);
+});
+test('pieni puhdas valkoinen kolmio tiilen reunalla poistuu (18.12., Kautokeinon eteläpuoli)', () => {
+  const px = tile((x, y) => y < 6 && Math.abs(x - 30) < 6 - y ? WHITE : FOREST);
+  assert.ok(aerialNoData(px, W, W) > 0);
+  assert.equal(alpha(px, 30, 0), 0); assert.equal(alpha(px, 30, 3), 0); assert.equal(alpha(px, 30, 10), 255);
+});
+test('pieni puhdas valkoinen keskellä (ei reunaa) säilyy', () => {
+  const px = tile((x, y) => x > 30 && x < 34 && y > 30 && y < 34 ? WHITE : FOREST);
+  assert.equal(aerialNoData(px, W, W), 0);
 });
 test('kokonaan valkoinen tiili läpinäkyväksi', () => {
   const px = tile(() => WHITE);

@@ -2565,7 +2565,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.553';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.554';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10734,6 +10734,11 @@ function guideCompute(partial){
   guideRouteLoad(r);   // oikea ajoreitti taustalla (8.12.2026)
   return true;
 }
+// Odottaa, kunnes Guiden mallien pyydetyt pilviaskeleet ovat latautuneet (tai epäonnistuneet) tai aika loppuu.
+async function guideStepsIdle(end){
+  await sleep(100);
+  while(Date.now() < end && (guide.gridsNow || []).some(g => g && g.pending && g.pending.size)) await sleep(100);
+}
 async function guideRun(){
   if(guide.busy || !guideOrigin()) return;
   haptic.call('impact', {style: 'MEDIUM'});   // Analysoi: keskivoimakas isku
@@ -10754,7 +10759,9 @@ async function guideRun(){
     await guideLoadGrids();
     guide.iso = ar ? await isoP : null;
     guide.land = ar ? await landP : null;
-    for(let i = 0; i < 240 && !(done = guideCompute()); i++) await sleep(250);   // mallien pilviaskeleet latautuvat (enintään 60 s)
+    // Mallien pilviaskeleet latautuvat (enintään 60 s). 18.12.2026 (Pekka: säde tökki): uusi laskentayritys vasta, kun kaikki pyydetyt
+    // askeleet ovat tulleet, eikä 250 ms välein: jokainen yritys varaa pääsäikeen (puhelimella satoja ms) ja pysäytti tutkasäteen.
+    for(const end = Date.now() + 60e3; Date.now() < end && !(done = guideCompute());) await guideStepsIdle(end);
     if(!done) done = guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
     if(done && ar && guide.res && guide.res.kind === 'ok'){ st.textContent = t('guide.area.routing'); await guideAreasRouteTimes(guide.res); }
     guide.wait = performance.now() - w0;
@@ -11504,12 +11511,12 @@ function guideAreasDraw(st){
    säde paljastaa seuraavan kierroksen aikana todelliset pilviaukot (r.gaps: mallien mediaanipilvisyys enintään ylärajan jollain jaksolla,
    ajoajan sisällä) korostettuina; sitten aukot häipyvät, ehdotetut alueet tulevat näkyviin, reitti piirtyy alueeseen 1 ja merkit ilmestyvät.
    Napautus ohittaa (vasta kun tulos on valmis), vähennetty liike -> ei skannausta. Tasaisin välein olleet hilapisteet poistettu (Pekka 18.12.). */
-const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
+const GUIDE_AREA_ANIM = {maxDtMs: 34, revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
 function guideScanStart(o, driveMin){
   guideAnimStop();
   if(!o || !map || fbReduceMotion() || !map.style || !map.style._loaded) return null;
   const A = GUIDE_AREA_ANIM, G = AuroraCore.GUIDE, km = Math.max(G.driveMin[0], Math.min(G.driveMin[1], +driveMin || 0)) / 60 * G.crudeKmh;
-  const run = {t0: performance.now(), raf: 0, areas: true, o, km, res: null, a0: null, tr: 0, shown: false};
+  const run = {last: 0, t: 0, raf: 0, areas: true, o, km, res: null, a0: null, tr: 0, shown: false};
   run.skip = () => { if(guideAnim === run && run.res) guideAnimFinish(); };
   document.addEventListener('pointerdown', run.skip, true);
   guideAnim = run;
@@ -11520,7 +11527,9 @@ function guideScanStart(o, driveMin){
   try{ map.fitBounds(b, {padding: guideMapPad(), maxZoom: GUIDE_UI.fitMaxZoom, duration: 600}); }catch(e){}
   const frame = now => {
     if(guideAnim !== run) return;
-    const t = now - run.t0, ang = 360 * t / A.revMs;
+    // Animaation oma kello: laskennan aikana ruudun väli enintään A.maxDtMs, jotta raskas laskenta ei hypäytä sädettä eteenpäin (18.12.2026, Pekka: tökkäys)
+    run.t += run.last ? (run.res ? now - run.last : Math.min(now - run.last, A.maxDtMs)) : 0; run.last = now;
+    const t = run.t, ang = 360 * t / A.revMs;
     let span = 0, u = 0, rib = 0;
     if(run.res){
       if(run.a0 == null){ run.a0 = ang; run.tr = t; }

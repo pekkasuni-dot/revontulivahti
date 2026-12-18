@@ -2994,9 +2994,11 @@ function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
    MML:n tyhjä alue on JPEGinä tasaista 255-valkoista, katot ja lumi eivät.
    Korjaus 2 (18.12., kolmio näkyi yhä): rajatiilessä (opt.border = tiili ei kokonaan Suomen sisällä) MML:n tyhjä alue voi olla
    erillinen saareke, jota harmaa sauma erottaa reunasta -> rajatiilessä myös tiilen sisällä oleva puhtaan valkoinen alue
-   (vähintään pureInFrac pikseleistä >= pure, koko >= pureInPx) läpinäkyväksi. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
+   (vähintään pureInFrac pikseleistä >= pure, koko >= pureInPx) läpinäkyväksi.
+   Korjaus 3 (18.12., tiili haettu: z7/72/30 yläreunassa 29 px kolmio, arvot 236-249, JPEG sumentaa pienen alueen alle 250):
+   rajatiilessä mikä tahansa valkoinen (>= white) alue, joka koskettaa tiilen reunaa vähintään borderEdgePx pikselin matkalta. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
 const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01, minEdgeFrac: 0.05, pure: 250, pureFrac: 0.6, pureEdgePx: 2,
-  pureInFrac: 0.9, pureInPx: 4};
+  pureInFrac: 0.9, pureInPx: 4, borderEdgePx: 3};
 function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
   const n = w * h, white = i => { const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], lo = Math.min(r, g, b);
     return lo >= cfg.white && Math.max(r, g, b) - lo <= cfg.spread; };
@@ -3022,7 +3024,8 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
     }
     if(comp.length >= cfg.minFrac * n || edgePx >= (cfg.minEdgeFrac || 1) * Math.max(w, h)
        || (cfg.pure && edgePx >= cfg.pureEdgePx && pure >= cfg.pureFrac * comp.length)
-       || (opt.border && cfg.pure && comp.length >= cfg.pureInPx && pure >= cfg.pureInFrac * comp.length)) for(const i of comp){ clear[i] = 1; cleared++; }
+       || (opt.border && cfg.pure && comp.length >= cfg.pureInPx && pure >= cfg.pureInFrac * comp.length)
+       || (opt.border && edgePx >= cfg.borderEdgePx)) for(const i of comp){ clear[i] = 1; cleared++; }
   }
   if(!cleared) return 0;
   cleared = 0;

@@ -649,6 +649,9 @@
     transform:translate(-50%,-50%) rotate(0deg);animation:gdSweep 2s linear infinite}
   #guideSweep.on{display:block}
   @keyframes gdSweep{from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)}}
+  /* Analysoi painettu (18.12.2026, Pekka: lähtöpaikan valinta vilahti pienennetyssä ikkunassa): laskennan ajan lomakkeesta näkyy vain tilarivi */
+  #guideForm.gd-busy > :not(#guideStatus){display:none}
+  #guideForm.gd-busy > #guideStatus{margin-top:4px;text-align:center}
   #guideSheet{position:fixed;z-index:32;left:0;right:0;bottom:0;height:50%;max-height:var(--sheet-max);display:flex;flex-direction:column;
     color:var(--ink);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
     border:var(--glass-border);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:var(--glass-shadow);
@@ -2593,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.559';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.561';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4273,6 +4276,17 @@ function setBasemap(v){
    Tiilet, joiden reunalla ei ole valkoista (lähes kaikki Suomen sisällä), annetaan MapLibrelle sellaisenaan. */
 const AERIAL_PROTO = 'mmlorto';
 const aerialStats = {tiles: 0, masked: 0, ocean: 0};
+/* Valkoinen läiskä rajalla (18.12.2026, Pekka: Käsivarren taipeessa ei karttaa eikä ilmakuvaa): Esri jätti Suomen sisäiseksi luokitellun tiilen
+   hakematta (karkea raja FI_POLY + marginaali), vaikka MML:n tiilessä oli tyhjää (valkoinen nodata läpinäkyväksi) -> reikä. Nyt MML-tiilen
+   käsittely kirjaa tuloksen (aukko = nodata tai meri poistettu) ja Esri odottaa sitä samalle tiilelle ennen kuin päättää jättää haun väliin. */
+const AERIAL_HOLE = {waitMs: 4000, max: 600};
+const aerialHoles = new Map();   // 'z/x/y' -> {p: Promise<bool>, ok: resolve}
+function aerialHole(k){
+  let h = aerialHoles.get(k);
+  if(!h){ let ok; const p = new Promise(r => { ok = r; }); h = {p, ok}; aerialHoles.set(k, h);
+    if(aerialHoles.size > AERIAL_HOLE.max) aerialHoles.delete(aerialHoles.keys().next().value); }
+  return h;
+}
 /* Meri pois MML-kuvasta (14.12.2026, Pekka): OpenFreeMapin ocean-alueet (AuroraCore.aerialOceanTile/oceanRingsPx) läpinäkyviksi,
    alla Esrin meri. Vektoritiili haetaan kerran (selaimen välimuisti, sama osoite kuin kartalla), tulos muistissa AERIAL_OCEAN.max tiiltä.
    Haku epäonnistuu -> null (MML:n meri jää, Esri haetaan varmuuden vuoksi). */
@@ -4305,7 +4319,7 @@ function aerialProtoInit(){
     const ctl = new AbortController();
     (async () => {
       const res = await fetch('https://' + params.url.slice(AERIAL_PROTO.length + 3), {signal: ctl.signal});
-      if(!res.ok){ const e = new Error('ilmakuva ' + res.status); e.status = res.status; throw e; }
+      if(!res.ok){ const q = aerialTileXYZ(params.url); if(q) aerialHole(q.join('/')).ok(true); const e = new Error('ilmakuva ' + res.status); e.status = res.status; throw e; }
       const xyz = aerialTileXYZ(params.url), oceanP = xyz ? aerialOceanFeatures(...xyz) : Promise.resolve(null);
       const buf = await res.arrayBuffer();
       aerialStats.tiles++;
@@ -4318,13 +4332,14 @@ function aerialProtoInit(){
       const img = cx.getImageData(0, 0, w, h);
       const cleared = AuroraCore.aerialNoData(img.data, w, h);
       if(cleared) cx.putImageData(img, 0, 0);
-      const rings = xyz ? AuroraCore.oceanRingsPx(await oceanP, ...xyz, w) : [];
+      const ov = xyz ? await oceanP : null, rings = xyz ? AuroraCore.oceanRingsPx(ov, ...xyz, w) : [];
       let sea = false;
       if(AuroraCore.ringsHitTile(rings, w)){
         cx.globalCompositeOperation = 'destination-out'; cx.beginPath();
         for(const r of rings){ cx.moveTo(r[0][0], r[0][1]); for(let i = 1; i < r.length; i++) cx.lineTo(r[i][0], r[i][1]); cx.closePath(); }
         cx.fill('nonzero'); cx.globalCompositeOperation = 'source-over'; sea = true; aerialStats.ocean++;
       }
+      if(xyz) aerialHole(xyz.join('/')).ok(!!(cleared || sea || ov == null));   // merta ei saatu tarkistettua -> Esri varmuuden vuoksi
       if(!cleared && !sea) return cb(null, bmp);
       aerialStats.masked++;
       bmp.close && bmp.close();
@@ -4343,8 +4358,9 @@ function esriProtoInit(){
     (async () => {
       const u = 'https://' + params.url.slice(ESRI_PROTO.length + 3), m = u.match(/\/esri\/(\d+)\/(\d+)\/(\d+)\.jpg/);
       // Suomen sisällä Esriä ei haeta, paitsi jos tiilellä on merta (MML:n meri poistetaan, alle tarvitaan Esrin meri).
-      if(m && AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3]) &&
-         !await aerialOceanFeatures(+m[1], +m[2], +m[3]).then(f => f == null || AuroraCore.ringsHitTile(AuroraCore.oceanRingsPx(f, +m[1], +m[2], +m[3]), 256))){
+      // MML:n tiilessä aukko (nodata tai meri) -> Esri haetaan; MML ei vastaa ajoissa -> haetaan varmuuden vuoksi.
+      if(m && AuroraCore.tileInsidePoly(+m[1], +m[2], +m[3]) && +m[1] >= MML_ORTO.minzoom && +m[1] <= MML_ORTO.maxzoom &&
+         !await Promise.race([aerialHole(m[1] + '/' + m[2] + '/' + m[3]).p, new Promise(r => setTimeout(() => r(true), AERIAL_HOLE.waitMs))])){
         if(!esriBlank) esriBlank = await createImageBitmap(new ImageData(1, 1));
         return cb(null, esriBlank);
       }
@@ -10776,6 +10792,7 @@ async function guideRun(){
   $('guideRun').disabled = true;
   st.className = 'gd-status'; st.textContent = t('guide.running');
   let done = false;
+  if(guideAreasOn()) $('guideForm').classList.add('gd-busy');   // paneeli pienenee skannauksen ajaksi: vain "Lasketaan…"
   // 18.12.2026 (Pekka): Pilvianalyysin tutkasäde pyörii heti napista koko laskennan ajan
   const scan = guideAreasOn() ? guideScanStart(guideOrigin(), guide.o.driveMin) : null;
   try{
@@ -10796,7 +10813,7 @@ async function guideRun(){
     guide.wait = performance.now() - w0;
     if(!done){ st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
   }catch(e){ console.error('Guide:', e); done = false; st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
-  finally{ guide.busy = false; $('guideRun').disabled = false; }
+  finally{ guide.busy = false; $('guideRun').disabled = false; $('guideForm').classList.remove('gd-busy'); }
   if(!(done && guide.res && guide.open)){ guideScanStop(scan); if(scan && guide.open) guideSetSnap('full'); }
   if(done && guide.res && guide.open){
     st.textContent = '';

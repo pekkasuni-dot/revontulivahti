@@ -3282,16 +3282,16 @@ const STATES = {
     // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
     await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
-      return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
+      return {hidden: tr ? tr.hidden : null, rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not([hidden])').length, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
-      const out = [...d.querySelectorAll('th, td, .gd-mrow, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));
+      const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));
       return {over: b.scrollWidth > b.clientWidth + 1, out}; });
     if(ov.over || ov.out.length) fail('taulukko yli ' + JSON.stringify(ov));
     // 17.12.2026 (Pekka): Pilvisyys + yksimielisyys samalla rivillä (ei erillistä Säämallit-riviä), ajoajassa ei n.-sanaa, Navigate lasinappina
-    const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('th')].map(x => x.textContent);
-      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.cloud'));
+    const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('tr:not(.gd-models) th')].map(x => x.textContent);
+      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.cloud'));   // nuoli otsikossa (18.12.)
       const nb = d.parentElement.querySelector('.gd-navb'), cs = getComputedStyle(nb);
       return {clear: ths.includes(t('guide.t.clear')), cloud: tr ? tr.querySelector('td').textContent : null, tog: !!(tr && tr.querySelector('.gd-mtog')),
         est: t('guide.area.driveEst', {t: 'X'}), nbH: Math.round(nb.getBoundingClientRect().height), nbBorder: cs.borderTopWidth, v11: document.documentElement.classList.contains('v11')}; });

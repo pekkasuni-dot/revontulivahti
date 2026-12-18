@@ -29,5 +29,36 @@ jobs:
                     open(f"t/{kind}_{z}_{x+dx}_{y+dy}.jpg", 'wb').write(r.read()); print(u, 'ok')
                   except Exception as e: print(u, e, getattr(e, 'read', lambda: b'')()[:200])
           P
-      - uses: actions/upload-artifact@v4
-        with: {name: tiilet, path: t, retention-days: 1}
+      - uses: actions/checkout@v4
+        with: {path: app, sparse-checkout: aurora-core.js, persist-credentials: false}
+      - run: pip install -q pillow
+      - run: |
+          python3 - <<'P'
+          import glob, os
+          from PIL import Image
+          for f in sorted(glob.glob('t/orto_*.jpg')):
+            im = Image.open(f).convert('RGBA'); open(f[:-4] + '.raw', 'wb').write(im.tobytes()); open(f[:-4] + '.wh', 'w').write(f"{im.width} {im.height}")
+          P
+          cat > a.cjs <<'J'
+          const C = require('./app/aurora-core.js'), fs = require('fs');
+          for(const f of fs.readdirSync('t').filter(f => f.endsWith('.raw')).sort()){
+            const [w, h] = fs.readFileSync('t/' + f.replace('.raw', '.wh'), 'utf8').split(' ').map(Number);
+            const [, z, x, y] = f.replace('.raw', '').split('_').map(Number);
+            const orig = new Uint8ClampedArray(fs.readFileSync('t/' + f)), px = orig.slice();
+            const border = !C.tileInsidePoly(z, x, y), cl = C.aerialNoData(px, w, h, undefined, {border});
+            let left = 0, lx = [], ly = [];
+            for(let i = 0; i < w * h; i++){ const o = i * 4; if(px[o + 3] && Math.min(px[o], px[o + 1], px[o + 2]) >= 236){ left++; lx.push(i % w); ly.push((i / w) | 0); } }
+            const bb = left ? [Math.min(...lx), Math.min(...ly), Math.max(...lx), Math.max(...ly)] : '';
+            console.log('TILE', f, w + 'x' + h, 'border', border, 'cleared', cl, 'whiteLeft', left, bb);
+            if(left > 20){
+              // tulosta jäljelle jääneen alueen ympäristö (12 px marginaali) min-kanavan arvoina 4 px välein
+              const [x0, y0, x1, y1] = bb;
+              for(let yy = Math.max(0, y0 - 6); yy <= Math.min(h - 1, y1 + 6); yy += 2){
+                let row = ''; for(let xx = Math.max(0, x0 - 6); xx <= Math.min(w - 1, x1 + 6); xx += 2){ const o = (yy * w + xx) * 4;
+                  const m = Math.min(orig[o], orig[o + 1], orig[o + 2]); row += px[o + 3] === 0 ? ' .' : m >= 250 ? ' W' : m >= 236 ? ' w' : m >= 200 ? ' +' : (' ' + Math.floor(m / 26)); }
+                console.log('ROW', yy, row);
+              }
+            }
+          }
+          J
+          node a.cjs

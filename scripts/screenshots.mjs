@@ -861,6 +861,9 @@ const STATES = {
   'tiheys-oikea':  async page => { await openChart(page, 'density'); await scrubAt(page, .995); },
   'tiheys-vasen':  async page => { await openChart(page, 'density'); await scrubAt(page, .1, 1); },
   'bz-saapunut':   async page => { await openChart(page, 'bz'); await scrubAt(page, markAt('Saapunut')); },
+  // V11 (Pekka 18.12.2026): Kp 24 h = 6 h taakse + 18 h eteen, 3 vrk = 6 h taakse + ennusteen loppuun.
+  'kp-v11-24h': async page => { await openChart(page, 'kp'); await kpRangeCheck(page, '24h'); },
+  'kp-v11-3d':  async page => { await openChart(page, 'kp'); await page.click('#scRange button:last-of-type'); await page.waitForTimeout(500); await kpRangeCheck(page, '3d'); },
   'kp24-nyt':      async page => { await openChart(page, 'kp'); await scrubAt(page, .999); },
   'kp3-nyt':       async page => { await openChart(page, 'kp', 2); await scrubAt(page, () => document.querySelector('#scChart .ch-mark').getBoundingClientRect().left); },
   'kp3-arvio':     async page => { await openChart(page, 'kp', 2); await scrubAt(page, () => { const r = document.querySelector('#scChart .ch-step.est').getBoundingClientRect(); return r.left + r.width*0.25; }); },
@@ -877,6 +880,21 @@ const STATES = {
   // Koko Tänä yönä -välilehti yhtenä kuvana (2026-10-24): infoikkuna koko
   // näytölle, ikkunan korkeutta kasvatetaan niin, ettei sisältöä tarvitse vierittää.
   // Tulostaa vieritettävän osuuden (px) alkuperäisellä näytön korkeudella.
+  // Aamu kehyksen jälkeen (Pekka 18.12.2026, V11): ajo --offline --time=2026-12-18T09:37+02:00 --states=yo-aamu.
+  // 69,01° N 20,90° E on vielä pimeää ~10.09 asti; Tänä yönä ja 7 vrk:n yö 1 näyttävät silti tulevan yön 16-07.
+  'yo-aamu': async page => {
+    const fail = m => { throw new Error('yo-aamu: ' + m); };
+    await page.evaluate(() => setPoint(69.01, 20.9)); await page.waitForTimeout(400);
+    await page.click('#infoBar'); await page.waitForTimeout(500);
+    await page.click('#tabBtnNight'); await page.waitForTimeout(800);
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const n = computeNight(69.01, 20.9, new Date()), w = weekWindows(69.01, 20.9, new Date())[0];
+      const h = d => d.toLocaleTimeString('fi-FI', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Helsinki'});
+      return {n: [h(n.start), h(n.end), n.startsNow], w: [h(w.start), h(w.end), !!w.startsNow]}; });
+    console.log('yo-aamu: Tänä yönä ' + r.n.join(' ') + ' · 7 vrk yö 1 ' + r.w.join(' '));
+    if(r.n[0] !== '16.00' || r.n[1] !== '07.00' || r.n[2]) fail('Tänä yönä ' + r.n.join(' '));
+    if(r.w[0] !== '16.00' || r.w[1] !== '07.00' || r.w[2]) fail('7 vrk ' + r.w.join(' '));
+  },
   'yo-koko':       async page => {
     await page.click('#infoBar'); await page.waitForTimeout(500);
     await page.click('#tabBtnNight'); await page.waitForTimeout(800);
@@ -4628,6 +4646,12 @@ async function openWeek(page){
   await page.click('#tabBtn7d');
   await page.waitForTimeout(1500);
 }
+async function kpRangeCheck(page, range){
+  const r = await page.evaluate(range => { const now = Date.now(), g = swcKpRange(range, now); return {back: (now - g.from) / 36e5, fwd: (g.to - now) / 36e5}; }, range);
+  console.log('kp-v11-' + range + ': taakse ' + r.back.toFixed(1) + ' h, eteen ' + r.fwd.toFixed(1) + ' h');
+  if(Math.abs(r.back - 6) > .01) throw new Error('kp-v11: taakse ' + r.back);
+  if(range === '24h' ? Math.abs(r.fwd - 18) > .01 : (r.fwd < 24 || r.fwd > 72)) throw new Error('kp-v11: eteen ' + r.fwd);
+}
 async function openChart(page, key, range){
   await page.click('#infoBar');
   await page.waitForFunction(() => typeof swx !== 'undefined' && swx.mag && swx.mag.length, null, {timeout: 15000});
@@ -4725,7 +4749,7 @@ async function liukunapit(page, on){
   console.log('    liukunapit ' + (on ? 'päällä' : 'pois') + ': info ' + infoH + ' px, guide ' + gH + ' px, painallus ' + JSON.stringify(pr));
 }
 
-const V11_STATES = new Set(['liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
+const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

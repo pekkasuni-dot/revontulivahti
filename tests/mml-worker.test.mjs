@@ -59,11 +59,13 @@ test('repossa ei ole MML:n avainta eikä Esrin osoitetta sovelluksessa', () => {
 // Esri World Imagery (päätös 161, 14.12.2026)
 import {ESRI, parseEsriPath, esriAllowed, esriUrl} from '../workers/mml/src/orto.js';
 const TROMSO = '/esri/12/2263/928.jpg';   // 69,65 N 18,96 E
-test('Esri: polku, alue (Pohjola) ja osoite z/y/x', () => {
+test('Esri: polku, alue (koko maapallo) ja osoite z/y/x', () => {
   assert.deepEqual(parseEsriPath(TROMSO), {z: 12, x: 2263, y: 928});
   assert.equal(parseEsriPath('/esri/12/1/1.png'), null);
   assert.equal(esriAllowed(parseEsriPath(TROMSO)), true);
-  assert.equal(esriAllowed({z: 12, x: 2340, y: 1400}), false);   // Keski-Eurooppa
+  assert.equal(esriAllowed({z: 12, x: 2340, y: 1400}), true);    // Keski-Eurooppa (koko maapallo 18.12.2026)
+  assert.equal(esriAllowed({z: 0, x: 0, y: 0}), true);           // kaikki zoomaustasot
+  assert.equal(esriAllowed({z: 2, x: 4, y: 0}), false);          // tiili ruudukon ulkopuolella
   assert.equal(esriAllowed({z: 18, x: 144000, y: 70000}), false); // yli maxZoom
   assert.equal(esriUrl({z: 12, x: 2263, y: 928}), ESRI.upstream + '/tile/12/928/2263');
 });

@@ -3250,7 +3250,8 @@ const STATES = {
     await page.evaluate(() => { const orig = guideLoadGrids; window.guideLoadGrids = guideLoadGrids = async () => { await new Promise(ok => setTimeout(ok, 1500)); return orig(); }; });
     await page.click('#guideRun'); await page.waitForTimeout(500);
     const pre = await page.evaluate(() => { const f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
-      const el = document.getElementById('guideSweep'), w = el ? el.getBoundingClientRect().width : 0;
+      const el = document.getElementById('guideSweep'), w = el ? el.getBoundingClientRect().width : 0, seg = $('guideStartSeg').getBoundingClientRect().height;
+      if(seg > 0 || !$('guideStatus').textContent) return {startShown: seg, status: $('guideStatus').textContent};   // Pekka 18.12.: lähtöpaikka ei saa vilahtaa
       return {busy: guide.busy, anim: !!guideAnim, css: !!(el && el.classList.contains('on') && w > 50), sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.length}; });
     // 18.12.2026 (Pekka: tökkäys): laskennan aikana säde on CSS-animaatio (#guideSweep), ei karttataso
     if(!pre.busy || !pre.anim || !pre.css || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));

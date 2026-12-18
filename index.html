@@ -649,6 +649,9 @@
     transform:translate(-50%,-50%) rotate(0deg);animation:gdSweep 2s linear infinite}
   #guideSweep.on{display:block}
   @keyframes gdSweep{from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)}}
+  /* Analysoi painettu (18.12.2026, Pekka: lähtöpaikan valinta vilahti pienennetyssä ikkunassa): laskennan ajan lomakkeesta näkyy vain tilarivi */
+  #guideForm.gd-busy > :not(#guideStatus){display:none}
+  #guideForm.gd-busy > #guideStatus{margin-top:4px;text-align:center}
   #guideSheet{position:fixed;z-index:32;left:0;right:0;bottom:0;height:50%;max-height:var(--sheet-max);display:flex;flex-direction:column;
     color:var(--ink);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
     border:var(--glass-border);border-bottom:0;border-radius:28px 28px 0 0;box-shadow:var(--glass-shadow);
@@ -2593,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.560';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.561';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10789,6 +10792,7 @@ async function guideRun(){
   $('guideRun').disabled = true;
   st.className = 'gd-status'; st.textContent = t('guide.running');
   let done = false;
+  if(guideAreasOn()) $('guideForm').classList.add('gd-busy');   // paneeli pienenee skannauksen ajaksi: vain "Lasketaan…"
   // 18.12.2026 (Pekka): Pilvianalyysin tutkasäde pyörii heti napista koko laskennan ajan
   const scan = guideAreasOn() ? guideScanStart(guideOrigin(), guide.o.driveMin) : null;
   try{
@@ -10809,7 +10813,7 @@ async function guideRun(){
     guide.wait = performance.now() - w0;
     if(!done){ st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
   }catch(e){ console.error('Guide:', e); done = false; st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
-  finally{ guide.busy = false; $('guideRun').disabled = false; }
+  finally{ guide.busy = false; $('guideRun').disabled = false; $('guideForm').classList.remove('gd-busy'); }
   if(!(done && guide.res && guide.open)){ guideScanStop(scan); if(scan && guide.open) guideSetSnap('full'); }
   if(done && guide.res && guide.open){
     st.textContent = '';

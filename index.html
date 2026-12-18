@@ -2562,7 +2562,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.551';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.552';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -15117,6 +15117,7 @@ const SWC = {
   cloudPastH: 3,             // pilvisyys 12 h: alkaa 3 h ennen nykyhetkeä (ei ennen mallin ajoa)
   kpPastH: 24,               // Kp 3 vrk: 24 h mitattua + 48 h ennustetta
   kpPastH24: 18,             // Kp 24 h: 18 h taaksepäin + 6 h eteenpäin (kuluva + seuraava jakso kokonaan)
+  kpPastV11: 6,              // V11 (Pekka 18.12.2026): Kp 24 h ja 3 vrk 6 h taaksepäin, loput eteenpäin (swcKpRange)
 };
 const SWC_R3 = ['2h', '6h', '24h'];
 const SW_CHARTS = {
@@ -15327,10 +15328,20 @@ function swcSeries(key, range){
   if(showArr) legend += '<span class="note">' + escHtml(t('swc.note.dim')) + '</span>';
   return {svg: s, G, pick, legend};
 }
+// Kp-kaavion aikaväli. V11 (Pekka 18.12.2026): molemmat 6 h taaksepäin (SWC.kpPastV11); 24 h = 18 h eteenpäin, 3 vrk = NOAA:n
+// 3 vrk:n ennusteen loppuun (n. 40–64 h, enintään 72 h; ilman ennustetta 66 h). Versio 1.0: 18 h + 6 h / 24 h + 48 h.
+function swcKpRange(range, now){
+  const H = 3600e3;
+  if(!V11.on()){ const past = range === '3d' ? SWC.kpPastH : SWC.kpPastH24; return {from: now - past * H, to: now + (SWC.hours[range] - past) * H}; }
+  const from = now - SWC.kpPastV11 * H;
+  if(range !== '3d') return {from, to: from + SWC.hours[range] * H};
+  const last = (swc.kp || []).reduce((m, r) => Math.max(m, r.t.getTime() + 3*H), 0);
+  return {from, to: last > now + 24*H ? Math.min(last, now + 72*H) : from + SWC.hours[range] * H};
+}
 // Kp porraskäyränä (3 h jaksot), mitattu kirkkaana, arvio/ennuste himmeänä,
 // "Nyt"-pystyviiva erottaa.
 function swcKp(range){
-  const H = 3600e3, now = Date.now(), past = range === '3d' ? SWC.kpPastH : SWC.kpPastH24, from = now - past * H, to = now + (SWC.hours[range] - past) * H;
+  const H = 3600e3, now = Date.now(), {from, to} = swcKpRange(range, now);
   // Kuluva jakso (2026-10, "KP NYT -VIRHE"): arvo = Kp nyt (reaaliaikainen
   // arvio), ennustetiedoston arvo jää rinnalle himmeäksi vertailuksi (fcKp).
   // Ilman reaaliaikaista arviota kuluva jakso näytetään ennusteena.

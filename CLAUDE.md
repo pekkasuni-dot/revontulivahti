@@ -1436,7 +1436,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     `KP_RT.carryMin` 90 min (1.0.1, 2.12.2026; ennen 60) nyt-arvo = max(edellinen jakso [mitattu tai sen viimeisin
     minuutti], kuluvan uusin), alarivi "arvio · edellinen jakso 18–21". NOAA:n
     time_tag ilman vyöhykettä = UTC (`kpRowFrom`/`swTime` lisäävät Z:n).
-    Kp-kaavio 24 h = 18 h taakse + 6 h eteen (`SWC.kpPastH24`).
+    Kp-kaavio 24 h = 18 h taakse + 6 h eteen (`SWC.kpPastH24`). **V11 (Pekka 18.12.2026):** molemmat 6 h taakse (`SWC.kpPastV11`, `swcKpRange`): 24 h = 18 h eteen, 3 vrk = NOAA:n ennusteen loppuun (enintään 72 h).
     Ks. MUISTIO-infoikkuna.md "Kp nyt -korjaus" ja "Kp nyt: jakson arvio".
   - **Still-kamerat (2026-10-24, vaihe 1):** `data/cameras.json` `type: "still"`: `owner`, `page`
     (omistajan sivu), `image.url` (kuva suoraan omistajalta, EI omaa kopiota), `image.sizeKB`

@@ -42,6 +42,14 @@ test('pieni puhdas valkoinen keskellä (ei reunaa) säilyy', () => {
   const px = tile((x, y) => x > 30 && x < 34 && y > 30 && y < 34 ? WHITE : FOREST);
   assert.equal(aerialNoData(px, W, W), 0);
 });
+test('rajatiilessä erillinen puhdas valkoinen saareke poistuu, Suomen sisällä ei (18.12. korjaus 2)', () => {
+  const f = (x, y) => x === 30 || y === 30 ? [150, 150, 150] : x > 31 && x < 40 && y > 31 && y < 36 ? WHITE : FOREST;
+  const a = tile(f); assert.equal(aerialNoData(a, W, W), 0);
+  const b = tile(f); assert.ok(aerialNoData(b, W, W, undefined, {border: true}) >= 32);
+  assert.equal(alpha(b, 35, 33), 0); assert.equal(alpha(b, 10, 10), 255);
+  const c = tile((x, y) => x > 31 && x < 40 && y > 31 && y < 36 ? ROOF : FOREST);   // vaalea katto rajatiilessäkin säilyy
+  assert.equal(aerialNoData(c, W, W, undefined, {border: true}), 0);
+});
 test('kokonaan valkoinen tiili läpinäkyväksi', () => {
   const px = tile(() => WHITE);
   assert.equal(aerialNoData(px, W, W), W * W);

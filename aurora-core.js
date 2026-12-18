@@ -2991,9 +2991,13 @@ function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
    vähintään minEdgeFrac × leveys pikselin matkalta (ohut kaistale tai kulma tiilirajalla, jäi ennen valkoiseksi läiskäksi).
    Korjaus 18.12. (Pekka: pieni valkoinen kolmio rajalla Kautokeinon eteläpuolella): myös hyvin pieni reunaa koskettava alue
    (vähintään pureEdgePx reunapikseliä), jos se on lähes puhdasta valkoista (vähintään pureFrac pikseleistä kaikki kanavat >= pure):
-   MML:n tyhjä alue on JPEGinä tasaista 255-valkoista, katot ja lumi eivät. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
-const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01, minEdgeFrac: 0.05, pure: 250, pureFrac: 0.6, pureEdgePx: 2};
-function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
+   MML:n tyhjä alue on JPEGinä tasaista 255-valkoista, katot ja lumi eivät.
+   Korjaus 2 (18.12., kolmio näkyi yhä): rajatiilessä (opt.border = tiili ei kokonaan Suomen sisällä) MML:n tyhjä alue voi olla
+   erillinen saareke, jota harmaa sauma erottaa reunasta -> rajatiilessä myös tiilen sisällä oleva puhtaan valkoinen alue
+   (vähintään pureInFrac pikseleistä >= pure, koko >= pureInPx) läpinäkyväksi. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
+const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01, minEdgeFrac: 0.05, pure: 250, pureFrac: 0.6, pureEdgePx: 2,
+  pureInFrac: 0.9, pureInPx: 4};
+function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
   const n = w * h, white = i => { const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], lo = Math.min(r, g, b);
     return lo >= cfg.white && Math.max(r, g, b) - lo <= cfg.spread; };
   const seen = new Uint8Array(n), clear = new Uint8Array(n), stack = new Int32Array(n);
@@ -3001,7 +3005,9 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
   const border = [];
   for(let x = 0; x < w; x++){ border.push(x, (h - 1) * w + x); }
   for(let y = 1; y < h - 1; y++){ border.push(y * w, y * w + w - 1); }
-  for(const s of border){
+  const seeds = border.slice();
+  if(opt.border) for(let i = 0; i < n; i++) seeds.push(i);
+  for(const s of seeds){
     if(seen[s] || !white(s)) continue;
     const comp = []; let sp = 0, edgePx = 0, pure = 0; stack[sp++] = s; seen[s] = 1;
     while(sp){
@@ -3015,7 +3021,8 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA){
       if(y < h - 1 && !seen[i + w] && white(i + w)){ seen[i + w] = 1; stack[sp++] = i + w; }
     }
     if(comp.length >= cfg.minFrac * n || edgePx >= (cfg.minEdgeFrac || 1) * Math.max(w, h)
-       || (cfg.pure && edgePx >= cfg.pureEdgePx && pure >= cfg.pureFrac * comp.length)) for(const i of comp){ clear[i] = 1; cleared++; }
+       || (cfg.pure && edgePx >= cfg.pureEdgePx && pure >= cfg.pureFrac * comp.length)
+       || (opt.border && cfg.pure && comp.length >= cfg.pureInPx && pure >= cfg.pureInFrac * comp.length)) for(const i of comp){ clear[i] = 1; cleared++; }
   }
   if(!cleared) return 0;
   cleared = 0;

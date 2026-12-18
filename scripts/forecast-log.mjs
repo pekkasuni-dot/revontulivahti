@@ -2,7 +2,8 @@
 // Ennustevertailuloki (2026-10-27): kerran tunnissa testipaikoille
 //  - ennusteet yön tunneille (klo 18-06 Suomen aikaa) 1, 6, 24, 48 ja 72 h etukäteen:
 //    IL editoitu (pal_skandinavia) ja HARMONIE FMI:n pisteennusteena, ECMWF
-//    7 vrk -ruuduista (sama data kuin sovelluksen 7 vrk -välilehti)
+//    7 vrk -ruuduista (sama data kuin sovelluksen 7 vrk -välilehti), GFS (18.12.2026) Pagesin
+//    0-48 h hilasta (clouds-gfs-*, sama kuin Dev-versiossa; 72 h ei saatavilla)
 //  - havaittu pilvisyys edellisiltä yötunneilta (FMI-asemat n_man, Lyngen METAR).
 // Kirjoittaa <out>/logs/VVVV-KK-PP.jsonl (UTC-päivä, rivi per ajo) ja raportin
 // (scripts/forecast-report.mjs). Ei käyttöliittymää, ei vaikutusta sovellukseen.
@@ -12,6 +13,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {PLACES, LEADS, floorHour, leadTargets, isNightHour, octasToPct, metarToPct, seriesAt, e7dTileKey, e7dAt} from './vertailu/core.mjs';
 import {writeReport} from './forecast-report.mjs';
+import {createRequire} from 'node:module';
+import zlib from 'node:zlib';
+const require = createRequire(import.meta.url);
+const C = require('../aurora-core.js');
+const CM = require('../alerts/cloud-models.js');
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, all) => {
   if(x.startsWith('--')) a.push([x.slice(2), all[i + 1] && !all[i + 1].startsWith('--') ? all[i + 1] : true]);
@@ -55,6 +61,19 @@ async function e7dTile(key){
     lat0: d.lat0, lon0: d.lon0, d: d.d, n: d.n, times: d.times, run: d.run,
     tcc: new Uint8Array(Buffer.from(d.tcc, 'base64'))})));
   return e7dCache.get(key);
+}
+
+// GFS Pagesin hilasta (meta + kohdetuntien askeleet, kerran ajossa kaikille paikoille). Piste = sama bikubinen
+// näytteistys kuin sovelluksen lipussa (AuroraCore.hourCloudPct).
+let gfsGrid = null;
+function gfsLoad(targets){
+  if(!gfsGrid) gfsGrid = CM.loadLazyGrid(C, 'gfs', targets.map(x => new Date(x.target)), u => get(u + '?v=' + Math.floor(Date.now() / 600e3)),
+    b => new Uint8Array(zlib.inflateSync(b)), PAGES);
+  return gfsGrid;
+}
+function gfsAt(g, lat, lon, t){
+  const v = C.hourCloudPct(g, i => g.steps.has(i) ? {data: g.steps.get(i)} : null, i => g.steps.has(i), lat, lon, new Date(t));
+  return v == null ? null : v;
 }
 
 // FMI-havainto: n_man (oktaa) tunneittain [{h, v}].
@@ -103,6 +122,11 @@ async function logOnce(now){
           fc.ecmwf = Object.fromEntries(targets.map(x => [x.lead, round(e7dAt(T, p.lat, p.lon, x.target))]));
         }
       }catch(e){ errors.push(`${p.id} ecmwf: ${e.message}`); }
+      try{
+        const g = await gfsLoad(targets);
+        row.runs.gfs = iso(g.runId || g.run);
+        fc.gfs = Object.fromEntries(targets.map(x => [x.lead, round(gfsAt(g, p.lat, p.lon, x.target))]));
+      }catch(e){ if(!errors.some(x => x.startsWith('gfs:'))) errors.push(`gfs: ${e.message}`); }
     }
     if(obsHours.length){
       try{

@@ -62,8 +62,8 @@ const NIGHT_CFG = {
 };
 /* Kiinteä katselukehys (Pekka 16.12.2026, versio 1.1): Tänä yönä- ja 7 vrk -kaaviot näyttävät pimeän ajan, mutta enintään
    klo NIGHT_FRAME.from-to (16-07) pisteen paikallista aikaa (offH = UTC-siirtymä tunteina, sovellus antaa). Aamusektorilla
-   (MLT ~5-) revontulet ovat heikkoja; Pimeää-laatikko näyttää yhä koko pimeän. Leikkaus tyhjä (esim. aamulla klo 07-09
-   pimeää) -> alkuperäinen jakso. */
+   (MLT ~5-) revontulet ovat heikkoja; Pimeää-laatikko näyttää yhä koko pimeän. Klo 07-16 näytetään tuleva yö
+   (nightFrameNext, 18.12.2026; ennen aamun pimeä loppuosa). Leikkaus muuten tyhjä -> alkuperäinen jakso. */
 const NIGHT_FRAME = {from: 16, to: 7};
 function nightFrameClip(start, end, offH, fr = NIGHT_FRAME){
   const H = 3600e3, D = 24*H, off = offH*H, s = start.getTime(), e = end.getTime();
@@ -72,6 +72,14 @@ function nightFrameClip(start, end, offH, fr = NIGHT_FRAME){
   const f1 = Date.UTC(ld.getUTCFullYear(), ld.getUTCMonth(), ld.getUTCDate(), fr.to) - off + D;
   const a = Math.max(s, f0), b = Math.min(e, f1);
   return b > a ? {start: new Date(a), end: new Date(b)} : {start, end};
+}
+/* Aamu kehyksen jälkeen (Pekka 18.12.2026): klo NIGHT_FRAME.to-from (07-16) pisteen paikallista aikaa "Tänä yönä" = TULEVA yö,
+   vaikka pimeää vielä jatkuisi (kaamoksen lähellä esim. pimeää 14.57-10.09 -> klo 9.37 näkyi vain 9.37-10.09). Palauttaa
+   tämän päivän kehyksen alun (klo 16) tai null, jos kello on kehyksen sisällä (yöllä kaavio alkaa yhä nykyhetkestä). */
+function nightFrameNext(now, offH, fr = NIGHT_FRAME){
+  const H = 3600e3, off = offH*H, l = new Date(now.getTime() + off), h = l.getUTCHours() + l.getUTCMinutes()/60;
+  if(h < fr.to || h >= fr.from) return null;
+  return new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate(), fr.from) - off);
 }
 const BZ = {
   staleMin: 15,              // tätä vanhempi mittaus = "ei tuoretta dataa"
@@ -628,9 +636,11 @@ function computeNight(lat, lon, now, src){
   const {cloudAt: nightCloud, kpBlockAt} = src;   // datalähteet: sovellus (state) tai hälytysajo
   // src.oval (versio 1.1, päätös 124): true = ovaalimalli; muuten vanha kpVisibility (versio 1.0, hälytysajo). Sovellus antaa
   // V11.on() -> Dev-versiossa ovaali, kauppaversiossa vanha, kunnes 1.1 julkaistaan.
-  const p = darkPeriod(lat, lon, now);
+  // V11: aamulla kehyksen jälkeen tuleva yö (nightFrameNext); now jää kuluvan hetken arvoille (calBlendNow).
+  const next = src.frameOff != null ? nightFrameNext(now, src.frameOff) : null, ref = next || now;
+  const p = darkPeriod(lat, lon, ref);
   if(p.none) return {kind:'nodark'};
-  const H = 3600e3, start0 = p.now || p.all ? now : p.from;
+  const H = 3600e3, start0 = p.now || p.all ? ref : p.from;
   let end = p.to && !p.all ? p.to : new Date(start0.getTime() + NIGHT_CFG.maxHours*H);
   let start = start0;
   // V11: kehys 16-07 ENNEN maxHours-rajaa (muuten 14.40 + 16 h = 06.40 katkaisi kehyksen, Pekka 16.12.2026).
@@ -656,7 +666,7 @@ function computeNight(lat, lon, now, src){
   const loading = hours.some(h => h.cloud === undefined);
   const best = nightBest(hours, src.cal ? CAL_CLASSES.good : oval ? OVAL_CLASSES.mid : NIGHT_CFG.goodMin);   // päätös 170: kalibroitu -> Hyvä (50)   // PR #341 jatko: Paras aika -otsikon vihreä Kohtalaisesta (45), kuten 7 vrk -lista
   const mm = moonPos(new Date((start.getTime() + end.getTime())/2), lat, lon);
-  return {kind:'ok', p, start, end, startsNow: !!(p.now || p.all) && start.getTime() === start0.getTime(), hours, best, loading,
+  return {kind:'ok', p, start, end, startsNow: !next && !!(p.now || p.all) && start.getTime() === start0.getTime(), hours, best, loading,
           moon: {...mm, ev: moonEvents(lat, lon, start, end), day: moonDay(lat, lon, start, end)}};
 }
 
@@ -939,6 +949,9 @@ function bzHint(magRows, now = Date.now()){
    {day: 'YYYY-MM-DD' illan päivä pisteessä, start, end, p, startsNow} tai
    {day, none: true} (ei pimeää). */
 function weekWindows(lat, lon, now, cfg){
+  // V11: aamulla kehyksen jälkeen yö 1 = tuleva yö (sama kuin computeNight, nightFrameNext).
+  const next = cfg.frameOff != null ? nightFrameNext(now, cfg.frameOff) : null;
+  if(next) now = next;
   const H = 3600e3, D = 24*H, off = lon / 15 * H, t = now.getTime();
   // V11-kehys (cfg.frameOff): maxHours-raja vasta kehyksen jälkeen (alla), ettei 16 h katkaise kehystä ennen klo 07.
   const cap = (s, e) => new Date(cfg.frameOff != null ? e : Math.min(e, s + cfg.maxHours*H));
@@ -962,10 +975,10 @@ function weekWindows(lat, lon, now, cfg){
     ws0 = noonAtOrBefore(t);
     let w = polar(ws0);
     if(w.end.getTime() <= t){ ws0 += D; w = polar(ws0); }
-    first = {day: dayOf(ws0), ...w, start: new Date(Math.max(t, w.start.getTime())), startsNow: t >= w.start.getTime()};
+    first = {day: dayOf(ws0), ...w, start: new Date(Math.max(t, w.start.getTime())), startsNow: !next && t >= w.start.getTime()};
   }else if(p0.now){
     ws0 = noonAtOrBefore(p0.from ? p0.from.getTime() : t);
-    first = {day: dayOf(ws0), start: now, end: cap(t, p0.to.getTime()), p: p0, startsNow: true};
+    first = {day: dayOf(ws0), start: now, end: cap(t, p0.to.getTime()), p: p0, startsNow: !next};
   }else{
     ws0 = noonAtOrBefore(p0.from.getTime());
     first = {day: dayOf(ws0), start: p0.from, end: cap(p0.from.getTime(), p0.to.getTime()), p: p0, startsNow: false};
@@ -2956,7 +2969,7 @@ root.AuroraCore = {
   ovationBilinear, parseOvation, ovationFresh, kpNowFresh, OVATION_MAX_AGE_MIN, ovationProbAt, visibilityIndex, gridGeom, cloudCovers,
   catmullRom, timeFloatInArray, resolveStep, toUnitFloat32, buildCloudGridFull, FIELD_LUT, fieldFromGray, fieldTag, fieldAt,
   sampleGridField, cloudVisibilityFactor, cloudPct, hourCloud, editedHourCloud, hourCloudPct,
-  moonPos, moonEvents, nightBest, computeNight, weekWindows, NIGHT_FRAME, nightFrameClip,
+  moonPos, moonEvents, nightBest, computeNight, weekWindows, NIGHT_FRAME, nightFrameClip, nightFrameNext,
   swTime, swNum, swRows, swLatest, bzTrend, bzHint,
   kpRow, kpRowFrom, kpRows, kpRtRows, kpBlockStart, kpNowInfo, kpBlockAt, kpBlockOrOutlook, moonLitPath, moonDay,
   PLACES_CFG, PLACE_ICONS, placeIcon, placeIdNew, placeNormalize, placesParse, placesSerialize, placesAdd, placesEdit, placesRename, placesRemove,

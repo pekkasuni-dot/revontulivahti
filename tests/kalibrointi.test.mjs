@@ -63,3 +63,29 @@ test('weekWindows + kehys: pitkä pimeä (14.40-10.30) päättyy klo 07, ei 06.4
     assert.ok(w.end - w.start <= 16*3600e3);
   }
 });
+
+test('aamu kehyksen jälkeen: Tänä yönä ja 7 vrk:n yö 1 = tuleva yö 16-07 (Pekka 18.12.2026)', () => {
+  // 69,01° N 20,90° E, klo 9.37 UTC+2: pimeää vielä ~10.09 asti -> ennen näkyi vain 9.37-10.09.
+  const H = 3600e3, now = new Date(Date.UTC(2026, 11, 18, 7, 37)), loc = d => new Date(d.getTime() + 2*H);
+  assert.equal(C.nightFrameNext(now, 2).getTime(), Date.UTC(2026, 11, 18, 14));
+  assert.equal(C.nightFrameNext(new Date(Date.UTC(2026, 11, 18, 0)), 2), null);   // klo 2 yöllä: yö käynnissä
+  assert.equal(C.nightFrameNext(new Date(Date.UTC(2026, 11, 18, 15)), 2), null);  // klo 17
+  const src = {cloudAt: () => null, kpBlockAt: () => null, frameOff: 2};
+  const n = C.computeNight(69.01, 20.9, now, src);
+  assert.equal(n.kind, 'ok');
+  assert.equal(n.startsNow, false);
+  assert.equal(loc(n.start).getUTCHours(), 16);
+  assert.equal(n.end.getTime(), Date.UTC(2026, 11, 19, 5));   // 07.00 seuraavana aamuna
+  const w = C.weekWindows(69.01, 20.9, now, {nights: 2, maxHours: 16, polarFrom: 16, polarTo: 8, frameOff: 2})[0];
+  assert.equal(w.startsNow, false);
+  assert.equal(w.start.getTime(), n.start.getTime());
+  assert.equal(w.end.getTime(), n.end.getTime());
+  // Ilman kehystä (versio 1.0) ennallaan: alkaa nyt.
+  const v10 = C.computeNight(69.01, 20.9, now, {cloudAt: () => null, kpBlockAt: () => null});
+  assert.equal(v10.start.getTime(), now.getTime());
+  // Yöllä klo 2 kaavio alkaa yhä nykyhetkestä.
+  const night = new Date(Date.UTC(2026, 11, 18, 0));
+  const m = C.computeNight(69.01, 20.9, night, src);
+  assert.equal(m.startsNow, true);
+  assert.equal(m.start.getTime(), night.getTime());
+});

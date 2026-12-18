@@ -45,6 +45,8 @@ const TEXTS = {
     'report.vis': 'Mahdollisuus',
     'report.at': 'Arvioitu aika',
     'report.cloud': 'Pilvisyys (mediaani)',   // päätös 74: mallien mediaani
+    'report.models': 'Säämallit',   // päätös 120 kohta 12 (18.12.2026): mallien yksimielisyys lisätietona
+    'report.modelsVal': '{ok}/{n} ennustaa selkeää',
   },
   en: {
     'type.now': 'Aurora now',
@@ -67,6 +69,8 @@ const TEXTS = {
     'report.vis': 'Chance',
     'report.at': 'Estimated time',
     'report.cloud': 'Cloud cover (median)',
+    'report.models': 'Weather models',
+    'report.modelsVal': '{ok}/{n} forecast clear skies',
   },
   zh: {   // tarkistettu 27.11.2026 (päätös 69)
     'type.now': '现在有极光',
@@ -89,6 +93,8 @@ const TEXTS = {
     'report.vis': '机会',
     'report.at': '预计时间',
     'report.cloud': '云量（中位数）',
+    'report.models': '天气模型',
+    'report.modelsVal': '{ok}/{n} 个预报晴朗',
   },
   es: {   // 26.11.2026, tarkistettu 27.11.2026 (päätös 69)
     'type.now': 'Auroras ahora',
@@ -111,6 +117,8 @@ const TEXTS = {
     'report.vis': 'Posibilidad',
     'report.at': 'Hora estimada',
     'report.cloud': 'Nubosidad (mediana)',
+    'report.models': 'Modelos meteorológicos',
+    'report.modelsVal': '{ok}/{n} prevén cielo despejado',
   },
   fr: {   // 26.11.2026, tarkistettu 27.11.2026 (päätös 69)
     'type.now': 'Aurores maintenant',
@@ -133,6 +141,8 @@ const TEXTS = {
     'report.vis': 'Chances',
     'report.at': 'Heure estimée',
     'report.cloud': 'Nébulosité (médiane)',
+    'report.models': 'Modèles météo',
+    'report.modelsVal': '{ok}/{n} prévoient un ciel dégagé',
   },
 };
 

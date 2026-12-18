@@ -186,9 +186,10 @@ function canUseModel(modelId){ return canUse(modelFeature(modelId)); }
 // Tänä yönä -välilehden ja 7 vrk:n 1. yön pilvimalli. Pro (ja maksut pois): sama kuin kartan malli.
 // Ilmainen: meteorologien ennuste (päätös 12), vaikka kartan malli on ECMWF. Sovellus käyttää kartan mallia
 // varana, jos meteorologien ennuste ei kata pistettä tai tuntia.
+// Versio 1.1 (päätös 120 kohta 4, toteutettu 18.12.2026): ilmaisversiossa sama malli kaikkialla (kartta = ECMWF), ei IL:ää
+// Tänä yönä -välilehdellä -> aina kartan malli. NIGHT_FREE_MODEL ja modelEditedNight jäävät vain vanhojen viittausten takia.
 function nightModel(mapModel){
-  if(isPro() || !canUse('modelEditedNight')) return mapModel;
-  return NIGHT_FREE_MODEL;
+  return mapModel;
 }
 // Omat paikat: rajaan lasketaan vain itse tallennetut (tuodut, source 'import', eivät kuulu rajaan).
 // Yli rajan olevat säilyvät (Pron päättyessä); uutta ei voi lisätä ennen kuin laskettuja on alle rajan.

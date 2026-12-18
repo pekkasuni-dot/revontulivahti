@@ -90,12 +90,12 @@ test('päätös 45: rekisteri', () => {
   assert.equal(F.FEATURES.basemapSatellite, undefined);
 });
 
-test('meteorologien ennuste: Tänä yönä ilmaisille, kartan malliksi Pro', () => {
+test('Tänä yönä -malli = kartan malli (päätös 120 kohta 4), meteorologien ennuste vain Pro', () => {
   try{
     assert.equal(F.nightModel('ecmwf'), 'ecmwf');   // maksut pois: kartan malli
     assert.equal(F.nightModel('harmonie'), 'harmonie');
     F.setTestMode('free');
-    assert.equal(F.nightModel('ecmwf'), F.NIGHT_FREE_MODEL);
+    assert.equal(F.nightModel('ecmwf'), 'ecmwf');   // päätös 120 kohta 4: ilmaisversiossa sama malli kuin kartalla
     assert.equal(F.NIGHT_FREE_MODEL, 'edited');
     assert.equal(F.canUseModel('edited'), false);   // kartan malliksi ei
     F.setTestMode('pro');

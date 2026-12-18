@@ -70,7 +70,7 @@ AURORA ATLAS PRO
 • Revontulihälytykset omaan sijaintiin ja tallennettuihin paikkoihin, herkkyys valittavissa
 • Ala-, keski- ja yläpilvet sekä sumu
 • Pilvien satelliittikuva
-• Kaikki säämallit kartalle: HARMONIE, ICON-EU ja Ilmatieteen laitoksen meteorologien ennuste (ECMWF on käytössä kaikille)
+• Kaikki säämallit kartalle: HARMONIE, ICON-EU, GFS ja Ilmatieteen laitoksen meteorologien ennuste (ECMWF on käytössä kaikille)
 • Tuuli 1,5, 5,5 ja 9 kilometrin korkeudella
 • Jopa 50 omaa paikkaa (ilmaisversiossa 2)
 
@@ -118,7 +118,7 @@ AURORA ATLAS PRO
 • Revontulihälytykset omaan sijaintiin ja tallennettuihin paikkoihin, herkkyys valittavissa
 • Ala-, keski- ja yläpilvet sekä sumu
 • Pilvien satelliittikuva
-• Kaikki säämallit kartalle: HARMONIE, ICON-EU ja Ilmatieteen laitoksen meteorologien ennuste (ECMWF on käytössä kaikille)
+• Kaikki säämallit kartalle: HARMONIE, ICON-EU, GFS ja Ilmatieteen laitoksen meteorologien ennuste (ECMWF on käytössä kaikille)
 • Tuuli 1,5, 5,5 ja 9 kilometrin korkeudella
 • Jopa 50 omaa paikkaa (ilmaisversiossa 2)
 
@@ -180,7 +180,7 @@ AURORA ATLAS PRO
 • Aurora alerts for your location and saved places, with adjustable sensitivity
 • Low, mid and high clouds and fog
 • Satellite cloud imagery
-• All weather models on the map: HARMONIE, ICON-EU and the Finnish Meteorological Institute's forecaster-edited forecast (ECMWF is available to everyone)
+• All weather models on the map: HARMONIE, ICON-EU, GFS and the Finnish Meteorological Institute's forecaster-edited forecast (ECMWF is available to everyone)
 • Wind at 1.5, 5.5 and 9 km altitude
 • Up to 50 saved places (2 in the free version)
 
@@ -228,7 +228,7 @@ AURORA ATLAS PRO
 • Aurora alerts for your location and saved places, with adjustable sensitivity
 • Low, mid and high clouds and fog
 • Satellite cloud imagery
-• All weather models on the map: HARMONIE, ICON-EU and the Finnish Meteorological Institute's forecaster-edited forecast (ECMWF is available to everyone)
+• All weather models on the map: HARMONIE, ICON-EU, GFS and the Finnish Meteorological Institute's forecaster-edited forecast (ECMWF is available to everyone)
 • Wind at 1.5, 5.5 and 9 km altitude
 • Up to 50 saved places (2 in the free version)
 
@@ -290,7 +290,7 @@ AURORA ATLAS PRO
 • 针对你的位置和已保存地点的极光提醒，灵敏度可调
 • 低云、中云、高云和雾
 • 卫星云图
-• 地图上可使用所有天气模型：HARMONIE、ICON-EU 以及芬兰气象研究所由预报员订正的预报（ECMWF 对所有用户开放）
+• 地图上可使用所有天气模型：HARMONIE、ICON-EU、GFS 以及芬兰气象研究所由预报员订正的预报（ECMWF 对所有用户开放）
 • 1.5、5.5 和 9 km 高度的风
 • 最多可保存 50 个地点（免费版为 2 个）
 
@@ -338,7 +338,7 @@ AURORA ATLAS PRO
 • 针对你的位置和已保存地点的极光提醒，灵敏度可调
 • 低云、中云、高云和雾
 • 卫星云图
-• 地图上可使用所有天气模型：HARMONIE、ICON-EU 以及芬兰气象研究所由预报员订正的预报（ECMWF 对所有用户开放）
+• 地图上可使用所有天气模型：HARMONIE、ICON-EU、GFS 以及芬兰气象研究所由预报员订正的预报（ECMWF 对所有用户开放）
 • 1.5、5.5 和 9 km 高度的风
 • 最多可保存 50 个地点（免费版为 2 个）
 
@@ -400,7 +400,7 @@ AURORA ATLAS PRO
 • Alertas de auroras para tu ubicación y tus lugares guardados, con sensibilidad ajustable
 • Nubes bajas, medias y altas, y niebla
 • Imágenes de nubes por satélite
-• Todos los modelos meteorológicos en el mapa: HARMONIE, ICON-EU y la previsión editada por los meteorólogos del Instituto Meteorológico de Finlandia (ECMWF está disponible para todos)
+• Todos los modelos meteorológicos en el mapa: HARMONIE, ICON-EU, GFS y la previsión editada por los meteorólogos del Instituto Meteorológico de Finlandia (ECMWF está disponible para todos)
 • Viento a 1,5, 5,5 y 9 km de altitud
 • Hasta 50 lugares guardados (2 en la versión gratuita)
 
@@ -448,7 +448,7 @@ AURORA ATLAS PRO
 • Alertas de auroras para tu ubicación y tus lugares guardados, con sensibilidad ajustable
 • Nubes bajas, medias y altas, y niebla
 • Imágenes de nubes por satélite
-• Todos los modelos meteorológicos en el mapa: HARMONIE, ICON-EU y la previsión editada por los meteorólogos del Instituto Meteorológico de Finlandia (ECMWF está disponible para todos)
+• Todos los modelos meteorológicos en el mapa: HARMONIE, ICON-EU, GFS y la previsión editada por los meteorólogos del Instituto Meteorológico de Finlandia (ECMWF está disponible para todos)
 • Viento a 1,5, 5,5 y 9 km de altitud
 • Hasta 50 lugares guardados (2 en la versión gratuita)
 
@@ -510,7 +510,7 @@ AURORA ATLAS PRO
 • Alertes aurores pour votre position et vos lieux enregistrés, sensibilité réglable
 • Nuages bas, moyens et hauts, et brouillard
 • Nuages par satellite
-• Tous les modèles météo sur la carte : HARMONIE, ICON-EU et la prévision expertisée par les prévisionnistes de l’Institut météorologique finlandais (ECMWF est accessible à tous)
+• Tous les modèles météo sur la carte : HARMONIE, ICON-EU, GFS et la prévision expertisée par les prévisionnistes de l’Institut météorologique finlandais (ECMWF est accessible à tous)
 • Vent à 1,5, 5,5 et 9 km d’altitude
 • Jusqu’à 50 lieux enregistrés (2 dans la version gratuite)
 
@@ -558,7 +558,7 @@ AURORA ATLAS PRO
 • Alertes aurores pour votre position et vos lieux enregistrés, sensibilité réglable
 • Nuages bas, moyens et hauts, et brouillard
 • Nuages par satellite
-• Tous les modèles météo sur la carte : HARMONIE, ICON-EU et la prévision expertisée par les prévisionnistes de l’Institut météorologique finlandais (ECMWF est accessible à tous)
+• Tous les modèles météo sur la carte : HARMONIE, ICON-EU, GFS et la prévision expertisée par les prévisionnistes de l’Institut météorologique finlandais (ECMWF est accessible à tous)
 • Vent à 1,5, 5,5 et 9 km d’altitude
 • Jusqu’à 50 lieux enregistrés (2 dans la version gratuite)
 

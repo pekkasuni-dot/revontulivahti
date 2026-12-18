@@ -231,3 +231,27 @@ test('Selkeää-aika (Pekka 18.12.2026): parhaan tunnin ympärillä koko selkeä
   assert.ok(a.clear.from <= a.best.from && a.clear.to >= a.best.to);
   assert.ok(mins >= 150 && mins <= 240, 'selkeää ' + mins + ' min');
 });
+
+test('skannauksen pilviaukot (18.12.2026): todelliset selkeät alueet, myös pienet; sektorirajaus', () => {
+  // itä selkeä, lisäksi pieni aukko lännessä
+  const c = (lat, lon) => lon > ROV.lon + 0.1 || (Math.abs(lon - (ROV.lon - 0.6)) < 0.05 && Math.abs(lat - ROV.lat) < 0.03) ? 0 : 100;
+  const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, src(c), null);
+  assert.ok(r.gaps.length >= 2, 'aukkoja ' + r.gaps.length);
+  const west = r.gaps.filter(p => p[0].every(q => q[0] < ROV.lon));
+  assert.ok(west.length >= 1, 'pieni läntinen aukko puuttuu');
+  for(const p of r.gaps) assert.deepEqual(p[0][0], p[0][p[0].length - 1]);
+  // sektori 0–180° (itä) ottaa itäisen aukon, ei läntistä; 180–360° päinvastoin; >= 360° kaikki sellaisenaan
+  const east = A.guideClipSector(r.gaps, ROV.lat, ROV.lon, 0, 180);
+  assert.ok(east.length >= 1 && east.every(p => p[0].every(q => q[0] >= ROV.lon - 1e-3)), 'itä');
+  const w = A.guideClipSector(r.gaps, ROV.lat, ROV.lon, 180, 360);
+  assert.ok(w.length >= 1 && w.every(p => p[0].every(q => q[0] <= ROV.lon + 1e-3)), 'länsi');
+  assert.equal(A.guideClipSector(r.gaps, ROV.lat, ROV.lon, 30, 390), r.gaps);
+  assert.deepEqual(A.guideClipSector(r.gaps, ROV.lat, ROV.lon, 40, 40), []);
+  // yli 360°:n kulmat (toinen kierros) toimivat kuten 0–360
+  const e2 = A.guideClipSector(r.gaps, ROV.lat, ROV.lon, 360, 540);
+  assert.equal(e2.length, east.length);
+  // neliö sektorin reunalla: puolet jää
+  const sq = [[[ROV.lon - 0.2, ROV.lat + 0.1], [ROV.lon + 0.2, ROV.lat + 0.1], [ROV.lon + 0.2, ROV.lat + 0.3], [ROV.lon - 0.2, ROV.lat + 0.3], [ROV.lon - 0.2, ROV.lat + 0.1]]];
+  const half = A.guideClipSector([sq], ROV.lat, ROV.lon, 0, 90)[0][0];
+  assert.ok(half.every(q => q[0] >= ROV.lon - 1e-4) && half.some(q => q[0] > ROV.lon + 0.15), 'neliö ' + JSON.stringify(half));
+});

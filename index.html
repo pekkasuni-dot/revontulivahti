@@ -834,7 +834,7 @@
   .gd-card.none .gd-big b{color:var(--ink)}
   .gd-big span{font-size:13px;line-height:1.3;color:var(--dim)}
   .gd-dir-alt h4{color:var(--info)}
-  .gd-cls-one{--mk:var(--accent-dim);--mk-ink:#fff}
+  .gd-cls-one{--mk:#00c8ff;--mk-ink:var(--night)}   /* sähkönsininen kuten alueet (GUIDE_AREA_STYLE), Pekka 18.12.2026 valitsi A; ennen --accent-dim + valkoinen */
   .gd-alt{--mk:#5CB8FF;--mk-ink:var(--night)}
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
@@ -2596,7 +2596,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.562';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.564';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4330,7 +4330,7 @@ function aerialProtoInit(){
       // Järjestys: ensin valkoinen nodata kuvan alkuperäisestä yhtenäisyydestä, vasta sitten meri pois.
       // Meren leikkaus ensin katkaisi valkoisen alueen yhteyden reunaan -> saaret ja rannikko jäivät valkoisiksi Suomen ulkopuolella.
       const img = cx.getImageData(0, 0, w, h);
-      const cleared = AuroraCore.aerialNoData(img.data, w, h);
+      const cleared = AuroraCore.aerialNoData(img.data, w, h, undefined, {border: !!xyz && !AuroraCore.tileInsidePoly(...xyz)});
       if(cleared) cx.putImageData(img, 0, 0);
       const ov = xyz ? await oceanP : null, rings = xyz ? AuroraCore.oceanRingsPx(ov, ...xyz, w) : [];
       let sea = false;

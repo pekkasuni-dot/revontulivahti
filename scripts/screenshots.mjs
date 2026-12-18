@@ -2516,6 +2516,26 @@ const STATES = {
   'ikkuna-yo-koko':     async page => { await glassMap(page); await openSheet(page, 'info', true, '#tabBtnNight'); },
   'ikkuna-viikko-puoli': async page => { await glassMap(page); await openSheet(page, 'info', false, '#tabBtn7d'); },
   'ikkuna-viikko-koko': async page => { await glassMap(page); await openSheet(page, 'info', true, '#tabBtn7d'); },
+  // Otsikkorivi samalla korkeudella kaikilla välilehdillä (18.12.2026, Pekka): pilleri ja otsikko.
+  'info-otsikko-tasaus': async page => { await glassMap(page); await openSheet(page, 'info', true);
+    const pos = {};
+    for(const tab of ['#tabBtnNight', '#tabBtn7d', '#tabBtnNow']){
+      await page.evaluate(() => { document.querySelector('#info .is-body').scrollTop = 300; });   // vieritys ei saa siirtyä välilehdeltä toiselle
+      await page.click(tab); await page.waitForTimeout(700);
+      pos[tab] = await page.evaluate(() => {
+        const pane = [...document.querySelectorAll('#info .tab-pane, #info [role=tabpanel]')].find(e => e.offsetParent);
+        const pill = pane && [...pane.querySelectorAll('.nt-pill')].find(e => e.offsetParent);
+        const best = pane && [...pane.querySelectorAll('.nt-best')].find(e => e.offsetParent);
+        const r = e => { if(!e) return null; const b = e.getBoundingClientRect(); return [Math.round(b.top*10)/10, Math.round(b.bottom*10)/10]; };
+        return {pill: r(pill), title: r(best), titleText: best && best.textContent.slice(0, 30)};
+      });
+    }
+    console.log('  otsikko-tasaus', JSON.stringify(pos));
+    const v = Object.values(pos);
+    if(v.some(p => !p.pill || !p.title)) throw new Error('otsikko-tasaus: pilleri tai otsikko puuttuu');
+    for(const p of v) if(Math.abs(p.pill[0] - v[0].pill[0]) > 0.5 || Math.abs(p.title[0] - v[0].title[0]) > 0.5)
+      throw new Error('otsikko-tasaus: eri korkeus ' + JSON.stringify(pos));
+  },
   // Kamerakortti: sisällön korkuinen (ei vieritystä), ei kahvaa; Kaikki kamerat aina täysi (2026-10-31).
   'ikkuna-kamera': async page => { await kokeiluCams(page); await openSheet(page, 'kamera', false);
     const r = await page.evaluate(() => { const c = $('cameraCard'), b = c.querySelector('.rv-modal-body');
@@ -4236,7 +4256,7 @@ const STATES = {
     const nh = await page.evaluate(() => { const h = document.querySelector('#tabNow .now-head'); if(!h) return null;
       const r = x => x.getBoundingClientRect(); return {title: Math.round(r(h.querySelector('.nt-best')).top), pill: Math.round(r(h.querySelector('.nt-pill')).top),
         head: Math.round(r(h).top), cs: getComputedStyle(h).alignItems}; });
-    console.log('Nyt-otsikko', JSON.stringify(nh)); if(!nh || Math.abs(nh.title - nh.pill) > 2) fail('Nyt: otsikon ja valitsimen yläreunat eri tasolla ' + JSON.stringify(nh));
+    console.log('Nyt-otsikko', JSON.stringify(nh)); if(!nh || Math.abs(nh.title - nh.pill - 4) > 1) fail('Nyt: otsikko ei ole pillerin keskellä kuten muilla välilehdillä (18.12.2026) ' + JSON.stringify(nh));
     const dk = await page.evaluate(() => { const c = $('darkChip'), b = $('fDark'), f = c.parentElement.getBoundingClientRect(), r = c.getBoundingClientRect();
       return {txt: b.textContent, over: b.scrollWidth > b.clientWidth + 1, lines: Math.round(b.firstChild.getBoundingClientRect().height ? (b.getBoundingClientRect().height) : 0), row: Math.abs(r.top - $('cloudChip').getBoundingClientRect().top) < 1, inside: r.right <= f.right + 0.5, labels: [...c.parentElement.querySelectorAll('.chip small')].map(x => Math.round(x.getBoundingClientRect().height)), cut: [...c.parentElement.querySelectorAll('.chip small')].some(x => x.scrollWidth > x.clientWidth + 1)}; });
     console.log('pimeää-laatikko', JSON.stringify(dk));

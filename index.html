@@ -759,12 +759,12 @@
   .gd-navb{width:100%;justify-content:center;margin-top:10px}
   /* Pilvianalyysin taulukko (Pekka 18.12.2026, mallikuva taulukko-ehdotus-a): kaikki arvot samasta linjasta, nuoli ja kopiointi otsikon perässä,
      säämallit omina sisennettyinä riveinä otsikolla "Säämallit | Alueen keskiarvo", tasakorkeat rivit, Navigoi taulukon levyinen. */
-  .gd-atab th{width:44%;padding:0 10px 0 0}
+  .gd-atab th{width:46%;padding:0 10px 0 0}   /* 46 %: "Pilvisyys (mediaani)" yhdelle riville 390 px:n puhelimessa (Pekka 18.12.) */
   .gd-atab td{padding:0}
   .gd-atab tr{height:40px}
   .gd-atab td:has(.gd-ico){display:table-cell}
-  .gd-atab th:has(.gd-ico){position:relative;padding-right:44px}
-  .gd-atab th .gd-ico{position:absolute;right:4px;top:50%;width:40px;height:40px;margin:0;transform:translateY(-50%)}   /* nuoli ja kopiointi samalla linjalla arvosarakkeen vasemmalla puolella (Pekka 18.12.) */
+  .gd-atab th:has(.gd-ico){position:relative;padding-right:36px}
+  .gd-atab th .gd-ico{position:absolute;right:0;top:50%;width:36px;height:40px;margin:0;transform:translateY(-50%)}   /* nuoli ja kopiointi samalla linjalla arvosarakkeen vasemmalla puolella (Pekka 18.12.) */
   .gd-atab tr.gd-msub,.gd-atab tr.gd-mhead{height:24px}   /* säämallirivit tiiviit (Pekka 18.12.), muut rivit 40 px */
   .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > *{padding-bottom:6px}
   .gd-atab tr.gd-msub > *,.gd-atab tr.gd-mhead > *,.gd-atab tr.gd-mhead + tr > *{border-top:0}
@@ -2580,7 +2580,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.556';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.557';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

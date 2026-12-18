@@ -25,9 +25,9 @@ jobs:
                 for kind in ('orto', 'esri'):
                   u = f"https://aurora-mml.pekka-suni.workers.dev/{kind}/{z}/{x+dx}/{y+dy}.jpg"
                   try:
-                    r = urllib.request.urlopen(urllib.request.Request(u, headers={'Origin': 'https://pekkasuni-dot.github.io'}), timeout=30)
+                    r = urllib.request.urlopen(urllib.request.Request(u, headers={'Origin': 'https://pekkasuni-dot.github.io', 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', 'Accept': 'image/*'}), timeout=30)
                     open(f"t/{kind}_{z}_{x+dx}_{y+dy}.jpg", 'wb').write(r.read()); print(u, 'ok')
-                  except Exception as e: print(u, e)
+                  except Exception as e: print(u, e, getattr(e, 'read', lambda: b'')()[:200])
           P
       - uses: actions/upload-artifact@v4
         with: {name: tiilet, path: t, retention-days: 1}

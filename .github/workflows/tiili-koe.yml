@@ -1,0 +1,33 @@
+# VÄLIAIKAINEN: hakee MML- ja Esri-ilmakuvatiilet yhdestä pisteestä tarkasteltavaksi (valkoinen kolmio rajalla 18.12.2026). Poistetaan ennen mainia.
+name: Tiilikoe (väliaikainen)
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['.github/tiili.env']
+permissions: {contents: read}
+jobs:
+  hae:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {sparse-checkout: .github, persist-credentials: false}
+      - run: |
+          set -a; . .github/tiili.env; set +a
+          mkdir -p t
+          python3 - <<'P'
+          import math, os, urllib.request
+          lat, lon = float(os.environ['LAT']), float(os.environ['LON'])
+          for z in range(6, 12):
+            n = 2 ** z; x = int((lon + 180) / 360 * n); y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * n)
+            for dx in (-1, 0, 1):
+              for dy in (-1, 0, 1):
+                for kind in ('orto', 'esri'):
+                  u = f"https://aurora-mml.pekka-suni.workers.dev/{kind}/{z}/{x+dx}/{y+dy}.jpg"
+                  try:
+                    r = urllib.request.urlopen(urllib.request.Request(u, headers={'Origin': 'https://pekkasuni-dot.github.io'}), timeout=30)
+                    open(f"t/{kind}_{z}_{x+dx}_{y+dy}.jpg", 'wb').write(r.read()); print(u, 'ok')
+                  except Exception as e: print(u, e)
+          P
+      - uses: actions/upload-artifact@v4
+        with: {name: tiilet, path: t, retention-days: 1}

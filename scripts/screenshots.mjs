@@ -3242,12 +3242,19 @@ const STATES = {
     const form = await page.evaluate(() => ({watch: !!document.getElementById('guideWatchSeg'), places: !$('guidePlacesBox').hidden}));
     if(form.watch || form.places) fail('syötteet ' + JSON.stringify(form));
     await shot('syotteet');
-    await page.click('#guideRun'); await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
-    // Skannausanimaatio (päätös 172 jatko): pyyhkäisy ja hilapisteet näkyvät, sitten lopputila ilman niitä
-    await page.waitForTimeout(700);
+    // 18.12.2026 (Pekka): säde pyörii heti napista koko laskennan ajan (ennen tulosta pelkkä pyyhkäisy), sitten paljastuskierros
+    // todellisille pilviaukoille (r.gaps), ei tasavälisiä hilapisteitä
+    await page.evaluate(() => { const orig = guideLoadGrids; window.guideLoadGrids = guideLoadGrids = async () => { await new Promise(ok => setTimeout(ok, 1500)); return orig(); }; });
+    await page.click('#guideRun'); await page.waitForTimeout(500);
+    const pre = await page.evaluate(() => { const f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
+      return {busy: guide.busy, anim: !!guideAnim, sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.filter(x => x.properties.kind !== 'sweep').length}; });
+    if(!pre.busy || !pre.anim || pre.sweep !== 1 || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));
+    await shot('skannaus-laskenta');
+    await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
+    await page.waitForTimeout(1300);
     const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
-      return {anim: !!guideAnim, dots: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, clear: guide.res.dots.filter(d => d.clear).length}; });
-    if(!an.anim || !an.dots || an.sweep !== 1 || !an.clear) fail('skannaus ' + JSON.stringify(an));
+      return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, gaps: guide.res.gaps.length}; });
+    if(!an.anim || !an.gap || an.dot || an.sweep !== 1 || !an.gaps) fail('skannaus ' + JSON.stringify(an));
     await shot('skannaus');
     await page.waitForFunction(() => !guideAnim, null, {timeout: 6000}).catch(() => fail('animaatio ei päättynyt'));
     await page.waitForTimeout(500);
@@ -3256,7 +3263,7 @@ const STATES = {
         fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
     if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
-    if(await page.evaluate(() => map.getSource('guide-areas')._data.features.some(x => x.properties.kind === 'dot' || x.properties.kind === 'sweep'))) fail('skannauksen pisteet jäivät');
+    if(await page.evaluate(() => map.getSource('guide-areas')._data.features.some(x => x.properties.kind === 'gap' || x.properties.kind === 'sweep'))) fail('skannauksen aukot jäivät');
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     if(!(await page.evaluate(() => !!guide.land && typeof guideLandFn(guideOrigin()) === 'function'))) fail('maa-aluetta (kuntarajat) ei ladattu');
     // KOKEILU 15.12.2026: mallien mediaanipilvisyys ja yksimielisyys jokaisella alueella; tuntinauhaa ei ole (hylätty)
@@ -3277,6 +3284,11 @@ const STATES = {
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
       return {hidden: tr ? tr.hidden : null, rows: tr ? tr.querySelectorAll('.gd-mrow').length : 0, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
+    const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
+      const out = [...d.querySelectorAll('th, td, .gd-mrow, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));
+      return {over: b.scrollWidth > b.clientWidth + 1, out}; });
+    if(ov.over || ov.out.length) fail('taulukko yli ' + JSON.stringify(ov));
     // 17.12.2026 (Pekka): Pilvisyys + yksimielisyys samalla rivillä (ei erillistä Säämallit-riviä), ajoajassa ei n.-sanaa, Navigate lasinappina
     const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('th')].map(x => x.textContent);
       const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.cloud'));
@@ -3299,12 +3311,12 @@ const STATES = {
     if(rt.min !== 41 || rt.f !== 1) fail('reitti alueeseen ' + JSON.stringify(rt));
     await shot('alue-auki');
     // Päätös 172: nimi Pilvianalyysi ja i-nappi -> Selitykset (Pilvianalyysi-kohta auki), takaisin palaa tuloksiin
-    const nm = await page.evaluate(() => ({btn: $('guideBtn').getAttribute('aria-label'), ttl: t('guide.title')}));
-    if(nm.ttl !== 'Pilvianalyysi' || nm.btn !== nm.ttl) fail('nimi ' + JSON.stringify(nm));
+    const nm = await page.evaluate(() => ({btn: $('guideBtn').getAttribute('aria-label'), ttl: t('guide.title'), fi: I18N.fi['guide.title']}));
+    if(nm.fi !== 'Pilvianalyysi' || nm.btn !== nm.ttl) fail('nimi ' + JSON.stringify(nm));
     await page.click('#guideInfo'); await page.waitForTimeout(500);
     const hp = await page.evaluate(() => { const sec = document.querySelector('#glBody [data-gl="guide"]');
       return {gl: gl.open, guide: guide.open, sec: !!sec, open: sec && !sec.querySelector('.gl-b').hidden, p: sec ? sec.querySelectorAll('.gl-b p').length : 0, back: $('glBackTxt').textContent}; });
-    if(!hp.gl || hp.guide || !hp.sec || !hp.open || hp.p !== 4 || hp.back !== 'Pilvianalyysi') fail('ohje ' + JSON.stringify(hp));
+    if(!hp.gl || hp.guide || !hp.sec || !hp.open || hp.p !== 4 || hp.back !== nm.ttl) fail('ohje ' + JSON.stringify(hp));
     await shot('ohje');
     await page.click('#glBack'); await page.waitForTimeout(500);
     const bk = await page.evaluate(() => ({gl: gl.open, info: state.infoOpen, guide: guide.open, mode: guide.mode}));

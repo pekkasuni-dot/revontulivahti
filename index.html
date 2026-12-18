@@ -658,7 +658,7 @@
   #guideHead [hidden]{display:none}
   .gd-nav{display:flex;align-items:center;gap:0;flex:1;min-width:0}
   #guidePos{min-width:52px;text-align:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-  #guideBody{position:relative;flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 16px calc(12px + var(--sab))}
+  #guideBody{position:relative;flex:1;min-height:0;overflow:hidden auto;overscroll-behavior:contain;padding:0 16px calc(12px + var(--sab))}
   #guideBody > [hidden]{display:none}
   .gd-start{margin:2px 0 8px;font-size:15px;font-weight:600}
   .gd-start.none{font-weight:400;font-size:13px;color:var(--info)}
@@ -739,9 +739,12 @@
   .gd-rowh[aria-expanded="true"] .gd-chev{transform:rotate(90deg)}
   .gd-det{padding:0 0 12px 38px;font-size:13.5px;line-height:1.4}
   /* Paikan tiedot taulukkona (8.12.2026). */
-  .gd-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  .gd-tab th{width:1%;padding:5px 12px 5px 0;font-weight:400;color:var(--dim);text-align:left;vertical-align:middle;white-space:nowrap;font-size:12.5px}
-  .gd-tab td{padding:5px 0;vertical-align:middle}
+  /* 18.12.2026 (Pekka: taulukko liikkui sivuttain ja tekstit yli laatikon): kiinteä asettelu, otsikot rivittyvät, taulukko koko kortin
+     levyinen (ei numeron sisennystä), paneeli ei vieritä vaakaan */
+  .gd-tab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+  .gd-det > .gd-tab{width:calc(100% + 38px);margin-left:-38px}
+  .gd-tab th{width:42%;padding:5px 10px 5px 0;font-weight:400;color:var(--dim);text-align:left;vertical-align:middle;font-size:12.5px;overflow-wrap:anywhere;hyphens:auto}
+  .gd-tab td{padding:5px 0;vertical-align:middle;overflow-wrap:anywhere;min-width:0}
   .gd-tab tr + tr > *{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
   .gd-tab td:has(.gd-ico){display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0}
   .gd-co{font-size:12.5px;white-space:nowrap}
@@ -2562,7 +2565,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.552';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.553';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3900,7 +3903,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-dot', 'guide-area-fill', 'guide-area-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-area-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -10739,6 +10742,8 @@ async function guideRun(){
   $('guideRun').disabled = true;
   st.className = 'gd-status'; st.textContent = t('guide.running');
   let done = false;
+  // 18.12.2026 (Pekka): Pilvianalyysin tutkasäde pyörii heti napista koko laskennan ajan
+  const scan = guideAreasOn() ? guideScanStart(guideOrigin(), guide.o.driveMin) : null;
   try{
     const ar = guideAreasOn();
     if(!ar && guide.o.places !== 'own') await loadGuidePlaces();
@@ -10756,12 +10761,13 @@ async function guideRun(){
     if(!done){ st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
   }catch(e){ console.error('Guide:', e); done = false; st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
   finally{ guide.busy = false; $('guideRun').disabled = false; }
+  if(!(done && guide.res && guide.open)){ guideScanStop(scan); if(scan && guide.open) guideSetSnap('full'); }
   if(done && guide.res && guide.open){
     st.textContent = '';
     haptic.call('notification', {type: 'SUCCESS'});   // tulokset valmiit: kevyt onnistumisvärinä
     guide.sel = 0; guide.openRow = null;
-    const anim = guideAnimStart();   // ennen tilanvaihtoa, jotta lopputila ei välähdä (päätös 153)
-    guideSetMode('results'); renderGuideReport(); guideFit();   // rajaus puolivälin paneelin mukaan
+    const anim = scan ? guideScanResult(scan) : guideAnimStart();   // ennen tilanvaihtoa, jotta lopputila ei välähdä (päätös 153)
+    guideSetMode('results'); renderGuideReport(); if(!(scan && anim)) guideFit();   // rajaus puolivälin paneelin mukaan (skannaus rajasi jo koko säteen)
     if(anim) guideApplyHeight(guideSnapPx('small'));            // kortti nousee animaation lopuksi (guideAnimFinish)
     guideSelect(0, {map: false, scroll: false}); guideDebugDraw();   // kortti näkyy ensin
   }
@@ -11353,12 +11359,28 @@ function guideAreasPlaces(r){
 /* Yli isokronin (60 min) olevat alueet (18.12.2026, Pekka): ajoaika reittiä pitkin ennen tulosten näyttämistä (ORS directions, sama Worker
    kuin reitti). Reitti yli ajoajan -> alue pois; järjestys oikeilla ajoajoilla. Haku epäonnistuu -> alue jää linnuntiearviona.
    Kaksi hakua kerrallaan (reitityspalvelun minuuttikiintiö). */
+/* Reitti alueen kohteeseen (18.12.2026, Pekka: reitit puuttuivat analyysistä). Reitityspalvelu hylkää koko haun, jos lähtö tai kohde on yli 5 km
+   tiestä (tunturi, rannikon lähivesi kuntarajoissa). Silloin lähtö ja kohde siirretään lähimmälle tielle (OpenFreeMap, kuten reittiohjeissa)
+   ja haetaan uudelleen. Virheet talteen r.routeErr (Kehittäjä-tiedoissa). */
+async function guideAreaRouteGet(r, a){
+  const k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k], tg = [a.target.lon, a.target.lat], log = [];
+  let rt = await guideRouteGet([o, tg], log);
+  if(rt) return rt;
+  if(!r.originRoadP) r.originRoadP = nearestRoad(r.origin.lat, r.origin.lon);
+  const [so, sr] = await Promise.all([r.originRoadP, nearestRoad(a.target.lat, a.target.lon)]);
+  if(so || sr){
+    rt = await guideRouteGet([so ? [so.lon, so.lat] : o, sr ? [sr.lon, sr.lat] : tg], log);
+    if(rt) return rt;
+  }
+  (r.routeErr = r.routeErr || []).push(log.join(' / ') + (so || sr ? ' (tie ' + (so ? fmtNum(so.km, 1) : '–') + ' / ' + (sr ? fmtNum(sr.km, 1) : '–') + ' km)' : ''));
+  if(DEV_TOOLS) console.info('Pilvianalyysi, reitti:', r.routeErr[r.routeErr.length - 1]);
+  return null;
+}
 async function guideAreasRouteTimes(r){
   if(!ROUTE_API || !r.origin) return;
-  const k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];
   const todo = r.areas.filter(a => a.driveEst && !a.here);
   if(!todo.length) return;
-  const work = async () => { for(let a; (a = todo.shift());){ const rt = await guideRouteGet([o, [a.target.lon, a.target.lat]]); a.route = rt || false; } };
+  const work = async () => { for(let a; (a = todo.shift());){ const rt = await guideAreaRouteGet(r, a); a.route = rt || false; } };
   await Promise.all([work(), work()]);
   const dm = a => a.route && a.route.min != null ? a.route.min : a.driveMin;
   r.areas = r.areas.filter(a => !(a.route && a.route.min != null && a.route.min > r.limit));
@@ -11392,7 +11414,8 @@ function guideAreasHTML(r){
     });
   }
   return h + '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + '<br>' + escHtml(t(!r.iso ? 'guide.area.noteEst' : r.est ? 'guide.area.noteIso' : 'guide.area.noteRoute')) + '</p>'
-    + '<p class="gd-note">' + escHtml(t('guide.area.stats', {n: r.models, c: fmtNum(r.cellKm, 1), s: fmtNum(guide.ms / 1000, 1)})) + '</p>';
+    + '<p class="gd-note">' + escHtml(t('guide.area.stats', {n: r.models, c: fmtNum(r.cellKm, 1), s: fmtNum(guide.ms / 1000, 1)})) + '</p>'
+    + (DEV_TOOLS && r.routeErr && r.routeErr.length ? '<p class="gd-note">Reittivirhe (Dev): ' + escHtml(r.routeErr.join('; ')) + '</p>' : '');   // testinäkymä, ei käännetä
 }
 function guideAreaDetailHTML(c){
   const a = c.area, R = [], e = escHtml, row = (k, v, btn, vars) => R.push('<tr><th>' + e(t(k, vars)) + '</th><td>' + v + (btn || '') + '</td></tr>');
@@ -11422,8 +11445,7 @@ function guideAreaRoute(i){
   const r = guide.res, c = r && r.places[i];
   if(!ROUTE_API || !c || c.route !== undefined || c.area.here) return;
   c.route = null;   // haku käynnissä
-  const k = 10 ** GUIDE_ROUTE.originDec, o = [Math.round(r.origin.lon * k) / k, Math.round(r.origin.lat * k) / k];
-  guideRouteGet([o, [c.lon, c.lat]]).then(rt => {
+  guideAreaRouteGet(r, c.area).then(rt => {
     c.route = rt || false;
     if(guide.res !== r) return;
     if(rt && rt.min != null) c.routeMin = rt.min;
@@ -11435,74 +11457,99 @@ function guideAreasLayers(){
   if(map.getSource('guide-areas')) return;
   const S = GUIDE_AREA_STYLE, empty = {type: 'FeatureCollection', features: []}, k = v => ['==', ['get', 'kind'], v], a = ['coalesce', ['get', 'a'], 1];
   map.addSource('guide-areas', {type: 'geojson', data: empty});
-  // Skannaus (päätös 172 jatko): pyyhkäisysektori ja hilapisteet (selkeät sinisinä, pilviset himmeinä), vain animaation aikana.
+  // Skannaus (päätös 172 jatko, 18.12.2026): pyyhkäisysektori ja säteen paljastamat todelliset pilviaukot, vain animaation aikana.
+  // Aukot paloina sektorin mukaan -> ei reunaviivaa eikä reunanpehmennystä (palojen saumat eivät näy).
   map.addLayer({id: 'guide-area-sweep', type: 'fill', source: 'guide-areas', filter: k('sweep'), paint: {'fill-color': GUIDE_AREA_ANIM.sweep, 'fill-opacity': 0.22}});
-  map.addLayer({id: 'guide-area-dot', type: 'circle', source: 'guide-areas', filter: k('dot'),
-    paint: {'circle-color': ['case', ['==', ['get', 'clear'], 1], S.fill, GUIDE_AREA_ANIM.cloudy], 'circle-opacity': 0, 'circle-radius': 3}});
+  map.addLayer({id: 'guide-area-gap', type: 'fill', source: 'guide-areas', filter: k('gap'),
+    paint: {'fill-color': GUIDE_AREA_ANIM.gap, 'fill-opacity': ['*', a, GUIDE_AREA_ANIM.gapOp], 'fill-antialias': false}});
   map.addLayer({id: 'guide-area-fill', type: 'fill', source: 'guide-areas', filter: k('area'),
     paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]]}});
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': ['*', a, S.lineOp], 'line-width': ['case', ['==', ['get', 'sel'], 1], 2.2, 1.2]}});
   map.addLayer({id: 'guide-aroute', type: 'line', source: 'guide-areas', filter: k('route'), layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': S.route, 'line-opacity': 1, 'line-width': 4}});
+    paint: {'line-color': S.route, 'line-opacity': ['case', ['==', ['get', 'road'], 0], 0.6, 1], 'line-width': ['case', ['==', ['get', 'road'], 0], 2.5, 4]}});   // linnuntie ohuempana
   reorderAllLayers();
 }
-// Alueet ja valitun alueen reitti; tyhjä, kun Alueet-tulos ei ole näkyvissä. st = skannausanimaation tila {ang, dots, fill, rib}
-// (puuttuu = lopputila; animaation aikana muut kutsut ohitetaan, jotta lopputila ei välähdä).
+// Alueet ja valitun alueen reitti; tyhjä, kun Alueet-tulos ei ole näkyvissä. st = skannausanimaation tila
+// {o, km, ang, sweep, a0, span, gap, fill, rib} (puuttuu = lopputila; animaation aikana muut kutsut ohitetaan, jotta lopputila ei välähdä).
+// Skannaus alkaa jo ennen tulosta (st.o = lähtöpaikka, st.km = säde): silloin piirretään vain pyyhkäisy.
 function guideAreasDraw(st){
   if(typeof guide === 'undefined' || !guide || !map || !map.style || !map.style._loaded) return;
   if(!st && guideAnim) return;
   const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok' && r.mode === 'areas';
-  if(!map.getSource('guide-areas')){ if(!on) return; guideAreasLayers(); }
+  if(!map.getSource('guide-areas')){ if(!on && !st) return; guideAreasLayers(); }
   const f = [], F = (geometry, properties) => ({type: 'Feature', geometry, properties}), fill = st ? st.fill : 1;
+  if(st && st.sweep){ const b = st.ang % 360; f.push(F(guideRingPoly(st.o.lat, st.o.lon, 0, st.km, b - GUIDE_AREA_ANIM.sweepDeg, b + 0.5), {kind: 'sweep'})); }
   if(on){
-    if(st && st.dots > 0){
-      if(guide.dotsFor !== r){ guide.dotsFor = r; guide.dotF = (r.dots || []).map(d => F({type: 'Point', coordinates: [d.lon, d.lat]}, {kind: 'dot', b: d.b, clear: d.clear})); }
-      f.push(...guide.dotF);
-      const A = GUIDE_AREA_ANIM;
-      map.setPaintProperty('guide-area-dot', 'circle-opacity', st.ang >= 360 ? ['case', ['==', ['get', 'clear'], 1], A.clearOp * st.dots, A.cloudyOp * st.dots]
-        : ['case', ['>', ['get', 'b'], st.ang], 0, ['==', ['get', 'clear'], 1], A.clearOp * st.dots, A.cloudyOp * st.dots]);
-      // säde = puolet pisteiden välistä (metreinä) näytöllä: 512 px:n tiilet -> metriä/pikseli zoomilla 0 = 78271,517 · cos(lat)
-      const r0 = (r.dotKm || 3) * 1000 * A.dotFrac / (78271.517 * Math.cos(r.origin.lat * Math.PI / 180));
-      map.setPaintProperty('guide-area-dot', 'circle-radius', ['interpolate', ['exponential', 2], ['zoom'], 0, r0, 22, r0 * 2 ** 22]);
+    // Pilviaukot paljastuvat säteen takana (sektori a0 -> a0 + span); täysi kierros -> kaikki sellaisinaan.
+    if(st && st.gap > 0 && st.span > 0 && r.gaps && r.gaps.length){
+      const polys = AuroraCore.guideClipSector(r.gaps, r.origin.lat, r.origin.lon, st.a0, st.a0 + st.span);
+      for(const p of polys) f.push(F({type: 'Polygon', coordinates: p}, {kind: 'gap', a: st.gap}));
     }
-    if(st && st.ang < 360) f.push(F(guideRingPoly(r.origin.lat, r.origin.lon, 0, r.limit / 60 * AuroraCore.GUIDE.crudeKmh, Math.max(0, st.ang - GUIDE_ANIM.sweepDeg), Math.max(0.5, st.ang)), {kind: 'sweep'}));
     if(fill > 0) r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0, a: fill})));
     // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel], rib = st ? st.rib : 1;
     if(c && rib > 0 && !c.area.here){
-      const path = c.route && c.route.c ? c.route.c : st ? [[r.origin.lon, r.origin.lat], [c.lon, c.lat]] : null;   // animaatiossa linnuntie, kunnes reitti tulee
-      let len = 0; if(path) for(let k = 1; k < path.length; k++) len += AuroraCore.distKm(path[k - 1][1], path[k - 1][0], path[k][1], path[k][0]);
-      const cut = path && (rib >= 1 ? path : guideSlice(path, len * rib));
-      if(cut) f.push(F({type: 'LineString', coordinates: cut}, {kind: 'route'}));
+      // 18.12.2026 (Pekka: reitit puuttuivat): ilman tiereittiä (haku kesken tai epäonnistui) linnuntie, jotta alueen suunta näkyy aina
+      const road = c.route && c.route.c, path = road ? c.route.c : [[r.origin.lon, r.origin.lat], [c.lon, c.lat]];
+      let len = 0; for(let k = 1; k < path.length; k++) len += AuroraCore.distKm(path[k - 1][1], path[k - 1][0], path[k][1], path[k][0]);
+      const cut = rib >= 1 ? path : guideSlice(path, len * rib);
+      if(cut) f.push(F({type: 'LineString', coordinates: cut}, {kind: 'route', road: road ? 1 : 0}));
     }
   }
   map.getSource('guide-areas').setData({type: 'FeatureCollection', features: f});
 }
-/* Skannausanimaatio (päätös 172 jatko, 18.12.2026, Pekka; mallikuva pilvianalyysi/skannaus-mallikuva.png): tutka pyyhkäisee 360° ajoajan
-   säteelle, pyyhkäistyt hilapisteet syttyvät (selkeät sinisinä, pilviset himmeinä), alueet ilmestyvät, pisteet häipyvät ja reitti piirtyy
-   alueeseen 1, sitten merkit. Napautus ohittaa, vähennetty liike -> suoraan lopputilaan. */
-const GUIDE_AREA_ANIM = {sweepMs: 1400, fillMs: 450, ribbonMs: 900, sweep: '#B79CFF', cloudy: '#A3AFCB', clearOp: 0.75, cloudyOp: 0.16, dotFrac: 0.3};
-function guideAreasAnimStart(){
-  const r = guide.res, A = GUIDE_AREA_ANIM;
-  if(fbReduceMotion() || !map || !(r.dots && r.dots.length)){ guideMarkersDraw(); guideAreasDraw(); return false; }
-  guideMarkersDraw(true);
-  const run = {t0: performance.now(), raf: 0, areas: true};
-  run.skip = () => { if(guideAnim === run) guideAnimFinish(); };
+/* Skannausanimaatio (päätös 172 jatko, 18.12.2026, Pekka): tutkan säde alkaa pyöriä heti Analysoi-napista ja pyörii ajoajan säteellä niin
+   monta kierrosta kuin laskenta kestää (kierros GUIDE_AREA_ANIM.revMs, hieman hitaampi kuin ensimmäisessä versiossa). Kun tulos on valmis,
+   säde paljastaa seuraavan kierroksen aikana todelliset pilviaukot (r.gaps: mallien mediaanipilvisyys enintään ylärajan jollain jaksolla,
+   ajoajan sisällä) korostettuina; sitten aukot häipyvät, ehdotetut alueet tulevat näkyviin, reitti piirtyy alueeseen 1 ja merkit ilmestyvät.
+   Napautus ohittaa (vasta kun tulos on valmis), vähennetty liike -> ei skannausta. Tasaisin välein olleet hilapisteet poistettu (Pekka 18.12.). */
+const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#5CB8FF', gapOp: 0.55};
+function guideScanStart(o, driveMin){
+  guideAnimStop();
+  if(!o || !map || fbReduceMotion() || !map.style || !map.style._loaded) return null;
+  const A = GUIDE_AREA_ANIM, G = AuroraCore.GUIDE, km = Math.max(G.driveMin[0], Math.min(G.driveMin[1], +driveMin || 0)) / 60 * G.crudeKmh;
+  const run = {t0: performance.now(), raf: 0, areas: true, o, km, res: null, a0: null, tr: 0, shown: false};
+  run.skip = () => { if(guideAnim === run && run.res) guideAnimFinish(); };
   document.addEventListener('pointerdown', run.skip, true);
   guideAnim = run;
-  let shown = false;
+  // kartta koko säteen ympyrään, paneeli alas, jotta skannaus näkyy
+  guideSetSnap('small');
+  const b = new maplibregl.LngLatBounds();
+  for(const deg of [0, 90, 180, 270]){ const p = AuroraCore.guideDest(o.lat, o.lon, deg, km); b.extend([p.lon, p.lat]); }
+  try{ map.fitBounds(b, {padding: guideMapPad(), maxZoom: GUIDE_UI.fitMaxZoom, duration: 600}); }catch(e){}
   const frame = now => {
     if(guideAnim !== run) return;
-    const t = now - run.t0, ang = Math.min(360, 360 * t / A.sweepMs), u = Math.max(0, Math.min(1, (t - A.sweepMs) / A.fillMs));
-    const rib = Math.max(0, Math.min(1, (t - A.sweepMs - A.fillMs) / A.ribbonMs));
-    if(!shown && u >= 1){ shown = true; guide.markers.forEach((m, i) => { if(i) guideReveal(i, true); }); }
-    guideAreasDraw({ang, dots: 1 - u, fill: u, rib});
+    const t = now - run.t0, ang = 360 * t / A.revMs;
+    let span = 0, u = 0, rib = 0;
+    if(run.res){
+      if(run.a0 == null){ run.a0 = ang; run.tr = t; }
+      span = Math.min(360, ang - run.a0);
+      const tf = t - run.tr - A.revMs;
+      u = Math.max(0, Math.min(1, tf / A.fillMs)); rib = Math.max(0, Math.min(1, (tf - A.fillMs) / A.ribbonMs));
+      if(!run.shown && u >= 1){ run.shown = true; guide.markers.forEach((m, i) => { if(i) guideReveal(i, true); }); }
+    }
+    guideAreasDraw({o: run.o, km: run.km, ang, sweep: span < 360, a0: run.a0, span, gap: run.res ? 1 - u : 0, fill: u, rib});
     if(rib >= 1){ guideAnimFinish(); return; }
     run.raf = requestAnimationFrame(frame);
   };
   run.raf = requestAnimationFrame(frame);
+  return run;
+}
+// Tulos valmis: skannaus jatkuu paljastuskierrokselle. false = skannaus ei ole käynnissä (vähennetty liike tms.) -> lopputila suoraan.
+function guideScanResult(run){
+  if(!run || guideAnim !== run || !guide.res || guide.res.kind !== 'ok' || guide.res.mode !== 'areas'){ guideAnimStop(); guideMarkersDraw(); return false; }
+  guideMarkersDraw(true);
+  run.res = guide.res;
   return true;
+}
+// Laskenta epäonnistui tai paneeli suljettiin: skannaus pois kartalta.
+function guideScanStop(run){
+  if(run && guideAnim === run){ guideAnimStop(); guideAreasDraw(); }
+}
+function guideAreasAnimStart(){
+  guideMarkersDraw(); guideAreasDraw();   // uudelleen avattu tulos: lopputila (skannaus vain Analysoi-napista)
+  return false;
 }
 // Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
 function guideAreaTap(pt){

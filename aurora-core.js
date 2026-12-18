@@ -2203,7 +2203,8 @@ const GUIDE_AREA = {
   smooth: 2,                               // Chaikin-pehmennyskierrokset
   maxAreas: 8,
   clearFrac: 0.5,                          // Selkeää-aika: jakso lasketaan mukaan, kun vähintään puolet alueen solmuista kelpaa
-  dotMax: 2500,                            // skannausanimaation pisteitä enintään (harvennus)
+  dotMax: 2500,                            // hilapisteitä enintään (harvennus; skannaus käyttää 18.12.2026 alkaen pilviaukkoja gaps)
+  gapMax: 400,                             // skannauksen pilviaukkoja enintään
   bestTiePct: 2,                           // Alueet: alueen mediaanipilvisyys enintään 2 %-yks. huonompi = tasapeli (Pekka 15.12.2026, OLETUS)
 };
 // Mallien vähimmäismäärä: setting = 'half' (oletus) tai kokonaisluku (Kehittäjä-näkymä); n = mallien määrä.
@@ -2347,6 +2348,47 @@ function guideAreaDots(v, N, half, cell, toLL){
     dots.push({lon: +p.lon.toFixed(4), lat: +p.lat.toFixed(4), b: (Math.atan2(i - half, j - half) * 180 / Math.PI + 360) % 360, clear: x > 0.5 ? 1 : 0});
   }
   return {dots, dotKm: step * cell};
+}
+/* Pilviaukkojen paljastus skannauksessa (18.12.2026): monikulmiot [ulkorengas, reiät...] ([lon, lat]) rajattuna sektoriin lähtöpaikasta
+   suunnasta a0 suuntaan a1 (astetta myötäpäivään pohjoisesta, a1 − a0 >= 360 = kaikki). Sektori jaetaan enintään 90°:n kuperiin paloihin ja
+   kukin rengas leikataan Sutherland–Hodgmanilla paikallisessa tasoprojektiossa. Palauttaa monikulmiot samassa muodossa. */
+function guideClipSector(polys, lat0, lon0, a0, a1){
+  if(!(a1 > a0)) return [];
+  if(a1 - a0 >= 360) return polys;
+  const rad = Math.PI / 180, k = Math.cos(lat0 * rad);
+  const toXY = q => [(q[0] - lon0) * k, q[1] - lat0], toLL = p => [+(lon0 + p[0] / k).toFixed(4), +(lat0 + p[1]).toFixed(4)];
+  let R = 0;
+  for(const poly of polys) for(const q of poly[0]){ const p = toXY(q); R = Math.max(R, Math.hypot(p[0], p[1])); }
+  R = R * 1.5 + 1e-3;
+  const clip = (ring, C) => {   // C myötäpäivään (kompassisuunnat kasvavat myötäpäivään): sisäpuoli = oikealla
+    let out = ring;
+    for(let i = 0; i < C.length && out.length; i++){
+      const a = C[i], b = C[(i + 1) % C.length], inp = out, side = p => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) <= 0;
+      out = [];
+      for(let j = 0; j < inp.length; j++){
+        const p = inp[j], q = inp[(j + 1) % inp.length], ip = side(p), iq = side(q);
+        if(ip) out.push(p);
+        if(ip !== iq){
+          const d1 = (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), d2 = (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]), t = d1 / (d1 - d2);
+          out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+        }
+      }
+    }
+    return out;
+  };
+  const rings = polys.map(poly => poly.map(r => { const x = r.map(toXY); if(x.length > 1 && x[0][0] === x[x.length - 1][0] && x[0][1] === x[x.length - 1][1]) x.pop(); return x; }));
+  const out = [];
+  for(let s = a0; s < a1 - 1e-9; s += 90){
+    const e = Math.min(a1, s + 90), n = Math.max(1, Math.ceil((e - s) / 10)), C = [[0, 0]];
+    for(let i = 0; i <= n; i++){ const b = (s + (e - s) * i / n) * rad; C.push([Math.sin(b) * R, Math.cos(b) * R]); }
+    for(const poly of rings){
+      const o = clip(poly[0], C);
+      if(o.length < 3) continue;
+      const res = [o].concat(poly.slice(1).map(h => clip(h, C)).filter(h => h.length >= 3));
+      out.push(res.map(r => { const g = r.map(toLL); g.push(g[0]); return g; }));
+    }
+  }
+  return out;
 }
 /* Alueet-analyysi. o = {driveMin, window, cloudMax, watch, partial}; src kuten guideAnalyze (+ land(lat, lon) -> bool, valinnainen); iso = isokronit (guideIsoReach) tai null.
    KOKEILU 15.12.2026 (Pekka, päätös 165): solmu kelpaa jaksolla, kun MALLIEN MEDIAANIPILVISYYS (alempi mediaani, guideMedianLow, sama mediaani kuin
@@ -2492,7 +2534,14 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   }
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
   const shown = areas.slice(0, A.maxAreas);
-  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), ...guideAreaDots(v, N, half, cell, toLL)};
+  // Skannauksen pilviaukot (18.12.2026, Pekka): KAIKKI ajoajan sisällä olevat yhtenäiset alueet, joissa mallien mediaanipilvisyys on
+  // enintään ylärajan jollain jaksolla (myös kapeat ja pienet, joita ei tarjota kohteiksi), samoin ääriviivoin kuin alueet.
+  const gaps = [];
+  for(const comp of guidePolys(guideContours(v, N, N, 0.5))){
+    if(gaps.length >= A.gapMax) break;
+    gaps.push(comp.map(r => { const g = guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; }); g.push(g[0]); return g; }));
+  }
+  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, ...guideAreaDots(v, N, half, cell, toLL)};
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -2983,7 +3032,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideAreaNeed, guideAreaStarts, guideAreaDots, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
+  GUIDE_AREA, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

@@ -1,0 +1,7 @@
+# Päätös 101 (29.11.2026). HUOM: hakukoneet lukevat robots.txt:n vain verkkotunnuksen juuresta
+# (pekkasuni-dot.github.io/robots.txt), joten tämä on lisävarmistus; varsinainen esto on sivujen noindex-meta.
+User-agent: *
+Disallow: /dev/
+Disallow: /esikatselu/
+Disallow: /revontulivahti/dev/
+Disallow: /revontulivahti/esikatselu/

@@ -1105,12 +1105,18 @@
   /* Säämallin valitsin samana lasikuplana kuin aikakupla (21.12.2026, Pekka): sama sävy, sumennus, valoreuna ja kiilto,
      ilman linssiä. Kuplan oikea reuna 8 px ruudun reunasta (aikakupla 8 px vasemmasta). */
   html.tlv-glass #modelSrcBtn{align-self:center;height:19px;padding:0 7px 0 8px;margin-right:-8px;border-radius:99px;
-    background:radial-gradient(40% 2.2px at 42% 3.2px,rgba(255,255,255,.34),transparent),var(--tlg-tint);
+    background:radial-gradient(40% 2.2px at 42% 3.2px,rgba(255,255,255,.1),transparent),var(--tlg-tint);
     -webkit-backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);
-    box-shadow:0 1px 2.4px rgba(0,0,0,.14),0 0 0 .5px rgba(10,14,28,.22),inset 0 0 4px color-mix(in srgb,var(--tlg-rim) 14%,transparent)}
-  html.tlv-glass #modelSrcBtn::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;
-    background:linear-gradient(160deg,color-mix(in srgb,var(--tlg-rim) 95%,transparent),color-mix(in srgb,var(--tlg-rim) 12%,transparent) 45%,
-      color-mix(in srgb,var(--tlg-rim) 8%,transparent) 80%,color-mix(in srgb,var(--tlg-rim) 50%,transparent));
+    box-shadow:0 1px 2.4px rgba(0,0,0,.14),0 0 0 .5px rgba(10,14,28,.22),inset 0 0 4px color-mix(in srgb,var(--tlg-rim) 5%,transparent)}
+  /* Säämallivalikko samaa litteää lasia (21.12.2026, Pekka: "pannukakku", ei kupera): kuplan sävy tumman pohjan päällä,
+     ohut tasainen valoreuna, ei kiiltoa. */
+  html.tlv-glass #modelQuick{background:linear-gradient(var(--tlg-tint),var(--tlg-tint)),color-mix(in srgb,#0B1630 62%,transparent);
+    -webkit-backdrop-filter:blur(12px) saturate(1.3) brightness(1.05);backdrop-filter:blur(12px) saturate(1.3) brightness(1.05);
+    border:1px solid color-mix(in srgb,var(--tlg-rim) 26%,transparent);
+    box-shadow:0 4px 14px rgba(0,0,0,.22),inset 0 1px 0 color-mix(in srgb,var(--tlg-rim) 22%,transparent)}
+  html.tlv-glass #modelSrcBtn::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.1px;pointer-events:none;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--tlg-rim) 50%,transparent),color-mix(in srgb,var(--tlg-rim) 20%,transparent) 45%,
+      color-mix(in srgb,var(--tlg-rim) 16%,transparent) 80%,color-mix(in srgb,var(--tlg-rim) 28%,transparent));
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
     mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   #modelSrcBtn.tl-under{opacity:0;pointer-events:none}
@@ -2748,7 +2754,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.581';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.582';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9745,7 +9751,7 @@ function tlScrubSync(label){
 }
 // Lasikohdistin (6. vaihtoehto). Mitat Pekan kuvasta: tekstirivin keskikohta 27 px palkin keskikohdan yläpuolella,
 // kuplan alareuna kiinni aktiivisen palkin yläreunassa. TL_GLASS.zs = suurennus keskellä, edge = reunataittuman voimakkuus.
-var TL_GLASS = {ww: 24, bh: 19, zs: 1.2, sy: 1.16, edge: .55, edgeFrom: .55}, tlGlassOff = null, tlGlassKey = '';
+var TL_GLASS = {ww: 24, bh: 19, zs: 1.2, sy: 1.16, edge: .2, edgeFrom: .7}, tlGlassOff = null, tlGlassKey = '';
 function tlGlassMap(x, nx, hw){   // näytön x -> lähteen x (keskellä suurennus, reunoilla sisältö venyy kuin kuperassa lasissa)
   const n = (x - nx) / hw, a = Math.abs(n), t = Math.max(0, (a - TL_GLASS.edgeFrom) / (1 - TL_GLASS.edgeFrom));
   return nx + (n / TL_GLASS.zs + Math.sign(n) * TL_GLASS.edge * t * t) * hw;
@@ -9815,16 +9821,16 @@ function tlGlassSync(g, h, label){
   tlGlassKey = key;
   const d = tlGlassShape(bx, by, bw, bh, nx, wb, ww), y1 = open ? 25 : yb + 3, y2 = open ? 34 : wb - 3;
   el.querySelector('.tlg-svg').innerHTML =
-    '<defs><linearGradient id="tlgE" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" style="stop-color:var(--tlg-rim)" stop-opacity=".95"/>' +
-    '<stop offset=".45" style="stop-color:var(--tlg-rim)" stop-opacity=".12"/><stop offset=".8" style="stop-color:var(--tlg-rim)" stop-opacity=".08"/>' +
-    '<stop offset="1" style="stop-color:var(--tlg-rim)" stop-opacity=".5"/></linearGradient><clipPath id="tlgC"><path d="' + d + '"/></clipPath>' +
+    '<defs><linearGradient id="tlgE" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" style="stop-color:var(--tlg-rim)" stop-opacity=".5"/>' +
+    '<stop offset=".45" style="stop-color:var(--tlg-rim)" stop-opacity=".2"/><stop offset=".8" style="stop-color:var(--tlg-rim)" stop-opacity=".16"/>' +
+    '<stop offset="1" style="stop-color:var(--tlg-rim)" stop-opacity=".28"/></linearGradient><clipPath id="tlgC"><path d="' + d + '"/></clipPath>' +
     '<filter id="tlgS" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity=".14"/></filter>' +
     '<filter id="tlgB" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>' +
     '<path d="' + d + '" fill="rgba(255,255,255,.001)" filter="url(#tlgS)"/>' +
     '<g clip-path="url(#tlgC)"><rect x="' + (nx - ww/2) + '" y="' + yb + '" width="' + ww + '" height="' + (wb - yb) + '" style="fill:var(--tlg-tint)"/>' +
-    '<path d="' + d + '" fill="none" style="stroke:var(--tlg-rim)" stroke-opacity=".14" stroke-width="5" filter="url(#tlgB)"/>' +
-    '<path d="' + d + '" fill="none" stroke="url(#tlgE)" stroke-width="1.6"/>' +
-    '<ellipse cx="' + (bx + bw*.42) + '" cy="' + (by + 3.2) + '" rx="' + (bw*.32) + '" ry="1.6" fill="#fff" opacity=".38" filter="url(#tlgB)"/>' +
+    '<path d="' + d + '" fill="none" style="stroke:var(--tlg-rim)" stroke-opacity=".05" stroke-width="5" filter="url(#tlgB)"/>' +
+    '<path d="' + d + '" fill="none" stroke="url(#tlgE)" stroke-width="1.1"/>' +
+    '<ellipse cx="' + (bx + bw*.42) + '" cy="' + (by + 3.2) + '" rx="' + (bw*.32) + '" ry="1.6" fill="#fff" opacity=".12" filter="url(#tlgB)"/>' +
     '<line x1="' + nx + '" x2="' + nx + '" y1="' + y1 + '" y2="' + y2 + '" stroke="rgba(10,14,28,.6)" stroke-width="2.6" stroke-linecap="round"/>' +
     '<line x1="' + nx + '" x2="' + nx + '" y1="' + y1 + '" y2="' + y2 + '" stroke="#3DF2A0" stroke-width="1" stroke-linecap="round"/></g>' +
     '<path d="' + d + '" fill="none" stroke="rgba(10,14,28,.22)" stroke-width=".5"/>';

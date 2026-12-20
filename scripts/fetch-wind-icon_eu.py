@@ -42,8 +42,8 @@ import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 from grid_resample import Resampler   # keskitetty harvennus (2026-10-23)
 import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
 import data_schema   # kenttä schema (päätös 126)
-STEPS = list(range(0, 31))         # 0-30 h tunneittain, sama kuin pilvi-ICON-EU
-RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]
+STEPS = list(range(0, 61))         # 0-60 h tunneittain, sama kuin pilvi-ICON-EU (2026-12-20)
+RUN_HOURS = [0, 6, 12, 18]   # 2026-12-20: vain pääajot (+120 h), väliajot ulottuvat vain 30 h:iin
 
 TARGET_LAT0, TARGET_LAT1 = ICON_EU_LAT0, ICON_EU_LAT1
 # RESOLUUTIO (2026-10, muutos samassa yhteydessa kuin pilvi-ICON-EU:n

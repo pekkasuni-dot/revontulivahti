@@ -55,7 +55,7 @@ class GfsIdx(unittest.TestCase):
         self.assertEqual(gfs.file_url('B', c[1], 48), 'B/gfs.20261202/06/atmos/gfs.t06z.pgrb2.0p25.f048')
 
     def test_askeleet_ja_alue(self):
-        self.assertEqual(gfs.STEPS, list(range(49)))
+        self.assertEqual(gfs.STEPS, list(range(61)))
         self.assertEqual(gfs.MODEL, 'gfs')
 
 

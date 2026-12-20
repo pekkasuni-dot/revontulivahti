@@ -43,7 +43,7 @@ H = 3600_000
 
 # Viimeinen askel (h) = hakuskriptien STEPS[-1] (fetch-clouds.py, fetch-wind-ecmwf.py, fetch-ecmwf-7d.py,
 # fetch-*-icon_eu.py). tests/test_run_check.py tarkistaa, että luvut täsmäävät skripteihin.
-LAST_STEP = {"ecmwf": 48, "ecmwf7d": 216, "icon_eu": 30}
+LAST_STEP = {"ecmwf": 66, "ecmwf7d": 216, "icon_eu": 60}
 WIND_LEVELS = ["surface", "850", "500", "300"]
 ICON_WIND = {"surface": ("U_10M", None), "850": ("U", 850), "500": ("U", 500), "300": ("U", 300)}
 HARMONIE_PRODUCER = {"clouds": ("harmonie_scandinavia_surface", "TotalCloudCover", "0"),

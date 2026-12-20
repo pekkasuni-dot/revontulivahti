@@ -1068,14 +1068,12 @@
   html.tlv-glass #tlDays{display:none}
   html.tlv-glass #timeLbl{visibility:hidden}
   html.tlv-glass :is(.tls-ndl,.tls-pill){display:none}
-  /* Levossa (21.12.2026 ilta, Pekka): sama harmaa kuin aktiivinen palkki, 5 px, joka tunti viiva palkin läpi, keskiyö vihreä. */
+  /* Levossa (21.12.2026 ilta, Pekka): sama harmaa kuin aktiivinen palkki, 5 px, vain keskiyö vihreänä (tuntiviivat kokeiltu ja poistettu). */
   html.tlv-glass .tls-bar{height:5px;margin-top:-2.5px;background:color-mix(in srgb,#0B1630 76%,transparent);
     box-shadow:0 0 0 .6px color-mix(in srgb,#F4F7FF 20%,transparent)}
   html.tlv-glass #tlScrub.open .tls-bar{height:30px;margin-top:-15px;background:color-mix(in srgb,#0B1630 76%,transparent);
     box-shadow:0 0 0 1px color-mix(in srgb,#F4F7FF 20%,transparent)}
   html.tlv-glass .tls-mid{width:2px;height:5px;margin:-2.5px 0 0 -1px;border-radius:0;background:var(--accent);box-shadow:none}
-  html.tlv-glass #tlScrub:not(.open) .tls-tk{display:block !important;top:19.5px;height:5px;width:1px;margin-left:-.5px;
-    background:color-mix(in srgb,#F4F7FF 42%,transparent)}
   html.tlv-glass #tlScrub.open .tls-mid{width:2px;height:30px;margin:-15px 0 0 -1px;background:var(--accent)}
   html.tlv-glass .tls-tk{top:26px;height:6px}
   html.tlv-glass .tls-tk.min{top:29px;height:3px;width:.8px;margin-left:-.4px;background:color-mix(in srgb,#F4F7FF 30%,transparent)}
@@ -2739,7 +2737,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.579';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.580';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9770,7 +9768,7 @@ function tlGlassLens(cv, g, h, open, yb, wb){
   for(let k = Math.max(0, Math.floor(h - span)); k <= Math.min(g.max, Math.ceil(h + span)); k++){
     const x = nx + (k - h)*g.pph, hh = new Date(base + k*3600e3).getHours();
     if(hh === 0 && k > 0){ o.fillStyle = '#3DF2A0'; open ? o.fillRect(x-1, 7, 2, 30) : o.fillRect(x-1, 19.5, 2, 5); }
-    else if(!open){ o.fillStyle = 'rgba(244,247,255,.42)'; o.fillRect(x-.5, 19.5, 1, 5); }
+    else if(!open) continue;
     else if(hh % 3 === 0){ o.fillStyle = '#A3AFCB'; o.fillText(String(hh).padStart(2, '0'), x, 19); o.fillStyle = 'rgba(244,247,255,.5)'; o.fillRect(x-.5, 26, 1, 6); }
     else { o.fillStyle = 'rgba(244,247,255,.3)'; o.fillRect(x-.4, 29, .8, 3); }
   }

@@ -983,6 +983,20 @@
      hieman lihavampi. Ajankohta on vasemmalle tasattu ja malli oikealle ->
      ajan muuttuminen ei siirrä mitään muuta. */
   :root{--tl-halo:rgba(40,34,22,.85)}
+  /* Vuorokauden vaihde (2026-12-20, päätös 175, Pekan valinta A): ohut pystyviiva keskiyön kohdalla
+     kiskossa ja päivä ("ma 21.12.") sen oikealle puolelle kiskon alle (lopussa vasemmalle). Sijainti
+     prosentteina kiskon käyttöalueesta (pallon puolikas --tl-thumb kummastakin päästä), joten koon
+     muutos ei vaadi uudelleenpiirtoa. Pallon alla (z 0), ei kosketuksia. renderTimelineDays(). */
+  #timeline{--tl-thumb:18px}
+  html.v11 #timeline{--tl-thumb:20px}
+  #timeline input[type=range]{position:relative;z-index:1}
+  #tlDays{position:absolute;inset:0;pointer-events:none;z-index:0}
+  .tl-mid{position:absolute;top:50%;width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:1px;background:var(--on-map);
+    box-shadow:0 0 0 1px var(--tl-track-edge)}
+  .tl-day{position:absolute;top:calc(50% + 5px);margin-left:5px;font-size:10px;font-weight:600;letter-spacing:.02em;
+    line-height:12px;color:var(--on-map);white-space:nowrap;
+    text-shadow:1px 0 0 var(--tl-halo),-1px 0 0 var(--tl-halo),0 1px 0 var(--tl-halo),0 -1px 0 var(--tl-halo),0 0 3px rgba(0,0,0,.55)}
+  .tl-day.left{margin-left:-5px;transform:translateX(-100%)}
   #tlRow{bottom:var(--row-bottom);height:var(--src-h);display:flex;align-items:center;justify-content:space-between;
     gap:12px;pointer-events:none;font-size:11px;letter-spacing:.02em;color:var(--on-map);white-space:nowrap;
     text-shadow:1.2px 0 0 var(--tl-halo),-1.2px 0 0 var(--tl-halo),0 1.2px 0 var(--tl-halo),0 -1.2px 0 var(--tl-halo),
@@ -2008,6 +2022,11 @@
       <span class="sw-txt">Versio 1.1 (Tänä yönä, 7 vrk, GFS)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
+    <!-- Versio 1.1.1 (päätös 176, 20.12.2026; kääntämätön testiteksti, vain DEV_TOOLS): V111.on(), rv-v111 '0' = pois. -->
+    <button class="sw-row" id="v111Switch" type="button" role="switch" aria-checked="true" hidden>
+      <span class="sw-txt">Versio 1.1.1 (48 h aikajana)</span>
+      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+    </button>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2291,6 +2310,7 @@
      ja ajankohta. Näkyy kun pilvi- tai tuulitaso on päällä (body.tl-off
      muuten). Ajankohdan napautus palauttaa nykyhetkeen. -->
 <div id="timeline">
+  <div id="tlDays" aria-hidden="true"></div>
   <input type="range" id="timeSlider" min="0" max="24" step="1" value="0"
          aria-label="Ennusteen ajankohta, tunteja tästä hetkestä" data-i18n-aria="slider.aria">
 </div>
@@ -2597,7 +2617,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.570';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.574';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3129,6 +3149,11 @@ const V11 = {key: 'rv-v11', release: true,   // 18.12.2026: kauppakäännös 1.1
 // läpi (säämallivalikko, tallennetun mallin palautus, Guiden mallien mediaani guideLoadGrids, Tietoa tasoista), näkee vain 1.0:n mallit.
 // Liukunapit (17.12.2026): ulkoasu CSS-säännöillä html.v11 (index.html <style>, "Versio 1.1 ... liukunapit").
 if(V11.on()) document.documentElement.classList.add('v11');
+// Versio 1.1.1 (seuraava kauppajulkaisu) Dev-lipun takana (päätös 176, 20.12.2026, Pekka): 48 h aikajana (päätös 174) ja vuorokauden vaihde (päätös 175)
+// ensin vain Dev-versiossa; kauppaversiossa 24 h ja ilman merkkejä, kunnes V111.release = true. Sama malli kuin V11.
+const V111 = {key: 'rv-v111', release: false,
+  qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v111'),
+  on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
@@ -5315,7 +5340,11 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 try{ localStorage.removeItem('rv-cloudgrid-v3'); }catch(e){}
 
 
-// Paivittaa aikajanan nayttokaton (24 h) ja synkronoi state.hour/slider-widgetin
+// Aikajanan näyttökatto (2026-12-20, Pekka: huomisen ilta ja yö näkyviin; ennen 24 h). Hakuskriptit hakevat
+// pidemmälle (HARMONIE ja IL 54 h nykyhetkestä, ICON-EU ja GFS 60 h, ECMWF 66 h ajon alusta), jotta 48 h näkyy
+// myös ajon vanhetessa. Vanhat sovellusversiot rajaavat itse 24 h:iin, joten pidempi data ei muuta niitä.
+const TIMELINE_MAX_H = V111.on() ? 48 : 24;   // päätös 176: kauppaversiossa 24 h, kunnes V111.release
+// Paivittaa aikajanan nayttokaton (TIMELINE_MAX_H) ja synkronoi state.hour/slider-widgetin
 // samaan lukuun - YHTEINEN seka laiskalle (ICON-EU/HARMONIE) etta ei-laiskalle
 // (ECMWF) lataustavalle, JOKAINEN malli omalla times-taulukollaan, riippumatta
 // muista malleista/tuulesta.
@@ -5323,7 +5352,7 @@ function applyTimelineBounds(times, model, gridLabel){
   const base = Math.floor(Date.now()/3600e3)*3600e3;
   const maxH = Math.max(0, Math.floor((times[times.length-1] - base) / 1800e3) * 0.5);
   const slider = $('timeSlider');
-  slider.max = Math.min(maxH, 24);
+  slider.max = Math.min(maxH, TIMELINE_MAX_H);
   // Mallin vaihto voi PIENENTAA aikajanan ylarajaa (esim. jokin malli on
   // tilapaisesti vanhentunut - ks. MUISTIO). Jos edellisen mallin state.hour
   // ei mahdu uuteen rajaan, synkronoi SEKA state.hour etta slider-widgetin
@@ -5334,6 +5363,7 @@ function applyTimelineBounds(times, model, gridLabel){
   // bugina, ei vain teoriana).
   if(state.hour > +slider.max) state.hour = +slider.max;
   slider.value = state.hour;
+  renderTimelineDays();
   // [DIAG] Jos aikajana nayttaa "jumittavan" kahden tilan valilla, tarkista
   // tasta ensin ladattiinko todella TUORE data oikealta mallilta - vanha
   // valimuistissa oleva hila on yleisin syy tahan oireeseen.
@@ -5486,9 +5516,11 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
 // Tämän yön tunnit (g.pin, computeNight) pysyvät aina. Vain välimuistissa oleva askel vapautetaan (g.inCache) -> se
 // puretaan tarvittaessa uudelleen Cache API:sta (fetchJSON cacheFirst), ei verkosta; ilman Cache API:a ei vapauteta.
 // Mitat HARMONIE 412 x 801: pilviaskel 0,33 Mt, kerrokset 1,0 Mt, sumu 0,33 Mt, tuuli 0,17 Mt (Uint8).
-// Raja = aikajanan pituus (24 h + 2 askelta): koko aikajanan selaus pysyy muistissa eikä hidastu (ehto), vapautuvat
-// vain aikajanan ulkopuolelle jääneet (menneet) tunnit ja valinnasta poistuneet kerros- ja sumuhilat.
-const STEP_MEM = {cloud: 26, layer: 26, fog: 26, wind: 26, freed: 0};
+// Raja = aikajanan pituus (TIMELINE_MAX_H 48 h + 2 askelta, 2026-12-20; ennen 24 + 2): koko aikajanan selaus pysyy
+// muistissa eikä hidastu (ehto), vapautuvat vain aikajanan ulkopuolelle jääneet (menneet) tunnit ja valinnasta
+// poistuneet kerros- ja sumuhilat. Kerrokset (1,0 Mt/askel) pidetään 26:ssa: 50 askelta olisi ~50 Mt; yli menevät
+// puretaan uudelleen Cache API:sta (ei verkosta).
+const STEP_MEM = {cloud: 50, layer: 26, fog: 50, wind: 50, freed: 0};
 let stepUseSeq = 0;
 function stepTouch(g, idx){ (g.used ||= new Map()).set(idx, ++stepUseSeq); }
 function stepsTrim(g, cap = g.stepCap != null ? g.stepCap : STEP_MEM.cloud){
@@ -7104,6 +7136,11 @@ function renderV11Switch(){
   sw.setAttribute('aria-checked', String(V11.on()));
 }
 $('v11Switch').addEventListener('click', () => { try{ localStorage.setItem(V11.key, V11.on() ? '0' : '1'); }catch(e){} location.reload(); });
+function renderV111Switch(){
+  const sw = $('v111Switch'); sw.hidden = !(DEV_BUILD && DEV_TOOLS) || V111.release;
+  sw.setAttribute('aria-checked', String(V111.on()));
+}
+$('v111Switch').addEventListener('click', () => { try{ localStorage.setItem(V111.key, V111.on() ? '0' : '1'); }catch(e){} location.reload(); });
 $('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
@@ -9478,6 +9515,33 @@ function targetTime(){
   return new Date(Math.floor(Date.now()/3600e3)*3600e3 + state.hour*3600e3);
 }
 
+// Vuorokauden vaihde aikajanalla (päätös 175): keskiyön viivat + päivä kiskon alle. Kutsutaan update():sta joka
+// liikautuksella, mutta piirtää vain kun tasatunti, aikajanan pituus, kieli tai leveys muuttuu (avain).
+// Ajat puhelimen aikavyöhykkeellä kuten #timeTxt. EI koske haptiikkaan.
+let tlDaysKey = '';
+function renderTimelineDays(){
+  const box = $('tlDays'), slider = $('timeSlider');
+  if(!box || !slider) return;
+  const base = Math.floor(Date.now()/3600e3)*3600e3, max = +slider.max || 0, w = slider.offsetWidth;
+  const key = base + '|' + max + '|' + LANG + '|' + w;
+  if(key === tlDaysKey) return;
+  tlDaysKey = key;
+  let html = '';
+  if(max > 0 && V111.on()){   // päätös 176: vain V111
+    // Keskiyöt: puhelimen paikallinen 00.00 välillä (nyt, loppu]. Kesäajan vaihdos -> tunnit Date-olioista.
+    const d = new Date(base); d.setHours(24, 0, 0, 0);
+    for(; +d <= base + max*3600e3; d.setDate(d.getDate() + 1), d.setHours(0, 0, 0, 0)){
+      const f = (+d - base) / 3600e3 / max;
+      const pos = 'calc(var(--tl-thumb) / 2 + (100% - var(--tl-thumb)) * ' + f.toFixed(4) + ')';
+      const left = w > 0 && (1 - f) * w < 64;   // ei mahdu oikealle -> viivan vasemmalle
+      html += '<span class="tl-mid" style="left:' + pos + '"></span>' +
+        '<span class="tl-day' + (left ? ' left' : '') + '" style="left:' + pos + '">' +
+        fmtDate(d, {weekday: 'short', day: 'numeric', month: 'numeric'}) + '</span>';
+    }
+  }
+  box.innerHTML = html;
+}
+
 // Muotoilee tuntiofsetin (voi olla 0.5 h askelin) muotoon "+1 h 30 min" / "+30 min"
 function formatOffset(hr){
   const sign = hr<0 ? '−' : '+';
@@ -9497,6 +9561,7 @@ function update(){
   $('timeTxt').textContent = timeLabelText(date, hr);
   document.body.classList.toggle('tl-moved', hr !== 0);
   $('timeLbl').disabled = hr === 0;
+  renderTimelineDays();
   if(!state.point) return;
   const {lat,lon} = state.point;
   updateFlag(cloudGridPctAt(lat,lon,date));
@@ -10126,7 +10191,7 @@ function setLmView(id){
   if(id === 'lmInfoView') renderLmInfo();
   if(id === 'placesView') renderPlacesList();
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
-  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); }
+  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); renderV111Switch(); }
   if(id === 'settingsPanel') renderProNav();
   if(id === 'proView'){ renderProView(true); proRefreshCi(); }   // päätös 96: tuore tila näkymän avautuessa
   $(id).scrollTop = 0;
@@ -10159,11 +10224,12 @@ function renderLmInfo(){
    4x vrk; HARMONIE FMI:n kuvauksen mukaan 6 h; IL haetaan tunnin välein, workers/ajastin SCHEDULE), tarkkuus =
    CLOUD_MODELS[].resKm. Ei aluetta, 7 vrk -jatkoa eikä Pro/ilmainen-tietoa (Pekan palaute 20.11.). */
 const MODEL_INFO = [
-  {id:'harmonie', len:30, run:6},
-  {id:'icon_eu',  len:30, run:3},
-  {id:'ecmwf',    len:48, run:6},
-  {id:'gfs',      len:48, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-48 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
-  {id:'edited',   len:30, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
+  // 2026-12-20: pituudet hakuskriptien mukaan (aikajana 48 h). ICON-EU haetaan vain pääajoista (6 h välein).
+  {id:'harmonie', len:54, run:6},
+  {id:'icon_eu',  len:60, run:6},
+  {id:'ecmwf',    len:66, run:6},
+  {id:'gfs',      len:60, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-60 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
+  {id:'edited',   len:54, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
 ];
 function renderModelsInfo(){
   const rows = MODEL_INFO.map(mi => {

@@ -71,8 +71,8 @@ import cloud_png   # sumun näkyvyyskoodaus (2026-10-25)
 import icon_eu_native   # DWD:n v1-hakemisto + kolmiohilan interpolointi (2026-12-04)
 import data_schema   # kenttä schema (päätös 126)
 FIELDS = {"vals": "CLCT", "valsLow": "CLCL", "valsMid": "CLCM", "valsHigh": "CLCH"}
-STEPS = list(range(0, 31))         # 0-30 h tunneittain (ks. docstring: 24 h nayttokatto + ~6 h marginaali)
-RUN_HOURS = [0, 3, 6, 9, 12, 15, 18, 21]   # DWD julkaisee ICON-EU:n 8x vrk (todennettu hakemistolistauksella)
+STEPS = list(range(0, 61))         # 0-60 h tunneittain (2026-12-20: aikajana 48 h + ajon ikä enintään ~9 h; ennen 0-30 h)
+RUN_HOURS = [0, 6, 12, 18]   # 2026-12-20: vain pääajot (+120 h); väliajot 03/09/15/21 ulottuvat vain 30 h:iin
 
 # Tavoitehila: sama lat-alue kuin ECMWF (55-75 N) niin pitkalle kuin ICON-EU:n
 # oma kattavuus (max 70,5 N) sen sallii; lon = DWD:n koko natiivialue.

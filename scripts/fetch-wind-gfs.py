@@ -7,7 +7,7 @@ ICON-EU:n ja HARMONIEn tuulella: U/V tavuina [-80, 80] m/s, base64).
 Päätös 120 kohta 6 + Pekan päätös 2.12.2026: GFS:lle myös tuuli, jotta tuuli seuraa valittua mallia.
 UUDET tiedostonimet (wind-gfs-*), nykyisiin tiedostoihin ei kosketa.
 
-Sama lähde, alue (55-85 N, 30 W - 60 E, 0,25°), askeleet (0-48 h tunneittain) ja ajon valinta kuin
+Sama lähde, alue (55-85 N, 30 W - 60 E, 0,25°), askeleet (0-60 h tunneittain, 2026-12-20; ennen 0-48 h) ja ajon valinta kuin
 pilvillä: scripts/gfs_source.py. Kentät (hetkellisarvot): UGRD / VGRD tasoilla "10 m above ground",
 "850 mb", "500 mb", "300 mb". Ei harvennusta: hila on jo 0,25° (ICON-EU:n tuuli 0,125°, HARMONIEn ~0,09°).
 

@@ -501,6 +501,12 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   (`data/camera-status.json` = varakopio) vain kun jonkin kameran TILA muuttui (`scripts/camera_status_publish.py`) tai
   Workerin ollessa poissa yli 25 min välein. `check-camera-thumbnails.py`:n pysyvyysseuranta (firstSeenAt) lukee
   EDELLISEN tilan Workerilta, varalla raw.githubusercontent.comista (yksi tiedosto, EI koko gh-pagesia).
+- **VERSIO 1.1.1 DEV-LIPUN TAKANA (2026-12-20, päätös 176, seuraava kauppajulkaisu):** `V111.on()` (kuten V11: Dev oletus päällä, `#v111Switch`/`rv-v111`, selaimessa `?v111`, kauppaversiossa pois kunnes `V111.release = true`). Takana: `TIMELINE_MAX_H` 48 (pois = 24) ja `renderTimelineDays`. Uusi 1.1.1-sovellusmuutos (kootaan tähän lippuun) -> `V111.on()`-ehto.
+- **Vuorokauden vaihde aikajanalla (2026-12-20, päätös 175):** `#tlDays` (`#timeline`in sisällä, pallon alla) keskiyön viivat `.tl-mid` + päivä `.tl-day` (`renderTimelineDays`, sijainti % kiskon käyttöalueesta `--tl-thumb`); EI koske haptiikkaan.
+- **Aikajana 48 h (2026-12-20, päätös 174, KORVAA alla olevat 24 h -näyttökaton ja 0-30 h / 0-48 h -horisontit):** `TIMELINE_MAX_H` 48;
+  haku HARMONIE ja IL 0-54 h nykyhetkestä, ICON-EU ja GFS 0-60 h, ECMWF 0-66 h (3 h) ajon alusta; ICON-EU vain pääajot 00/06/12/18
+  (`RUN_HOURS`, väliajot 30 h), `run_check.LAST_STEP` samat; ICON-EU-haun aikaraja 90 min (tuuli 60). `STEP_MEM` 50 (kerrokset 26).
+  Pidennys 60 h:iin vasta R2:n Class A -seurannan jälkeen (ilmainen 1 milj./kk). Horisontin muutos -> päivitä myös `MODEL_INFO`.
 - **Hilan geometria (2026-10-23, periaate KAIKILLE malleille ja tasoille):**
   hila-arvo k kuvaa PISTETTÄ `lat0 + k*dlat`, `lon0 + k*dlon` (ei ruudun
   kulmaa); `lat0..lat1`/`lon0..lon1` = ensimmäinen ja viimeinen piste =

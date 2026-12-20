@@ -64,7 +64,7 @@ except ImportError as e:
     sys.exit(1)
 
 BBOX = HARMONIE_BBOX           # sama alue kuin pilvi-HARMONIE, ks. yllaoleva docstring
-HOURS_AHEAD = 30               # 0-30 h tunneittain, sama kuin pilvi-HARMONIE
+HOURS_AHEAD = 54               # 0-54 h tunneittain, sama kuin pilvi-HARMONIE (2026-12-20)
 STRIDE = 4                      # ~0,0225 deg -> ~0,09 deg (~10 km) - ks. docstring "RESOLUUTIO"
 BASE_URL = "https://opendata.fmi.fi/download"
 VRANGE = (-80.0, 80.0)          # kvantisointialue m/s (kattaa 300 hPa:n suihkuvirtauksen)

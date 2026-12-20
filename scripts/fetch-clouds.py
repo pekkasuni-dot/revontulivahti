@@ -15,7 +15,7 @@ import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import cloud_png   # askelkentät PNG:nä (2026-10-24)
 import data_schema   # kenttä schema (päätös 126)
 
-STEPS = list(range(0, 49, 3))  # [0, 3, 6, ..., 48] -> 17 aikahorisonttia
+STEPS = list(range(0, 67, 3))  # [0, 3, ..., 66] -> 23 askelta (2026-12-20: aikajana 48 h + ajon ikä enintään ~14 h)
 
 def die(msg):
     print(f"VIRHE: {msg}", file=sys.stderr)

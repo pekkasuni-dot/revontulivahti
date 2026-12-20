@@ -61,7 +61,8 @@ jobs:
     if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}   # vahti ohitettu (ei schedule) tai epäonnistui -> ajetaan
     runs-on: ubuntu-latest
     # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi.
-    timeout-minutes: 30
+    # 2026-12-20: 0-60 h (61 askelta, ennen 31) -> haku noin kaksinkertainen (pisin mitattu 31 askeleella 23 min), raja 90 min.
+    timeout-minutes: 90
     outputs:
       data: ${{ steps.out.outputs.data }}
     steps:

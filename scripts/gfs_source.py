@@ -11,7 +11,7 @@ from model_areas import ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1
 import run_guard
 
 AREA = (ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1)   # GFS: sama alue kuin ECMWF (55-85 N, 30 W - 60 E)
-STEPS = list(range(0, 49))                                 # 0-48 h tunneittain
+STEPS = list(range(0, 61))                                 # 0-60 h tunneittain (2026-12-20: aikajana 48 h + ajon ikä ~10 h)
 RUN_EVERY_H = 6
 SOURCES = {
     "aws": "https://noaa-gfs-bdp-pds.s3.amazonaws.com",

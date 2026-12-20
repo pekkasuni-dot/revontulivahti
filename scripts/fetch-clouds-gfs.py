@@ -19,7 +19,7 @@ KENTÄT (hetkellisarvot, EI jakson keskiarvoja "0-N hour ave"):
   (arvot valmiiksi prosentteina 0-100). Askel 0 on analyysi ("anl").
 
 ALUE: sama kuin ECMWF (model_areas.py ECMWF_*): 55-85 N, 30 W - 60 E, 0,25° = 121 x 361.
-ASKELEET: 0-48 h tunnin välein (49 askelta). GFS:ssä on tuntiaskeleet 120 h:iin asti.
+ASKELEET: 0-60 h tunnin välein (61 askelta; 2026-12-20, ennen 0-48 h). GFS:ssä on tuntiaskeleet 120 h:iin asti.
 AJOT: 00/06/12/18 UTC, askel 48 valmis tyypillisesti ajo + 3 h 46 min (mitattu 82 ajosta
 11.11.-2.12.2026, suurin 5 h 13 min).
 

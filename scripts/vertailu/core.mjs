@@ -20,8 +20,9 @@ export const PLACES = [
   {id: 'utsjoki',     name: 'Utsjoki',     lat: 69.908, lon: 27.027, obs: {fmisid: 102035, name: 'Utsjoki Kevo'}},
   {id: 'lyngen',      name: 'Lyngen',      lat: 69.75,  lon: 20.6,   obs: {metar: 'ENSR', name: 'Sørkjosen (METAR)'}},
 ];
-export const SOURCES = ['edited', 'harmonie', 'ecmwf'];
-export const SRC_NAME = {edited: 'IL editoitu', harmonie: 'HARMONIE', ecmwf: 'ECMWF', app7d: '7 vrk nyt (HARMONIE -> ECMWF)'};
+// GFS (18.12.2026, 2. keräysjakso): Pagesin hilasta (sama data kuin Dev-versiossa ja hälytysajon varjolaskennassa), 0-48 h.
+export const SOURCES = ['edited', 'harmonie', 'ecmwf', 'gfs'];
+export const SRC_NAME = {edited: 'IL editoitu', harmonie: 'HARMONIE', ecmwf: 'ECMWF', gfs: 'GFS', app7d: '7 vrk nyt (HARMONIE -> ECMWF)'};
 
 const H = 3600e3;
 export const floorHour = ms => Math.floor(ms / H) * H;

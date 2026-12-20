@@ -991,8 +991,8 @@
   html.v11 #timeline{--tl-thumb:20px}
   #timeline input[type=range]{position:relative;z-index:1}
   #tlDays{position:absolute;inset:0;pointer-events:none;z-index:0}
-  .tl-mid{position:absolute;top:50%;width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:1px;background:var(--on-map);
-    box-shadow:0 0 0 1px var(--tl-track-edge)}
+  .tl-mid{position:absolute;top:50%;width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:1px;background:var(--accent);
+    box-shadow:0 0 0 1px color-mix(in srgb,#070E20 80%,transparent)}  /* vihreä + tumma reuna: erottuu pilvien päältä (Pekka 20.12.) */
   .tl-day{position:absolute;top:calc(50% + 5px);margin-left:5px;font-size:10px;font-weight:600;letter-spacing:.02em;
     line-height:12px;color:var(--on-map);white-space:nowrap;
     text-shadow:1px 0 0 var(--tl-halo),-1px 0 0 var(--tl-halo),0 1px 0 var(--tl-halo),0 -1px 0 var(--tl-halo),0 0 3px rgba(0,0,0,.55)}
@@ -2617,7 +2617,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.573';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.574';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

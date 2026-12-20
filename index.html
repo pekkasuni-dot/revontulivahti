@@ -2022,9 +2022,9 @@
       <span class="sw-txt">Versio 1.1 (Tänä yönä, 7 vrk, GFS)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
-    <!-- Versio 1.2 (päätös 176, 20.12.2026; kääntämätön testiteksti, vain DEV_TOOLS): V12.on(), rv-v12 '0' = pois. -->
-    <button class="sw-row" id="v12Switch" type="button" role="switch" aria-checked="true" hidden>
-      <span class="sw-txt">Versio 1.2 (48 h aikajana)</span>
+    <!-- Versio 1.1.1 (päätös 176, 20.12.2026; kääntämätön testiteksti, vain DEV_TOOLS): V111.on(), rv-v111 '0' = pois. -->
+    <button class="sw-row" id="v111Switch" type="button" role="switch" aria-checked="true" hidden>
+      <span class="sw-txt">Versio 1.1.1 (48 h aikajana)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
@@ -2617,7 +2617,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.572';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.573';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3149,10 +3149,10 @@ const V11 = {key: 'rv-v11', release: true,   // 18.12.2026: kauppakäännös 1.1
 // läpi (säämallivalikko, tallennetun mallin palautus, Guiden mallien mediaani guideLoadGrids, Tietoa tasoista), näkee vain 1.0:n mallit.
 // Liukunapit (17.12.2026): ulkoasu CSS-säännöillä html.v11 (index.html <style>, "Versio 1.1 ... liukunapit").
 if(V11.on()) document.documentElement.classList.add('v11');
-// Versio 1.2 Dev-lipun takana (päätös 176, 20.12.2026, Pekka): 48 h aikajana (päätös 174) ja vuorokauden vaihde (päätös 175)
-// ensin vain Dev-versiossa; kauppaversiossa 24 h ja ilman merkkejä, kunnes V12.release = true. Sama malli kuin V11.
-const V12 = {key: 'rv-v12', release: false,
-  qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v12'),
+// Versio 1.1.1 (seuraava kauppajulkaisu) Dev-lipun takana (päätös 176, 20.12.2026, Pekka): 48 h aikajana (päätös 174) ja vuorokauden vaihde (päätös 175)
+// ensin vain Dev-versiossa; kauppaversiossa 24 h ja ilman merkkejä, kunnes V111.release = true. Sama malli kuin V11.
+const V111 = {key: 'rv-v111', release: false,
+  qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v111'),
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
@@ -5343,7 +5343,7 @@ try{ localStorage.removeItem('rv-cloudgrid-v3'); }catch(e){}
 // Aikajanan näyttökatto (2026-12-20, Pekka: huomisen ilta ja yö näkyviin; ennen 24 h). Hakuskriptit hakevat
 // pidemmälle (HARMONIE ja IL 54 h nykyhetkestä, ICON-EU ja GFS 60 h, ECMWF 66 h ajon alusta), jotta 48 h näkyy
 // myös ajon vanhetessa. Vanhat sovellusversiot rajaavat itse 24 h:iin, joten pidempi data ei muuta niitä.
-const TIMELINE_MAX_H = V12.on() ? 48 : 24;   // päätös 176: kauppaversiossa 24 h, kunnes V12.release
+const TIMELINE_MAX_H = V111.on() ? 48 : 24;   // päätös 176: kauppaversiossa 24 h, kunnes V111.release
 // Paivittaa aikajanan nayttokaton (TIMELINE_MAX_H) ja synkronoi state.hour/slider-widgetin
 // samaan lukuun - YHTEINEN seka laiskalle (ICON-EU/HARMONIE) etta ei-laiskalle
 // (ECMWF) lataustavalle, JOKAINEN malli omalla times-taulukollaan, riippumatta
@@ -7136,11 +7136,11 @@ function renderV11Switch(){
   sw.setAttribute('aria-checked', String(V11.on()));
 }
 $('v11Switch').addEventListener('click', () => { try{ localStorage.setItem(V11.key, V11.on() ? '0' : '1'); }catch(e){} location.reload(); });
-function renderV12Switch(){
-  const sw = $('v12Switch'); sw.hidden = !(DEV_BUILD && DEV_TOOLS) || V12.release;
-  sw.setAttribute('aria-checked', String(V12.on()));
+function renderV111Switch(){
+  const sw = $('v111Switch'); sw.hidden = !(DEV_BUILD && DEV_TOOLS) || V111.release;
+  sw.setAttribute('aria-checked', String(V111.on()));
 }
-$('v12Switch').addEventListener('click', () => { try{ localStorage.setItem(V12.key, V12.on() ? '0' : '1'); }catch(e){} location.reload(); });
+$('v111Switch').addEventListener('click', () => { try{ localStorage.setItem(V111.key, V111.on() ? '0' : '1'); }catch(e){} location.reload(); });
 $('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
@@ -9527,7 +9527,7 @@ function renderTimelineDays(){
   if(key === tlDaysKey) return;
   tlDaysKey = key;
   let html = '';
-  if(max > 0 && V12.on()){   // päätös 176: vain V12
+  if(max > 0 && V111.on()){   // päätös 176: vain V111
     // Keskiyöt: puhelimen paikallinen 00.00 välillä (nyt, loppu]. Kesäajan vaihdos -> tunnit Date-olioista.
     const d = new Date(base); d.setHours(24, 0, 0, 0);
     for(; +d <= base + max*3600e3; d.setDate(d.getDate() + 1), d.setHours(0, 0, 0, 0)){
@@ -10191,7 +10191,7 @@ function setLmView(id){
   if(id === 'lmInfoView') renderLmInfo();
   if(id === 'placesView') renderPlacesList();
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
-  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); renderV12Switch(); }
+  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); renderV111Switch(); }
   if(id === 'settingsPanel') renderProNav();
   if(id === 'proView'){ renderProView(true); proRefreshCi(); }   // päätös 96: tuore tila näkymän avautuessa
   $(id).scrollTop = 0;

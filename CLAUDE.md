@@ -501,7 +501,7 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
   (`data/camera-status.json` = varakopio) vain kun jonkin kameran TILA muuttui (`scripts/camera_status_publish.py`) tai
   Workerin ollessa poissa yli 25 min välein. `check-camera-thumbnails.py`:n pysyvyysseuranta (firstSeenAt) lukee
   EDELLISEN tilan Workerilta, varalla raw.githubusercontent.comista (yksi tiedosto, EI koko gh-pagesia).
-- **VERSIO 1.2 DEV-LIPUN TAKANA (2026-12-20, päätös 176):** `V12.on()` (kuten V11: Dev oletus päällä, `#v12Switch`/`rv-v12`, selaimessa `?v12`, kauppaversiossa pois kunnes `V12.release = true`). Takana: `TIMELINE_MAX_H` 48 (pois = 24) ja `renderTimelineDays`. Uusi 1.2-sovellusmuutos -> `V12.on()`-ehto.
+- **VERSIO 1.1.1 DEV-LIPUN TAKANA (2026-12-20, päätös 176, seuraava kauppajulkaisu):** `V111.on()` (kuten V11: Dev oletus päällä, `#v111Switch`/`rv-v111`, selaimessa `?v111`, kauppaversiossa pois kunnes `V111.release = true`). Takana: `TIMELINE_MAX_H` 48 (pois = 24) ja `renderTimelineDays`. Uusi 1.1.1-sovellusmuutos (kootaan tähän lippuun) -> `V111.on()`-ehto.
 - **Vuorokauden vaihde aikajanalla (2026-12-20, päätös 175):** `#tlDays` (`#timeline`in sisällä, pallon alla) keskiyön viivat `.tl-mid` + päivä `.tl-day` (`renderTimelineDays`, sijainti % kiskon käyttöalueesta `--tl-thumb`); EI koske haptiikkaan.
 - **Aikajana 48 h (2026-12-20, päätös 174, KORVAA alla olevat 24 h -näyttökaton ja 0-30 h / 0-48 h -horisontit):** `TIMELINE_MAX_H` 48;
   haku HARMONIE ja IL 0-54 h nykyhetkestä, ICON-EU ja GFS 0-60 h, ECMWF 0-66 h (3 h) ajon alusta; ICON-EU vain pääajot 00/06/12/18

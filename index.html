@@ -1102,6 +1102,17 @@
       0 0 4px rgba(0,0,0,.55)}
   html.tlv-glass{--tlg-tint:rgba(61,242,160,.16);--tlg-rim:#d9fff0}
   #modelSrcBtn{transition:opacity .15s}
+  /* Säämallin valitsin samana lasikuplana kuin aikakupla (21.12.2026, Pekka): sama sävy, sumennus, valoreuna ja kiilto,
+     ilman linssiä. Kuplan oikea reuna 8 px ruudun reunasta (aikakupla 8 px vasemmasta). */
+  html.tlv-glass #modelSrcBtn{align-self:center;height:19px;padding:0 7px 0 8px;margin-right:-8px;border-radius:99px;
+    background:radial-gradient(40% 2.2px at 42% 3.2px,rgba(255,255,255,.34),transparent),var(--tlg-tint);
+    -webkit-backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);
+    box-shadow:0 1px 2.4px rgba(0,0,0,.14),0 0 0 .5px rgba(10,14,28,.22),inset 0 0 4px color-mix(in srgb,var(--tlg-rim) 14%,transparent)}
+  html.tlv-glass #modelSrcBtn::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.6px;pointer-events:none;
+    background:linear-gradient(160deg,color-mix(in srgb,var(--tlg-rim) 95%,transparent),color-mix(in srgb,var(--tlg-rim) 12%,transparent) 45%,
+      color-mix(in srgb,var(--tlg-rim) 8%,transparent) 80%,color-mix(in srgb,var(--tlg-rim) 50%,transparent));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+    mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
   #modelSrcBtn.tl-under{opacity:0;pointer-events:none}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
     padding:6px 12px;border-radius:99px;border:1px dashed var(--pro);background:color-mix(in srgb,#0B1630 88%,transparent);
@@ -2737,7 +2748,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.580';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.581';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9783,6 +9794,13 @@ function tlGlassSync(g, h, label){
   const sc = $('tlScrub'), el = sc.querySelector('.tlg'), txt = el.querySelector('.tlg-txt');
   const open = sc.classList.contains('open'), G = TL_GLASS, nx = g.nx;
   if(txt.textContent !== label) txt.textContent = label;
+  // Teksti ei vielä asettunut (aikajana piilossa tai fontti latautumatta) -> mitataan uudelleen, kun tekstin koko muuttuu,
+  // muuten kupla jäi käynnistyksessä pieneksi palloksi tekstin alkuun (21.12.2026).
+  tlGlassSync.last = [g, h, label];
+  if(!tlGlassSync.ro && window.ResizeObserver){
+    tlGlassSync.ro = new ResizeObserver(() => { if(tlVar === 'glass' && tlGlassSync.last) tlGlassSync(...tlGlassSync.last); });
+    tlGlassSync.ro.observe(txt);
+  }
   const bh = G.bh, bx = -8, rowC = -5, by = rowC - bh/2 + 1, yb = by + bh, bw = Math.ceil(txt.offsetWidth) + 16;
   const wb = open ? 22 + 19 : 22 + 9, ww = G.ww;
   txt.style.top = (by + 2.5) + 'px';

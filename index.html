@@ -1122,14 +1122,14 @@
   #modelSrcBtn.tl-under{opacity:0;pointer-events:none}
   /* Nestelasi WebGL:llä (html.lg, 21.12.2026): kartta taittuu lasin reunoilla, CSS-sumennus ja -reunat pois (varjostin piirtää). */
   .tlg-gl,.msb-gl,#mqGlass{display:none;pointer-events:none}
-  html.lg.tlv-glass .tlg-gl{display:block;position:absolute}
-  html.lg.tlv-glass .tlg-bub{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-  html.lg.tlv-glass .tlg-lens,html.lg.tlv-glass .tlg-svg .lgx{display:none}
-  html.lg.tlv-glass #modelSrcBtn{isolation:isolate;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
-  html.lg.tlv-glass #modelSrcBtn::before{display:none}
-  html.lg.tlv-glass .msb-gl{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
-  html.lg.tlv-glass body.mq-open #mqGlass{display:block;position:fixed;z-index:37}
-  html.lg.tlv-glass #modelQuick{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
+  html.lg.tlv-liquid .tlg-gl{display:block;position:absolute}
+  html.lg.tlv-liquid .tlg-bub{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.lg.tlv-liquid .tlg-lens,html.lg.tlv-liquid .tlg-svg .lgx{display:none}
+  html.lg.tlv-liquid #modelSrcBtn{isolation:isolate;background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.lg.tlv-liquid #modelSrcBtn::before{display:none}
+  html.lg.tlv-liquid .msb-gl{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
+  html.lg.tlv-liquid body.mq-open #mqGlass{display:block;position:fixed;z-index:37}
+  html.lg.tlv-liquid #modelQuick{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
     padding:6px 12px;border-radius:99px;border:1px dashed var(--pro);background:color-mix(in srgb,#0B1630 88%,transparent);
     color:var(--ink);font:600 11px/14px var(--font-sans);white-space:nowrap}
@@ -2766,7 +2766,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.583';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.584';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9697,18 +9697,20 @@ function renderTimelineDays(){
 // aikateksti, center = keskineula. Arvo pysyy #timeSliderissa (applyTimelineBounds/setHour ennallaan); #tlScrub piirtää ja
 // ottaa vedon. Veto liikuttaa aikaa sormen liikkeen verran (ei hyppää kosketuskohtaan), tunti kerrallaan + haptic.tick.
 var TL_SCRUB = {closeMs: 3000, centerHours: 24, moveMin: 4};
-var TL_VARS = ['ball', 'pill', 'fixed', 'center', 'left', 'glass'];
+var TL_VARS = ['ball', 'pill', 'fixed', 'center', 'left', 'glass', 'liquid'];   // liquid = 7. Nestelasi: Lasikohdistin + WebGL-lasi (tlVar 'glass', tlVarSel 'liquid')
+var tlVarSel = 'ball';
 var TL_VAR_NAMES = {ball: 'Nykyinen (pallo)', pill: 'Liikkuva pilleri', fixed: 'Kiinteä aikateksti', center: 'Keskineula',
-  left: 'Neula vasemmalla', glass: 'Lasikohdistin'};
+  left: 'Neula vasemmalla', glass: 'Lasikohdistin', liquid: 'Nestelasi'};
 TL_SCRUB.leftHours = 24; TL_SCRUB.leftFrac = .16; TL_SCRUB.leftMinPx = 44;   // 5. vaihtoehto: neulan paikka ja näkyvä jakso
 var tlVar = 'ball', tlScrubKey = '', tlScrubCloseT = 0, tlDrag = null;
 function tlVarApply(v){
-  tlVar = V111.on() && TL_VARS.includes(v) ? v : 'ball';
+  tlVarSel = V111.on() && TL_VARS.includes(v) ? v : 'ball';
+  tlVar = tlVarSel === 'liquid' ? 'glass' : tlVarSel;   // 7 = sama Lasikohdistin, lasi WebGL:llä (html.tlv-liquid)
   const cl = document.documentElement.classList;
-  TL_VARS.forEach(x => cl.toggle('tlv-' + x, x === tlVar));
+  TL_VARS.forEach(x => cl.toggle('tlv-' + x, x === tlVar || x === tlVarSel));
   const b = $('tlVarBtn');
   b.hidden = !V111.on();
-  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVar) + 1) + '/' + TL_VARS.length + ': ' + TL_VAR_NAMES[tlVar] + ' ›';
+  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVarSel) + 1) + '/' + TL_VARS.length + ': ' + TL_VAR_NAMES[tlVarSel] + ' ›';
   tlScrubKey = ''; tlScrubRender(); tlScrubSync();
   if(tlVar === 'ball' || tlVar === 'fixed') $('modelSrcBtn').classList.remove('tl-under');
 }
@@ -9882,7 +9884,7 @@ function tlGlassSync(g, h, label){
    (aikajanan palkki, item.overlay) ja yksi yhteinen WebGL-varjostin taittaa sen lasin muotoon: keskellä suora (litteä
    "pannukakku", ei kupera), reunan kapealla kaistalla sisältö taittuu ulkopuolelta sisään, hento värihajonta, ohut valoreuna
    valosta vasemmalta ylhäältä, sävy --tlg-tint. Muoto = enintään 2 pyöristettyä suorakulmiota yhdistettynä (SDF, pehmeä liitos).
-   Kohteet: aikakupla + lasi-ikkuna (tlg), säämallin valitsin (msb), säämallivalikko (mq). Vain Lasikohdistin-tilassa (V111).
+   Kohteet: aikakupla + lasi-ikkuna (tlg), säämallin valitsin (msb), säämallivalikko (mq). Vain aikajanan 7. vaihtoehdossa Nestelasi (V111; 6. Lasikohdistin säilyy CSS-lasina vertailuun).
    Varakeino: WebGL puuttuu tai kartan kopio tyhjä -> html.lg pois, entinen CSS-lasi + 2D-linssi (LG.fail kertoo syyn).
    ÄLÄ käytä feDisplacementMapia / SVG-suotimia backdrop-filterissä: WebKit ei tue. */
 const LG = {on: true, fail: '', dpr: 2, ca: .22,
@@ -9946,14 +9948,14 @@ function lgOff(why){
   document.documentElement.classList.remove('lg');
   tlGlassKey = ''; tlScrubSync();   // takaisin entiseen CSS-lasiin ja 2D-linssiin
 }
-function lgActive(){ return LG.on && tlVar === 'glass' && typeof map !== 'undefined' && !!map && !!map.getCanvas && lgInit(); }
+function lgActive(){ return LG.on && tlVarSel === 'liquid' && typeof map !== 'undefined' && !!map && !!map.getCanvas && lgInit(); }
 function lgRequest(){
   if(!lgActive()) return;
   if(!lgBound){ map.on('render', lgDraw); lgBound = true; }
   map.triggerRepaint();   // kopio vain render-tapahtumassa (piirtopuskuri tyhjenee sen jälkeen)
 }
 function lgDraw(){
-  if(!lgGl || tlVar !== 'glass') return;
+  if(!lgGl || tlVarSel !== 'liquid') return;
   for(const k in lgItems){
     const it = lgItems[k];
     if(it.show && !it.show()) continue;
@@ -10052,7 +10054,7 @@ function tlScrubEnd(e){
 }
 ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => $('tlScrub').addEventListener(n, tlScrubEnd));
 $('tlVarBtn').addEventListener('click', () => {
-  const v = TL_VARS[(TL_VARS.indexOf(tlVar) + 1) % TL_VARS.length];
+  const v = TL_VARS[(TL_VARS.indexOf(tlVarSel) + 1) % TL_VARS.length];
   try{ localStorage.setItem('rv-tl-var', v); }catch(e){}
   tlVarApply(v);
 });

@@ -101,7 +101,11 @@
     background:var(--night);
     color:var(--ink);
     overflow:hidden;
+    /* 2026-12-20 (Pekka): sormen pito ei saa valita tekstiä eikä avata iOS:n Kopioi / Katso lisää -valikkoa.
+       Tekstikentät ja erikseen valittaviksi merkityt (inline user-select:text) toimivat yhä. */
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
+  :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
   #map{position:fixed;inset:0;background:var(--night)}
   /* Alareunan suojakaista (2026-10-28): sovellusten vaihtoele (pyyhkäisy alareunasta) liikutti karttaa.
      Näkymätön kaista kartan päällä ottaa kosketukset vastaan eikä tee mitään. z 23: kartan päällä, mutta
@@ -1034,7 +1038,60 @@
     font-size:11px;font-weight:600;line-height:14px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums;
     background:color-mix(in srgb,#0B1630 88%,transparent);border:1px solid var(--accent);transition:bottom .18s,font-size .18s,padding .18s}
   #tlScrub.open .tls-pill{bottom:calc(50% + 20px);font-size:13px;line-height:16px;padding:4px 12px}
-  html:not(.tlv-pill):not(.tlv-center) .tls-pill{display:none}
+  html:not(.tlv-pill):not(.tlv-center):not(.tlv-left) .tls-pill{display:none}
+  /* 5. vaihtoehto left (20.12., Pekka): neula kiinteästi vasemmalla, 24 h näkyvissä neulasta oikealle, palkki liukuu.
+     Aikateksti kielekkeenä palkin yläreunassa vasemmalla, samaa lasia kuin palkki -> yksi muoto (ei reunaviivaa). */
+  html.tlv-left{--tls-glass:color-mix(in srgb,#0B1630 80%,transparent)}
+  html.tlv-left #tlScrub{display:block}
+  html.tlv-left #timeSlider{opacity:0;pointer-events:none}
+  html.tlv-left :is(#tlDays,#timeLbl){visibility:hidden}
+  html.tlv-left #tlDays{display:none}
+  html.tlv-left .tls-bar{height:16px;margin-top:-8px;border-radius:0 8px 8px 8px;background:var(--tls-glass);box-shadow:none}
+  html.tlv-left #tlScrub.open .tls-bar{height:30px;margin-top:-15px;background:var(--tls-glass);box-shadow:none}
+  html.tlv-left .tls-clip{left:0;right:0}
+  html.tlv-left .tls-mid{box-shadow:none}
+  html.tlv-left .tls-day{top:32px}
+  html.tlv-left #tlScrub.open .tls-day{top:39px}
+  html.tlv-left .tls-pill{left:0 !important;transform:none;bottom:calc(50% + 8px);border:0;border-radius:8px 8px 0 0;
+    padding:3px 10px 2px;background:var(--tls-glass);font-size:11px;line-height:14px}
+  html.tlv-left #tlScrub.open .tls-pill{bottom:calc(50% + 15px);font-size:12px;line-height:15px;padding:4px 12px 2px}
+  html.tlv-left .tls-pill::after{content:'';position:absolute;right:-8px;bottom:0;width:8px;height:8px;
+    background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--tls-glass) 8px)}   /* kovera kulma -> kieleke ja palkki yhtä */
+  html.tlv-left .tls-past{top:7px}
+  /* 6. vaihtoehto glass (21.12.2026, Pekka): lasikohdistin kuten laskutikussa. Levossa vaalea ohut aikajana ja mustat
+     keskiyöt, aktiivisena pyöreäpäinen pilleri (3 h numerot, joka tunti lyhyt viiva). Aikakupla vasemmalla säämallin
+     fontilla; kupla + kapea lasi-ikkuna = yksi lasimuoto (SVG), ikkunan alla canvas, joka piirtää aikajanan suurennettuna
+     ja reunoilta taittuen (tlGlassLens). Ikkunan alta DOM-aikajana piilotetaan maskilla (--tlg-x/--tlg-h). */
+  .tlg{display:none}
+  html.tlv-glass #tlScrub{display:block}
+  html.tlv-glass #timeSlider{opacity:0;pointer-events:none}
+  html.tlv-glass #tlDays{display:none}
+  html.tlv-glass #timeLbl{visibility:hidden}
+  html.tlv-glass :is(.tls-ndl,.tls-pill){display:none}
+  html.tlv-glass .tls-bar{height:5px;margin-top:-2.5px;background:#e9ecf4;box-shadow:0 0 0 .6px rgba(60,60,70,.55)}
+  html.tlv-glass #tlScrub.open .tls-bar{height:30px;margin-top:-15px;background:color-mix(in srgb,#0B1630 76%,transparent);
+    box-shadow:0 0 0 1px color-mix(in srgb,#F4F7FF 20%,transparent)}
+  html.tlv-glass .tls-mid{width:3px;height:5px;margin:-2.5px 0 0 -1.5px;border-radius:0;background:#0d0f14;box-shadow:none}
+  html.tlv-glass #tlScrub.open .tls-mid{width:2px;height:30px;margin:-15px 0 0 -1px;background:var(--accent)}
+  html.tlv-glass .tls-tk{top:26px;height:6px}
+  html.tlv-glass .tls-tk.min{top:29px;height:3px;width:.8px;margin-left:-.4px;background:color-mix(in srgb,#F4F7FF 30%,transparent)}
+  .tls-tk.min{display:none !important}
+  html.tlv-glass #tlScrub.open .tls-tk.min{display:block !important}
+  html.tlv-glass .tls-hr{top:11px}
+  html.tlv-glass :is(.tls-bar,.tls-clip){
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0);
+    mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0)}
+  html.tlv-glass .tlg{display:block;position:absolute;inset:0;pointer-events:none}
+  .tlg-bub{position:absolute;border-radius:99px;pointer-events:auto;cursor:pointer;
+    background:var(--tlg-tint);-webkit-backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);backdrop-filter:blur(3px) saturate(1.3) brightness(1.05)}
+  .tlg-lens{position:absolute;border-radius:0 0 5px 5px}
+  .tlg-svg{position:absolute;left:0;top:0;overflow:visible}
+  .tlg-txt{position:absolute;left:0;font-size:11px;font-weight:600;letter-spacing:.02em;line-height:14px;white-space:nowrap;
+    color:var(--on-map);font-variant-numeric:tabular-nums;pointer-events:auto;cursor:pointer;
+    text-shadow:1.2px 0 0 var(--tl-halo),-1.2px 0 0 var(--tl-halo),0 1.2px 0 var(--tl-halo),0 -1.2px 0 var(--tl-halo),
+      .85px .85px 0 var(--tl-halo),-.85px .85px 0 var(--tl-halo),.85px -.85px 0 var(--tl-halo),-.85px -.85px 0 var(--tl-halo),
+      0 0 4px rgba(0,0,0,.55)}
+  html.tlv-glass{--tlg-tint:rgba(61,242,160,.16);--tlg-rim:#d9fff0}
   #modelSrcBtn{transition:opacity .15s}
   #modelSrcBtn.tl-under{opacity:0;pointer-events:none}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
@@ -2359,7 +2416,8 @@
   <input type="range" id="timeSlider" min="0" max="24" step="1" value="0"
          aria-label="Ennusteen ajankohta, tunteja tästä hetkestä" data-i18n-aria="slider.aria">
   <div id="tlScrub" aria-hidden="true"><div class="tls-bar"></div><div class="tls-clip"><div class="tls-strip"></div></div>
-    <i class="tls-ndl"></i><span class="tls-pill"></span></div>
+    <i class="tls-ndl"></i><span class="tls-pill"></span>
+    <div class="tlg"><div class="tlg-bub"></div><canvas class="tlg-lens"></canvas><svg class="tlg-svg" width="1" height="1"></svg><span class="tlg-txt"></span></div></div>
 </div>
 <!-- Aikajanan vaihtoehdon vaihto (Dev, V111, Pekka 20.12.2026): kiertää 4 vaihtoehtoa. Dev-teksti suomeksi kuten Kehittäjä-näkymä. -->
 <button id="tlVarBtn" type="button" hidden></button>
@@ -2666,7 +2724,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.576';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.578';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9595,9 +9653,11 @@ function renderTimelineDays(){
 // Aikajanan vaihtoehdot (2026-12-20, Pekka, VAIN V111): ball = nykyinen pallo, pill = liikkuva pilleri, fixed = kiinteä
 // aikateksti, center = keskineula. Arvo pysyy #timeSliderissa (applyTimelineBounds/setHour ennallaan); #tlScrub piirtää ja
 // ottaa vedon. Veto liikuttaa aikaa sormen liikkeen verran (ei hyppää kosketuskohtaan), tunti kerrallaan + haptic.tick.
-var TL_SCRUB = {closeMs: 2000, centerHours: 24, moveMin: 4};
-var TL_VARS = ['ball', 'pill', 'fixed', 'center'];
-var TL_VAR_NAMES = {ball: 'Nykyinen (pallo)', pill: 'Liikkuva pilleri', fixed: 'Kiinteä aikateksti', center: 'Keskineula'};
+var TL_SCRUB = {closeMs: 3000, centerHours: 24, moveMin: 4};
+var TL_VARS = ['ball', 'pill', 'fixed', 'center', 'left', 'glass'];
+var TL_VAR_NAMES = {ball: 'Nykyinen (pallo)', pill: 'Liikkuva pilleri', fixed: 'Kiinteä aikateksti', center: 'Keskineula',
+  left: 'Neula vasemmalla', glass: 'Lasikohdistin'};
+TL_SCRUB.leftHours = 24; TL_SCRUB.leftFrac = .16; TL_SCRUB.leftMinPx = 44;   // 5. vaihtoehto: neulan paikka ja näkyvä jakso
 var tlVar = 'ball', tlScrubKey = '', tlScrubCloseT = 0, tlDrag = null;
 function tlVarApply(v){
   tlVar = V111.on() && TL_VARS.includes(v) ? v : 'ball';
@@ -9605,13 +9665,17 @@ function tlVarApply(v){
   TL_VARS.forEach(x => cl.toggle('tlv-' + x, x === tlVar));
   const b = $('tlVarBtn');
   b.hidden = !V111.on();
-  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVar) + 1) + '/4: ' + TL_VAR_NAMES[tlVar] + ' ›';
+  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVar) + 1) + '/' + TL_VARS.length + ': ' + TL_VAR_NAMES[tlVar] + ' ›';
   tlScrubKey = ''; tlScrubRender(); tlScrubSync();
   if(tlVar === 'ball' || tlVar === 'fixed') $('modelSrcBtn').classList.remove('tl-under');
 }
 function tlScrubGeom(){
   const w = $('timeline').clientWidth, max = +$('timeSlider').max || 0;
-  if(tlVar === 'center') return {w, max, center: true, pph: w / TL_SCRUB.centerHours};
+  if(tlVar === 'center') return {w, max, center: true, nx: w / 2, pph: w / TL_SCRUB.centerHours};
+  if(tlVar === 'left' || tlVar === 'glass'){
+    const nx = Math.max(TL_SCRUB.leftMinPx, Math.round(w * TL_SCRUB.leftFrac));
+    return {w, max, center: true, nx, pph: (w - nx) / TL_SCRUB.leftHours};
+  }
   const pad = 12, use = Math.max(1, w - 2*pad);
   return {w, max, center: false, pad, use, pph: max > 0 ? use / max : 0};
 }
@@ -9631,6 +9695,8 @@ function tlScrubRender(){
         fmtDate(d, {weekday: 'short', day: 'numeric', month: 'numeric'}) + '</span>';
     } else if(hh % 3 === 0){
       html += '<i class="tls-tk" style="left:' + x + 'px"></i><span class="tls-hr" style="left:' + x + 'px">' + String(hh).padStart(2, '0') + '</span>';
+    } else if(tlVar === 'glass'){
+      html += '<i class="tls-tk min" style="left:' + x + 'px"></i>';   // joka tunti lyhyt viiva ilman numeroa
     }
   }
   document.querySelector('#tlScrub .tls-strip').innerHTML = html;
@@ -9640,15 +9706,96 @@ function tlScrubSync(label){
   tlScrubRender();
   const g = tlScrubGeom(), h = state.hour, sc = $('tlScrub');
   const strip = sc.querySelector('.tls-strip'), ndl = sc.querySelector('.tls-ndl'), pill = sc.querySelector('.tls-pill');
-  const x = g.center ? g.w / 2 : g.pad + h * g.pph;
-  strip.style.transform = g.center ? 'translateX(' + (g.w/2 - h*g.pph).toFixed(1) + 'px)' : '';
+  const x = g.center ? g.nx : g.pad + h * g.pph;
+  strip.style.transform = g.center ? 'translateX(' + (g.nx - h*g.pph).toFixed(1) + 'px)' : '';
   ndl.style.left = x.toFixed(1) + 'px';
   if(tlVar === 'fixed') return;
+  if(tlVar === 'glass'){ tlGlassSync(g, h, (label || $('timeTxt').textContent) + (h !== 0 ? ' ↺' : '')); $('modelSrcBtn').classList.remove('tl-under'); return; }
   pill.textContent = (label || $('timeTxt').textContent) + (h !== 0 ? ' ↺' : '');
+  if(tlVar === 'left'){ $('modelSrcBtn').classList.remove('tl-under'); return; }   // kieleke vasemmassa reunassa (CSS)
   const pw = pill.offsetWidth;
   pill.style.left = Math.min(Math.max(x, pw/2), g.w - pw/2).toFixed(1) + 'px';
   const a = pill.getBoundingClientRect(), m = $('modelSrcBtn'), mb = m.getBoundingClientRect();
   m.classList.toggle('tl-under', a.right > mb.left - 6 && a.top < mb.bottom && a.bottom > mb.top);
+}
+// Lasikohdistin (6. vaihtoehto). Mitat Pekan kuvasta: tekstirivin keskikohta 27 px palkin keskikohdan yläpuolella,
+// kuplan alareuna kiinni aktiivisen palkin yläreunassa. TL_GLASS.zs = suurennus keskellä, edge = reunataittuman voimakkuus.
+var TL_GLASS = {ww: 24, bh: 19, zs: 1.2, sy: 1.16, edge: .55, edgeFrom: .55}, tlGlassOff = null, tlGlassKey = '';
+function tlGlassMap(x, nx, hw){   // näytön x -> lähteen x (keskellä suurennus, reunoilla sisältö venyy kuin kuperassa lasissa)
+  const n = (x - nx) / hw, a = Math.abs(n), t = Math.max(0, (a - TL_GLASS.edgeFrom) / (1 - TL_GLASS.edgeFrom));
+  return nx + (n / TL_GLASS.zs + Math.sign(n) * TL_GLASS.edge * t * t) * hw;
+}
+function tlGlassShape(bx, by, bw, bh, sx, wb, ww){
+  const r = bh/2, f = 4, yb = by + bh, h = ww/2, c = 5;
+  return 'M' + (bx+r) + ' ' + by + ' H' + (bx+bw-r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (bx+bw-r) + ' ' + yb + ' H' + (sx+h+f) +
+    ' Q' + (sx+h) + ' ' + yb + ' ' + (sx+h) + ' ' + (yb+f) + ' V' + (wb-c) + ' Q' + (sx+h) + ' ' + wb + ' ' + (sx+h-c) + ' ' + wb +
+    ' H' + (sx-h+c) + ' Q' + (sx-h) + ' ' + wb + ' ' + (sx-h) + ' ' + (wb-c) + ' V' + (yb+f) + ' Q' + (sx-h) + ' ' + yb + ' ' + (sx-h-f) + ' ' + yb +
+    ' H' + (bx+r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (bx+r) + ' ' + by + ' Z';
+}
+function tlGlassLens(cv, g, h, open, yb, wb){
+  const dpr = Math.min(3, window.devicePixelRatio || 1), ww = TL_GLASS.ww, hw = ww/2, wh = wb - yb, nx = g.nx;
+  const W = Math.round(ww*dpr), H = Math.round(wh*dpr);
+  if(cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  const R = hw * (1/TL_GLASS.zs + TL_GLASS.edge) + 2, ox = nx - R, OW = Math.ceil(2*R*dpr);
+  if(!tlGlassOff) tlGlassOff = document.createElement('canvas');
+  const off = tlGlassOff; if(off.width !== OW || off.height !== H){ off.width = OW; off.height = H; }
+  const o = off.getContext('2d'), cy = 22, sy = open ? TL_GLASS.sy : 1.1;
+  o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, OW, H);
+  o.setTransform(dpr, 0, 0, dpr*sy, -ox*dpr, (cy - yb)*dpr - cy*dpr*sy);   // timeline-koordinaatit, pystysuurennus palkin keskeltä
+  if(open){
+    o.beginPath(); o.roundRect ? o.roundRect(0, 7, g.w, 30, 15) : o.rect(0, 7, g.w, 30);
+    o.fillStyle = 'rgba(11,22,48,.76)'; o.fill(); o.lineWidth = 1; o.strokeStyle = 'rgba(244,247,255,.2)'; o.stroke();
+  } else {
+    o.beginPath(); o.roundRect ? o.roundRect(0, 19.5, g.w, 5, 2.5) : o.rect(0, 19.5, g.w, 5);
+    o.fillStyle = '#e9ecf4'; o.fill(); o.lineWidth = .6; o.strokeStyle = 'rgba(60,60,70,.55)'; o.stroke();
+  }
+  const base = Math.floor(Date.now()/3600e3)*3600e3, span = R / g.pph + 1;
+  o.font = '9px Sora, sans-serif'; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
+  for(let k = Math.max(0, Math.floor(h - span)); k <= Math.min(g.max, Math.ceil(h + span)); k++){
+    const x = nx + (k - h)*g.pph, hh = new Date(base + k*3600e3).getHours();
+    if(hh === 0 && k > 0){ o.fillStyle = open ? '#3DF2A0' : '#0d0f14'; open ? o.fillRect(x-1, 7, 2, 30) : o.fillRect(x-1.5, 19.5, 3, 5); }
+    else if(!open) continue;
+    else if(hh % 3 === 0){ o.fillStyle = '#A3AFCB'; o.fillText(String(hh).padStart(2, '0'), x, 19); o.fillStyle = 'rgba(244,247,255,.5)'; o.fillRect(x-.5, 26, 1, 6); }
+    else { o.fillStyle = 'rgba(244,247,255,.3)'; o.fillRect(x-.4, 29, .8, 3); }
+  }
+  const c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = true;
+  for(let i = 0; i < W; i++){   // sarake kerrallaan: reunataittuma (toimii myös iPhonen WebKitissä, ei SVG-suotimia)
+    const s0 = tlGlassMap(nx - hw + i/dpr, nx, hw), s1 = tlGlassMap(nx - hw + (i+1)/dpr, nx, hw);
+    c.drawImage(off, (s0 - ox)*dpr, 0, Math.max(.05, (s1 - s0)*dpr), H, i, 0, 1, H);
+  }
+}
+function tlGlassSync(g, h, label){
+  const sc = $('tlScrub'), el = sc.querySelector('.tlg'), txt = el.querySelector('.tlg-txt');
+  const open = sc.classList.contains('open'), G = TL_GLASS, nx = g.nx;
+  if(txt.textContent !== label) txt.textContent = label;
+  const bh = G.bh, bx = -8, rowC = -5, by = rowC - bh/2 + 1, yb = by + bh, bw = Math.ceil(txt.offsetWidth) + 16;
+  const wb = open ? 22 + 19 : 22 + 9, ww = G.ww;
+  txt.style.top = (by + 2.5) + 'px';
+  const bub = el.querySelector('.tlg-bub');
+  Object.assign(bub.style, {left: bx + 'px', top: by + 'px', width: bw + 'px', height: bh + 'px'});
+  const cv = el.querySelector('.tlg-lens');
+  Object.assign(cv.style, {left: (nx - ww/2) + 'px', top: yb + 'px', width: ww + 'px', height: (wb - yb) + 'px'});
+  sc.style.setProperty('--tlg-x', nx + 'px'); sc.style.setProperty('--tlg-h', (ww/2) + 'px');
+  tlGlassLens(cv, g, h, open, yb, wb);
+  const key = [bw, open, nx, g.w].join('|');
+  if(key === tlGlassKey) return;
+  tlGlassKey = key;
+  const d = tlGlassShape(bx, by, bw, bh, nx, wb, ww), y1 = open ? 25 : yb + 3, y2 = open ? 34 : wb - 3;
+  el.querySelector('.tlg-svg').innerHTML =
+    '<defs><linearGradient id="tlgE" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" style="stop-color:var(--tlg-rim)" stop-opacity=".95"/>' +
+    '<stop offset=".45" style="stop-color:var(--tlg-rim)" stop-opacity=".12"/><stop offset=".8" style="stop-color:var(--tlg-rim)" stop-opacity=".08"/>' +
+    '<stop offset="1" style="stop-color:var(--tlg-rim)" stop-opacity=".5"/></linearGradient><clipPath id="tlgC"><path d="' + d + '"/></clipPath>' +
+    '<filter id="tlgS" x="-20%" y="-30%" width="140%" height="160%"><feDropShadow dx="0" dy="1" stdDeviation="1.2" flood-color="#000" flood-opacity=".14"/></filter>' +
+    '<filter id="tlgB" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="1.6"/></filter></defs>' +
+    '<path d="' + d + '" fill="rgba(255,255,255,.001)" filter="url(#tlgS)"/>' +
+    '<g clip-path="url(#tlgC)"><rect x="' + (nx - ww/2) + '" y="' + yb + '" width="' + ww + '" height="' + (wb - yb) + '" style="fill:var(--tlg-tint)"/>' +
+    '<path d="' + d + '" fill="none" style="stroke:var(--tlg-rim)" stroke-opacity=".14" stroke-width="5" filter="url(#tlgB)"/>' +
+    '<path d="' + d + '" fill="none" stroke="url(#tlgE)" stroke-width="1.6"/>' +
+    '<ellipse cx="' + (bx + bw*.42) + '" cy="' + (by + 3.2) + '" rx="' + (bw*.32) + '" ry="1.6" fill="#fff" opacity=".38" filter="url(#tlgB)"/>' +
+    '<line x1="' + nx + '" x2="' + nx + '" y1="' + y1 + '" y2="' + y2 + '" stroke="rgba(10,14,28,.6)" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<line x1="' + nx + '" x2="' + nx + '" y1="' + y1 + '" y2="' + y2 + '" stroke="#3DF2A0" stroke-width="1" stroke-linecap="round"/></g>' +
+    '<path d="' + d + '" fill="none" stroke="rgba(10,14,28,.22)" stroke-width=".5"/>';
 }
 function tlScrubOpen(on){
   clearTimeout(tlScrubCloseT);
@@ -9662,7 +9809,7 @@ $('tlScrub').addEventListener('pointerdown', e => {
   if(e.button > 0) return;
   e.preventDefault();
   try{ $('tlScrub').setPointerCapture(e.pointerId); }catch(err){}
-  tlDrag = {id: e.pointerId, x: e.clientX, h: state.hour, moved: false, pill: !!e.target.closest('.tls-pill')};
+  tlDrag = {id: e.pointerId, x: e.clientX, h: state.hour, moved: false, pill: !!e.target.closest('.tls-pill,.tlg-bub,.tlg-txt')};
   tlScrubOpen(true);
 });
 $('tlScrub').addEventListener('pointermove', e => {
@@ -9696,6 +9843,7 @@ $('tlVarBtn').addEventListener('click', () => {
   tlVarApply(v);
 });
 window.addEventListener('resize', () => tlScrubSync());
+if(document.fonts && document.fonts.ready) document.fonts.ready.then(() => { tlGlassKey = ''; tlScrubSync(); });   // canvasin numerot Soralla
 tlVarApply((() => { try{ return localStorage.getItem('rv-tl-var'); }catch(e){ return null; } })() || 'pill');   // oletus Pekan suositus
 
 // Muotoilee tuntiofsetin (voi olla 0.5 h askelin) muotoon "+1 h 30 min" / "+30 min"

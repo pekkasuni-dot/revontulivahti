@@ -1129,6 +1129,9 @@
   html.lg.tlv-liquid #modelSrcBtn::before{display:none}
   html.lg.tlv-liquid .msb-gl{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
   html.lg.tlv-liquid body.mq-open #mqGlass{display:block;position:fixed;z-index:37}
+  #lgKnob{position:fixed;z-index:200;display:none;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}
+  .lg-press .sw-knob{opacity:0}
+  input[type=range].lg-press::-webkit-slider-thumb{opacity:0}
   html.lg.tlv-liquid #modelQuick{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
     padding:6px 12px;border-radius:99px;border:1px dashed var(--pro);background:color-mix(in srgb,#0B1630 88%,transparent);
@@ -2766,7 +2769,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.584';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.585';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9893,7 +9896,7 @@ let lgGl = null, lgBound = false;
 const lgItems = {};
 const LG_VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const LG_FS = `precision highp float;
-uniform sampler2D u_tex;uniform vec2 u_res,u_size;uniform float u_dpr,u_m,u_band,u_refr,u_blur,u_dark,u_rimk,u_ca,u_n;
+uniform sampler2D u_tex;uniform vec2 u_res,u_size;uniform float u_dpr,u_m,u_band,u_refr,u_blur,u_dark,u_rimk,u_ca,u_n,u_at;
 uniform vec4 u_s0,u_s1;uniform vec2 u_r,u_zc0,u_zc1,u_z0,u_z1;uniform vec4 u_tint;uniform vec3 u_dk,u_rim;
 float box(vec2 p,vec4 s,float r){vec2 q=abs(p-s.xy-s.zw*.5)-s.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -9916,7 +9919,10 @@ void main(){
   c=mix(c,u_dk,u_dark);c=mix(c,u_tint.rgb,u_tint.a);
   vec2 L=normalize(vec2(-.55,-1.));float rim=1.-smoothstep(0.,1.4,t);
   rim*=.16+.5*pow(max(0.,dot(n,L)),1.5)+.22*max(0.,dot(n,-L));
-  c=mix(c,u_rim,clamp(rim*u_rimk+.05*f,0.,1.));
+  float rv=clamp(rim*u_rimk+.05*f,0.,1.);
+  if(u_at>.5){vec4 t=texture2D(u_tex,(q+o+u_m)/(u_size+2.*u_m));   // läpinäkyvä tausta: lasin alla näkyy oikea ikkuna
+    float al=max(t.a,.1+rv);vec3 cc=mix(mix(vec3(1.),t.rgb,t.a),u_rim,rv);gl_FragColor=vec4(cc*al*a,al*a);return;}
+  c=mix(c,u_rim,rv);
   gl_FragColor=vec4(c*a,a);}`;
 function lgInit(){
   if(lgGl || !LG.on) return !!lgGl;
@@ -9936,7 +9942,7 @@ function lgInit(){
     for(const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     const U = {};
-    for(const u of ['u_tex','u_res','u_size','u_dpr','u_m','u_band','u_refr','u_blur','u_dark','u_rimk','u_ca','u_n','u_s0','u_s1','u_r','u_zc0','u_zc1','u_z0','u_z1','u_tint','u_dk','u_rim'])
+    for(const u of ['u_tex','u_res','u_size','u_dpr','u_m','u_band','u_refr','u_blur','u_dark','u_rimk','u_ca','u_n','u_at','u_s0','u_s1','u_r','u_zc0','u_zc1','u_z0','u_z1','u_tint','u_dk','u_rim'])
       U[u] = gl.getUniformLocation(pr, u);
     lgGl = {cv, gl, U, src: document.createElement('canvas'), checked: false};
     document.documentElement.classList.add('lg');
@@ -9964,16 +9970,17 @@ function lgDraw(){
   }
 }
 function lgDrawItem(it){
-  const G = lgGl, gl = G.gl, src = map.getCanvas(), sr = src.getBoundingClientRect(), r = it.cv.getBoundingClientRect();
+  const G = lgGl, gl = G.gl, src = it.nomap ? null : map.getCanvas(), r = it.cv.getBoundingClientRect();
+  const sr = src ? src.getBoundingClientRect() : r;
   if(!r.width || !r.height || !sr.width) return;
   const dpr = Math.min(LG.dpr, window.devicePixelRatio || 1), W = Math.round(r.width*dpr), H = Math.round(r.height*dpr);
-  const M = it.refr + it.blur + 3, k = src.width / sr.width;
+  const M = it.refr + it.blur + 3, k = src ? src.width / sr.width : 1;
   const S = G.src, TW = Math.round((r.width + 2*M)*dpr), TH = Math.round((r.height + 2*M)*dpr);
   if(S.width !== TW || S.height !== TH){ S.width = TW; S.height = TH; }
   const o = S.getContext('2d');
   o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, TW, TH);
-  o.drawImage(src, (r.left - M - sr.left)*k, (r.top - M - sr.top)*k, (r.width + 2*M)*k, (r.height + 2*M)*k, 0, 0, TW, TH);
-  if(!G.checked){
+  if(src) o.drawImage(src, (r.left - M - sr.left)*k, (r.top - M - sr.top)*k, (r.width + 2*M)*k, (r.height + 2*M)*k, 0, 0, TW, TH);
+  if(src && !G.checked){
     G.checked = true;
     if(!o.getImageData(TW >> 1, TH >> 1, 1, 1).data[3]){ lgOff('tyhjä kopio'); return; }
   }
@@ -9986,7 +9993,7 @@ function lgDrawItem(it){
   gl.uniform1i(U.u_tex, 0); gl.uniform2f(U.u_res, W, H); gl.uniform2f(U.u_size, r.width, r.height);
   gl.uniform1f(U.u_dpr, dpr); gl.uniform1f(U.u_m, M); gl.uniform1f(U.u_band, it.band); gl.uniform1f(U.u_refr, it.refr);
   gl.uniform1f(U.u_blur, it.blur); gl.uniform1f(U.u_dark, it.dark || 0); gl.uniform1f(U.u_rimk, it.rim); gl.uniform1f(U.u_ca, LG.ca);
-  gl.uniform1f(U.u_n, sh.length);
+  gl.uniform1f(U.u_n, sh.length); gl.uniform1f(U.u_at, it.nomap ? 1 : 0);
   gl.uniform4f(U.u_s0, s0.x, s0.y, s0.w, s0.h); gl.uniform4f(U.u_s1, s1.x, s1.y, s1.w, s1.h); gl.uniform2f(U.u_r, s0.r, s1.r);
   const zc = s => s.zc || [s.x + s.w/2, s.y + s.h/2], z = s => s.z || [1, 1];
   gl.uniform2fv(U.u_zc0, zc(s0)); gl.uniform2fv(U.u_zc1, zc(s1)); gl.uniform2fv(U.u_z0, z(s0)); gl.uniform2fv(U.u_z1, z(s1));
@@ -10013,6 +10020,63 @@ function lgMsbItem(){
       return r.width > 0;
     }};
 }
+/* Lasinuppi (21.12.2026, Pekka: lasiefektit myös kytkimiin ja liukusäätimiin, kokeilu 7. Nestelasin kanssa): painettaessa
+   kytkimen tai liukusäätimen nuppi muuttuu iOS 26:n tapaan isommaksi lasilinssiksi, joka suurentaa ja taittaa uraa allaan
+   (ura piirretään itse lgKnobTrack, ei kartan kopiota: it.nomap, tausta läpinäkyvä). Vain painalluksen ajan + LGK.tailMs
+   (kytkin liukuu irrotuksen jälkeen), yksi kerrallaan, rAF-silmukka. Oikea nuppi piilotetaan (.lg-press). */
+const LGK = {tailMs: 320, sw: {w: 44, h: 34}, rng: {w: 36, h: 26}, zoom: 1.25};
+let lgKnob = null;
+function lgKnobOn(){ return tlVarSel === 'liquid' && V111.on() && LG.on && lgInit(); }
+function lgKnobGeom(K){
+  const el = K.el;
+  if(K.sw){
+    const kn = el.querySelector('.sw-knob'), r = kn.getBoundingClientRect(), tr = el.querySelector('.sw-track').getBoundingClientRect();
+    return {cx: r.left + r.width/2, cy: r.top + r.height/2, tr, on: el.getAttribute('aria-checked') === 'true',
+      col: getComputedStyle(el.querySelector('.sw-track')).backgroundColor};
+  }
+  const r = el.getBoundingClientRect(), min = +el.min || 0, max = +el.max || 100, v = +el.value, tw = 20;
+  const cx = r.left + tw/2 + (max > min ? (v - min) / (max - min) : 0) * (r.width - tw);
+  return {cx, cy: r.top + r.height/2, r, fill: el.classList.contains('rng-fill')};
+}
+function lgKnobTrack(o, g, K){
+  if(K.sw){
+    const t = g.tr; o.beginPath(); o.roundRect ? o.roundRect(t.left, t.top, t.width, t.height, t.height/2) : o.rect(t.left, t.top, t.width, t.height);
+    o.fillStyle = g.col; o.fill();
+  } else {
+    const r = g.r, y = g.cy - 2.5;
+    o.fillStyle = 'rgba(36,52,90,1)'; o.beginPath(); o.roundRect ? o.roundRect(r.left, y, r.width, 5, 2.5) : o.rect(r.left, y, r.width, 5); o.fill();
+    if(g.fill){ o.fillStyle = '#3DF2A0'; o.beginPath(); o.roundRect ? o.roundRect(r.left, y, Math.max(5, g.cx - r.left), 5, 2.5) : o.rect(r.left, y, g.cx - r.left, 5); o.fill(); }
+  }
+}
+function lgKnobFrame(){
+  const K = lgKnob;
+  if(!K) return;
+  if(!K.down && performance.now() > K.until){ lgKnobStop(); return; }
+  const g = lgKnobGeom(K), S = K.sw ? LGK.sw : LGK.rng, cv = K.cv;
+  Object.assign(cv.style, {left: (g.cx - S.w/2) + 'px', top: (g.cy - S.h/2) + 'px', width: S.w + 'px', height: S.h + 'px', display: 'block'});
+  lgItems.knob = {cv, nomap: true, band: 7, refr: 4, blur: 0, rim: 1.3,
+    shapes: r => [{x: 0, y: 0, w: r.width, h: r.height, r: r.height/2, z: [LGK.zoom, LGK.zoom]}],
+    overlay: o => lgKnobTrack(o, g, K), show: () => false};
+  try{ lgDrawItem(lgItems.knob); }catch(err){ lgKnobStop(); return; }
+  K.raf = requestAnimationFrame(lgKnobFrame);
+}
+function lgKnobStop(){
+  const K = lgKnob; lgKnob = null;
+  if(!K) return;
+  cancelAnimationFrame(K.raf); K.el.classList.remove('lg-press'); K.cv.style.display = 'none';
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest && e.target.closest('[role=switch], input[type=range]');
+  if(!el || el.id === 'timeSlider' || !lgKnobOn() || !el.offsetWidth) return;
+  if(el.matches('[role=switch]') && !el.querySelector('.sw-knob')) return;
+  lgKnobStop();
+  let cv = $('lgKnob');
+  if(!cv){ cv = document.createElement('canvas'); cv.id = 'lgKnob'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); }
+  lgKnob = {el, cv, sw: el.matches('[role=switch]'), down: true, until: 0};
+  el.classList.add('lg-press');
+  lgKnobFrame();
+}, true);
+for(const n of ['pointerup', 'pointercancel']) document.addEventListener(n, () => { if(lgKnob && lgKnob.down){ lgKnob.down = false; lgKnob.until = performance.now() + LGK.tailMs; } }, true);
 function tlScrubOpen(on){
   clearTimeout(tlScrubCloseT);
   const sc = $('tlScrub');

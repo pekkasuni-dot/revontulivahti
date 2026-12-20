@@ -101,7 +101,11 @@
     background:var(--night);
     color:var(--ink);
     overflow:hidden;
+    /* 2026-12-20 (Pekka): sormen pito ei saa valita tekstiä eikä avata iOS:n Kopioi / Katso lisää -valikkoa.
+       Tekstikentät ja erikseen valittaviksi merkityt (inline user-select:text) toimivat yhä. */
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   }
+  :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
   #map{position:fixed;inset:0;background:var(--night)}
   /* Alareunan suojakaista (2026-10-28): sovellusten vaihtoele (pyyhkäisy alareunasta) liikutti karttaa.
      Näkymätön kaista kartan päällä ottaa kosketukset vastaan eikä tee mitään. z 23: kartan päällä, mutta
@@ -1034,7 +1038,26 @@
     font-size:11px;font-weight:600;line-height:14px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums;
     background:color-mix(in srgb,#0B1630 88%,transparent);border:1px solid var(--accent);transition:bottom .18s,font-size .18s,padding .18s}
   #tlScrub.open .tls-pill{bottom:calc(50% + 20px);font-size:13px;line-height:16px;padding:4px 12px}
-  html:not(.tlv-pill):not(.tlv-center) .tls-pill{display:none}
+  html:not(.tlv-pill):not(.tlv-center):not(.tlv-left) .tls-pill{display:none}
+  /* 5. vaihtoehto left (20.12., Pekka): neula kiinteästi vasemmalla, 24 h näkyvissä neulasta oikealle, palkki liukuu.
+     Aikateksti kielekkeenä palkin yläreunassa vasemmalla, samaa lasia kuin palkki -> yksi muoto (ei reunaviivaa). */
+  html.tlv-left{--tls-glass:color-mix(in srgb,#0B1630 80%,transparent)}
+  html.tlv-left #tlScrub{display:block}
+  html.tlv-left #timeSlider{opacity:0;pointer-events:none}
+  html.tlv-left :is(#tlDays,#timeLbl){visibility:hidden}
+  html.tlv-left #tlDays{display:none}
+  html.tlv-left .tls-bar{height:16px;margin-top:-8px;border-radius:0 8px 8px 8px;background:var(--tls-glass);box-shadow:none}
+  html.tlv-left #tlScrub.open .tls-bar{height:30px;margin-top:-15px;background:var(--tls-glass);box-shadow:none}
+  html.tlv-left .tls-clip{left:0;right:0}
+  html.tlv-left .tls-mid{box-shadow:none}
+  html.tlv-left .tls-day{top:32px}
+  html.tlv-left #tlScrub.open .tls-day{top:39px}
+  html.tlv-left .tls-pill{left:0 !important;transform:none;bottom:calc(50% + 8px);border:0;border-radius:8px 8px 0 0;
+    padding:3px 10px 2px;background:var(--tls-glass);font-size:11px;line-height:14px}
+  html.tlv-left #tlScrub.open .tls-pill{bottom:calc(50% + 15px);font-size:12px;line-height:15px;padding:4px 12px 2px}
+  html.tlv-left .tls-pill::after{content:'';position:absolute;right:-8px;bottom:0;width:8px;height:8px;
+    background:radial-gradient(circle at 100% 0,transparent 7.5px,var(--tls-glass) 8px)}   /* kovera kulma -> kieleke ja palkki yhtä */
+  html.tlv-left .tls-past{top:7px}
   #modelSrcBtn{transition:opacity .15s}
   #modelSrcBtn.tl-under{opacity:0;pointer-events:none}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
@@ -2666,7 +2689,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.576';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.577';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9595,9 +9618,11 @@ function renderTimelineDays(){
 // Aikajanan vaihtoehdot (2026-12-20, Pekka, VAIN V111): ball = nykyinen pallo, pill = liikkuva pilleri, fixed = kiinteä
 // aikateksti, center = keskineula. Arvo pysyy #timeSliderissa (applyTimelineBounds/setHour ennallaan); #tlScrub piirtää ja
 // ottaa vedon. Veto liikuttaa aikaa sormen liikkeen verran (ei hyppää kosketuskohtaan), tunti kerrallaan + haptic.tick.
-var TL_SCRUB = {closeMs: 2000, centerHours: 24, moveMin: 4};
-var TL_VARS = ['ball', 'pill', 'fixed', 'center'];
-var TL_VAR_NAMES = {ball: 'Nykyinen (pallo)', pill: 'Liikkuva pilleri', fixed: 'Kiinteä aikateksti', center: 'Keskineula'};
+var TL_SCRUB = {closeMs: 3000, centerHours: 24, moveMin: 4};
+var TL_VARS = ['ball', 'pill', 'fixed', 'center', 'left'];
+var TL_VAR_NAMES = {ball: 'Nykyinen (pallo)', pill: 'Liikkuva pilleri', fixed: 'Kiinteä aikateksti', center: 'Keskineula',
+  left: 'Neula vasemmalla'};
+TL_SCRUB.leftHours = 24; TL_SCRUB.leftFrac = .16; TL_SCRUB.leftMinPx = 44;   // 5. vaihtoehto: neulan paikka ja näkyvä jakso
 var tlVar = 'ball', tlScrubKey = '', tlScrubCloseT = 0, tlDrag = null;
 function tlVarApply(v){
   tlVar = V111.on() && TL_VARS.includes(v) ? v : 'ball';
@@ -9605,13 +9630,17 @@ function tlVarApply(v){
   TL_VARS.forEach(x => cl.toggle('tlv-' + x, x === tlVar));
   const b = $('tlVarBtn');
   b.hidden = !V111.on();
-  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVar) + 1) + '/4: ' + TL_VAR_NAMES[tlVar] + ' ›';
+  b.textContent = 'Aikajana ' + (TL_VARS.indexOf(tlVar) + 1) + '/' + TL_VARS.length + ': ' + TL_VAR_NAMES[tlVar] + ' ›';
   tlScrubKey = ''; tlScrubRender(); tlScrubSync();
   if(tlVar === 'ball' || tlVar === 'fixed') $('modelSrcBtn').classList.remove('tl-under');
 }
 function tlScrubGeom(){
   const w = $('timeline').clientWidth, max = +$('timeSlider').max || 0;
-  if(tlVar === 'center') return {w, max, center: true, pph: w / TL_SCRUB.centerHours};
+  if(tlVar === 'center') return {w, max, center: true, nx: w / 2, pph: w / TL_SCRUB.centerHours};
+  if(tlVar === 'left'){
+    const nx = Math.max(TL_SCRUB.leftMinPx, Math.round(w * TL_SCRUB.leftFrac));
+    return {w, max, center: true, nx, pph: (w - nx) / TL_SCRUB.leftHours};
+  }
   const pad = 12, use = Math.max(1, w - 2*pad);
   return {w, max, center: false, pad, use, pph: max > 0 ? use / max : 0};
 }
@@ -9640,11 +9669,12 @@ function tlScrubSync(label){
   tlScrubRender();
   const g = tlScrubGeom(), h = state.hour, sc = $('tlScrub');
   const strip = sc.querySelector('.tls-strip'), ndl = sc.querySelector('.tls-ndl'), pill = sc.querySelector('.tls-pill');
-  const x = g.center ? g.w / 2 : g.pad + h * g.pph;
-  strip.style.transform = g.center ? 'translateX(' + (g.w/2 - h*g.pph).toFixed(1) + 'px)' : '';
+  const x = g.center ? g.nx : g.pad + h * g.pph;
+  strip.style.transform = g.center ? 'translateX(' + (g.nx - h*g.pph).toFixed(1) + 'px)' : '';
   ndl.style.left = x.toFixed(1) + 'px';
   if(tlVar === 'fixed') return;
   pill.textContent = (label || $('timeTxt').textContent) + (h !== 0 ? ' ↺' : '');
+  if(tlVar === 'left'){ $('modelSrcBtn').classList.remove('tl-under'); return; }   // kieleke vasemmassa reunassa (CSS)
   const pw = pill.offsetWidth;
   pill.style.left = Math.min(Math.max(x, pw/2), g.w - pw/2).toFixed(1) + 'px';
   const a = pill.getBoundingClientRect(), m = $('modelSrcBtn'), mb = m.getBoundingClientRect();

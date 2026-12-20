@@ -983,6 +983,20 @@
      hieman lihavampi. Ajankohta on vasemmalle tasattu ja malli oikealle ->
      ajan muuttuminen ei siirrä mitään muuta. */
   :root{--tl-halo:rgba(40,34,22,.85)}
+  /* Vuorokauden vaihde (2026-12-20, päätös 175, Pekan valinta A): ohut pystyviiva keskiyön kohdalla
+     kiskossa ja päivä ("ma 21.12.") sen oikealle puolelle kiskon alle (lopussa vasemmalle). Sijainti
+     prosentteina kiskon käyttöalueesta (pallon puolikas --tl-thumb kummastakin päästä), joten koon
+     muutos ei vaadi uudelleenpiirtoa. Pallon alla (z 0), ei kosketuksia. renderTimelineDays(). */
+  #timeline{--tl-thumb:18px}
+  html.v11 #timeline{--tl-thumb:20px}
+  #timeline input[type=range]{position:relative;z-index:1}
+  #tlDays{position:absolute;inset:0;pointer-events:none;z-index:0}
+  .tl-mid{position:absolute;top:50%;width:2px;height:16px;margin:-8px 0 0 -1px;border-radius:1px;background:var(--on-map);
+    box-shadow:0 0 0 1px var(--tl-track-edge)}
+  .tl-day{position:absolute;top:calc(50% + 5px);margin-left:5px;font-size:10px;font-weight:600;letter-spacing:.02em;
+    line-height:12px;color:var(--on-map);white-space:nowrap;
+    text-shadow:1px 0 0 var(--tl-halo),-1px 0 0 var(--tl-halo),0 1px 0 var(--tl-halo),0 -1px 0 var(--tl-halo),0 0 3px rgba(0,0,0,.55)}
+  .tl-day.left{margin-left:-5px;transform:translateX(-100%)}
   #tlRow{bottom:var(--row-bottom);height:var(--src-h);display:flex;align-items:center;justify-content:space-between;
     gap:12px;pointer-events:none;font-size:11px;letter-spacing:.02em;color:var(--on-map);white-space:nowrap;
     text-shadow:1.2px 0 0 var(--tl-halo),-1.2px 0 0 var(--tl-halo),0 1.2px 0 var(--tl-halo),0 -1.2px 0 var(--tl-halo),
@@ -2291,6 +2305,7 @@
      ja ajankohta. Näkyy kun pilvi- tai tuulitaso on päällä (body.tl-off
      muuten). Ajankohdan napautus palauttaa nykyhetkeen. -->
 <div id="timeline">
+  <div id="tlDays" aria-hidden="true"></div>
   <input type="range" id="timeSlider" min="0" max="48" step="1" value="0"
          aria-label="Ennusteen ajankohta, tunteja tästä hetkestä" data-i18n-aria="slider.aria">
 </div>
@@ -2597,7 +2612,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.570';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.571';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5338,6 +5353,7 @@ function applyTimelineBounds(times, model, gridLabel){
   // bugina, ei vain teoriana).
   if(state.hour > +slider.max) state.hour = +slider.max;
   slider.value = state.hour;
+  renderTimelineDays();
   // [DIAG] Jos aikajana nayttaa "jumittavan" kahden tilan valilla, tarkista
   // tasta ensin ladattiinko todella TUORE data oikealta mallilta - vanha
   // valimuistissa oleva hila on yleisin syy tahan oireeseen.
@@ -9484,6 +9500,33 @@ function targetTime(){
   return new Date(Math.floor(Date.now()/3600e3)*3600e3 + state.hour*3600e3);
 }
 
+// Vuorokauden vaihde aikajanalla (päätös 175): keskiyön viivat + päivä kiskon alle. Kutsutaan update():sta joka
+// liikautuksella, mutta piirtää vain kun tasatunti, aikajanan pituus, kieli tai leveys muuttuu (avain).
+// Ajat puhelimen aikavyöhykkeellä kuten #timeTxt. EI koske haptiikkaan.
+let tlDaysKey = '';
+function renderTimelineDays(){
+  const box = $('tlDays'), slider = $('timeSlider');
+  if(!box || !slider) return;
+  const base = Math.floor(Date.now()/3600e3)*3600e3, max = +slider.max || 0, w = slider.offsetWidth;
+  const key = base + '|' + max + '|' + LANG + '|' + w;
+  if(key === tlDaysKey) return;
+  tlDaysKey = key;
+  let html = '';
+  if(max > 0){
+    // Keskiyöt: puhelimen paikallinen 00.00 välillä (nyt, loppu]. Kesäajan vaihdos -> tunnit Date-olioista.
+    const d = new Date(base); d.setHours(24, 0, 0, 0);
+    for(; +d <= base + max*3600e3; d.setDate(d.getDate() + 1), d.setHours(0, 0, 0, 0)){
+      const f = (+d - base) / 3600e3 / max;
+      const pos = 'calc(var(--tl-thumb) / 2 + (100% - var(--tl-thumb)) * ' + f.toFixed(4) + ')';
+      const left = w > 0 && (1 - f) * w < 64;   // ei mahdu oikealle -> viivan vasemmalle
+      html += '<span class="tl-mid" style="left:' + pos + '"></span>' +
+        '<span class="tl-day' + (left ? ' left' : '') + '" style="left:' + pos + '">' +
+        fmtDate(d, {weekday: 'short', day: 'numeric', month: 'numeric'}) + '</span>';
+    }
+  }
+  box.innerHTML = html;
+}
+
 // Muotoilee tuntiofsetin (voi olla 0.5 h askelin) muotoon "+1 h 30 min" / "+30 min"
 function formatOffset(hr){
   const sign = hr<0 ? '−' : '+';
@@ -9503,6 +9546,7 @@ function update(){
   $('timeTxt').textContent = timeLabelText(date, hr);
   document.body.classList.toggle('tl-moved', hr !== 0);
   $('timeLbl').disabled = hr === 0;
+  renderTimelineDays();
   if(!state.point) return;
   const {lat,lon} = state.point;
   updateFlag(cloudGridPctAt(lat,lon,date));

@@ -56,6 +56,25 @@ test('rajatiilessä pieni sumea valkoinen kolmio reunalla poistuu (18.12. z7/72/
   const b = tile(f); assert.ok(aerialNoData(b, W, W, undefined, {border: true}) > 0);
   assert.equal(alpha(b, 40, 0), 0); assert.equal(alpha(b, 40, 10), 255);
 });
+const PALE = [255, 252, 224];   // JPEG-suikale naapuritiilen valkoisesta alueesta: kellertävä, pienin kanava alle white-rajan
+test('rajatiilessä pieni vaalea suikale reunalla poistuu, iso vaalea alue säilyy (20.12. z6/36/15)', () => {
+  const sliver = (x, y) => (y === 0 && x >= 29 && x <= 33) || (y === 1 && x >= 30 && x <= 31);
+  let px = tile((x, y) => sliver(x, y) ? PALE : FOREST);
+  aerialNoData(px, W, W, undefined, {border: true});
+  assert.equal(alpha(px, 31, 0), 0); assert.equal(alpha(px, 30, 1), 0); assert.equal(alpha(px, 31, 3), 255);
+  px = tile((x, y) => sliver(x, y) ? PALE : FOREST);
+  assert.equal(aerialNoData(px, W, W), 0);                                       // Suomen sisällä ei kosketa
+  px = tile((x, y) => y < 6 && x > 10 && x < 40 ? PALE : FOREST);               // 174 px > lightMaxFrac
+  assert.equal(aerialNoData(px, W, W, undefined, {border: true}), 0);
+});
+test('rajatiilessä vaalean reunuksen uloke tyhjän alueen vierestä poistuu (20.12. z6/35/14)', () => {
+  let px = tile((x, y) => x < 20 ? WHITE : x >= 20 && x <= 25 && y === 30 ? [225, 250, 254] : FOREST);
+  aerialNoData(px, W, W, undefined, {border: true});
+  assert.equal(alpha(px, 25, 30), 0); assert.equal(alpha(px, 26, 30), 255); assert.equal(alpha(px, 22, 31), 255);
+  px = tile((x, y) => x < 20 ? WHITE : x >= 20 && x <= 25 && y === 30 ? [225, 250, 254] : FOREST);
+  aerialNoData(px, W, W);
+  assert.equal(alpha(px, 21, 30), 0); assert.equal(alpha(px, 25, 30), 255);      // ilman rajatiiltä vain grow 2
+});
 test('kokonaan valkoinen tiili läpinäkyväksi', () => {
   const px = tile(() => WHITE);
   assert.equal(aerialNoData(px, W, W), W * W);

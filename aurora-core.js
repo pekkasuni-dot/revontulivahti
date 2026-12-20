@@ -2996,9 +2996,13 @@ function tileInsidePoly(z, x, y, poly = FI_POLY, marginDeg = 0.3){
    erillinen saareke, jota harmaa sauma erottaa reunasta -> rajatiilessä myös tiilen sisällä oleva puhtaan valkoinen alue
    (vähintään pureInFrac pikseleistä >= pure, koko >= pureInPx) läpinäkyväksi.
    Korjaus 3 (18.12., tiili haettu: z7/72/30 yläreunassa 29 px kolmio, arvot 236-249, JPEG sumentaa pienen alueen alle 250):
-   rajatiilessä mikä tahansa valkoinen (>= white) alue, joka koskettaa tiilen reunaa vähintään borderEdgePx pikselin matkalta. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
+   rajatiilessä mikä tahansa valkoinen (>= white) alue, joka koskettaa tiilen reunaa vähintään borderEdgePx pikselin matkalta.
+   Korjaus 4 (20.12., kolmio näkyi yhä zoomeilla 4,5-5,5 = tiilet z6): kolmio jatkui naapuritiileen (6/36/15 yläreuna) 2 rivin
+   vaaleana suikaleena, arvot 216-228 ja kellertävä (sininen kanava matala) -> ei white-rajan yli. Rajatiilessä myös pieni
+   (enintään lightMaxFrac tiilestä) reunaan vähintään borderEdgePx pikselin matkalta osuva vaalea alue (pienin kanava >= lightLo,
+   suurin >= lightHi) läpinäkyväksi; alla näkyy Esri. Palauttaa läpinäkyviksi tehtyjen pikselien määrän. */
 const AERIAL_NODATA = {white: 236, spread: 20, edge: 200, grow: 2, minFrac: 0.01, minEdgeFrac: 0.05, pure: 250, pureFrac: 0.6, pureEdgePx: 2,
-  pureInFrac: 0.9, pureInPx: 4, borderEdgePx: 3};
+  pureInFrac: 0.9, pureInPx: 4, borderEdgePx: 3, lightLo: 200, lightHi: 240, lightMaxFrac: 0.005, borderGrow: 6};
 function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
   const n = w * h, white = i => { const o = i * 4, r = px[o], g = px[o + 1], b = px[o + 2], lo = Math.min(r, g, b);
     return lo >= cfg.white && Math.max(r, g, b) - lo <= cfg.spread; };
@@ -3027,6 +3031,25 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
        || (opt.border && cfg.pure && comp.length >= cfg.pureInPx && pure >= cfg.pureInFrac * comp.length)
        || (opt.border && edgePx >= cfg.borderEdgePx)) for(const i of comp){ clear[i] = 1; cleared++; }
   }
+  // Rajatiilen reunassa vaalea suikale (JPEG: naapuritiilen valkoisen alueen jatke, arvot alle white-rajan ja kellertävä).
+  if(opt.border && cfg.lightLo){
+    const light = i => { const o = i * 4; return !clear[i] && Math.min(px[o], px[o + 1], px[o + 2]) >= cfg.lightLo && Math.max(px[o], px[o + 1], px[o + 2]) >= cfg.lightHi; };
+    const seenL = new Uint8Array(n), maxPx = cfg.lightMaxFrac * n;
+    for(const s of border){
+      if(seenL[s] || !light(s)) continue;
+      const comp = []; let sp = 0, edgePx = 0; stack[sp++] = s; seenL[s] = 1;
+      while(sp){
+        const i = stack[--sp]; comp.push(i);
+        const x = i % w, y = (i - x) / w;
+        if(x === 0 || y === 0 || x === w - 1 || y === h - 1) edgePx++;
+        if(x > 0 && !seenL[i - 1] && light(i - 1)){ seenL[i - 1] = 1; stack[sp++] = i - 1; }
+        if(x < w - 1 && !seenL[i + 1] && light(i + 1)){ seenL[i + 1] = 1; stack[sp++] = i + 1; }
+        if(y > 0 && !seenL[i - w] && light(i - w)){ seenL[i - w] = 1; stack[sp++] = i - w; }
+        if(y < h - 1 && !seenL[i + w] && light(i + w)){ seenL[i + w] = 1; stack[sp++] = i + w; }
+      }
+      if(edgePx >= cfg.borderEdgePx && comp.length <= maxPx) for(const i of comp){ clear[i] = 1; cleared++; }
+    }
+  }
   if(!cleared) return 0;
   cleared = 0;
   // Reunus: vaaleat pikselit tyhjän alueen vieressä (JPEG-pakkauksen sumea raja).
@@ -3038,6 +3061,19 @@ function aerialNoData(px, w, h, cfg = AERIAL_NODATA, opt = {}){
       if(!((x > 0 && clear[i - 1]) || (x < w - 1 && clear[i + 1]) || (y > 0 && clear[i - w]) || (y < h - 1 && clear[i + w]))) continue;
       const o = i * 4; if(Math.min(px[o], px[o + 1], px[o + 2]) >= cfg.edge) add.push(i);
     }
+    for(const i of add) clear[i] = 1;
+  }
+  // Rajatiilessä reunusta jatketaan vaaleita (lightLo/lightHi) pikseleitä pitkin borderGrow kierrosta: JPEG-reunus työntyy
+  // paikoin useamman pikselin ulokkeina dataan (6/35/14: 4 px uloke näkyi valkoisena pisteenä rajalla).
+  if(opt.border) for(let g = 0; g < (cfg.borderGrow || 0); g++){
+    const add = [];
+    for(let i = 0; i < n; i++){
+      if(clear[i]) continue;
+      const x = i % w, y = (i - x) / w;
+      if(!((x > 0 && clear[i - 1]) || (x < w - 1 && clear[i + 1]) || (y > 0 && clear[i - w]) || (y < h - 1 && clear[i + w]))) continue;
+      const o = i * 4; if(Math.min(px[o], px[o + 1], px[o + 2]) >= cfg.lightLo && Math.max(px[o], px[o + 1], px[o + 2]) >= cfg.lightHi) add.push(i);
+    }
+    if(!add.length) break;
     for(const i of add) clear[i] = 1;
   }
   for(let i = 0; i < n; i++) if(clear[i]){ px[i * 4 + 3] = 0; cleared++; }

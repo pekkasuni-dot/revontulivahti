@@ -22,7 +22,7 @@ const GROUPS = [
   {id: 'clear', name: 'Selkeät ja puolipilviset yöt',   f: p => p.cls === 'selkea' || p.cls === 'puoli'},
   {id: 'cloud', name: 'Pilviset yöt',                   f: p => p.cls === 'pilvi'},
 ];
-const COLS = ['edited', 'harmonie', 'ecmwf', 'app7d'];
+const COLS = ['edited', 'harmonie', 'ecmwf', 'gfs', 'app7d'];
 
 // Keräyksen tila: selkeät/puolipilviset yöt = eri öitä, joina vähintään yhdellä paikalla
 // havaittu yön keskiarvo <= 5/8.

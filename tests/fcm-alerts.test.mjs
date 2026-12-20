@@ -682,3 +682,42 @@ test('vahti: pimeällä kaikki mallit tai OVATION vanhoja -> virhe, valoisalla e
   assert.match(F.dataWatch({dark: 1, grids: none, ovation: null}), /pilvimallit.*OVATION/);
   assert.equal(F.dataWatch({dark: 0, grids: none, ovation: null}), '');
 });
+
+// GFS varjolaskenta (18.12.2026): GFS vain lokiin (diag.gfs), ei vaikuta hälytyksiin, tilaan eikä raporttiin.
+test('GFS varjo: 4 vs. 5 mallin erot lokiin, hälytykset ja tila ennallaan', () => {
+  const now = NIGHT, t0 = Math.floor(now / 3600e3) * 3600e3 - 3600e3;
+  const g = pct => grid(t0, 24, () => pct);
+  const grids = () => ({harmonie: g(0), icon_eu: g(0), ecmwf: g(100), edited: g(100)});
+  const run = (shadow, opt = {}, prev = {}) => { const d = data(now, {kp: 1, grids: grids(), ...opt}); if(shadow) d.shadow = shadow;
+    return F.evaluateCells(C, d, [cell], prev, new Date(now)); };
+  const base = run(null), withGfs = run({gfs: g(100)});
+  // Päätös ennallaan: sama hälytys, sama tila, sama raportti; GFS ei näy hälytyksessä
+  assert.deepEqual(withGfs.alerts, base.alerts); assert.deepEqual(withGfs.state, base.state);
+  assert.equal(base.alerts.length, 1); assert.equal(base.alerts[0].avail, 4);
+  assert.equal(base.diag.gfs, undefined, 'ilman GFS:ää ei kenttää');
+  // 4 mallia: 60, 60, 0, 0 -> 2/4 riittää (v). 5 mallia (+ GFS pilvessä): 3/5 tarvitaan -> ei luokkaa
+  const G = withGfs.diag.gfs;
+  assert.deepEqual(G.models, ['gfs']); assert.equal(G.cells, 1);
+  assert.equal(G.now.diff, 1); assert.equal(G.now.down, 1); assert.equal(G.now.up, 0);
+  assert.deepEqual(G.now.list[0], {cell: cell.key, lv4: 'v', lv5: null, v4: 60, v5: 0, k4: '2/4', k5: '2/5', gfs: 0, ov: 60});
+  // Pilvisääntö nyt: mediaani 50 (ok) -> 100 (ei)
+  assert.equal(G.cloud.diff, 1); assert.deepEqual(G.cloud.list[0], {cell: cell.key, ok4: true, ok5: false, med4: 50, med5: 100, gfs: 100});
+  // GFS selkeää -> sama päätös, ei eroja
+  const same = run({gfs: g(0)}).diag.gfs;
+  assert.equal(same.now.diff, 0); assert.equal(same.cloud.diff, 0);
+  // GFS puuttuu (null) -> ei varjokenttää
+  assert.equal(run({gfs: null}).diag.gfs, undefined);
+  // Bz: pilvisääntö 5 mallilla lokiin, hälytys ennallaan
+  const prev = () => ({[cell.key]: {night: C.alertNightKey(new Date(now), cell.tz), coming: {on: false, armed: null}}});
+  const bzOpt = {p: 8, bz: -8, bt: 10, kp: 0};
+  const b4 = run(null, bzOpt, prev()), b5 = run({gfs: g(100)}, bzOpt, prev());
+  assert.deepEqual(b5.alerts, b4.alerts); assert.deepEqual(b5.state, b4.state);
+  assert.equal(b4.alerts.filter(a => a.trig === 'bz').length, 1);
+  assert.equal(b5.diag.gfs.bz.evaluated, 1); assert.equal(b5.diag.gfs.bz.diff, 1);
+  assert.equal(b5.diag.gfs.bz.list[0].ok4, true); assert.equal(b5.diag.gfs.bz.list[0].ok5, false);
+});
+
+test('GFS varjo: malli on cloud-models-rekisterissä, ei käytössä olevissa malleissa', () => {
+  assert.ok(CM.MODELS.gfs); assert.ok(!F.FCM_ALERT_CFG.models.now.includes('gfs'));
+  assert.deepEqual(F.FCM_ALERT_CFG.shadowModels, ['gfs']);
+});

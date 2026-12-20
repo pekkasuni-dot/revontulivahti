@@ -64,7 +64,11 @@ const FCM_ALERT_CFG = {
   anyGapMin: 60,                      // päätös 117: vähintään 60 min kaikkien saman ruudun ilmoitusten välillä (luokka ja tyyppi vapaat)
   nightMax: {h: 4, n: 4},             // päätös 117: yökatto ruutua kohti; lähetys luokalla l estyy, kun yön h- ja n-lähetyksiä on jo nightMax[l]. Varma (v) ei arvoa = ei kattoa eikä lasketa
   minModels: 2,                       // päätös 118: Nyt vaatii vähintään 2 saatavilla olevaa mallia (sama kuin Bz, CLOUD_MIN_MODELS)
-  maxAgeH: {harmonie: 9, icon_eu: 12, ecmwf: 20, edited: 6},   // vanhempi ajo = malli ei saatavilla
+  maxAgeH: {harmonie: 9, icon_eu: 12, ecmwf: 20, edited: 6, gfs: 12},   // vanhempi ajo = malli ei saatavilla
+  // GFS varjolaskenta (18.12.2026): GFS (1.1) VAIN lokiin diag.gfs. Ei vaikuta lähetyspäätökseen, tilaan eikä viestiin (kaupan
+  // 1.0 ja 1.1 lukevat viestin). Tarkoitus: simuloida myöhemmin, kuinka usein 5 mallin sääntö (Nyt k/n, pilvien mediaani) olisi
+  // muuttanut päätöksen nykyiseen 4 malliin verrattuna. GFS 4 ajoa / vrk, valmis ~ajo + 4-5 h -> raja 12 h.
+  shadowModels: ['gfs'],
   // Päätös 52 (15.11.2026): Bz-ehto = 10 min liukuva keskiarvo <= bzMax JA Bz etelässä (< 0) yhtäjaksoisesti >= southMin;
   // Bt-ehto poistettu (Bt vain lokiin). Vanha ehto (päätös 49) lokiin vertailuun: coming.old.
   // Päätös 56: herkin Bz-raja = ALERT_SENS.bz.h (−1,0 nT, ennen −1,2), luokat ALERT_SENS.bz; etelä 15 min kaikille.
@@ -251,9 +255,11 @@ function cloudMedianRule(C, clouds, goodMin = FCM_ALERT_CFG.goodMin){
 function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
   const st = JSON.parse(JSON.stringify(prev || {})), alerts = [];
   const ptsCache = new Map();
+  // gAll = käytössä olevat mallit + varjomallit (GFS, vain loki). Päätöksiin menee AINA data.grids ja cfg.models.now.
+  const gAll = {...(data.shadow || {}), ...data.grids};
   const ptsOf = (m, cell) => {
     const k = m + ':' + cell.key;
-    if(!ptsCache.has(k)) ptsCache.set(k, C.cellGridPoints(data.grids[m], cell));
+    if(!ptsCache.has(k)) ptsCache.set(k, C.cellGridPoints(gAll[m], cell));
     return ptsCache.get(k);
   };
   // Raportin ja lokin Kp (päätös 42): vain tuore oikea Kp (kpNowFresh, 22.11.2026), ei vanhaa mitattua jaksoa eikä oletusta.
@@ -291,6 +297,15 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     // 2 h raja, cap = yökatto (luokittain), models = Nyt-ehto täyttyi vain yhdellä saatavilla olevalla mallilla.
     blocked: {gap: 0, same: 0, cap: {h: 0, n: 0, v: 0}, models: 0},
     sw: swDiag(C, data, now)};
+  // GFS varjolaskenta (18.12.2026, vain loki): 4 mallia (nykyinen) vs. 5 mallia (+ GFS) samoilla säännöillä ennen tilan estoja
+  // (gap / same / cap). now = Nyt-luokka (majority k/n + minModels), cloud = pilvisääntö nyt (mediaani, kaikki pimeät ruudut),
+  // bz = Bz-hälytyksen pilvisääntö (+30/+45/+60, vain ruudut, joissa Bz arvioitiin). Erot listoina ruuduittain.
+  const shadowOn = (cfg.shadowModels || []).filter(m => gAll[m] && !data.grids[m]);
+  const sg = shadowOn.length ? {models: shadowOn, cells: 0, now: {diff: 0, up: 0, down: 0, list: []},
+    cloud: {diff: 0, list: []}, bz: {evaluated: 0, diff: 0, list: []}} : null;
+  if(sg) dg.gfs = sg;
+  const nowLv = (mj) => { let lv = mj.ok ? C.nowLevel(mj.value) : null; if(lv && mj.avail < cfg.minModels) lv = null; return lv || null; };
+  const lvRank = lv => lv ? C.ALERT_SENS.levels.indexOf(lv) + 1 : 0;   // h 1, n 2, v 3 (tiukempi = suurempi)
   const noteBlock = (why, lv) => { if(why === 'cap') dg.blocked.cap[lv]++; else dg.blocked[why]++; };
   const r0 = x => x == null || !Number.isFinite(x) ? null : Math.round(x);
   const rObj = o => o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [k, r0(v)])) : null;
@@ -331,6 +346,18 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       const mj = majority(vals, cfg.nowMin);   // päätös 51: herkin Nyt-raja 12 %
       let lv = mj.ok ? C.nowLevel(mj.value) : null;   // päätös 56: tiukin ylittynyt luokka
       if(lv && mj.avail < cfg.minModels){ dg.blocked.models++; lv = null; }   // päätös 118: vähintään 2 saatavilla olevaa mallia
+      if(sg){   // GFS varjo (vain loki): sama luokka 5 mallilla
+        const vs = cellVis(C, gAll, ptsOf, cell, p, now, shadowOn);
+        if(shadowOn.some(m => vs[m] != null)){
+          sg.cells++;
+          const v5 = {...vals, ...vs}, mj5 = majority(v5, cfg.nowMin), lv5 = nowLv(mj5);
+          if((lv || null) !== lv5){
+            sg.now.diff++; if(lvRank(lv5) > lvRank(lv)) sg.now.up++; else sg.now.down++;
+            sg.now.list.push({cell: cell.key, lv4: lv || null, lv5, v4: r0(mj.value), v5: r0(mj5.value), k4: mj.count + '/' + mj.avail,
+              k5: mj5.count + '/' + mj5.avail, gfs: r0(vs.gfs), ov: r0(p)});
+          }
+        }
+      }
       const why = lv ? sendBlock(C, s, lv, 'now', now.getTime(), cfg) : '';
       if(why) noteBlock(why, lv);
       if(lv && !why){
@@ -345,6 +372,14 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     const cfNow = dark ? cellCloudFactor(C, data.grids, ptsOf, cell, now, cfg.models.now) : null;
     const cloudNow = clNow ? cloudMedianRule(C, clNow, cfg.goodMin) : null;   // päätös 74: sama sääntö kuin Bz (vain loki)
     if(dark){ dg.dark++; if(cloudNow.ok) dg.cloudPass++; }
+    if(sg && dark){   // GFS varjo (vain loki): pilvisääntö nyt 5 mallilla
+      const cs = cellClouds(C, gAll, ptsOf, cell, now, shadowOn);
+      if(shadowOn.some(m => cs[m] != null)){
+        const c5 = cloudMedianRule(C, {...clNow, ...cs}, cfg.goodMin);
+        if(c5.ok !== cloudNow.ok){ sg.cloud.diff++;
+          sg.cloud.list.push({cell: cell.key, ok4: cloudNow.ok, ok5: c5.ok, med4: r1(cloudNow.value), med5: r1(c5.value), gfs: r0(cs.gfs)}); }
+      }
+    }
     // Bz / Tulossa (siirtymä; tila säilyy tuntemattomassa). Lähetys kuluttaa siirtymän (armed = null).
     // Päätös 56: siirtymä luokittain (s.coming[l] = {on, armed}); luokka l on päällä, kun Bz-luokka on vähintään l.
     s.coming = s.coming || {};
@@ -376,6 +411,24 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
         cf[m] = best; per[m] = bv; cl[m] = bc; if(bl != null) at[m] = bl;
       }
       const cj = cloudMedianRule(C, cl, cfg.goodMin), mj = majority(per, cfg.goodMin);
+      if(sg){   // GFS varjo (vain loki): Bz-pilvisääntö 5 mallilla, GFS:n paras hetki kuten muilla
+        const cl5 = {...cl}, at5 = {};
+        for(const m of shadowOn){
+          let best = null, bc = null;
+          for(const lm of cfg.coming.leadMin){
+            const c = cellClouds(C, gAll, ptsOf, cell, new Date(now.getTime() + lm * 60e3), [m])[m], tf = C.cloudTransmit(c);
+            if(tf != null && (best == null || tf > best)){ best = tf; bc = c; at5[m] = lm; }
+          }
+          cl5[m] = bc;
+        }
+        if(shadowOn.some(m => cl5[m] != null)){
+          sg.bz.evaluated++;
+          const cj5 = cloudMedianRule(C, cl5, cfg.goodMin);
+          if(cj5.ok !== cj.ok){ sg.bz.diff++;
+            sg.bz.list.push({cell: cell.key, ok4: cj.ok, ok5: cj5.ok, med4: r1(cj.value), med5: r1(cj5.value), gfs: r0(cl5.gfs), at: at5.gfs,
+              lv: bzSendLv || null}); }
+        }
+      }
       const why = cj.ok && bzSendLv ? sendBlock(C, s, bzSendLv, 'bz', now.getTime(), cfg) : '';
       if(cj.ok && !bzSendLv) dg.bzOvationMin.blocked++;   // päätös 57/116: ei lähetystä, siirtymä ei kulu
       else if(why) noteBlock(why, bzSendLv);              // päätös 117: ei lähetystä, siirtymä ei kulu
@@ -396,6 +449,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       const mjN = vals ? majority(vals, cfg.nowMin) : null;
       dg.watch[cell.key] = {dark, df: Math.round(C.darknessFactor(sun) * 100) / 100, ovation: r0(p), quiet: !!quiet,
         vis: rObj(vals), cloud: dark ? rObj(cellClouds(C, data.grids, ptsOf, cell, now, cfg.models.now)) : null, cf: rObj(cfNow),
+        ...(sg && dark ? {shadow: rObj(cellClouds(C, gAll, ptsOf, cell, now, shadowOn))} : {}),   // GFS pilvisyys, vain loki
         now: mjN ? {ok: mjN.ok, count: mjN.count, avail: mjN.avail, value: mjN.value} : null,
         cloudRule: cloudNow ? {ok: cloudNow.ok, count: cloudNow.count, avail: cloudNow.avail,
           med: cloudNow.value == null ? null : Math.round(cloudNow.value * 10) / 10} : null,

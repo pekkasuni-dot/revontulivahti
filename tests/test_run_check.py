@@ -48,12 +48,12 @@ class RunCheckTest(unittest.TestCase):
     def test_last_steps_match_fetch_scripts(self):
         root = os.path.join(os.path.dirname(__file__), "..", "scripts")
         src = lambda f: open(os.path.join(root, f), encoding="utf-8").read()
-        self.assertIn("STEPS = list(range(0, 49, 3))", src("fetch-clouds.py"))            # 48
-        self.assertIn("STEPS = list(range(0, 49, 3))", src("fetch-wind-ecmwf.py"))
+        self.assertIn("STEPS = list(range(0, 67, 3))", src("fetch-clouds.py"))            # 66
+        self.assertIn("STEPS = list(range(0, 67, 3))", src("fetch-wind-ecmwf.py"))
         self.assertIn("list(range(150, 217, 6))", src("fetch-ecmwf-7d.py"))                # 216
-        self.assertIn("STEPS = list(range(0, 31))", src("fetch-clouds-icon_eu.py"))        # 30
-        self.assertIn("STEPS = list(range(0, 31))", src("fetch-wind-icon_eu.py"))
-        self.assertEqual(rc.LAST_STEP, {"ecmwf": 48, "ecmwf7d": 216, "icon_eu": 30})
+        self.assertIn("STEPS = list(range(0, 61))", src("fetch-clouds-icon_eu.py"))        # 60
+        self.assertIn("STEPS = list(range(0, 61))", src("fetch-wind-icon_eu.py"))
+        self.assertEqual(rc.LAST_STEP, {"ecmwf": 66, "ecmwf7d": 216, "icon_eu": 60})
         self.assertIn('PROBE_POINTS = ["68.0,25.0", "69.7,20.6", "65.0,25.5"]', src("fetch-clouds-edited.py"))
         self.assertIn('PRODUCER = "pal_skandinavia"', src("fetch-clouds-edited.py"))
 
@@ -73,13 +73,13 @@ class RunCheckTest(unittest.TestCase):
 
     def test_ecmwf_new_run(self):
         now = ms("2026-11-23T08:10")
-        url = rc.ecmwf_urls(ms("2026-11-23T00:00"), 48)[0]
+        url = rc.ecmwf_urls(ms("2026-11-23T00:00"), 66)[0]
         f = Fake({"clouds-ecmwf-meta.json": {"run": ms("2026-11-22T18:00")}}, files=[url])
         self.assertTrue(rc.check("ecmwf", "clouds", now, f.get, f.exists)[0])
 
     def test_uncertain_means_fetch(self):
         now = ms("2026-11-23T08:10")
-        url = rc.ecmwf_urls(ms("2026-11-23T06:00"), 48)[0]
+        url = rc.ecmwf_urls(ms("2026-11-23T06:00"), 66)[0]
         f = Fake({"clouds-ecmwf-meta.json": {"run": ms("2026-11-23T00:00")}}, fail=[url])
         new, why = rc.check("ecmwf", "clouds", now, f.get, f.exists)
         self.assertTrue(new); self.assertIn("epävarma", why)
@@ -93,7 +93,7 @@ class RunCheckTest(unittest.TestCase):
         metas = {f"wind-ecmwf-{lv}-meta.json": {"times": [ms("2026-11-22T18:00"), 0]} for lv in rc.WIND_LEVELS}
         self.assertFalse(rc.check("ecmwf", "wind", now, Fake(metas).get, Fake({}).exists)[0])
         metas["wind-ecmwf-300-meta.json"] = {"times": [ms("2026-11-22T12:00")]}
-        url = rc.ecmwf_urls(ms("2026-11-22T18:00"), 48)[0]
+        url = rc.ecmwf_urls(ms("2026-11-22T18:00"), 66)[0]
         self.assertTrue(rc.check("ecmwf", "wind", now, Fake(metas).get, Fake({}, files=[url]).exists)[0])
 
     def test_e7d_only_00_12_runs_have_216(self):
@@ -110,7 +110,7 @@ class RunCheckTest(unittest.TestCase):
         self.assertFalse(rc.check("icon_eu", "clouds", now, f.get, f.exists)[0])
         self.assertIn(rc.icon_url(ms("2026-11-23T06:00"), "clouds"), f.asked)
         self.assertTrue(rc.icon_url(ms("2026-11-23T06:00"), "clouds").endswith(
-            "/v1/m/icon-eu/p/CLCT/r/2026-11-23T06:00/s/PT030H00M.grib2"))
+            "/v1/m/icon-eu/p/CLCT/r/2026-11-23T06:00/s/PT060H00M.grib2"))
         f2 = Fake(metas, files=[rc.icon_url(ms("2026-11-23T06:00"), "clouds")])
         self.assertTrue(rc.check("icon_eu", "clouds", now, f2.get, f2.exists)[0])
         # sumu puuttui viimeksi -> haetaan uudelleen
@@ -119,9 +119,9 @@ class RunCheckTest(unittest.TestCase):
 
     def test_icon_wind_urls_match_fetch_script(self):
         u = rc.icon_url(ms("2026-11-23T06:00"), "wind", "850")
-        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U/lvt1/100/lv1/85000/r/2026-11-23T06:00/s/PT030H00M.grib2"), u)
+        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U/lvt1/100/lv1/85000/r/2026-11-23T06:00/s/PT060H00M.grib2"), u)
         u = rc.icon_url(ms("2026-11-23T06:00"), "wind", "surface")
-        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U_10M/r/2026-11-23T06:00/s/PT030H00M.grib2"), u)
+        self.assertTrue(u.endswith("/v1/m/icon-eu/p/U_10M/r/2026-11-23T06:00/s/PT060H00M.grib2"), u)
 
     def test_grib2_reftime(self):
         self.assertEqual(rc.grib2_reftime_ms(b"xx" + grib(2026, 11, 22, 15)), ms("2026-11-22T15:00"))

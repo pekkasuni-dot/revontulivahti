@@ -72,7 +72,7 @@ except ImportError as e:
 # moninkertaisen, epakaytannollisen tiedoston). Vakio tuotu model_areas.py:sta
 # - SAMA tuuli-HARMONIEn (fetch-wind-harmonie.py) kanssa.
 BBOX = HARMONIE_BBOX
-HOURS_AHEAD = 30         # 0-30 h (ks. docstring: 24 h nayttokatto + ~6 h marginaali)
+HOURS_AHEAD = 54         # 0-54 h (2026-12-20: aikajana 48 h + ~6 h marginaali; ajot ulottuvat +66 h:iin, mitattu 20.12.)
 STRIDE = 2                # 2x2-lohkokeskiarvo: ~0,0225 deg -> ~0,045 deg (~5 km)
 BASE_URL = "https://opendata.fmi.fi/download"
 OUT_DIR = "data"

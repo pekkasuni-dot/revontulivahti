@@ -35,7 +35,7 @@ from model_areas import ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import data_schema   # kenttä schema (päätös 126)
 
-STEPS = list(range(0, 49, 3))  # sama kuin fetch-clouds.py: [0,3,...,48] -> 17 askelta
+STEPS = list(range(0, 67, 3))  # sama kuin fetch-clouds.py: [0,3,...,66] -> 23 askelta
 
 try:
     from ecmwf.opendata import Client

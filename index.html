@@ -2291,7 +2291,7 @@
      ja ajankohta. Näkyy kun pilvi- tai tuulitaso on päällä (body.tl-off
      muuten). Ajankohdan napautus palauttaa nykyhetkeen. -->
 <div id="timeline">
-  <input type="range" id="timeSlider" min="0" max="24" step="1" value="0"
+  <input type="range" id="timeSlider" min="0" max="48" step="1" value="0"
          aria-label="Ennusteen ajankohta, tunteja tästä hetkestä" data-i18n-aria="slider.aria">
 </div>
 <!-- Säätimen yläpuolella: ajankohta (napautus palauttaa nykyhetkeen, kun aika on
@@ -2597,7 +2597,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.569';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.570';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5315,7 +5315,11 @@ const sleep = ms => new Promise(r=>setTimeout(r,ms));
 try{ localStorage.removeItem('rv-cloudgrid-v3'); }catch(e){}
 
 
-// Paivittaa aikajanan nayttokaton (24 h) ja synkronoi state.hour/slider-widgetin
+// Aikajanan näyttökatto (2026-12-20, Pekka: huomisen ilta ja yö näkyviin; ennen 24 h). Hakuskriptit hakevat
+// pidemmälle (HARMONIE ja IL 54 h nykyhetkestä, ICON-EU ja GFS 60 h, ECMWF 66 h ajon alusta), jotta 48 h näkyy
+// myös ajon vanhetessa. Vanhat sovellusversiot rajaavat itse 24 h:iin, joten pidempi data ei muuta niitä.
+const TIMELINE_MAX_H = 48;
+// Paivittaa aikajanan nayttokaton (TIMELINE_MAX_H) ja synkronoi state.hour/slider-widgetin
 // samaan lukuun - YHTEINEN seka laiskalle (ICON-EU/HARMONIE) etta ei-laiskalle
 // (ECMWF) lataustavalle, JOKAINEN malli omalla times-taulukollaan, riippumatta
 // muista malleista/tuulesta.
@@ -5323,7 +5327,7 @@ function applyTimelineBounds(times, model, gridLabel){
   const base = Math.floor(Date.now()/3600e3)*3600e3;
   const maxH = Math.max(0, Math.floor((times[times.length-1] - base) / 1800e3) * 0.5);
   const slider = $('timeSlider');
-  slider.max = Math.min(maxH, 24);
+  slider.max = Math.min(maxH, TIMELINE_MAX_H);
   // Mallin vaihto voi PIENENTAA aikajanan ylarajaa (esim. jokin malli on
   // tilapaisesti vanhentunut - ks. MUISTIO). Jos edellisen mallin state.hour
   // ei mahdu uuteen rajaan, synkronoi SEKA state.hour etta slider-widgetin
@@ -5486,9 +5490,11 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
 // Tämän yön tunnit (g.pin, computeNight) pysyvät aina. Vain välimuistissa oleva askel vapautetaan (g.inCache) -> se
 // puretaan tarvittaessa uudelleen Cache API:sta (fetchJSON cacheFirst), ei verkosta; ilman Cache API:a ei vapauteta.
 // Mitat HARMONIE 412 x 801: pilviaskel 0,33 Mt, kerrokset 1,0 Mt, sumu 0,33 Mt, tuuli 0,17 Mt (Uint8).
-// Raja = aikajanan pituus (24 h + 2 askelta): koko aikajanan selaus pysyy muistissa eikä hidastu (ehto), vapautuvat
-// vain aikajanan ulkopuolelle jääneet (menneet) tunnit ja valinnasta poistuneet kerros- ja sumuhilat.
-const STEP_MEM = {cloud: 26, layer: 26, fog: 26, wind: 26, freed: 0};
+// Raja = aikajanan pituus (TIMELINE_MAX_H 48 h + 2 askelta, 2026-12-20; ennen 24 + 2): koko aikajanan selaus pysyy
+// muistissa eikä hidastu (ehto), vapautuvat vain aikajanan ulkopuolelle jääneet (menneet) tunnit ja valinnasta
+// poistuneet kerros- ja sumuhilat. Kerrokset (1,0 Mt/askel) pidetään 26:ssa: 50 askelta olisi ~50 Mt; yli menevät
+// puretaan uudelleen Cache API:sta (ei verkosta).
+const STEP_MEM = {cloud: 50, layer: 26, fog: 50, wind: 50, freed: 0};
 let stepUseSeq = 0;
 function stepTouch(g, idx){ (g.used ||= new Map()).set(idx, ++stepUseSeq); }
 function stepsTrim(g, cap = g.stepCap != null ? g.stepCap : STEP_MEM.cloud){
@@ -10159,11 +10165,12 @@ function renderLmInfo(){
    4x vrk; HARMONIE FMI:n kuvauksen mukaan 6 h; IL haetaan tunnin välein, workers/ajastin SCHEDULE), tarkkuus =
    CLOUD_MODELS[].resKm. Ei aluetta, 7 vrk -jatkoa eikä Pro/ilmainen-tietoa (Pekan palaute 20.11.). */
 const MODEL_INFO = [
-  {id:'harmonie', len:30, run:6},
-  {id:'icon_eu',  len:30, run:3},
-  {id:'ecmwf',    len:48, run:6},
-  {id:'gfs',      len:48, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-48 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
-  {id:'edited',   len:30, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
+  // 2026-12-20: pituudet hakuskriptien mukaan (aikajana 48 h). ICON-EU haetaan vain pääajoista (6 h välein).
+  {id:'harmonie', len:54, run:6},
+  {id:'icon_eu',  len:60, run:6},
+  {id:'ecmwf',    len:66, run:6},
+  {id:'gfs',      len:60, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-60 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
+  {id:'edited',   len:54, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
 ];
 function renderModelsInfo(){
   const rows = MODEL_INFO.map(mi => {

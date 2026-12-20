@@ -1068,10 +1068,14 @@
   html.tlv-glass #tlDays{display:none}
   html.tlv-glass #timeLbl{visibility:hidden}
   html.tlv-glass :is(.tls-ndl,.tls-pill){display:none}
-  html.tlv-glass .tls-bar{height:5px;margin-top:-2.5px;background:#e9ecf4;box-shadow:0 0 0 .6px rgba(60,60,70,.55)}
+  /* Levossa (21.12.2026 ilta, Pekka): sama harmaa kuin aktiivinen palkki, 5 px, joka tunti viiva palkin läpi, keskiyö vihreä. */
+  html.tlv-glass .tls-bar{height:5px;margin-top:-2.5px;background:color-mix(in srgb,#0B1630 76%,transparent);
+    box-shadow:0 0 0 .6px color-mix(in srgb,#F4F7FF 20%,transparent)}
   html.tlv-glass #tlScrub.open .tls-bar{height:30px;margin-top:-15px;background:color-mix(in srgb,#0B1630 76%,transparent);
     box-shadow:0 0 0 1px color-mix(in srgb,#F4F7FF 20%,transparent)}
-  html.tlv-glass .tls-mid{width:3px;height:5px;margin:-2.5px 0 0 -1.5px;border-radius:0;background:#0d0f14;box-shadow:none}
+  html.tlv-glass .tls-mid{width:2px;height:5px;margin:-2.5px 0 0 -1px;border-radius:0;background:var(--accent);box-shadow:none}
+  html.tlv-glass #tlScrub:not(.open) .tls-tk{display:block !important;top:19.5px;height:5px;width:1px;margin-left:-.5px;
+    background:color-mix(in srgb,#F4F7FF 42%,transparent)}
   html.tlv-glass #tlScrub.open .tls-mid{width:2px;height:30px;margin:-15px 0 0 -1px;background:var(--accent)}
   html.tlv-glass .tls-tk{top:26px;height:6px}
   html.tlv-glass .tls-tk.min{top:29px;height:3px;width:.8px;margin-left:-.4px;background:color-mix(in srgb,#F4F7FF 30%,transparent)}
@@ -1081,6 +1085,13 @@
   html.tlv-glass :is(.tls-bar,.tls-clip){
     -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0);
     mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0)}
+  /* Päivämäärä (palkin alla) ei katoa lasin alle: maskin aukko vain palkin korkeudelta (toinen maskikerros, kerrokset summautuvat). */
+  html.tlv-glass .tls-clip{
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0),linear-gradient(180deg,transparent 26.5px,#000 0);
+    mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0),linear-gradient(180deg,transparent 26.5px,#000 0)}
+  html.tlv-glass #tlScrub.open .tls-clip{
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0),linear-gradient(180deg,transparent 37.5px,#000 0);
+    mask-image:linear-gradient(90deg,#000 calc(var(--tlg-x,-99px) - var(--tlg-h,0px)),transparent 0,transparent calc(var(--tlg-x,-99px) + var(--tlg-h,0px)),#000 0),linear-gradient(180deg,transparent 37.5px,#000 0)}
   html.tlv-glass .tlg{display:block;position:absolute;inset:0;pointer-events:none}
   .tlg-bub{position:absolute;border-radius:99px;pointer-events:auto;cursor:pointer;
     background:var(--tlg-tint);-webkit-backdrop-filter:blur(3px) saturate(1.3) brightness(1.05);backdrop-filter:blur(3px) saturate(1.3) brightness(1.05)}
@@ -1159,6 +1170,10 @@
   #modelQuick .mq-l1{display:flex;align-items:baseline;gap:6px}
   #modelQuick .opt-item.mq-off{opacity:.45}
   #modelQuick .opt-item.mq-off[aria-selected="true"]{opacity:.7}
+  /* 1.1.1 (21.12.2026, Pekka: "aavistuksen tiiviimpi"): rivit 40 px (alle päätöksen 28 44 px:n, Pekan pyyntö), matalampi otsikko. */
+  html.v111 #modelQuick .opt-item{min-height:40px}
+  html.v111 #modelQuick .mq-head{height:28px;margin:4px 0 0}
+  html.v111 #modelQuick .mq-info{height:28px}
   /* Alapalkki (2026-10): aina näkyvä pieni tumma pilleri alareunan keskellä
      (kotipalkin yläpuolella, tekstirivin alla): näkyvyysindeksi, Kp, Bz
      NYKYHETKELTÄ ja infoikkunan sijainnilta. Napautus tai veto ylös avaa
@@ -2724,7 +2739,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.578';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.579';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3261,6 +3276,7 @@ if(V11.on()) document.documentElement.classList.add('v11');
 const V111 = {key: 'rv-v111', release: false,
   qs: !document.documentElement.dataset.native && new URLSearchParams(location.search).has('v111'),
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
+if(V111.on()) document.documentElement.classList.add('v111');   // 1.1.1:n ulkoasu CSS:llä html.v111 (säämallivalikon tiivistys)
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
@@ -9747,14 +9763,14 @@ function tlGlassLens(cv, g, h, open, yb, wb){
     o.fillStyle = 'rgba(11,22,48,.76)'; o.fill(); o.lineWidth = 1; o.strokeStyle = 'rgba(244,247,255,.2)'; o.stroke();
   } else {
     o.beginPath(); o.roundRect ? o.roundRect(0, 19.5, g.w, 5, 2.5) : o.rect(0, 19.5, g.w, 5);
-    o.fillStyle = '#e9ecf4'; o.fill(); o.lineWidth = .6; o.strokeStyle = 'rgba(60,60,70,.55)'; o.stroke();
+    o.fillStyle = 'rgba(11,22,48,.76)'; o.fill();   // ei reunaviivaa: suurennettuna se näkyi vaakaviivoina ikkunassa
   }
   const base = Math.floor(Date.now()/3600e3)*3600e3, span = R / g.pph + 1;
   o.font = '9px Sora, sans-serif'; o.textAlign = 'center'; o.textBaseline = 'alphabetic';
   for(let k = Math.max(0, Math.floor(h - span)); k <= Math.min(g.max, Math.ceil(h + span)); k++){
     const x = nx + (k - h)*g.pph, hh = new Date(base + k*3600e3).getHours();
-    if(hh === 0 && k > 0){ o.fillStyle = open ? '#3DF2A0' : '#0d0f14'; open ? o.fillRect(x-1, 7, 2, 30) : o.fillRect(x-1.5, 19.5, 3, 5); }
-    else if(!open) continue;
+    if(hh === 0 && k > 0){ o.fillStyle = '#3DF2A0'; open ? o.fillRect(x-1, 7, 2, 30) : o.fillRect(x-1, 19.5, 2, 5); }
+    else if(!open){ o.fillStyle = 'rgba(244,247,255,.42)'; o.fillRect(x-.5, 19.5, 1, 5); }
     else if(hh % 3 === 0){ o.fillStyle = '#A3AFCB'; o.fillText(String(hh).padStart(2, '0'), x, 19); o.fillStyle = 'rgba(244,247,255,.5)'; o.fillRect(x-.5, 26, 1, 6); }
     else { o.fillStyle = 'rgba(244,247,255,.3)'; o.fillRect(x-.4, 29, .8, 3); }
   }

@@ -874,6 +874,10 @@
   .al-sens-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:14px}
   .al-sens-val{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
   .al-sens-ends{display:flex;justify-content:space-between;gap:10px;margin-top:-6px;font-size:11px;color:var(--dim)}
+  /* Versio 1.1.1 (21.12.2026, Pekka): herkkyys kolmiportaisena valitsimena kuten Info-ikkunan Oma sijainti | Valittu piste
+     (.seg.is-locseg, liukuva pilleri .seg-ind); arvo otsikkorivin oikealla. */
+  .al-sens-seg{margin-top:8px}
+  .al-sens-box [hidden]{display:none}
   /* Käyttäjän piilottama toimintonappi (asetukset, rv-hidden-btns). */
   .btn-off{display:none !important}
   /* Kytkin (päätös 27): suni-ui (.sw-track/.sw-knob [role=switch]). */
@@ -2625,7 +2629,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.589';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.590';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12386,6 +12390,9 @@ function renderAlerts(){
   if(PUSH && alerts.perm === 'denied') rows += '<p class="al-warn">' + escHtml(t('alerts.denied')) + '</p>' + alertsSettingsHelp();
   else if(alertsNoPerm()) rows += '<p class="al-warn">' + escHtml(t('alerts.noPerm')) + '</p><button class="al-btn" type="button" data-alert="__allow">' + escHtml(t('alerts.permTitle')) + '</button>';
   if(on){   // kytkin pois -> alaosiot piiloon (ei himmennystä)
+    // Versio 1.1.1 (21.12.2026, Pekka): herkkyys ennen hälytyspaikkoja, valitsimena (alertsSensBox lisätään paikalleen alla).
+    const sensSeg = V111.on() && Features.canUse('alertThresholds');
+    if(sensSeg) rows += '<div id="alSensSlot"></div>';
     rows += '<div class="set-label">' + escHtml(t('alerts.places')) + '</div>';
     // Valinta näkyy aina tallennetun mukaisena (päätös 40); sijainnin puuttuminen vain viestinä.
     const known = !!state.ownLoc;
@@ -12407,7 +12414,7 @@ function renderAlerts(){
       rows += '<p class="al-note al-region">' + escHtml(t('alerts.region', {lat0: R.lat0, lat1: R.lat1,
         lon0: fmtLonDeg(R.lon0), lon1: fmtLonDeg(R.lon1)})) + '</p>';
     }
-    if(Features.canUse('alertThresholds')) rows += alertsSensHTML();
+    if(!sensSeg && Features.canUse('alertThresholds')) rows += alertsSensHTML();
     // Palaute-osio (varakysely päälle/pois, päätös 36) poistettu 21.11.2026 (päätös 73: revontulikysymys pois).
   }
   const notes = [];
@@ -12421,6 +12428,8 @@ function renderAlerts(){
   }
   rows += notes.map(n => '<p class="al-note">' + escHtml(n) + '</p>').join('');
   $('alertsBody').innerHTML = rows;
+  const slot = $('alSensSlot');
+  if(slot){ const box = alertsSensBox(); slot.replaceWith(box); alertsSensPlace(box); }
 }
 $('alertsNavRow').addEventListener('click', () => setLmView('alertsView'));
 $('alertsSwitch').addEventListener('click', () => { if($('alertsSwitch').getAttribute('aria-disabled') === 'true'){ note(t('alerts.appOnly')); return; } alertsToggle(); });
@@ -12453,6 +12462,41 @@ function alertsSensHTML(){
   if(!def) h += '<button class="al-btn" type="button" data-alert="__sensReset">' + escHtml(t('alerts.sens.reset')) + '</button>';
   return h;
 }
+// Versio 1.1.1 (21.12.2026, Pekka): herkkyys kolmiportaisena valitsimena (Herkkä | Normaali | Varma) liu'un sijaan, sama
+// .seg.is-locseg kuin Info-ikkunan sijaintikytkin. Sama elementti säilyy renderAlertsin yli (innerHTML korvaa vain muun
+// sisällön) -> valittu pilleri liukuu jousella uuteen valintaan. Rakenne kootaan uudelleen vain kielen vaihtuessa.
+let alSensEl = null;
+function alertsSensBox(){
+  const S = AuroraCore.ALERT_SENS, L = S.levels;
+  if(!alSensEl || alSensEl.dataset.lang !== LANG){
+    alSensEl = document.createElement('div'); alSensEl.className = 'al-sens-box'; alSensEl.dataset.lang = LANG;
+    let h = '<div class="set-label">' + escHtml(t('alerts.sens.title')) + '</div>';
+    for(const trig of SENS_UI){
+      h += '<div class="al-sens"><div class="al-sens-head"><span>' + escHtml(t('alerts.sens.' + trig)) + '</span>'
+        + '<span class="al-sens-val" id="sensVal_' + trig + '" aria-hidden="true"></span></div>'
+        + '<div class="seg is-locseg al-sens-seg" role="radiogroup" data-sens-seg="' + trig + '" aria-label="' + escHtml(t('alerts.sens.' + trig)) + '">'
+        + L.map(lv => '<button type="button" role="radio" data-sens-lv="' + lv + '" aria-label="'
+          + escHtml(t('alerts.sens.' + lv) + ', ' + sensValue(trig, lv)) + '">' + escHtml(t('alerts.sens.' + lv)) + '</button>').join('')
+        + '</div></div>';
+    }
+    h += '<p class="al-note">' + escHtml(t('alerts.sens.note')) + '</p>'
+      + '<button class="al-btn" type="button" data-alert="__sensReset">' + escHtml(t('alerts.sens.reset')) + '</button>';
+    alSensEl.innerHTML = h;
+  }
+  for(const trig of SENS_UI){
+    const lv = alerts.sens[trig];
+    alSensEl.querySelector('#sensVal_' + trig).textContent = sensValue(trig, lv);
+    for(const b of alSensEl.querySelectorAll('[data-sens-seg="' + trig + '"] button')) b.setAttribute('aria-checked', String(b.dataset.sensLv === lv));
+  }
+  alSensEl.querySelector('[data-alert="__sensReset"]').hidden = SENS_UI.every(k => alerts.sens[k] === S.def);
+  return alSensEl;
+}
+function alertsSensPlace(box){ for(const seg of box.querySelectorAll('.al-sens-seg')) segIndPlace(seg); }
+function alertsSensPick(trig, lv){
+  if(!AuroraCore.ALERT_SENS.levels.includes(lv) || alerts.sens[trig] === lv) return;
+  haptic.selection();   // kuten muut segmentit (versio 1.1)
+  alerts.sens = {...alerts.sens, [trig]: lv}; alertsSave(); alertsSync(); renderAlerts();
+}
 function sensSlide(inp, final){
   const L = AuroraCore.ALERT_SENS.levels, trig = inp.dataset.sens;
   const i = Math.max(0, Math.min(L.length - 1, Math.round(+inp.value))), lv = L[i];
@@ -12471,6 +12515,8 @@ $('alertsBody').addEventListener('pointerdown', e => { const r = e.target.closes
 $('alertsBody').addEventListener('input', e => { const r = e.target.closest('input[data-sens]'); if(r) sensSlide(r, false); });
 $('alertsBody').addEventListener('change', e => { const r = e.target.closest('input[data-sens]'); if(r) sensSlide(r, true); });
 $('alertsBody').addEventListener('click', e => {
+  const sb = e.target.closest('[data-sens-lv]');
+  if(sb){ alertsSensPick(sb.closest('[data-sens-seg]').dataset.sensSeg, sb.dataset.sensLv); return; }
   const b = e.target.closest('[data-alert]');
   if(!b) return;
   if(b.dataset.alert === '__settings'){ alertsOpenSettings(); return; }

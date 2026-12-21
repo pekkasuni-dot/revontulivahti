@@ -3780,6 +3780,53 @@ const STATES = {
     if(nopro.topics || nopro.sens) fail('ei-Pro ' + JSON.stringify(nopro));
     console.log('herkkyys: OK');
   },
+  // Versio 1.1.1 (21.12.2026, Pekka): herkkyys kolmiportaisena valitsimena (?v111) ennen hälytyspaikkoja; valinta tallentuu ja
+  // vaihtaa aiheet kuten liu'ut, pilleri liukuu (sama .seg-ind säilyy uudelleenpiirrossa), haptiikka selection, palautus.
+  'herkkyys-valitsin': async page => {
+    const fail = m => { throw new Error('herkkyys-valitsin: ' + m); };
+    const settle = () => page.evaluate(() => alerts.chain).then(() => page.waitForTimeout(500));
+    await page.waitForFunction(() => typeof alerts !== 'undefined' && alerts.loaded, null, {timeout: 10000});
+    await page.waitForTimeout(1200); await settle();
+    await page.evaluate(() => { openMenu('layerMenu'); setLmView('alertsView'); }); await page.waitForTimeout(600);
+    const ui = () => page.evaluate(() => {
+      const body = $('alertsBody'), labels = [...body.querySelectorAll('.set-label')].map(e => e.textContent);
+      const segs = [...body.querySelectorAll('.al-sens-seg')];
+      return {labels, sliders: body.querySelectorAll('input[data-sens]').length,
+        vals: ['now', 'bz'].map(k => $('sensVal_' + k).textContent.replace(/\u00a0/g, ' ')),
+        sel: segs.map(g => (g.querySelector('[aria-checked="true"]') || {}).textContent),
+        btns: segs.map(g => [...g.querySelectorAll('button')].map(b => b.textContent).join('|')),
+        ind: segs.map(g => { const i = g.querySelector('.seg-ind'), b = g.querySelector('[aria-checked="true"]');
+          return i && b ? Math.abs((i.getBoundingClientRect().left + i.getBoundingClientRect().width / 2) - (b.getBoundingClientRect().left + b.getBoundingClientRect().width / 2)) : 99; }),
+        reset: !!body.querySelector('[data-alert="__sensReset"]:not([hidden])'), sens: {...alerts.sens}, topics: alerts.topics.slice().sort()};
+    });
+    let u = await ui();
+    if(u.sliders) fail('liukusäätimiä yhä ' + u.sliders);
+    if(u.labels[0] !== 'Herkkyys' || u.labels[1] !== 'Paikat') fail('järjestys ' + JSON.stringify(u.labels));
+    if(u.btns.some(b => b !== 'Herkkä|Normaali|Varma')) fail('valinnat ' + JSON.stringify(u.btns));
+    if(u.vals.join('|') !== '12 %|−1,0 nT' || u.sel.join('|') !== 'Herkkä|Herkkä' || u.reset) fail('oletus ' + JSON.stringify(u));
+    if(u.ind.some(d => d > 1)) fail('pilleri ei valinnan kohdalla ' + u.ind);
+    if(u.topics.length !== 12) fail('Herkkä: 12 aihetta ' + u.topics.length);
+    await page.screenshot({path: page.__shot ? page.__shot('oletus') : undefined}).catch(() => {});
+    const segEl = await page.evaluate(() => { window.__segRef = document.querySelector('.al-sens-seg .seg-ind'); window.__hap.length = 0; return 1; });
+    await page.click('[data-sens-seg="now"] [data-sens-lv="n"]'); await settle();
+    await page.click('[data-sens-seg="bz"] [data-sens-lv="v"]'); await settle();
+    u = await ui();
+    const kept = await page.evaluate(() => document.querySelector('.al-sens-seg .seg-ind') === window.__segRef);
+    const hap = await page.evaluate(() => window.__hap.slice());
+    if(!kept) fail('pilleri luotiin uudelleen (ei liu\'u)');
+    if(hap.length < 2) fail('haptiikka ' + hap);
+    if(u.sens.now !== 'n' || u.sens.bz !== 'v' || u.vals.join('|') !== '25 %|−3,5 nT' || u.sel.join('|') !== 'Normaali|Varma' || !u.reset) fail('valinta ' + JSON.stringify(u));
+    if(u.ind.some(d => d > 1)) fail('pilleri ei uuden valinnan kohdalla ' + u.ind);
+    const want = ['now_n', 'now_v', 'bz_v'];
+    if(u.topics.length !== 6 || !u.topics.every(x => want.some(w => x.endsWith(w)))) fail('aiheet ' + JSON.stringify(u.topics));
+    const st = await page.evaluate(() => JSON.parse(localStorage.getItem('cap-pref:rv-alerts')).sens);
+    if(JSON.stringify(st) !== '{"now":"n","bz":"v"}') fail('tallennettu ' + JSON.stringify(st));
+    await page.screenshot({path: page.__shot ? page.__shot('valittu') : undefined}).catch(() => {});
+    await page.click('[data-alert="__sensReset"]'); await settle();
+    u = await ui();
+    if(u.sens.now !== 'h' || u.sens.bz !== 'h' || u.topics.length !== 12 || u.reset || u.sel.join('|') !== 'Herkkä|Herkkä') fail('palautus ' + JSON.stringify(u));
+    console.log('herkkyys-valitsin: OK');
+  },
   'halytys-sijainti': async page => {
     const fail = m => { throw new Error('halytys-sijainti: ' + m); };
     const settle = () => page.evaluate(() => alerts.chain).then(() => page.waitForTimeout(200));
@@ -4798,6 +4845,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
+const V111_STATES = new Set(['herkkyys-valitsin']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -5133,7 +5181,7 @@ for(const size of sizes){
           get: async ({key}) => ({value: localStorage.getItem('cap-pref:' + key)}),
           set: async ({key, value}) => { localStorage.setItem('cap-pref:' + key, value); }}};
     });
-    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys' || state === 'halytysalue') await ctx.addInitScript(plat => {
+    if(state === 'halytysasetukset' || state === 'halytysasetukset-android' || state === 'herkkyys' || state === 'herkkyys-valitsin' || state === 'halytysalue') await ctx.addInitScript(plat => {
       window.__al = []; window.__hap = []; window.__perm = 'granted'; const lis = {};
       const push = {checkPermissions: async () => ({receive: window.__perm}), requestPermissions: async () => ({receive: window.__perm}),
         getToken: async () => ({token: 'testi'}), subscribeToTopic: async () => {}, unsubscribeFromTopic: async () => {},
@@ -5282,7 +5330,7 @@ for(const size of sizes){
       continue;
     }
     // Versio 1.1 (päätös 162): uudet näkymät vain V11-lipulla -> ?v11 (selain); muut tilat kuvaavat kauppaversion (1.0) näkymää.
-    await page.goto(BASE + 'index.html' + (V11_STATES.has(state) ? (PAGE_QS ? PAGE_QS + '&v11' : '?v11') : PAGE_QS));
+    await page.goto(BASE + 'index.html' + (V11_STATES.has(state) ? (PAGE_QS ? PAGE_QS + '&v11' : '?v11') : V111_STATES.has(state) ? (PAGE_QS ? PAGE_QS + '&v111' : '?v111') : PAGE_QS));
     await page.waitForFunction(() => document.getElementById('toast')?.classList.contains('hide'), null, {timeout: 30000})
       .catch(() => problems.push(`${size.id}/${state}: latausilmoitus ei poistunut 30 s:ssa`));
     await page.waitForTimeout(1200);

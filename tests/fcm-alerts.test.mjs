@@ -53,7 +53,7 @@ test('sääraportti: näkyvyys, arvioitu aika, pilvisyys, mallit ok/avail, Bz, B
   const d = data(NIGHT, {bz: -3, bt: 7, kp: 4});
   d.grids.ecmwf = null;   // 2 mallia saatavilla -> nimittäjä 2
   const [a] = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT)).alerts;
-  assert.deepEqual(a.report, {pct: 60, at: new Date(NIGHT).toISOString(), trig: 'now', cloud: 0, ok: 2, avail: 2, bz: -3, bzm: -3, south: 59, bt: 7, kp: 4, lv: 'v'});   // 21.11.: south myös Nyt-hälytykseen
+  assert.deepEqual(a.report, {pct: 60, pcc: Math.round(C.calNow(60)), at: new Date(NIGHT).toISOString(), trig: 'now', cloud: 0, ok: 2, avail: 2, bz: -3, bzm: -3, south: 59, bt: 7, kp: 4, lv: 'v'});   // 21.11.: south myös Nyt-hälytykseen
 });
 
 test('päätös 63: raportin bzm = 10 min liukuva keskiarvo (Bz-ehdon luku), bz = viimeisin minuuttiarvo', () => {
@@ -105,6 +105,8 @@ test('Tulossa: Bz-siirtymä laukaisee, lähtee kun näkyvyys 30–60 min pääst
   assert.deepEqual(r.alerts.map(a => a.type), ['coming']);
   assert.ok(r.alerts[0].pct >= 40);
   assert.ok(Date.parse(r.alerts[0].report.at) > now, 'arvioitu aika tulevaisuudessa');
+  // Päätös 177: raportissa myös kalibroitu luku; lähetyspäätös ja pct ennallaan (NOAA:n asteikko).
+  assert.ok(r.alerts[0].report.pcc >= r.alerts[0].report.pct, 'kalibroitu >= NOAA:n asteikko');
   r = F.evaluateCells(C, d, [cell], r.state, new Date(now + 900e3));
   assert.equal(r.alerts.length, 0, 'siirtymä käytetty');
   // Ilman siirtymää (saman yön edellinen tila tuntematon) ei lähde
@@ -720,4 +722,14 @@ test('GFS varjo: 4 vs. 5 mallin erot lokiin, hälytykset ja tila ennallaan', () 
 test('GFS varjo: malli on cloud-models-rekisterissä, ei käytössä olevissa malleissa', () => {
   assert.ok(CM.MODELS.gfs); assert.ok(!F.FCM_ALERT_CFG.models.now.includes('gfs'));
   assert.deepEqual(F.FCM_ALERT_CFG.shadowModels, ['gfs']);
+});
+
+test('päätös 177: pcc = mallisäännön arvo kalibroidulla OVATION-%:lla (sama kaava kuin sovelluksen Nyt), pct ennallaan', () => {
+  const d = data(NIGHT, {bz: -3, bt: 7, kp: 4});
+  const [a] = F.evaluateCells(C, d, [cell], {}, new Date(NIGHT)).alerts;
+  const p = C.ovationProbAt(d.ovation.grid, cell.center.lat, cell.center.lon);
+  const df = C.darknessFactor(C.sunAltitude(new Date(NIGHT), cell.center.lat, cell.center.lon));
+  assert.equal(a.pct, C.visibilityIndex(p, C.cloudTransmit(0), df));   // lähetyksen luku ennallaan (NOAA:n asteikko)
+  assert.equal(a.report.pcc, C.visibilityIndex(Math.round(C.calNow(p)), C.cloudTransmit(0), df));
+  assert.ok(a.report.pcc > a.report.pct);
 });

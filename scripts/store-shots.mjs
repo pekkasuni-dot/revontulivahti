@@ -313,7 +313,7 @@ const SCENES = [
     const d = await page.evaluate(() => {
       const cell = AuroraCore.alertCell(69.05, 20.79).key, now = Date.now();
       return {aid: 'now-' + cell + '-a', kind: 'now', cell, view: 'now', sentAt: new Date(now - 3*60e3).toISOString(), sig: 'x',
-        r_pct: '64', r_at: new Date(now + 40*60e3).toISOString(), r_cloud: '8', r_ok: '3', r_avail: '3',
+        r_pct: '64', r_pcc: '89', r_at: new Date(now + 40*60e3).toISOString(), r_cloud: '8', r_ok: '3', r_avail: '3',
         r_bz: '-7.9', r_bzm: '-7.4', r_bt: '11.6', r_kp: '4.7', r_south: '52'};
     });
     await page.evaluate(d => { window.__delivered = [{id: 'n1', tag: '', data: d}];

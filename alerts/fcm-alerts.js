@@ -275,7 +275,9 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     bt: hint && hint.btRow && now.getTime() - hint.btRow.t <= C.BZ.staleMin * 60e3 ? r1(hint.btRow.bt) : null,
     kp: kpNow ? r1(kpNow.kp) : null};
   // Sääraportti: arvot lähetyshetkeltä, pilvisyys = saatavilla olevien mallien mediaani hetkellä at.
-  const report = (cell, mj, at, models, trig) => ({pct: mj.value, at: at.toISOString(), trig,
+  // 21.12.2026 (päätös 177): pcc = sama mallisäännön arvo kalibroidulla OVATION-%:lla (AuroraCore.calNow, kuten sovelluksen
+  // 1.1 Nyt-välilehti). VAIN raporttiin: lähetys, luokat ja r_pct ennallaan (kaupan 1.0 näyttää r_pct:n).
+  const report = (cell, mj, at, models, trig, pcc) => ({pct: mj.value, pcc: pcc == null ? null : pcc, at: at.toISOString(), trig,
     cloud: (v => v == null ? null : Math.round(v))(median(Object.values(cellClouds(C, data.grids, ptsOf, cell, at, models)))),
     ok: mj.count, avail: mj.avail, ...sw});
   // Päätös 49: Bz- ja Kp-ehto eivät riipu ruudusta -> lasketaan kerran ajossa.
@@ -320,6 +322,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
     if(!night){ if(Object.keys(s).length) st[cell.key] = s; continue; }
     const sun = C.sunAltitude(now, cell.center.lat, cell.center.lon), dark = sun < C.SUN_DARK_DEG;
     const p = data.ovation ? C.ovationProbAt(data.ovation.grid, cell.center.lat, cell.center.lon) : null;
+    const pCal = p == null ? null : Math.round(C.calNow(p));   // päätös 177: sovelluksen 1.1:n kalibroitu luku (vain raporttiin)
     const quiet = !!sendBlock(C, s, 'h', 'now', now.getTime(), cfg);   // herkimmälläkin luokalla Nyt-lähetys estetty (loki/ilDiff)
     let sent = false;
     // Nyt
@@ -364,7 +367,8 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
         s.coming = s.coming || {};
         markSent(C, s, lv, 'now', now, cfg); sent = true; dg.sent.now++; dg.sentLv[lv]++;
         alerts.push({type: 'now', trig: 'now', lv, cell, night, pct: mj.value, ok: mj.count, avail: mj.avail, ov: r0(p), models: vals,
-          kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null, report: {...report(cell, mj, now, cfg.models.now, 'now'), lv}});
+          kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null, report: {...report(cell, mj, now, cfg.models.now, 'now',
+            majority(cellVis(C, data.grids, ptsOf, cell, pCal, now, cfg.models.now), cfg.nowMin).value), lv}});
       }
     }
     // Pilvisääntö nyt (Kp-ehto ja diagnostiikka): 4 mallia kuten Nyt.
@@ -400,7 +404,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
       // Päätös 49: ehtona pimeys + pilvisääntö (läpäisykerroin), ei näkyvyys-% >= 40. Malli kohden paras hetki
       // +30/+45/+60 min = suurin läpäisykerroin; ilmoitettu luku = näkyvyys-% (OVATION × läpäisy × pimeys) samalta hetkeltä,
       // mallisäännön arvo (majority.value) kuten Nyt. Päätös 74: pilvisääntö = parhaiden hetkien pilvisyyksien mediaani.
-      const per = {}, cf = {}, at = {}, cl = {};
+      const per = {}, cf = {}, at = {}, cl = {}, perC = {};   // perC: päätös 177, kalibroitu (vain raporttiin)
       for(const m of comingModels){
         let best = null, bv = null, bl = null, bc = null;
         for(const lm of cfg.coming.leadMin){
@@ -409,6 +413,7 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
           if(f != null && (best == null || f > best)){ best = f; bl = lm; bc = c; bv = cellVis(C, data.grids, ptsOf, cell, p, t, [m])[m]; }
         }
         cf[m] = best; per[m] = bv; cl[m] = bc; if(bl != null) at[m] = bl;
+        perC[m] = bl == null ? null : cellVis(C, data.grids, ptsOf, cell, pCal, new Date(now.getTime() + bl * 60e3), [m])[m];
       }
       const cj = cloudMedianRule(C, cl, cfg.goodMin), mj = majority(per, cfg.goodMin);
       if(sg){   // GFS varjo (vain loki): Bz-pilvisääntö 5 mallilla, GFS:n paras hetki kuten muilla
@@ -440,7 +445,8 @@ function evaluateCells(C, data, cells, prev, now, cfg = FCM_ALERT_CFG){
         alerts.push({type: 'coming', trig: 'bz', lv: bzSendLv, cell, night, pct: mj.value, ok: cj.count, avail: cj.avail, ov: r0(p), models: per,
           clouds: {cl: rObj(cl), cf: rObj(cf), at, med: r1c(cj.value)},
           kp: kpNow ? [kpNow.kp, kpNow.kp] : null, best: null,
-          report: {...report(cell, mj, new Date(now.getTime() + (at[lead] || cfg.coming.leadMin[0]) * 60e3), comingModels, 'bz'),
+          report: {...report(cell, mj, new Date(now.getTime() + (at[lead] || cfg.coming.leadMin[0]) * 60e3), comingModels, 'bz',
+            majority(perC, cfg.goodMin).value),
             cloud: cj.value == null ? null : Math.round(cj.value),   // päätös 74: sama mediaani kuin ehdossa
             ok: cj.count, avail: cj.avail, lv: bzSendLv}});   // päätös 154: south = sw.south (vain tuoreesta, kuten bzm/bt)
       }

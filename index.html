@@ -1710,7 +1710,7 @@
   /* Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena kuten Asetusten Reittiohjeet (Kysy | Apple | Google):
      vihreä pilleri liukuu jousella (.seg-ind, segIndPlace), kuvake kunkin valinnan kohdalla. Valittu kuvake kuten kartalla
      (kulta + tumma reuna, placeIconImage), valitsemattomat himmeän harmaina (Pekka 21.12.). Vanha ruudukko kauppaversiolle (V111 pois). */
-  #placeDlgIcons.pl-ico-seg{position:relative;display:flex;width:100%;box-sizing:border-box;gap:0;margin-top:8px}
+  #placeDlgIcons.pl-ico-seg{position:relative;display:flex;width:100%;box-sizing:border-box;gap:0;margin:12px 0 20px}   /* 21.12. (Pekka): enemmän tilaa nappeihin (marginaali yhdistyy .pl-dlg-btns 10 px:n kanssa -> 20 px) */
   #placeDlgIcons.pl-ico-seg[hidden]{display:none}
   #placeDlgIcons.pl-ico-seg button{flex:1 1 0;min-height:30px;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;gap:0;z-index:1}
   #placeDlgIcons.pl-ico-seg svg{color:color-mix(in srgb,var(--pal-text) 42%,var(--pal-base));transition:color .25s}
@@ -2643,7 +2643,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.596';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.597';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

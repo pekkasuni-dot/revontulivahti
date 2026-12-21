@@ -1149,10 +1149,10 @@
   html.tlv-liquid .seg.has-ind button{color:var(--ink-muted)}
   html.tlv-liquid .seg.has-ind button[aria-checked="true"]{color:var(--ink)}
   #agLayer{position:fixed;inset:0;z-index:200;display:none;pointer-events:none;overflow:hidden}
-  #agLayer .ag-ref{position:absolute;transform:scale(.5);transform-origin:0 0;overflow:hidden;background:var(--ag-bg);will-change:filter,clip-path}
+  #agLayer .ag-ref{position:absolute;transform-origin:50% 50%;overflow:hidden;background:var(--ag-bg);will-change:transform}
   #agLayer[data-kind=seg] .ag-ref{background:var(--night)}
   #agLayer .ag-segpill{background:var(--ag-pill)}
-  #agLayer .ag-src{position:absolute;width:0;height:0;transform:scale(2);transform-origin:0 0}
+  #agLayer .ag-src{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
   #agLayer .ag-src > *{position:absolute}
   #agLayer .ag-thumb,#agLayer .ag-shade,#agLayer .ag-dim{position:absolute;box-sizing:border-box}
   #agLayer .ag-dim{background:rgba(0,0,0,.02);opacity:0}
@@ -2797,7 +2797,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.586';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.587';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10062,7 +10062,6 @@ const AG = {
   prof: [4.5, 1.77, 90],         // reunaprofiili exp(-(d/a)^b): a px 90 px leveässä linssissä (skaalataan linssin leveydellä)
   spec: [2.6, 80],               // reunan tummennus: leveys px (90 px linssissä), B-kanavan huippu 128 + x
   chroma: [1, .917, .833],       // R/G/B-siirtymän osuus (Aave .3 / .275 / .25)
-  m: 20,                         // suodatusalueen reunus linssin ympärillä (px)
   k: 420, c: 30,                 // jousi: jäykkyys, vaimennus
   sw: {w: 44, h: 22, pw: 63.6, ph: 35.4, d: 17, inset: 3, travel: 24, track: [74, 21]},
   rng: {w: 44, h: 22, pw: 63.6, ph: 35.4, d: 6, track: 6, fat: .5},
@@ -10115,7 +10114,7 @@ function agFilter(A, lw, lh, bw, bh, d){
   const key = [lw, lh, bw, bh, d].map(v => Math.round(v * 2)).join(',');
   if(A.fkey === key) return;
   A.fkey = key;
-  const L = A.L, id = 'agf' + (++agSeq), fx = AG.m / bw, fy = AG.m / bh, fw = lw / bw, fh = lh / bh, s = 2 * d / bw;
+  const L = A.L, id = 'agf' + (++agSeq), fx = A.m / bw, fy = A.m / bh, fw = lw / bw, fh = lh / bh, s = 2 * d / bw;
   const reg = ' x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '"';
   const disp = (c, m) => '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + (s * AG.chroma[c]) + '" xChannelSelector="R" yChannelSelector="G"/>'
     + '<feColorMatrix type="matrix" values="' + m + '" result="d' + c + '"/>';
@@ -10132,12 +10131,13 @@ function agFilter(A, lw, lh, bw, bh, d){
   A.ref.style.filter = 'url(#' + id + ')';
 }
 // Linssin piirto: keskipiste (cx, cy), koko w x h, t = lasisuus 0..1 (valkoinen/levon pilleri häipyy, varjo tulee).
+// Suodin ja kartta tehdään KERRAN perusko'olle A.W0 x A.H0 (agStart); koko ja venymä vain transformilla -> ei uutta
+// suodinta joka kuvassa (se tökki iPhonella). Kopio skaalataan käänteisesti, jotta se pysyy oikealla paikallaan.
 function agDraw(A, cx, cy, w, h, t){
-  const m = AG.m, bw = w + 2 * m, bh = h + 2 * m, x0 = cx - w / 2 - m, y0 = cy - h / 2 - m, r = Math.min(w, h) / 2;
-  agFilter(A, w, h, bw, bh, A.d);
-  Object.assign(A.ref.style, {left: x0 + 'px', top: y0 + 'px', width: 2 * bw + 'px', height: 2 * bh + 'px',
-    clipPath: 'inset(' + 2 * m + 'px round ' + 2 * r + 'px)', opacity: t > .01 ? 1 : 0});
-  Object.assign(A.src.style, {left: -2 * x0 + 'px', top: -2 * y0 + 'px'});
+  const m = A.m, bw = A.W0 + 2 * m, bh = A.H0 + 2 * m, x0 = cx - bw / 2, y0 = cy - bh / 2, sx = w / A.W0, sy = h / A.H0, r = Math.min(w, h) / 2;
+  Object.assign(A.ref.style, {left: x0 + 'px', top: y0 + 'px', transform: 'scale(' + sx + ',' + sy + ')',
+    clipPath: 'inset(' + m + 'px round ' + (r / sx) + 'px / ' + (r / sy) + 'px)', opacity: t > .01 ? 1 : 0});
+  A.src.style.transform = 'translate(' + bw / 2 + 'px,' + bh / 2 + 'px) scale(' + 1 / sx + ',' + 1 / sy + ') translate(' + (-cx) + 'px,' + (-cy) + 'px)';
   const box = {left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px', width: w + 'px', height: h + 'px', borderRadius: r + 'px'};
   Object.assign(A.thumb.style, box, {opacity: A.kind === 'seg' ? 0 : 1 - t});
   Object.assign(A.shade.style, box, {opacity: t});
@@ -10155,13 +10155,15 @@ function agStop(){
   if(A.el) A.el.classList.remove('ag-press');
   if(A.ind) A.ind.style.opacity = '';
 }
-function agStart(kind, el, d){
+function agStart(kind, el, d, W0, H0){
   agStop();
-  const L = agLayer();
+  const L = agLayer(), m = Math.ceil(d) + 4;
   L.style.display = 'block'; L.dataset.kind = kind;
-  agA = {kind, el, L, d, ref: L.querySelector('.ag-ref'), src: L.querySelector('.ag-src'), thumb: L.querySelector('.ag-thumb'),
+  agA = {kind, el, L, d, m, W0, H0, ref: L.querySelector('.ag-ref'), src: L.querySelector('.ag-src'), thumb: L.querySelector('.ag-thumb'),
     shade: L.querySelector('.ag-shade'), dim: L.querySelector('.ag-dim'), t: {x: 0, v: 0}, last: performance.now(), fkey: ''};
   agA.src.innerHTML = '';
+  Object.assign(agA.ref.style, {width: W0 + 2 * m + 'px', height: H0 + 2 * m + 'px', opacity: 0});
+  agFilter(agA, W0, H0, W0 + 2 * m, H0 + 2 * m, d);
   return agA;
 }
 function agLoop(fn){
@@ -10175,7 +10177,7 @@ function agLoop(fn){
 function agSwitch(el, e){
   const S = AG.sw, tr = el.querySelector('.sw-track');
   if(!tr || !tr.offsetWidth) return;
-  const A = agStart('sw', el, S.d), on = el.getAttribute('aria-checked') === 'true';
+  const A = agStart('sw', el, S.d, S.pw, S.ph), on = el.getAttribute('aria-checked') === 'true';
   A.thumb.style.background = '#fff';
   const copy = document.createElement('div'); copy.className = 'ag-swcopy'; A.src.appendChild(copy);
   const tb = tr.getBoundingClientRect();
@@ -10201,7 +10203,7 @@ function agSwitch(el, e){
 // Liukusäädin: nupin paikka arvosta (natiivi input hoitaa vedon), lasi painalluksen ajan, kopio = ura + täyttö.
 function agRange(el){
   const R = AG.rng;
-  const A = agStart('rng', el, R.d);
+  const A = agStart('rng', el, R.d, R.pw, R.ph);
   A.thumb.style.background = '#fff';
   const track = document.createElement('div'), fill = document.createElement('div');
   track.className = 'ag-rtrack'; fill.className = 'ag-rfill'; A.src.append(track, fill);
@@ -10226,7 +10228,7 @@ function agRange(el){
 // Segmentti: valintapilleri jousella uuteen valintaan; matkalla siitä tulee isompi lasi, joka taittaa korostettua kopiota vaihtoehdoista.
 function agSeg(el, ind, sel){
   const x0 = parseFloat(ind.dataset.agx || sel.offsetLeft), w0 = parseFloat(ind.dataset.agw || sel.offsetWidth);
-  const A = agStart('seg', el, AG.seg.d);
+  const A = agStart('seg', el, AG.seg.d, sel.offsetWidth * AG.seg.gw, (el.clientHeight - 4) * AG.seg.gh);
   A.ind = ind; ind.classList.add('no-anim');
   const sb = el.getBoundingClientRect();
   const row = document.createElement('div'); row.className = 'ag-segcopy';

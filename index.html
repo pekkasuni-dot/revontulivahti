@@ -1707,6 +1707,16 @@
   #placeDlgIcons button[aria-checked="true"]{border-color:var(--aurora);box-shadow:inset 0 0 0 1px var(--aurora);
     background:color-mix(in srgb,var(--aurora) 12%,transparent)}
   #placeDlgIcons svg{color:#ffd54a}
+  /* Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena kuten Asetusten Reittiohjeet (Kysy | Apple | Google):
+     vihreä pilleri liukuu jousella (.seg-ind, segIndPlace), kuvake kunkin valinnan kohdalla. Valitun kuvake tumma vihreällä
+     pohjalla (kulta vihreällä huono kontrasti), P:n kirjain silloin vihreä. Vanha ruudukko kauppaversiolle (V111 pois). */
+  #placeDlgIcons.pl-ico-seg{position:relative;display:flex;width:100%;box-sizing:border-box;gap:0;margin-top:8px}
+  #placeDlgIcons.pl-ico-seg[hidden]{display:none}
+  #placeDlgIcons.pl-ico-seg button{flex:1 1 0;min-height:30px;padding:0;border:0;border-radius:999px;background:none;box-shadow:none;gap:0;z-index:1}
+  #placeDlgIcons.pl-ico-seg svg{transition:color .25s}
+  #placeDlgIcons.pl-ico-seg button[aria-checked="true"]{background:none;box-shadow:none}
+  #placeDlgIcons.pl-ico-seg button[aria-checked="true"] svg{color:var(--night)}
+  #placeDlgIcons.pl-ico-seg button[aria-checked="true"] svg [stroke="#14181f"]{stroke:var(--accent)}
   .pl-name .pl-ico{display:inline-block;vertical-align:-2px;margin-right:6px;color:#ffd54a}
   .pl-dlg-btns{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
   #placeDlgChoices{display:flex;flex-direction:column;gap:8px;margin-top:4px}
@@ -2633,7 +2643,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.594';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.595';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12106,8 +12116,12 @@ function openPlaceDlg({title, text, value, ok, danger, choices, onCancel, icon},
   placeDlg.icon = icon || null;
   const ic = $('placeDlgIcons');
   ic.hidden = !icon; ic.setAttribute('aria-label', t('places.icon'));
-  ic.innerHTML = icon ? AuroraCore.PLACE_ICONS.map(k => '<button type="button" role="radio" data-icon="' + k + '" aria-checked="'
-    + (k === icon) + '" aria-label="' + escHtml(t('places.icon.' + k)) + '">' + placeIconSvg(k, 26) + '</button>').join('') : '';   // 18.12.2026 (Pekka): vain kuvake, nimi ruudunlukijalle
+  const icSeg = V111.on();   // 21.12.2026 (Pekka, versio 1.1.1): segmenttivalitsin liukuvalla pillerillä
+  ic.classList.toggle('seg', icSeg); ic.classList.toggle('pl-ico-seg', icSeg);
+  segClear(ic);   // .seg-ind säilyy -> pilleri ei luo uutta ResizeObserveria joka avauksella
+  ic.insertAdjacentHTML('beforeend', icon ? AuroraCore.PLACE_ICONS.map(k => '<button type="button" role="radio" data-icon="' + k + '" aria-checked="'
+    + (k === icon) + '" aria-label="' + escHtml(t('places.icon.' + k)) + '">' + placeIconSvg(k, icSeg ? 20 : 26) + '</button>').join('') : '');   // 18.12.2026 (Pekka): vain kuvake, nimi ruudunlukijalle
+  if(icSeg && icon) segIndPlace(ic);
   const ch = $('placeDlgChoices');
   ch.hidden = !choices; $('placeDlgOk').hidden = !!choices; ch.innerHTML = '';
   for(const [val, label] of choices || []){
@@ -12134,7 +12148,8 @@ $('placeDlgIcons').addEventListener('click', e => {
   const b = e.target.closest('button[data-icon]');
   if(!b) return;
   placeDlg.icon = b.dataset.icon;
-  for(const x of $('placeDlgIcons').children) x.setAttribute('aria-checked', String(x === b));
+  for(const x of $('placeDlgIcons').querySelectorAll('button[data-icon]')) x.setAttribute('aria-checked', String(x === b));
+  if(V111.on()) segIndSync($('placeDlgIcons'), true);   // versio 1.1.1: pilleri liukuu jousella
   try{ haptic.selection(); }catch(err){}
 });
 $('placeDlgOk').addEventListener('click', placeDlgOk);

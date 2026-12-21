@@ -2398,7 +2398,7 @@ function guideClipSector(polys, lat0, lon0, a0, a1){
    ennen jakson alkua. Jaksot alkavat 30 min välein; alueelle oma selkein jakso (Paras aika, tuntinauha hylätty 15.12.2026).
    Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, models, est, head, areas, polys}
    tai {kind: 'loading' | 'nowindow'}. Alue: {lv, here, n, cloud (mediaanipilvisyys %, alueen keskiarvo), agree, mv (mallien alueen keskiarvot), km2, poly, best: {from, to},
-   driveMin, driveEst, target: {lat, lon}, moon: {up, events}}. Järjestys: lähtöpaikan alue ensin, sitten lyhin ajoaika, tasapelissä suurin. */
+   driveMin, driveEst, target: {lat, lon} (reitin päätepiste, kun reitti haettu), center: {lat, lon} (alueen sisäpiste, numeron paikka), moon: {up, events}}. Järjestys: lähtöpaikan alue ensin, sitten lyhin ajoaika, tasapelissä suurin. */
 /* Reitin kohde alueen tieltä (18.12.2026, Pekka: "reitti saa löytyä alueen sisälle tai alueen reunalle mistä vain"; KORVAA 15.12. säännön
    "kohde vähintään insideKm reunasta", joka vei kohteen tunturissa yli 5 km tiestä -> reitityspalvelu 404/2010). Sovellus hakee kokeilupisteiden
    lähimmän tien (OpenFreeMap) ja reitin; ensimmäinen onnistunut voittaa. poly = GeoJSON-renkaat [[lon, lat], ...] (ulkorengas + reiät). */
@@ -2422,6 +2422,33 @@ function guideGeoPolyKm(lat, lon, poly){
     best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
   }
   return best;
+}
+/* Reitti katkaistaan alueen rajalle (21.12.2026, Pekka: "reitti näytetään vain alueelle asti, se katkeaa rajalle"). path = [[lon, lat], ...]
+   lähtöpaikasta. Ensimmäinen kohta, jossa reitti ylittää alueen reunan (mikä tahansa rengas: lähtö on ulkona, joten ensimmäinen ylitys
+   vie alueelle). Palauttaa {c: polku rajalle asti, at: [lon, lat], f: osuus reitin pituudesta} tai null (alkaa alueelta / ei mene alueelle). */
+function guideRouteClipArea(path, poly){
+  if(!Array.isArray(path) || path.length < 2 || !poly || !poly.length) return null;
+  if(guideGeoInPoly(path[0][1], path[0][0], poly)) return null;
+  let total = 0;
+  for(let i = 1; i < path.length; i++) total += distKm(path[i - 1][1], path[i - 1][0], path[i][1], path[i][0]);
+  let run = 0;
+  for(let i = 1; i < path.length; i++){
+    const a = path[i - 1], b = path[i], dx = b[0] - a[0], dy = b[1] - a[1];
+    let tb = Infinity;
+    for(const r of poly) for(let k = 1; k < r.length; k++){
+      const p = r[k - 1], q = r[k], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
+      if(!den) continue;
+      const wx = p[0] - a[0], wy = p[1] - a[1], t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+      if(t >= 0 && t <= 1 && u >= 0 && u <= 1 && t < tb) tb = t;
+    }
+    const s = distKm(a[1], a[0], b[1], b[0]);
+    if(tb <= 1){
+      const at = [a[0] + dx * tb, a[1] + dy * tb];
+      return {c: path.slice(0, i).concat([at]), at, f: total > 0 ? (run + s * tb) / total : 1};
+    }
+    run += s;
+  }
+  return null;
 }
 // Kokeilupisteet: ulkoreunan pisteet lähtöpaikkaa lähimmästä alkaen, vähintään sepKm toisistaan (enintään n), lopuksi alueen oma kohde (fallback).
 function guideAreaRoadCands(area, lat, lon){
@@ -2528,7 +2555,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;
       areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, driveMin: Math.round(dMin), driveEst: dEst,
-        target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
+        target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }
     return areas;
   };
@@ -3120,7 +3147,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
+  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

@@ -2342,6 +2342,28 @@ const STATES = {
     await page.evaluate(() => { closeMenu(); openPlaceSave(66.5, 25.7); }); await page.waitForTimeout(300);
     await page.click('#placeDlgIcons [data-icon="fire"]'); await page.fill('#placeDlgInput', 'Nuotiopaikka');
   },
+  // Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena (?v111), pilleri liukuu valittuun kuvakkeeseen.
+  'paikka-kuvake-seg': async page => {
+    const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };
+    await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });
+    await page.evaluate(() => openPlaceSave(66.5, 25.7)); await page.waitForTimeout(400);
+    if(!await page.evaluate(() => $('placeDlgIcons').classList.contains('seg'))) fail('ei segmentti');
+    const pill = () => page.evaluate(() => {
+      const ind = document.querySelector('#placeDlgIcons .seg-ind'), sel = document.querySelector('#placeDlgIcons [aria-checked="true"]');
+      if(!ind || ind.hidden) return null;
+      const a = ind.getBoundingClientRect(), b = sel.getBoundingClientRect();
+      return {d: Math.abs((a.left + a.width / 2) - (b.left + b.width / 2)), w: a.width, bw: b.width, n: document.querySelectorAll('#placeDlgIcons .seg-ind').length};
+    });
+    let p = await pill(); if(!p || p.d > 1 || Math.abs(p.w - p.bw) > 1) fail('pilleri ei tähdessä ' + JSON.stringify(p));
+    await page.click('#placeDlgIcons [data-icon="parking"]'); await page.waitForTimeout(700);
+    p = await pill(); if(!p || p.d > 1) fail('pilleri ei P:ssä ' + JSON.stringify(p));
+    await page.click('#placeDlgCancel'); await page.waitForTimeout(200);
+    await page.evaluate(() => openPlaceSave(66.5, 25.7)); await page.waitForTimeout(400);
+    p = await pill(); if(!p || p.n !== 1 || p.d > 1) fail('uudelleenavaus ' + JSON.stringify(p));
+    await page.click('#placeDlgIcons [data-icon="fire"]'); await page.waitForTimeout(700);
+    await page.fill('#placeDlgInput', 'Nuotiopaikka');
+    console.log('paikka-kuvake-seg: OK');
+  },
   // Kartta ja lista neljällä kuvakkeella (kuvaa varten).
   'paikka-kuvake-kartta': async page => {
     await page.evaluate(() => {
@@ -4848,7 +4870,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['herkkyys-valitsin']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['herkkyys-valitsin', 'paikka-kuvake-seg']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

@@ -2398,7 +2398,7 @@ function guideClipSector(polys, lat0, lon0, a0, a1){
    ennen jakson alkua. Jaksot alkavat 30 min välein; alueelle oma selkein jakso (Paras aika, tuntinauha hylätty 15.12.2026).
    Palauttaa {kind: 'ok', mode: 'areas', win, limit, watch, cloudMax, models, est, head, areas, polys}
    tai {kind: 'loading' | 'nowindow'}. Alue: {lv, here, n, cloud (mediaanipilvisyys %, alueen keskiarvo), agree, mv (mallien alueen keskiarvot), km2, poly, best: {from, to},
-   driveMin, driveEst, target: {lat, lon}, moon: {up, events}}. Järjestys: lähtöpaikan alue ensin, sitten lyhin ajoaika, tasapelissä suurin. */
+   driveMin, driveEst, target: {lat, lon} (reitin päätepiste, kun reitti haettu), center: {lat, lon} (alueen sisäpiste, numeron paikka), moon: {up, events}}. Järjestys: lähtöpaikan alue ensin, sitten lyhin ajoaika, tasapelissä suurin. */
 /* Reitin kohde alueen tieltä (18.12.2026, Pekka: "reitti saa löytyä alueen sisälle tai alueen reunalle mistä vain"; KORVAA 15.12. säännön
    "kohde vähintään insideKm reunasta", joka vei kohteen tunturissa yli 5 km tiestä -> reitityspalvelu 404/2010). Sovellus hakee kokeilupisteiden
    lähimmän tien (OpenFreeMap) ja reitin; ensimmäinen onnistunut voittaa. poly = GeoJSON-renkaat [[lon, lat], ...] (ulkorengas + reiät). */
@@ -2555,7 +2555,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;
       areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, driveMin: Math.round(dMin), driveEst: dEst,
-        target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
+        target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }
     return areas;
   };

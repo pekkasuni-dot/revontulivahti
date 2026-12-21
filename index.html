@@ -853,6 +853,10 @@
   .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
   .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
   .gd-mk.sel::before{border-color:#F4F7FF}
+  /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
+  .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
+  .gd-mk.gd-ctr::before{border-radius:50%;transform:none}
+  .gd-mk.gd-ctr.sel{--d:30px;font-size:14px;opacity:1}
   .gd-mk .gd-own{position:absolute;right:-7px;top:-7px;filter:drop-shadow(0 0 1.5px #000)}
   .gd-origin{width:22px;height:22px;pointer-events:none}
   .gd-origin i{display:block;width:14px;height:14px;margin:4px;transform:rotate(45deg);background:var(--night);border:3px solid #F4F7FF;box-shadow:0 2px 6px rgba(0,0,0,.5);box-sizing:border-box;border-radius:2px}
@@ -2629,7 +2633,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.592';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.593';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10931,7 +10935,23 @@ function guideMarkersDraw(hidden){
     el.setAttribute('aria-label', (c.num || i + 1) + ': ' + guidePlaceName(c));
     el.innerHTML = '<span>' + (c.num || i + 1) + '</span>' + (c.kind === 'own' ? GUIDE_STAR : '');
     el.addEventListener('click', ev => { ev.stopPropagation(); guideSelect(i); haptic.selection(); });   // ei valitse pistettä kartalta
-    guide.markers.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([c.lon, c.lat]).addTo(map));
+    const mk = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([c.lon, c.lat]).addTo(map);
+    mk.rvPlace = c; guide.markers.push(mk);
+  });
+  guideAreaMarkersPlace();
+}
+/* Pilvianalyysin numerot (Pekka 21.12.2026): valitun alueen numero neulana reitin päätepisteessä alueen reunalla; muiden alueiden numero
+   pienenä himmeänä kiekkona alueen sisällä (center), koska niihin ei piirretä reittiä. Sama numero ei näy kahdesti. */
+function guideAreaMarkersPlace(){
+  const r = guide.res;
+  if(!r || r.mode !== 'areas') return;
+  guide.markers.forEach((m, k) => {
+    const c = m.rvPlace; if(!c || c.kind !== 'area') return;
+    const sel = k === guide.sel, el = m.getElement(), ctr = c.area.center || c.area.target;
+    const pin = sel && !c.area.here && c.route && c.route.c;
+    el.classList.toggle('gd-ctr', !pin);
+    m.setOffset(pin ? [0, 0] : [0, el.classList.contains('sel') ? 16 : 12]);   // kiekon keskipiste alueen sisäpisteeseen (anchor bottom, puolet korkeudesta)
+    m.setLngLat(pin ? [c.lon, c.lat] : [ctr.lon, ctr.lat]);
   });
 }
 /* Kokeilukerros (päätös 146): aluekartta = aluetason lohkot luokittain (Hyvä / Kohtalainen / Heikko). Arvot analyysin tuloksesta (r.blocks).
@@ -11226,6 +11246,7 @@ function guideSelect(i, o = {}){
   $('guidePos').textContent = (i + 1) + ' / ' + n;
   $('guidePrev').disabled = i === 0; $('guideNext').disabled = i === n - 1;
   guide.markers.forEach((m, k) => { const el = m.getElement(); el.classList.toggle('sel', k === i); el.style.zIndex = k === i ? '3' : ''; });
+  guideAreaMarkersPlace();
   let row = null;
   for(const it of document.querySelectorAll('#guideReport .gd-item')){
     const on = it.dataset.list === 'places' && +it.dataset.i === i;
@@ -11507,28 +11528,37 @@ async function guideAreaRouteGet(r, a){
     if(!rt && log.length > n && !/^(422|404|400)\b/.test(log[log.length - 1])) soft = true;   // muu kuin "ei reittiä" -> ei pudoteta aluetta
     return rt;
   };
-  // 21.12.2026 (Pekka: reitti ei yltänyt alueelle): ensin tiet alueen sisällä, vasta sitten reunan ulkopuolella (enintään edgeKm) olevat.
+  /* Reitti alueen reunalle (Pekka 21.12.2026): kelpaa vain tie, joka koskee alueeseen (reitti tulee alueelle); reitti päättyy kohtaan, jossa
+     se ensimmäisen kerran tulee alueelle (AuroraCore.guideRouteClipArea), ja ajoaika haetaan reitityspalvelulta juuri siihen kohtaan.
+     Tie reunan ulkopuolella (enintään edgeKm) kokeillaan vasta alueen sisäisten jälkeen, ja sekin kelpaa vain, jos reitti tulee alueelle. */
   const edge = [];
   const tryRoad = async (road) => {
     if(tried.some(q => AuroraCore.distKm(q.lat, q.lon, road.lat, road.lon) < 1)) return null;
     tried.push(road);
     const to = [road.lon, road.lat];
-    let rt = await get([o, to]);
+    let from = o, rt = await get([o, to]);
     if(!rt){
       if(!r.originRoadP) r.originRoadP = nearestRoad(r.origin.lat, r.origin.lon);
       const so = await r.originRoadP;
-      if(so) rt = await get([[so.lon, so.lat], to]);
+      if(so){ from = [so.lon, so.lat]; rt = await get([from, to]); }
     }
     if(!rt) return null;
-    // Reitti katkaistaan alueen rajalle (Pekka 21.12.2026): viiva, neula ja Navigoi rajan kohtaan tiellä, ajoaika ja matka samassa suhteessa.
     const cut = AuroraCore.guideRouteClipArea(rt.c, a.poly);
-    if(cut){
-      rt = {...rt, c: cut.c, cut: true};
-      if(rt.min != null) rt.min = Math.max(1, Math.round(rt.min * cut.f));
-      if(rt.km != null) rt.km = Math.round(rt.km * cut.f * 10) / 10;
-      return {rt, to: {lat: +cut.at[1].toFixed(5), lon: +cut.at[0].toFixed(5)}};
+    if(!cut){
+      // Lähtö on jo alueen ääriviivan sisällä (alueen hilaraja ja pehmennetty ääriviiva eroavat hieman): reitti sellaisenaan.
+      if(AuroraCore.guideGeoInPoly(rt.c[0][1], rt.c[0][0], a.poly)) return {rt, to: {lat: +road.lat.toFixed(5), lon: +road.lon.toFixed(5)}};
+      return null;   // tie ei koske alueeseen
     }
-    return {rt, to: {lat: +road.lat.toFixed(5), lon: +road.lon.toFixed(5)}};
+    const at = [+cut.at[0].toFixed(5), +cut.at[1].toFixed(5)];
+    // Ajoaika reunan kohtaan: oma haku sinne; jos se epäonnistuu, alkuperäisen reitin aika samassa suhteessa kuin katkaistu pituus.
+    let edgeRt = await guideRouteGet([from, at], []);
+    if(edgeRt){
+      const c2 = AuroraCore.guideRouteClipArea(edgeRt.c, a.poly);
+      edgeRt = {...edgeRt, c: c2 ? c2.c : edgeRt.c.concat([at]), edge: true};
+    } else {
+      edgeRt = {...rt, c: cut.c, edge: true, min: rt.min != null ? Math.max(1, Math.round(rt.min * cut.f)) : rt.min, km: rt.km != null ? Math.round(rt.km * cut.f * 10) / 10 : rt.km};
+    }
+    return {rt: edgeRt, to: {lat: at[1], lon: at[0]}};
   };
   for(const c of cands){
     const road = await nearestRoad(c.lat, c.lon, {always: true});
@@ -11630,6 +11660,7 @@ function guideAreaRoute(i){
     c.route = rt || false;
     if(rt){ c.area.target = g.to; c.lat = g.to.lat; c.lon = g.to.lon; }
     if(guide.res !== r) return;
+    guideAreaMarkersPlace();
     if(rt && rt.min != null) c.routeMin = rt.min;
     guideAreasDraw();
     if(guide.open && guide.mode === 'results'){ renderGuideReport(); guideSelect(guide.sel, {map: false, scroll: false}); }

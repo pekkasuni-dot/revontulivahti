@@ -82,7 +82,7 @@ async function napautusKysely(page, mode){
   const msgShown = () => page.evaluate(() => !$('msg').hidden && /hälytys|Revontul|testi/i.test($('msg').textContent));
   const data = o => ({aid: (o.kind || 'now') + '-' + (o.cell || '313_205') + '-' + o.id, kind: o.kind || 'now', cell: o.cell || '313_205', view: 'now',
     sentAt: new Date(Date.now() - (o.ageMin || 0) * 60e3).toISOString(), sig: 'x',
-    r_pct: '62', r_at: new Date(Date.now() - (o.ageMin || 0) * 60e3 + 45 * 60e3).toISOString(), r_cloud: '20', r_ok: '2', r_avail: '3',
+    r_pct: '62', r_pcc: '88', r_at: new Date(Date.now() - (o.ageMin || 0) * 60e3 + 45 * 60e3).toISOString(), r_cloud: '20', r_ok: '2', r_avail: '3',
     r_bz: '-0.6', r_bzm: '-6.4', r_bt: '8.2', r_kp: '3.7',   // päätös 63: bzm (10 min) näytetään, bz (minuutti) ei
     title: 'Revontulia nyt (testi)', body: 'Pitkä ilmoitusteksti, jota ei saa näyttää ikkunassa.', ...(o.survey ? {survey: '1'} : {})});
   const noAnswer = aid => page.evaluate(aid => { const x = fb.inbox.find(y => y.aid === aid); return !x || !('answer' in x || 'sent' in x || 'asked' in x); }, aid);
@@ -97,7 +97,7 @@ async function napautusKysely(page, mode){
     if(await openAid() !== 'now-313_205-2000-01-01') fail('väärä hälytys ikkunassa');
     if(!await noInfo()) fail('infoikkuna avautui (päätös 60)');
     const lk = await rep();
-    if(!lk || !lk.includes('62') || !lk.includes('3,7')) fail('raportin luvut puuttuvat: ' + lk);
+    if(!lk || !lk.includes('88') || !lk.includes('3,7')) fail('raportin luvut puuttuvat: ' + lk);
     await noAsk();
     const foc = await page.evaluate(() => { const a = document.activeElement; return a && a !== document.body && a.matches(':focus-visible') ? a.id || a.className : ''; });
     if(foc) fail('kohdistuskehys näkyy: ' + foc);
@@ -146,7 +146,8 @@ async function napautusKysely(page, mode){
   if(!await open() || await openAid() !== 'now-313_205-a') fail('raportti ei avautunut napautuksesta: ' + await openAid());
   await noAsk();
   const list = await rep();
-  for(const want of ['62', '20', 'Bz (10 min)−6,4 nT', '8,2 nT', '3,7']) if(!list.includes(want)) fail('raportista puuttuu ' + want + ': ' + list);
+  // Päätös 177: V11 (Dev-oletus) näyttää kalibroidun r_pcc:n ja Nyt-herkkyyden ilman prosenttia.
+  for(const want of ['88', '20', 'Bz (10 min)−6,4 nT', '8,2 nT', '3,7']) if(!list.includes(want)) fail('raportista puuttuu ' + want + ': ' + list);
   if(!list.includes('Säämallit2/3 ennustaa selkeää')) fail('Säämallit-rivi puuttuu (päätös 120 kohta 12): ' + list);
   if(list.includes('0,6')) fail('minuuttiarvo näkyy raportissa: ' + list);
   // 21.11.2026: kaikki arvorivit aina samassa järjestyksessä; puuttuva arvo "–" (tässä r_south puuttuu viestistä).
@@ -155,7 +156,9 @@ async function napautusKysely(page, mode){
   if(!list.includes('Bz etelässä–')) fail('puuttuva Bz etelässä ei viivana: ' + list);
   // Päätös 63: korostus vain Mahdollisuus- ja Bz-rivillä käyttäjän luokan mukaan, yhtenäinen palkki, ei lihavointia.
   const hlOf = () => page.evaluate(() => [...document.querySelectorAll('#alertReportList dt.as-hi')].map(x => x.textContent).join('|'));
-  if(await hlOf() !== 'Mahdollisuus|Bz (10 min)') fail('korostus (Herkkä, 62 % / −6,4 nT): ' + await hlOf());
+  // Päätös 177: versiossa 1.1 (V11) Mahdollisuus-riviä ei korosteta (rajat NOAA:n asteikolla, rivi kalibroitu).
+  const v11 = await page.evaluate(() => V11.on()), hx = w => v11 ? w.replace('Mahdollisuus|', '') : w;
+  if(await hlOf() !== hx('Mahdollisuus|Bz (10 min)')) fail('korostus (Herkkä, 62 % / −6,4 nT): ' + await hlOf());
   const bar = await page.evaluate(() => { const dt = document.querySelector('#alertReportList dt.as-hi'), dd = dt.nextElementSibling,
     a = dt.getBoundingClientRect(), b = dd.getBoundingClientRect();
     return {gap: Math.round((b.left - a.right) * 10) / 10, top: Math.round(a.top - b.top), h: Math.round(a.height - b.height),
@@ -168,7 +171,7 @@ async function napautusKysely(page, mode){
     ['h', {pct: 8, bzm: -1.6}, B], ['h', {pct: 12, bzm: -1.0}, 'Mahdollisuus|' + B], ['n', {pct: 24, bzm: -2.1}, ''],
     ['h', {pct: 8, bz: -0.3, bzm: -1.2}, B], ['h', {pct: 8, bz: -5.0}, '']];
   for(const [lv, r, want] of hcases){ const got = await hlCase(lv, {...r, cloud: 20, ok: 2, avail: 3, bt: 6.3, kp: 2.7, south: 17});
-    if(got !== want) fail('korostus ' + lv + ' ' + JSON.stringify(r) + ': ' + got + ' != ' + want); }
+    if(got !== hx(want)) fail('korostus ' + lv + ' ' + JSON.stringify(r) + ': ' + got + ' != ' + want); }
   await hlCase('h', {pct: 18, bzm: -2.9, cloud: 20, ok: 2, avail: 3, bt: 6.3, kp: 2.7, south: 17});
   await page.screenshot({path: page.__shot ? page.__shot('korostus') : undefined}).catch(() => {});
   // 21.11.2026: raportissa EI takaisin-nuolta, ja otsikko näkyy kokonaan kaikilla kielillä (ei nuolen tai i-napin alla).
@@ -263,14 +266,14 @@ async function napautusKysely(page, mode){
   if(await removed() !== 'n-a') fail('nähty sivu 1 ei poistanut ilmoitusta: ' + await removed());
   await next('#asNext'); await page.waitForTimeout(150);
   tb = await tabs();
-  if(tb.idx !== 1 || tb.pos !== '2 / 4' || !tb.list.startsWith('KohdeKilpisjärvi, Saana') || !tb.list.includes('62') || tb.list.includes('Helsinki') || tb.ask)
+  if(tb.idx !== 1 || tb.pos !== '2 / 4' || !tb.list.startsWith('KohdeKilpisjärvi, Saana') || !tb.list.includes('88') || tb.list.includes('Helsinki') || tb.ask)
     fail('sivu 2 (toinen ruutu, kaksi nimeä) ' + JSON.stringify(tb));
   await checkFit('sivu 2');
   if(await removed() !== 'n-a,n-k') fail('sivu 2 ei poistanut: ' + await removed());
   await next('#asNext'); await page.waitForTimeout(150);
   tb = await tabs();
   // Vanha hälytys (150 min, ehdot eivät enää päde): sivu näkyy lähetyshetken luvuilla, ei kyselyä (päätös 73).
-  if(tb.idx !== 2 || tb.pos !== '3 / 4' || tb.ask || !tb.list.includes('62')) fail('sivu 3 (vanha) ' + JSON.stringify(tb));
+  if(tb.idx !== 2 || tb.pos !== '3 / 4' || tb.ask || !tb.list.includes('88')) fail('sivu 3 (vanha) ' + JSON.stringify(tb));
   // Pieni näyttö (360 x 640): raportti peittää lähes koko kartan -> keskitystä ei voi mitata, vain että siirto tehtiin.
   if(await page.evaluate(() => innerHeight - $('alertSurvey').offsetHeight >= 200)) await checkFit('sivu 3');
   else await page.waitForFunction(n => (fb.focusN || 0) >= n, focusWant, {timeout: 5000}).catch(() => fail('sivu 3: kartta ei siirtynyt'));
@@ -313,7 +316,7 @@ async function napautusKysely(page, mode){
   await tap((d => { delete d.r_bz; delete d.r_bzm; delete d.r_bt; return d; })(data({id: 'z'}))); await page.waitForTimeout(1500);
   const lz = await rep();
   // Päätös 63 täydennys: vanha hälytys ilman keskiarvoa -> Bz (10 min) "–" ilman korostusta
-  if(!lz || !lz.includes('Bz (10 min)–') || (await hlOf()).includes('Bz') || !lz.includes('Bt–') || !lz.includes('62') || await page.evaluate(() => fb.tabs.length !== 1 || !$('alertReportTabs').hidden)) fail('Bz puuttuu / yksi sivu: ' + lz);
+  if(!lz || !lz.includes('Bz (10 min)–') || (await hlOf()).includes('Bz') || !lz.includes('Bt–') || !lz.includes('88') || await page.evaluate(() => fb.tabs.length !== 1 || !$('alertReportTabs').hidden)) fail('Bz puuttuu / yksi sivu: ' + lz);
   await page.click('#alertSurveyClose'); await page.waitForTimeout(300);
   // Android: ilmoitus sovelluksen ollessa auki ei näytä tekstiä (#msg)
   await page.evaluate(d => window.__pushEmit('notificationReceived', {notification: {title: d.title, body: d.body, data: d}}), data({id: 'r'}));
@@ -3741,10 +3744,10 @@ const STATES = {
       ends: document.querySelector('#alertsBody .al-sens-ends').textContent, reset: !!document.querySelector('[data-alert="__sensReset"]'),
       sens: {...alerts.sens}, topics: alerts.topics.slice().sort()}));
     let u = await ui();
-    if(u.vals.join('|') !== 'Herkkä · 12 %|Herkkä · −1,0 nT') fail('oletus ' + JSON.stringify(u.vals));
+    if(u.vals.join('|') !== 'Herkkä|Herkkä · −1,0 nT') fail('oletus ' + JSON.stringify(u.vals));
     if(u.h.some(h => h < 44)) fail('kosketusalue ' + u.h);
     if(u.ends !== 'Enemmän hälytyksiäVain selvät' || u.reset) fail('selite/palautus ' + JSON.stringify(u));
-    if(!u.aria[0].includes('Herkkä') || !u.aria[0].includes('12')) fail('aria ' + u.aria[0]);
+    if(!u.aria[0].includes('Herkkä') || u.aria[0].includes('12')) fail('aria ' + u.aria[0]);
     if(u.topics.length !== 12) fail('Herkkä: 6 aihetta paikkaa kohti, 2 paikkaa ' + u.topics.length);
     await page.screenshot({path: page.__shot ? page.__shot('oletus') : undefined}).catch(() => {});
     // Veto: Nyt keskelle (kevyt valinta), Bz ääripäähän (selvempi isku); tallennus vasta change-tapahtumasta
@@ -3754,7 +3757,7 @@ const STATES = {
       if(fin) r.dispatchEvent(new Event('change', {bubbles: true})); }, [k, v, fin]);
     await slide('now', 1, false);
     u = await ui();
-    if(u.vals[0] !== 'Normaali · 25 %' || u.sens.now !== 'h') fail('veto ' + JSON.stringify(u));
+    if(u.vals[0] !== 'Normaali' || u.sens.now !== 'h') fail('veto ' + JSON.stringify(u));
     await slide('now', 1, false);   // sama porras: ei uutta palautetta
     const hap1 = await page.evaluate(() => window.__hap.slice());
     if(hap1.filter(x => x === 'selectionChanged').length !== 1 || hap1.includes('impact')) fail('haptiikka portaalla ' + hap1);
@@ -3763,7 +3766,7 @@ const STATES = {
     u = await ui();
     const hap2 = await page.evaluate(() => window.__hap.slice());
     if(!hap2.includes('impact')) fail('ääripään isku puuttuu ' + hap2);
-    if(u.sens.now !== 'n' || u.sens.bz !== 'v' || u.vals.join('|') !== 'Normaali · 25 %|Varma · −3,5 nT' || !u.reset) fail('tallennus ' + JSON.stringify(u));
+    if(u.sens.now !== 'n' || u.sens.bz !== 'v' || u.vals.join('|') !== 'Normaali|Varma · −3,5 nT' || !u.reset) fail('tallennus ' + JSON.stringify(u));
     const want = ['now_n', 'now_v', 'bz_v'];
     if(u.topics.length !== 6 || !u.topics.every(x => want.some(w => x.endsWith(w)))) fail('aiheet ' + JSON.stringify(u.topics));
     const st = await page.evaluate(() => JSON.parse(localStorage.getItem('cap-pref:rv-alerts')).sens);
@@ -3803,7 +3806,7 @@ const STATES = {
     if(u.sliders) fail('liukusäätimiä yhä ' + u.sliders);
     if(u.labels[0] !== 'Herkkyys' || u.labels[1] !== 'Paikat') fail('järjestys ' + JSON.stringify(u.labels));
     if(u.btns.some(b => b !== 'Herkkä|Normaali|Varma')) fail('valinnat ' + JSON.stringify(u.btns));
-    if(u.vals.join('|') !== '12 %|−1,0 nT' || u.sel.join('|') !== 'Herkkä|Herkkä' || u.reset) fail('oletus ' + JSON.stringify(u));
+    if(u.vals.join('|') !== '|−1,0 nT' || u.sel.join('|') !== 'Herkkä|Herkkä' || u.reset) fail('oletus ' + JSON.stringify(u));
     if(u.ind.some(d => d > 1)) fail('pilleri ei valinnan kohdalla ' + u.ind);
     if(u.topics.length !== 12) fail('Herkkä: 12 aihetta ' + u.topics.length);
     await page.screenshot({path: page.__shot ? page.__shot('oletus') : undefined}).catch(() => {});
@@ -3815,7 +3818,7 @@ const STATES = {
     const hap = await page.evaluate(() => window.__hap.slice());
     if(!kept) fail('pilleri luotiin uudelleen (ei liu\'u)');
     if(hap.length < 2) fail('haptiikka ' + hap);
-    if(u.sens.now !== 'n' || u.sens.bz !== 'v' || u.vals.join('|') !== '25 %|−3,5 nT' || u.sel.join('|') !== 'Normaali|Varma' || !u.reset) fail('valinta ' + JSON.stringify(u));
+    if(u.sens.now !== 'n' || u.sens.bz !== 'v' || u.vals.join('|') !== '|−3,5 nT' || u.sel.join('|') !== 'Normaali|Varma' || !u.reset) fail('valinta ' + JSON.stringify(u));
     if(u.ind.some(d => d > 1)) fail('pilleri ei uuden valinnan kohdalla ' + u.ind);
     const want = ['now_n', 'now_v', 'bz_v'];
     if(u.topics.length !== 6 || !u.topics.every(x => want.some(w => x.endsWith(w)))) fail('aiheet ' + JSON.stringify(u.topics));

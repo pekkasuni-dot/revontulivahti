@@ -2629,7 +2629,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.590';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.591';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12440,11 +12440,16 @@ $('alertsSwitch').addEventListener('click', () => { if($('alertsSwitch').getAttr
 const SENS_UI = ['now', 'bz'];
 function sensValue(trig, lv){
   const S = AuroraCore.ALERT_SENS;
+  // Päätös 177 (versio 1.1): Nyt-rajat 12/25/40 ovat NOAA:n asteikolla, sovellus näyttää kalibroitua lukua -> ei prosenttia
+  // (vain luokan nimi), kunnes rajat määritellään kalibroidulle asteikolle. Palvelin voi silloin muuttaa rajoja ilman käännöstä.
+  if(trig === 'now' && V11.on()) return '';
   if(trig === 'now') return LANG === 'fi' ? S.now[lv] + '\u00a0%' : S.now[lv] + '%';
   return fmtNum(S.bz[lv], 1) + '\u00a0nT';
 }
-function sensText(trig, lv){ return t('alerts.sens.' + lv) + ' · ' + sensValue(trig, lv); }
-function sensAria(trig, lv){ return t('alerts.sens.aria', {name: t('alerts.sens.' + trig), level: t('alerts.sens.' + lv), value: sensValue(trig, lv)}); }
+function sensText(trig, lv){ const v = sensValue(trig, lv); return t('alerts.sens.' + lv) + (v ? ' · ' + v : ''); }
+function sensAria(trig, lv){ const v = sensValue(trig, lv);
+  return v ? t('alerts.sens.aria', {name: t('alerts.sens.' + trig), level: t('alerts.sens.' + lv), value: v})
+    : t('alerts.sens.' + trig) + ': ' + t('alerts.sens.' + lv); }
 function alertsSensHTML(){
   const L = AuroraCore.ALERT_SENS.levels;
   let h = '<div class="set-label">' + escHtml(t('alerts.sens.title')) + '</div>';
@@ -12476,7 +12481,7 @@ function alertsSensBox(){
         + '<span class="al-sens-val" id="sensVal_' + trig + '" aria-hidden="true"></span></div>'
         + '<div class="seg is-locseg al-sens-seg" role="radiogroup" data-sens-seg="' + trig + '" aria-label="' + escHtml(t('alerts.sens.' + trig)) + '">'
         + L.map(lv => '<button type="button" role="radio" data-sens-lv="' + lv + '" aria-label="'
-          + escHtml(t('alerts.sens.' + lv) + ', ' + sensValue(trig, lv)) + '">' + escHtml(t('alerts.sens.' + lv)) + '</button>').join('')
+          + escHtml(sensValue(trig, lv) ? t('alerts.sens.' + lv) + ', ' + sensValue(trig, lv) : t('alerts.sens.' + lv)) + '">' + escHtml(t('alerts.sens.' + lv)) + '</button>').join('')
         + '</div></div>';
     }
     h += '<p class="al-note">' + escHtml(t('alerts.sens.note')) + '</p>'
@@ -12574,7 +12579,7 @@ async function fbGetJSON(k){ try{ const r = await PLACES_STORE.get(k); return r 
 function fbReport(d){
   if(!d || d.r_pct == null) return null;
   const n = k => d['r_' + k] != null && d['r_' + k] !== '' && Number.isFinite(+d['r_' + k]) ? +d['r_' + k] : null;
-  return {pct: n('pct'), at: d.r_at || null, cloud: n('cloud'), ok: n('ok'), avail: n('avail'), bz: n('bz'), bzm: n('bzm'), bt: n('bt'), kp: n('kp'),
+  return {pct: n('pct'), pcc: n('pcc'), at: d.r_at || null, cloud: n('cloud'), ok: n('ok'), avail: n('avail'), bz: n('bz'), bzm: n('bzm'), bt: n('bt'), kp: n('kp'),
     south: n('south'), lv: AuroraCore.ALERT_SENS.levels.includes(d.r_lv) ? d.r_lv : null, sentAt: d.sentAt || null};
 }
 // Hälytyksen data (FCM data: kind, cell, sentAt, aid, sig, r_*) postilaatikkoon. Palauttaa rivin tai null.
@@ -12746,13 +12751,16 @@ function fbRenderReport(r, pg){
   $('alertReportSent').textContent = sent ? t('alert.report.sent', {time: fmtClock(sent)}) : '';
   // Päätös 63: hillitty korostus (yhtenäinen palkki) Mahdollisuus- ja Bz-riville, kun arvo ylittää käyttäjän NYKYISEN
   // herkkyysluokan rajan (alertSens: ilmaisversio tai ei valintaa -> Herkkä). Muita rivejä ei korosteta.
-  const hl = AuroraCore.alertReportHighlight(r, alertSens());
+  // Päätös 177 (21.12.2026, versio 1.1): Mahdollisuus = palvelimen kalibroitu pcc (sama asteikko kuin Nyt-välilehti); vanha
+  // hälytys ilman pcc:tä -> "–" (r.pct on NOAA:n asteikolla). Ei korostusta, koska rajat 12/25/40 ovat NOAA:n asteikolla.
+  const hl = AuroraCore.alertReportHighlight(r, alertSens()), v11 = V11.on();
+  if(v11) hl.pct = false;
   // 21.11.2026 (Pekan päätös): kaikki arvorivit AINA samassa järjestyksessä; puuttuva arvo "–" (vanha hälytys, ei dataa).
   // Vain Kohde jää pois, jos ruudussa ei ole omaa paikkaa. Bz (10 min): päätös 63 täydennys, minuuttiarvoa ei näytetä.
   const D = '–', or = v => v == null ? D : v;
   const rows = [
     ['alert.report.place', pg && pg.name ? pg.name : null],   // päätös 60: sivun oma kohde
-    ['alert.report.vis', or(pct(r.pct)), hl.pct],
+    ['alert.report.vis', or(pct(v11 ? r.pcc : r.pct)), hl.pct],
     ['alert.report.at', r.at ? fmtClock(new Date(r.at)) : D],
     ['alert.report.cloud', or(pct(r.cloud))],
     // Päätös 120 kohta 12 (18.12.2026): Säämallit-rivi takaisin lisätietona (päätös 74 poisti sen); ok = selkeää ennustavat

@@ -255,3 +255,20 @@ test('skannauksen pilviaukot (18.12.2026): todelliset selkeät alueet, myös pie
   const half = A.guideClipSector([sq], ROV.lat, ROV.lon, 0, 90)[0][0];
   assert.ok(half.every(q => q[0] >= ROV.lon - 1e-4) && half.some(q => q[0] > ROV.lon + 0.15), 'neliö ' + JSON.stringify(half));
 });
+
+test('reitti katkeaa alueen rajalle (21.12.2026)', () => {
+  const C = A;
+  const sq = [[[25, 68], [26, 68], [26, 69], [25, 69], [25, 68]]];
+  // lähtö idässä, reitti kulkee alueen läpi länteen: katkeaa rajalle lon 26
+  const cut = C.guideRouteClipArea([[27, 68.5], [26.5, 68.5], [25.5, 68.5], [25.2, 68.6]], sq);
+  assert.ok(cut);
+  assert.equal(cut.c.length, 3);
+  assert.ok(Math.abs(cut.at[0] - 26) < 1e-9 && Math.abs(cut.at[1] - 68.5) < 1e-9);
+  assert.ok(cut.f > 0.4 && cut.f < 0.6, String(cut.f));
+  // ei mene alueelle -> null; alkaa alueelta -> null
+  assert.equal(C.guideRouteClipArea([[27, 68.5], [26.2, 68.5]], sq), null);
+  assert.equal(C.guideRouteClipArea([[25.5, 68.5], [27, 68.5]], sq), null);
+  // reikä: ensimmäinen ylitys on ulkoreuna
+  const holed = [sq[0], [[25.3, 68.3], [25.7, 68.3], [25.7, 68.7], [25.3, 68.7], [25.3, 68.3]]];
+  assert.ok(Math.abs(C.guideRouteClipArea([[27, 68.5], [25.5, 68.5]], holed).at[0] - 26) < 1e-9);
+});

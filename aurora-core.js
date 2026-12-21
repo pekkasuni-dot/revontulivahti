@@ -2423,6 +2423,33 @@ function guideGeoPolyKm(lat, lon, poly){
   }
   return best;
 }
+/* Reitti katkaistaan alueen rajalle (21.12.2026, Pekka: "reitti näytetään vain alueelle asti, se katkeaa rajalle"). path = [[lon, lat], ...]
+   lähtöpaikasta. Ensimmäinen kohta, jossa reitti ylittää alueen reunan (mikä tahansa rengas: lähtö on ulkona, joten ensimmäinen ylitys
+   vie alueelle). Palauttaa {c: polku rajalle asti, at: [lon, lat], f: osuus reitin pituudesta} tai null (alkaa alueelta / ei mene alueelle). */
+function guideRouteClipArea(path, poly){
+  if(!Array.isArray(path) || path.length < 2 || !poly || !poly.length) return null;
+  if(guideGeoInPoly(path[0][1], path[0][0], poly)) return null;
+  let total = 0;
+  for(let i = 1; i < path.length; i++) total += distKm(path[i - 1][1], path[i - 1][0], path[i][1], path[i][0]);
+  let run = 0;
+  for(let i = 1; i < path.length; i++){
+    const a = path[i - 1], b = path[i], dx = b[0] - a[0], dy = b[1] - a[1];
+    let tb = Infinity;
+    for(const r of poly) for(let k = 1; k < r.length; k++){
+      const p = r[k - 1], q = r[k], ex = q[0] - p[0], ey = q[1] - p[1], den = dx * ey - dy * ex;
+      if(!den) continue;
+      const wx = p[0] - a[0], wy = p[1] - a[1], t = (wx * ey - wy * ex) / den, u = (wx * dy - wy * dx) / den;
+      if(t >= 0 && t <= 1 && u >= 0 && u <= 1 && t < tb) tb = t;
+    }
+    const s = distKm(a[1], a[0], b[1], b[0]);
+    if(tb <= 1){
+      const at = [a[0] + dx * tb, a[1] + dy * tb];
+      return {c: path.slice(0, i).concat([at]), at, f: total > 0 ? (run + s * tb) / total : 1};
+    }
+    run += s;
+  }
+  return null;
+}
 // Kokeilupisteet: ulkoreunan pisteet lähtöpaikkaa lähimmästä alkaen, vähintään sepKm toisistaan (enintään n), lopuksi alueen oma kohde (fallback).
 function guideAreaRoadCands(area, lat, lon){
   const R = GUIDE_AREA.road, ring = (area.poly && area.poly[0]) || [], out = [];
@@ -3120,7 +3147,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
+  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

@@ -2629,7 +2629,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.591';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.592';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11507,10 +11507,10 @@ async function guideAreaRouteGet(r, a){
     if(!rt && log.length > n && !/^(422|404|400)\b/.test(log[log.length - 1])) soft = true;   // muu kuin "ei reittiä" -> ei pudoteta aluetta
     return rt;
   };
-  for(const c of cands){
-    const road = await nearestRoad(c.lat, c.lon, {always: true});
-    if(!road || AuroraCore.guideGeoPolyKm(road.lat, road.lon, a.poly) > R.edgeKm) continue;
-    if(tried.some(q => AuroraCore.distKm(q.lat, q.lon, road.lat, road.lon) < 1)) continue;
+  // 21.12.2026 (Pekka: reitti ei yltänyt alueelle): ensin tiet alueen sisällä, vasta sitten reunan ulkopuolella (enintään edgeKm) olevat.
+  const edge = [];
+  const tryRoad = async (road) => {
+    if(tried.some(q => AuroraCore.distKm(q.lat, q.lon, road.lat, road.lon) < 1)) return null;
     tried.push(road);
     const to = [road.lon, road.lat];
     let rt = await get([o, to]);
@@ -11519,8 +11519,27 @@ async function guideAreaRouteGet(r, a){
       const so = await r.originRoadP;
       if(so) rt = await get([[so.lon, so.lat], to]);
     }
-    if(rt) return {rt, to: {lat: +road.lat.toFixed(5), lon: +road.lon.toFixed(5)}};
+    if(!rt) return null;
+    // Reitti katkaistaan alueen rajalle (Pekka 21.12.2026): viiva, neula ja Navigoi rajan kohtaan tiellä, ajoaika ja matka samassa suhteessa.
+    const cut = AuroraCore.guideRouteClipArea(rt.c, a.poly);
+    if(cut){
+      rt = {...rt, c: cut.c, cut: true};
+      if(rt.min != null) rt.min = Math.max(1, Math.round(rt.min * cut.f));
+      if(rt.km != null) rt.km = Math.round(rt.km * cut.f * 10) / 10;
+      return {rt, to: {lat: +cut.at[1].toFixed(5), lon: +cut.at[0].toFixed(5)}};
+    }
+    return {rt, to: {lat: +road.lat.toFixed(5), lon: +road.lon.toFixed(5)}};
+  };
+  for(const c of cands){
+    const road = await nearestRoad(c.lat, c.lon, {always: true});
+    if(!road) continue;
+    const dk = AuroraCore.guideGeoPolyKm(road.lat, road.lon, a.poly);
+    if(dk > R.edgeKm) continue;
+    if(dk > 0){ edge.push(road); continue; }
+    const g = await tryRoad(road);
+    if(g) return g;
   }
+  for(const road of edge){ const g = await tryRoad(road); if(g) return g; }
   (r.routeErr = r.routeErr || []).push((log.length ? log.join(' / ') : 'ei tietä') + ' (teitä ' + tried.length + ' / ' + cands.length + ')');
   if(DEV_TOOLS) console.info('Pilvianalyysi, reitti:', r.routeErr[r.routeErr.length - 1]);
   return soft || !log.length && tried.length ? {err: true} : {none: true};

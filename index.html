@@ -1129,37 +1129,6 @@
   html.lg.tlv-liquid #modelSrcBtn::before{display:none}
   html.lg.tlv-liquid .msb-gl{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit}
   html.lg.tlv-liquid body.mq-open #mqGlass{display:block;position:fixed;z-index:37}
-  /* Aave-lasi (21.12.2026, Pekka, 7. Nestelasi): kytkin, liukusäädin ja segmentit Aaven mitoilla (agSwitch/agRange/agSeg).
-     Kytkin 74 x 28, nuppi valkoinen pilleri 44 x 22 (3 px reunasta); liukusäätimen ura 6 px ja sama valkoinen pilleri;
-     segmentin valinta neutraali pilleri (Aaven tumma tila), valittu teksti valkoinen. Lasi piirretään #agLayeriin painalluksen ajan. */
-  html.tlv-liquid{--ag-bg:color-mix(in srgb,var(--glass-tint) 86%,#000);--ag-pill:color-mix(in srgb,var(--night) 86%,#fff)}
-  html.tlv-liquid [role=switch] .sw-track{width:74px;height:28px;border-radius:14px}
-  html.tlv-liquid [role=switch] .sw-knob,html.tlv-liquid [role=switch]:active .sw-knob{top:3px;left:3px;width:44px;height:22px;border-radius:11px;
-    box-shadow:0 1px 3px rgba(0,0,0,.25)}
-  html.tlv-liquid [role=switch][aria-checked="true"] .sw-knob,html.tlv-liquid [role=switch][aria-checked="true"]:active .sw-knob{transform:translateX(24px)}
-  html.tlv-liquid [role=switch].ag-press .sw-knob{opacity:0;transition:none}
-  html.tlv-liquid input[type=range]:not(#timeSlider)::-webkit-slider-runnable-track{height:6px;border-radius:3px}
-  html.tlv-liquid input[type=range]:not(#timeSlider)::-webkit-slider-thumb{width:44px;height:22px;margin-top:-8px;border:0;border-radius:11px;
-    background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:none;transition:none}
-  html.tlv-liquid input[type=range]:not(#timeSlider):active::-webkit-slider-thumb{transform:none}
-  html.tlv-liquid input[type=range].ag-press::-webkit-slider-thumb{opacity:0}
-  html.tlv-liquid input.rng-fill::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--aurora) calc(22px + var(--pf,0) * (100% - 44px)),var(--line) 0)}
-  html.tlv-liquid .seg-ind{background:var(--ag-pill);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07),0 1px 3px rgba(0,0,0,.35)}
-  html.tlv-liquid .seg-ind::after{display:none}
-  html.tlv-liquid .seg.has-ind button{color:var(--ink-muted)}
-  html.tlv-liquid .seg.has-ind button[aria-checked="true"]{color:var(--ink)}
-  #agLayer{position:fixed;inset:0;z-index:200;display:none;pointer-events:none;overflow:hidden}
-  #agLayer .ag-ref{position:absolute;transform-origin:50% 50%;overflow:hidden;background:var(--ag-bg);will-change:transform}
-  #agLayer[data-kind=seg] .ag-ref{background:var(--night)}
-  #agLayer .ag-segpill{background:var(--ag-pill)}
-  #agLayer .ag-src{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0}
-  #agLayer .ag-src > *{position:absolute}
-  #agLayer .ag-thumb,#agLayer .ag-shade,#agLayer .ag-dim{position:absolute;box-sizing:border-box}
-  #agLayer .ag-dim{background:rgba(0,0,0,.02);opacity:0}
-  #agLayer .ag-shade{box-shadow:0 2px 6px rgba(0,0,0,.16),inset 0 -4px 10px rgba(0,0,0,.12)}
-  #agLayer .ag-rtrack{border-radius:3px;background:var(--line)}
-  #agLayer .ag-rfill{border-radius:3px;background:var(--aurora)}
-  #agLayer .ag-segcopy span{position:absolute;top:0;height:100%;display:flex;align-items:center;justify-content:center;color:var(--ink);white-space:nowrap}
   html.lg.tlv-liquid #modelQuick{background:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-color:transparent}
   #tlVarBtn{position:fixed;z-index:25;left:calc(var(--tl-left) + 16px);bottom:calc(var(--tl-stack-top) + 30px);
     padding:6px 12px;border-radius:99px;border:1px dashed var(--pro);background:color-mix(in srgb,#0B1630 88%,transparent);
@@ -2797,7 +2766,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.587';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.588';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -9924,7 +9893,7 @@ let lgGl = null, lgBound = false;
 const lgItems = {};
 const LG_VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
 const LG_FS = `precision highp float;
-uniform sampler2D u_tex;uniform vec2 u_res,u_size;uniform float u_dpr,u_m,u_band,u_refr,u_blur,u_dark,u_rimk,u_ca,u_n,u_at;
+uniform sampler2D u_tex;uniform vec2 u_res,u_size;uniform float u_dpr,u_m,u_band,u_refr,u_blur,u_dark,u_rimk,u_ca,u_n;
 uniform vec4 u_s0,u_s1;uniform vec2 u_r,u_zc0,u_zc1,u_z0,u_z1;uniform vec4 u_tint;uniform vec3 u_dk,u_rim;
 float box(vec2 p,vec4 s,float r){vec2 q=abs(p-s.xy-s.zw*.5)-s.zw*.5+r;return length(max(q,0.))+min(max(q.x,q.y),0.)-r;}
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
@@ -9947,10 +9916,7 @@ void main(){
   c=mix(c,u_dk,u_dark);c=mix(c,u_tint.rgb,u_tint.a);
   vec2 L=normalize(vec2(-.55,-1.));float rim=1.-smoothstep(0.,1.4,t);
   rim*=.16+.5*pow(max(0.,dot(n,L)),1.5)+.22*max(0.,dot(n,-L));
-  float rv=clamp(rim*u_rimk+.05*f,0.,1.);
-  if(u_at>.5){vec4 t=texture2D(u_tex,(q+o+u_m)/(u_size+2.*u_m));   // läpinäkyvä tausta: lasin alla näkyy oikea ikkuna
-    float al=max(t.a,.1+rv);vec3 cc=mix(mix(vec3(1.),t.rgb,t.a),u_rim,rv);gl_FragColor=vec4(cc*al*a,al*a);return;}
-  c=mix(c,u_rim,rv);
+  c=mix(c,u_rim,clamp(rim*u_rimk+.05*f,0.,1.));
   gl_FragColor=vec4(c*a,a);}`;
 function lgInit(){
   if(lgGl || !LG.on) return !!lgGl;
@@ -9970,7 +9936,7 @@ function lgInit(){
     for(const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]])
       gl.texParameteri(gl.TEXTURE_2D, k, v);
     const U = {};
-    for(const u of ['u_tex','u_res','u_size','u_dpr','u_m','u_band','u_refr','u_blur','u_dark','u_rimk','u_ca','u_n','u_at','u_s0','u_s1','u_r','u_zc0','u_zc1','u_z0','u_z1','u_tint','u_dk','u_rim'])
+    for(const u of ['u_tex','u_res','u_size','u_dpr','u_m','u_band','u_refr','u_blur','u_dark','u_rimk','u_ca','u_n','u_s0','u_s1','u_r','u_zc0','u_zc1','u_z0','u_z1','u_tint','u_dk','u_rim'])
       U[u] = gl.getUniformLocation(pr, u);
     lgGl = {cv, gl, U, src: document.createElement('canvas'), checked: false};
     document.documentElement.classList.add('lg');
@@ -9998,17 +9964,16 @@ function lgDraw(){
   }
 }
 function lgDrawItem(it){
-  const G = lgGl, gl = G.gl, src = it.nomap ? null : map.getCanvas(), r = it.cv.getBoundingClientRect();
-  const sr = src ? src.getBoundingClientRect() : r;
+  const G = lgGl, gl = G.gl, src = map.getCanvas(), sr = src.getBoundingClientRect(), r = it.cv.getBoundingClientRect();
   if(!r.width || !r.height || !sr.width) return;
   const dpr = Math.min(LG.dpr, window.devicePixelRatio || 1), W = Math.round(r.width*dpr), H = Math.round(r.height*dpr);
-  const M = it.refr + it.blur + 3, k = src ? src.width / sr.width : 1;
+  const M = it.refr + it.blur + 3, k = src.width / sr.width;
   const S = G.src, TW = Math.round((r.width + 2*M)*dpr), TH = Math.round((r.height + 2*M)*dpr);
   if(S.width !== TW || S.height !== TH){ S.width = TW; S.height = TH; }
   const o = S.getContext('2d');
   o.setTransform(1, 0, 0, 1, 0, 0); o.clearRect(0, 0, TW, TH);
-  if(src) o.drawImage(src, (r.left - M - sr.left)*k, (r.top - M - sr.top)*k, (r.width + 2*M)*k, (r.height + 2*M)*k, 0, 0, TW, TH);
-  if(src && !G.checked){
+  o.drawImage(src, (r.left - M - sr.left)*k, (r.top - M - sr.top)*k, (r.width + 2*M)*k, (r.height + 2*M)*k, 0, 0, TW, TH);
+  if(!G.checked){
     G.checked = true;
     if(!o.getImageData(TW >> 1, TH >> 1, 1, 1).data[3]){ lgOff('tyhjä kopio'); return; }
   }
@@ -10021,7 +9986,7 @@ function lgDrawItem(it){
   gl.uniform1i(U.u_tex, 0); gl.uniform2f(U.u_res, W, H); gl.uniform2f(U.u_size, r.width, r.height);
   gl.uniform1f(U.u_dpr, dpr); gl.uniform1f(U.u_m, M); gl.uniform1f(U.u_band, it.band); gl.uniform1f(U.u_refr, it.refr);
   gl.uniform1f(U.u_blur, it.blur); gl.uniform1f(U.u_dark, it.dark || 0); gl.uniform1f(U.u_rimk, it.rim); gl.uniform1f(U.u_ca, LG.ca);
-  gl.uniform1f(U.u_n, sh.length); gl.uniform1f(U.u_at, it.nomap ? 1 : 0);
+  gl.uniform1f(U.u_n, sh.length);
   gl.uniform4f(U.u_s0, s0.x, s0.y, s0.w, s0.h); gl.uniform4f(U.u_s1, s1.x, s1.y, s1.w, s1.h); gl.uniform2f(U.u_r, s0.r, s1.r);
   const zc = s => s.zc || [s.x + s.w/2, s.y + s.h/2], z = s => s.z || [1, 1];
   gl.uniform2fv(U.u_zc0, zc(s0)); gl.uniform2fv(U.u_zc1, zc(s1)); gl.uniform2fv(U.u_z0, z(s0)); gl.uniform2fv(U.u_z1, z(s1));
@@ -10048,242 +10013,6 @@ function lgMsbItem(){
       return r.width > 0;
     }};
 }
-/* Aave-lasi (21.12.2026, Pekka: "tavoitellen täsmälleen heidän versioitaan", lähde aave.com/design/building-glass-for-the-web,
-   koot, suodinketju ja siirtymäkartan profiili mitattu heidän sivultaan): kytkin, liukusäädin ja segmenttivalitsin 7. Nestelasin
-   kanssa (html.tlv-liquid, agOn). Linssi = SVG-suodin (feDisplacementMap) säätimen OMAN sisällön kopiolle (Aaven refractionTarget),
-   EI kartan kopiota eikä backdrop-filteriä -> toimii myös WebKitissä. Levossa nuppi on valkoinen pilleri 44 x 22 (segmentissä
-   neutraali pilleri); painettaessa / liikkuessa siitä tulee isompi lasilinssi (63,6 x 35,4), joka taittaa kopion reunoiltaan:
-   kartan R/G = siirtymä (reunaprofiili exp(-(d/a)^b), keskusta neutraali), kolme voimakkuutta R/G/B -kanaville (värireunus) ja
-   reunan tummennus kartan B-kanavasta kuten Aavella. Safari: uusi suotimen tunnus aina, kun kartta vaihtuu (Safari välimuistittaa
-   tuloksen tunnuksella), ja suodatettava alue pieni (linssi + reunus siirtyy linssin mukana, ei koko säädintä). Kopio piirretään
-   2x-koossa ja pienennetään (terävä Retinalla). Yksi animaatio kerrallaan (#agLayer, fixed). */
-const AG = {
-  n: 128,                        // siirtymäkartan koko (venytetään linssin päälle)
-  prof: [4.5, 1.77, 90],         // reunaprofiili exp(-(d/a)^b): a px 90 px leveässä linssissä (skaalataan linssin leveydellä)
-  spec: [2.6, 80],               // reunan tummennus: leveys px (90 px linssissä), B-kanavan huippu 128 + x
-  chroma: [1, .917, .833],       // R/G/B-siirtymän osuus (Aave .3 / .275 / .25)
-  k: 420, c: 30,                 // jousi: jäykkyys, vaimennus
-  sw: {w: 44, h: 22, pw: 63.6, ph: 35.4, d: 17, inset: 3, travel: 24, track: [74, 21]},
-  rng: {w: 44, h: 22, pw: 63.6, ph: 35.4, d: 6, track: 6, fat: .5},
-  seg: {gw: 1.1, gh: 1.32, d: 12, k: 240, c: 22, minMs: 220}   // jousi hitaampi: lasi näkyy matkan ajan (Aave)
-};
-let agA = null, agSeq = 0, agMaps = new Map();
-function agOn(){ return tlVarSel === 'liquid' && V111.on() && !matchMedia('(prefers-reduced-motion: reduce)').matches; }
-// Siirtymäkartta linssille lw x lh (px), suodatusalue bw x bh, suurin siirtymä d px -> data-URL (välimuisti, 0,5 px välein).
-function agMap(lw, lh, bw, bh, d){
-  const key = [lw, lh, bw, bh, d].map(v => Math.round(v * 2)).join(',');
-  let u = agMaps.get(key);
-  if(u) return u;
-  const N = AG.n, cv = document.createElement('canvas'); cv.width = cv.height = N;
-  const o = cv.getContext('2d'), img = o.createImageData(N, N), px = img.data;
-  const a = AG.prof[0] * lw / AG.prof[2], b = AG.prof[1], sw = AG.spec[0] * lw / AG.prof[2];
-  const r = Math.min(lw, lh) / 2, hx = lw / 2 - r, hy = lh / 2 - r, gy = bw / (2 * d * bh);
-  for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){
-    const x = (i + .5) / N * lw - lw / 2, y = (j + .5) / N * lh - lh / 2;
-    const qx = Math.abs(x) - hx, qy = Math.abs(y) - hy, sx = x < 0 ? -1 : 1, sy = y < 0 ? -1 : 1;
-    let nx, ny, dist;
-    if(qx > 0 && qy > 0){ const l = Math.hypot(qx, qy) || 1; nx = qx / l * sx; ny = qy / l * sy; dist = r - l; }
-    else if(qx > qy){ nx = sx; ny = 0; dist = r - qx; }
-    else { nx = 0; ny = sy; dist = r - qy; }
-    const k = (j * N + i) * 4;
-    if(dist < 0){ px[k] = px[k + 1] = px[k + 2] = 128; px[k + 3] = 255; continue; }
-    const f = Math.exp(-Math.pow(dist / a, b)), L = (nx + ny) * .7071;
-    px[k] = 128 + Math.max(-127, Math.min(127, -nx * f * 127));
-    px[k + 1] = 128 + Math.max(-128, Math.min(127, -ny * f * d * gy * 255));
-    px[k + 2] = 128 + AG.spec[1] * Math.exp(-Math.pow(dist / sw, 2)) * (.4 + .6 * L * L);
-    px[k + 3] = 255;
-  }
-  o.putImageData(img, 0, 0);
-  u = cv.toDataURL();
-  if(agMaps.size > 60) agMaps.delete(agMaps.keys().next().value);
-  agMaps.set(key, u);
-  return u;
-}
-function agLayer(){
-  let L = $('agLayer');
-  if(!L){
-    L = document.createElement('div'); L.id = 'agLayer'; L.setAttribute('aria-hidden', 'true');
-    L.innerHTML = '<svg width="0" height="0" style="position:absolute"><defs></defs></svg>'
-      + '<div class="ag-ref"><div class="ag-src"></div></div><div class="ag-dim"></div><div class="ag-thumb"></div><div class="ag-shade"></div>';
-    document.body.appendChild(L);
-  }
-  return L;
-}
-// Suodin (Aaven ketju): kartta harmaan päälle, kolme siirtymää R/G/B erikseen ja summa, tummennus kartan B:stä.
-function agFilter(A, lw, lh, bw, bh, d){
-  const key = [lw, lh, bw, bh, d].map(v => Math.round(v * 2)).join(',');
-  if(A.fkey === key) return;
-  A.fkey = key;
-  const L = A.L, id = 'agf' + (++agSeq), fx = A.m / bw, fy = A.m / bh, fw = lw / bw, fh = lh / bh, s = 2 * d / bw;
-  const reg = ' x="' + fx + '" y="' + fy + '" width="' + fw + '" height="' + fh + '"';
-  const disp = (c, m) => '<feDisplacementMap in="SourceGraphic" in2="map" scale="' + (s * AG.chroma[c]) + '" xChannelSelector="R" yChannelSelector="G"/>'
-    + '<feColorMatrix type="matrix" values="' + m + '" result="d' + c + '"/>';
-  L.querySelector('defs').innerHTML = '<filter id="' + id + '" filterUnits="objectBoundingBox" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1">'
-    + '<feFlood flood-color="rgb(128,128,128)" flood-opacity="1" result="bg"/>'
-    + '<feImage href="' + agMap(lw, lh, bw, bh, d) + '" preserveAspectRatio="none"' + reg + ' result="raw"/>'
-    + '<feComposite in="raw" in2="bg" operator="over" result="map"/>'
-    + disp(0, '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0') + disp(1, '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0')
-    + disp(2, '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0')
-    + '<feComposite in="d0" in2="d1" operator="arithmetic" k1="0" k2="1" k3="1" k4="0"/>'
-    + '<feComposite in2="d2" operator="arithmetic" k1="0" k2="1" k3="1" k4="0" result="lens"/>'
-    + '<feColorMatrix in="map" type="matrix" values="0 0 -1.5 0 1.7529  0 0 -1.5 0 1.7529  0 0 -1.5 0 1.7529  0 0 0 0 1" result="spec"/>'
-    + '<feComposite in="spec" in2="lens" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></filter>';
-  A.ref.style.filter = 'url(#' + id + ')';
-}
-// Linssin piirto: keskipiste (cx, cy), koko w x h, t = lasisuus 0..1 (valkoinen/levon pilleri häipyy, varjo tulee).
-// Suodin ja kartta tehdään KERRAN perusko'olle A.W0 x A.H0 (agStart); koko ja venymä vain transformilla -> ei uutta
-// suodinta joka kuvassa (se tökki iPhonella). Kopio skaalataan käänteisesti, jotta se pysyy oikealla paikallaan.
-function agDraw(A, cx, cy, w, h, t){
-  const m = A.m, bw = A.W0 + 2 * m, bh = A.H0 + 2 * m, x0 = cx - bw / 2, y0 = cy - bh / 2, sx = w / A.W0, sy = h / A.H0, r = Math.min(w, h) / 2;
-  Object.assign(A.ref.style, {left: x0 + 'px', top: y0 + 'px', transform: 'scale(' + sx + ',' + sy + ')',
-    clipPath: 'inset(' + m + 'px round ' + (r / sx) + 'px / ' + (r / sy) + 'px)', opacity: t > .01 ? 1 : 0});
-  A.src.style.transform = 'translate(' + bw / 2 + 'px,' + bh / 2 + 'px) scale(' + 1 / sx + ',' + 1 / sy + ') translate(' + (-cx) + 'px,' + (-cy) + 'px)';
-  const box = {left: (cx - w / 2) + 'px', top: (cy - h / 2) + 'px', width: w + 'px', height: h + 'px', borderRadius: r + 'px'};
-  Object.assign(A.thumb.style, box, {opacity: A.kind === 'seg' ? 0 : 1 - t});
-  Object.assign(A.shade.style, box, {opacity: t});
-  Object.assign(A.dim.style, box, {opacity: t});
-}
-function agSpring(s, target, dt, k, c){
-  s.v += ((k || AG.k) * (target - s.x) - (c || AG.c) * s.v) * dt; s.x += s.v * dt;
-  return Math.abs(target - s.x) < .05 && Math.abs(s.v) < .5;
-}
-function agStop(){
-  const A = agA; agA = null;
-  if(!A) return;
-  cancelAnimationFrame(A.raf);
-  A.L.style.display = 'none'; A.src.innerHTML = ''; A.fkey = '';
-  if(A.el) A.el.classList.remove('ag-press');
-  if(A.ind) A.ind.style.opacity = '';
-}
-function agStart(kind, el, d, W0, H0){
-  agStop();
-  const L = agLayer(), m = Math.ceil(d) + 4;
-  L.style.display = 'block'; L.dataset.kind = kind;
-  agA = {kind, el, L, d, m, W0, H0, ref: L.querySelector('.ag-ref'), src: L.querySelector('.ag-src'), thumb: L.querySelector('.ag-thumb'),
-    shade: L.querySelector('.ag-shade'), dim: L.querySelector('.ag-dim'), t: {x: 0, v: 0}, last: performance.now(), fkey: ''};
-  agA.src.innerHTML = '';
-  Object.assign(agA.ref.style, {width: W0 + 2 * m + 'px', height: H0 + 2 * m + 'px', opacity: 0});
-  agFilter(agA, W0, H0, W0 + 2 * m, H0 + 2 * m, d);
-  return agA;
-}
-function agLoop(fn){
-  const A = agA;
-  if(!A) return;
-  const now = performance.now(), dt = Math.min(1 / 30, (now - A.last) / 1000); A.last = now;
-  if(fn(A, dt) === false){ agStop(); return; }
-  if(agA === A) A.raf = requestAnimationFrame(() => agLoop(fn));
-}
-// Kytkin: levossa valkoinen pilleri; painettaessa lasi, raahattaessa seuraa sormea (ei vaihda, jos pudotetaan samalle puolelle).
-function agSwitch(el, e){
-  const S = AG.sw, tr = el.querySelector('.sw-track');
-  if(!tr || !tr.offsetWidth) return;
-  const A = agStart('sw', el, S.d, S.pw, S.ph), on = el.getAttribute('aria-checked') === 'true';
-  A.thumb.style.background = '#fff';
-  const copy = document.createElement('div'); copy.className = 'ag-swcopy'; A.src.appendChild(copy);
-  const tb = tr.getBoundingClientRect();
-  A.pos = {x: on ? S.travel : 0, v: 0}; A.down = true; A.px0 = e.clientX; A.drag = Math.abs(e.clientY - (tb.top + tb.height / 2)) < 30 && e.clientX > tb.left - 20 && e.clientX < tb.right + 20;
-  A.base = A.pos.x; A.want = A.pos.x; A.moved = false; A.vx = 0; A.prev = A.pos.x;
-  el.classList.add('ag-press');
-  agLoop((A, dt) => {
-    const b = tr.getBoundingClientRect(), cur = el.getAttribute('aria-checked') === 'true';
-    if(!A.down) A.want = cur ? S.travel : 0;
-    agSpring(A.pos, A.want, dt); const st = agSpring(A.t, A.down ? 1 : 0, dt);
-    const t = Math.max(0, Math.min(1, A.t.x)), p = Math.max(0, Math.min(1, A.pos.x / S.travel));
-    A.vx = A.vx * .8 + (A.pos.x - A.prev) / Math.max(dt, .001) * .2; A.prev = A.pos.x;
-    const sq = Math.min(8, Math.abs(A.vx) * .02) * t;
-    const w = S.w + (S.pw - S.w) * t + sq, h = S.h + (S.ph - S.h) * t - sq / 2;
-    const cx = b.left + S.inset + S.w / 2 + A.pos.x, cy = b.top + b.height / 2;
-    const tw = S.track[0] * (.85 + .1 * t), th = S.track[1] * (.525 + .45 * t);
-    Object.assign(copy.style, {left: (b.left + (b.width - tw) / 2) + 'px', top: (cy - th / 2) + 'px', width: tw + 'px', height: th + 'px',
-      borderRadius: th / 2 + 'px', background: 'color-mix(in srgb, var(--sw-off), var(--accent) ' + Math.round(p * 100) + '%)'});
-    agDraw(A, cx, cy, w, h, t);
-    if(!A.down && st && Math.abs(A.pos.x - A.want) < .3) return false;
-  });
-}
-// Liukusäädin: nupin paikka arvosta (natiivi input hoitaa vedon), lasi painalluksen ajan, kopio = ura + täyttö.
-function agRange(el){
-  const R = AG.rng;
-  const A = agStart('rng', el, R.d, R.pw, R.ph);
-  A.thumb.style.background = '#fff';
-  const track = document.createElement('div'), fill = document.createElement('div');
-  track.className = 'ag-rtrack'; fill.className = 'ag-rfill'; A.src.append(track, fill);
-  fill.hidden = !el.classList.contains('rng-fill');
-  A.down = true; A.prev = null; A.vx = 0;
-  el.classList.add('ag-press');
-  agLoop((A, dt) => {
-    const b = el.getBoundingClientRect(), min = +el.min || 0, max = +el.max || 100;
-    const fr = max > min ? (el.value - min) / (max - min) : 0, cx = b.left + R.w / 2 + fr * (b.width - R.w), cy = b.top + b.height / 2;
-    const st = agSpring(A.t, A.down ? 1 : 0, dt), t = Math.max(0, Math.min(1, A.t.x));
-    if(A.prev != null) A.vx = A.vx * .8 + (cx - A.prev) / Math.max(dt, .001) * .2;
-    A.prev = cx;
-    const sq = Math.min(8, Math.abs(A.vx) * .02) * t;
-    const w = R.w + (R.pw - R.w) * t + sq, h = R.h + (R.ph - R.h) * t - sq / 2;
-    const th = R.track + (h * R.fat - R.track) * t, tl = b.left - (th - R.track) / 2, tw = b.width + th - R.track;   // kopion ura paksunee linssissä (Aave)
-    Object.assign(track.style, {left: tl + 'px', top: (cy - th / 2) + 'px', width: tw + 'px', height: th + 'px', borderRadius: th / 2 + 'px'});
-    Object.assign(fill.style, {left: tl + 'px', top: (cy - th / 2) + 'px', width: Math.max(th, cx - tl) + 'px', height: th + 'px', borderRadius: th / 2 + 'px'});
-    agDraw(A, cx, cy, w, h, t);
-    if(!A.down && st) return false;
-  });
-}
-// Segmentti: valintapilleri jousella uuteen valintaan; matkalla siitä tulee isompi lasi, joka taittaa korostettua kopiota vaihtoehdoista.
-function agSeg(el, ind, sel){
-  const x0 = parseFloat(ind.dataset.agx || sel.offsetLeft), w0 = parseFloat(ind.dataset.agw || sel.offsetWidth);
-  const A = agStart('seg', el, AG.seg.d, sel.offsetWidth * AG.seg.gw, (el.clientHeight - 4) * AG.seg.gh);
-  A.ind = ind; ind.classList.add('no-anim');
-  const sb = el.getBoundingClientRect();
-  const row = document.createElement('div'); row.className = 'ag-segcopy';
-  Object.assign(row.style, {left: (sb.left + el.clientLeft) + 'px', top: (sb.top + el.clientTop) + 'px', width: el.clientWidth + 'px', height: el.clientHeight + 'px'});
-  const cs = getComputedStyle(sel);
-  for(const b of el.querySelectorAll('button')){
-    const s = document.createElement('span'); s.textContent = b.textContent;
-    Object.assign(s.style, {left: b.offsetLeft + 'px', width: b.offsetWidth + 'px', font: cs.font, letterSpacing: cs.letterSpacing});
-    row.appendChild(s);
-  }
-  const pill = document.createElement('div'); pill.className = 'ag-segpill';
-  A.src.append(pill, row);
-  A.x = {x: x0, v: 0}; A.w = {x: w0, v: 0}; A.t0 = performance.now();
-  const tx = sel.offsetLeft, tw = sel.offsetWidth;
-  agLoop((A, dt) => {
-    const s1 = agSpring(A.x, tx, dt, AG.seg.k, AG.seg.c), s2 = agSpring(A.w, tw, dt, AG.seg.k, AG.seg.c);
-    const far = performance.now() - A.t0 < AG.seg.minMs || Math.abs(A.x.x - tx) > 3 || Math.abs(A.x.v) > 60;
-    const s3 = agSpring(A.t, far ? 1 : 0, dt), t = Math.max(0, Math.min(1, A.t.x));
-    ind.style.transform = 'translateX(' + A.x.x + 'px)'; ind.style.width = A.w.x + 'px'; ind.style.opacity = String(1 - t);
-    ind.dataset.agx = A.x.x; ind.dataset.agw = A.w.x;
-    const b = el.getBoundingClientRect(), ph = el.clientHeight - 4;
-    const cx = b.left + el.clientLeft + A.x.x + A.w.x / 2, cy = b.top + el.clientTop + 2 + ph / 2;
-    Object.assign(pill.style, {left: (cx - A.w.x / 2) + 'px', top: (cy - ph / 2) + 'px', width: A.w.x + 'px', height: ph + 'px', borderRadius: ph / 2 + 'px'});
-    agDraw(A, cx, cy, A.w.x * (1 + (AG.seg.gw - 1) * t), ph * (1 + (AG.seg.gh - 1) * t), t);
-    if(s1 && s2 && s3 && !far){ ind.dataset.agx = tx; ind.dataset.agw = tw; return false; }
-  });
-}
-document.addEventListener('pointerdown', e => {
-  if(!agOn() || !e.target.closest) return;
-  const sw = e.target.closest('[role=switch]');
-  if(sw && sw.querySelector('.sw-knob')){ agSwitch(sw, e); return; }
-  const rg = e.target.closest('input[type=range]');
-  if(rg && rg.id !== 'timeSlider' && !rg.closest('.gd-dual,#timeline') && rg.offsetWidth) agRange(rg);
-}, true);
-document.addEventListener('pointermove', e => {
-  const A = agA;
-  if(!A || !A.down || A.kind !== 'sw' || !A.drag) return;
-  const dx = e.clientX - A.px0;
-  if(Math.abs(dx) > 6) A.moved = true;
-  if(A.moved) A.want = Math.max(0, Math.min(AG.sw.travel, A.base + dx));
-}, true);
-for(const n of ['pointerup', 'pointercancel']) document.addEventListener(n, e => {
-  const A = agA;
-  if(!A || !A.down || A.kind === 'seg') return;
-  A.down = false;
-  if(A.kind === 'sw' && A.moved && n === 'pointerup'){
-    // Raahaus: pudotuspuoli ratkaisee. Sama puoli kuin nyt -> estetään napin oma vaihto (click).
-    const wantOn = A.want > AG.sw.travel / 2, cur = A.el.getAttribute('aria-checked') === 'true', el = A.el;
-    if(wantOn === cur){
-      const stop = ev => { if(el.contains(ev.target)){ ev.stopImmediatePropagation(); ev.preventDefault(); } window.removeEventListener('click', stop, true); };
-      window.addEventListener('click', stop, true);
-      setTimeout(() => window.removeEventListener('click', stop, true), 400);
-    }
-  }
-}, true);
 function tlScrubOpen(on){
   clearTimeout(tlScrubCloseT);
   const sc = $('tlScrub');
@@ -10848,7 +10577,7 @@ function renderSeg(el, opts, cur, onPick){
 }
 // Täytetty liukusäädin (17.12.2026, versio 1.1): viiva vihreäksi nuppiin asti (.rng-fill, CSS html.v11). Kutsu, kun arvo
 // asetetaan koodista; käyttäjän veto päivittyy dokumentin input-kuuntelijassa.
-function rngFill(el){ if(!el) return; const f = (el.value - el.min) / ((el.max - el.min) || 1); el.style.setProperty('--p', (f * 100) + '%'); el.style.setProperty('--pf', f); }
+function rngFill(el){ if(el) el.style.setProperty('--p', ((el.value - el.min) / ((el.max - el.min) || 1) * 100) + '%'); }
 document.addEventListener('input', e => { if(e.target.classList && e.target.classList.contains('rng-fill')) rngFill(e.target); }, true);
 // Liukuva valintapilleri (15.12.2026, Pekka): .seg-ind säilyy segmentin uudelleenpiirrossa (segClear poistaa vain
 // napit), joten se liukuu edellisestä valinnasta uuteen samalla jousella kuin välilehtien alleviivaus (SuniUI.placeTabInd).
@@ -10869,12 +10598,8 @@ function segIndSync(el, animate){
   if(!ind) return;
   ind.hidden = !sel;
   if(!sel || !sel.offsetWidth){ ind.dataset.placed = ''; return; }
-  if(animate && agOn() && ind.dataset.placed === '1'){   // Aave-lasi (7. Nestelasi): vain kun valinta oikeasti siirtyy
-    if(Math.abs(sel.offsetLeft - parseFloat(ind.dataset.agx)) > 1 || Math.abs(sel.offsetWidth - parseFloat(ind.dataset.agw)) > 1){ agSeg(el, ind, sel); return; }
-  }
-  if(agA && agA.ind === ind) return;
   SuniUI.placeTabInd(ind, sel, animate);
-  ind.dataset.placed = '1'; ind.dataset.agx = sel.offsetLeft; ind.dataset.agw = sel.offsetWidth;
+  ind.dataset.placed = '1';
 }
 // Kielivalinta: nimet omalla kielellään. Kellonaika ja etäisyydet: ks. UNITS.
 function renderLangList(){

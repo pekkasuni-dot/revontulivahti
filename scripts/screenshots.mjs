@@ -2366,6 +2366,10 @@ const STATES = {
     await page.screenshot({path: page.__shot('kartta')});
     let r = await hold('#cloudsBtn', 'pikapalkki-painettu');
     if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
+    // alivalikko (Kamerat > Kaikki kamerat, Omat paikat > lista) lasitilassa
+    await page.click('#camerasBtn'); await page.waitForTimeout(1500);
+    await page.screenshot({path: page.__shot('alivalikko-kamerat')});
+    await page.click('#camerasBtn'); await page.waitForTimeout(400);
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
     await page.screenshot({path: page.__shot('asetukset')});
     // segmentti: paina 12 h, linssi näkyy, vapautus vaihtaa valinnan
@@ -2376,6 +2380,9 @@ const STATES = {
     if(!await page.evaluate(() => !!document.querySelector('#clockSeg .lg-seglens'))) fail('segmentin linssi puuttuu');
     if(process.env.LG_DBG) console.log(await page.evaluate(() => { const g = $('clockSeg'), c = g.querySelector('.lg-seglens'); return [JSON.stringify(g.getBoundingClientRect()), g.style.transform, c.style.cssText, JSON.stringify(c.getBoundingClientRect()), g.clientLeft, getComputedStyle(g).position]; }));
     await page.screenshot({path: page.__shot('segmentti-painettu')});
+    // linssin tekstit: yksi kopio jokaista valintaa kohti (22.12. iPhone: kloonatut napit eivät näkyneet linssin läpi)
+    const segCopy = await page.evaluate(() => { const c = document.querySelector('#clockSeg .lg-seglens'); return c ? [c.querySelectorAll('span').length, [...c.querySelectorAll('span')].map(e => e.textContent).join('|'), c.querySelectorAll('button').length] : null; });
+    if(!segCopy || segCopy[0] !== 2 || segCopy[2] !== 0) fail('segmentin linssin teksti ' + JSON.stringify(segCopy));
     await page.mouse.up();
     await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
     const now = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
@@ -2428,6 +2435,23 @@ const STATES = {
     await touchTap(si2[0], si2[1], 80, si2[2] === 'true' ? -30 : 30); await page.waitForTimeout(800);
     if((await swInfo())[2] === si2[2]) fail('veto ei vaihtanut');
     await touchTap(si2[0], si2[1]); await page.waitForTimeout(800);   // takaisin alkuperäiseen
+    // Kamerat: sovellus vaihtaa tilan vasta latauksen jälkeen (22.12. Pekka: kytkin ei toiminut oikein). Lasi ei saa palata
+    // vanhaan tilaan eikä CSS-nuppi hypätä takaisin: tilan pitää olla uusi heti, kun lasi poistuu.
+    await page.evaluate(() => { const o = window.ensureCamerasLoaded; window.ensureCamerasLoaded = () => new Promise(r => setTimeout(() => r(o()), 700)); });
+    const camSel = '#lmMain .lm-swbtn[data-act="cameras"]';
+    const ci = await page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; e.scrollIntoView({block: 'center'}); const r = e.querySelector('.sw-track').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.getAttribute('aria-checked')]; }, camSel);
+    if(ci && ci[2] === 'false'){
+      await page.evaluate(() => { window.__camLog = []; const t0 = performance.now();
+        const f = () => { const e = document.querySelector('#lmMain .lm-swbtn[data-act="cameras"]'), c = document.querySelector('.lg-glcv');
+          const vis = !!(c && c.style.display === 'block'); window.__camLog.push([Math.round(performance.now() - t0), vis, e && e.getAttribute('aria-checked')]);
+          if(performance.now() - t0 < 2500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await touchTap(ci[0], ci[1]); await page.waitForTimeout(2600);
+      const log = await page.evaluate(() => window.__camLog);
+      const off = log.findIndex(l => !l[1] && l[0] > 50), atOff = off >= 0 ? log[off] : null;
+      console.log('lasinapit: kamerakytkin lasi poistui ' + (atOff ? atOff[0] + ' ms, tila ' + atOff[2] : 'ei'));
+      if(!atOff || atOff[2] !== 'true') fail('kamerakytkin: lasi poistui ennen sovelluksen tilaa ' + JSON.stringify(atOff));
+      await touchTap(ci[0], ci[1]); await page.waitForTimeout(900);
+    } else console.log('lasinapit: kamerakytkintä ei testattu ' + JSON.stringify(ci));
     await page.click('#lmClose').catch(() => {}); await page.waitForTimeout(300);
     // Liukusäädin (Guiden pilvisyysraja): lasi painettaessa, arvo ennallaan napautuksesta, lasi poistuu
     await page.evaluate(() => { try { setProTestMode('guide'); guideOpen(); } catch(e){} }); await page.waitForTimeout(900);
@@ -2447,6 +2471,21 @@ const STATES = {
       if(!rcv) fail('säätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
       if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || !!document.querySelector('.lg-rng'))) fail('säätimen lasi jäi');
       await page.screenshot({path: page.__shot('saadin-vapautettu')});
+      // Kaksikahvainen säädin (aikaikkuna): vertailusivun lasi, veto siirtää alkukahvaa pykälittäin
+      const du = await page.evaluate(() => { const z = $('guideWinRange'); z.scrollIntoView({block: 'center'}); const r = z.getBoundingClientRect(), a = $('guideWinA'), b = $('guideWinB');
+        const span = a.max - a.min, x = r.left + 11 + (a.value - a.min) / span * (r.width - 22); return [x, r.top + 22, +a.value, +b.value, (r.width - 22) / span]; });
+      await page.waitForTimeout(200);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: du[0], y: du[1]}]}); await page.waitForTimeout(200);
+      const dvis = await page.evaluate(() => !!document.querySelector('.lg-rng') && $('guideWinRange').classList.contains('lg-act'));
+      for(let i = 1; i <= 8; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: du[0] + i * du[4] * 2 / 8, y: du[1]}]}); await page.waitForTimeout(30); }
+      await page.waitForTimeout(200);
+      await page.screenshot({path: page.__shot('kaksoissaadin-veto')});
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(900);
+      const dv = await page.evaluate(() => [+$('guideWinA').value, +$('guideWinB').value, !!document.querySelector('.lg-rng'), $('guideWinRange').classList.contains('lg-act')]);
+      if(!dvis) fail('kaksoissäätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+      if(dv[0] !== du[2] + 2 || dv[1] !== du[3]) fail('kaksoissäädin arvot ' + JSON.stringify([du, dv]));
+      if(dv[2] || dv[3]) fail('kaksoissäätimen lasi jäi');
+      await page.screenshot({path: page.__shot('kaksoissaadin-vapautettu')});
       await page.evaluate(() => { try { guideCloseSheet(); } catch(e){} }); await page.waitForTimeout(300);
     } else console.log('lasinapit: Guide ei auki, säädintä ei testattu');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);

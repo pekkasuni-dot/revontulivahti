@@ -61,12 +61,15 @@ function lens(el, kind, W0, H0, opts) {
   c.style.cssText = `position:absolute;left:50%;top:${opts.cy != null ? opts.cy + "px" : "50%"};width:${CW}px;height:${CH}px;margin:${-CH / 2}px 0 0 ${-CW / 2}px;pointer-events:none;z-index:${opts.z != null ? opts.z : -1}`;
   const filtered = document.createElement("div");
   filtered.style.cssText = `position:absolute;inset:0;overflow:hidden;background:${opts.bg || "#16244A"}`;
+  // Kuten vertailusivulla: huurre ja kirkastus kopioon (src), EI filtered-elementtiin, jonka suotimen moottori omistaa
+  // (22.12.: blur filtered-elementissä korvasi taittuman, iPhonella näkyi neliön muotoinen alue).
+  const src = document.createElement("div"); src.style.cssText = `position:absolute;inset:-24px;background:${opts.bg || "#16244A"}`; filtered.appendChild(src);
   let stopSrc = () => {};
-  if (opts.map) { const cv = document.createElement("canvas"); cv.width = CW * 2; cv.height = CH * 2; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; filtered.appendChild(cv); stopSrc = mapSource(cv, el, CW, CH); }
+  if (opts.map) { const m = 24, cv = document.createElement("canvas"); cv.width = (CW + 2 * m) * 2; cv.height = (CH + 2 * m) * 2; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; src.appendChild(cv); stopSrc = mapSource(cv, el, CW + 2 * m, CH + 2 * m); }
   if (opts.img) { const im = opts.img.cloneNode(); const r = opts.img.getBoundingClientRect(), er = el.getBoundingClientRect();
-    im.style.cssText = `position:absolute;object-fit:cover;max-width:none;left:${r.left - (er.left + er.width / 2 - CW / 2)}px;top:${r.top - (er.top + (opts.cy != null ? opts.cy : er.height / 2) - CH / 2)}px;width:${r.width}px;height:${r.height}px`;
-    filtered.appendChild(im);
-    if (opts.scrim) { const s = document.createElement("div"); s.style.cssText = `position:absolute;inset:0;background:${opts.scrim}`; filtered.appendChild(s); } }
+    im.style.cssText = `position:absolute;object-fit:cover;max-width:none;left:${24 + r.left - (er.left + er.width / 2 - CW / 2)}px;top:${24 + r.top - (er.top + (opts.cy != null ? opts.cy : er.height / 2) - CH / 2)}px;width:${r.width}px;height:${r.height}px`;
+    src.appendChild(im);
+    if (opts.scrim) { const s2 = document.createElement("div"); s2.style.cssText = `position:absolute;inset:0;background:${opts.scrim}`; filtered.appendChild(s2); } }
   const tint = document.createElement("div"), glint = document.createElement("div"), rim = document.createElement("div");
   const defs = document.createElement("div"), shadow = document.createElement("div"); shadow.style.cssText = "position:absolute;pointer-events:none";
   c.append(filtered, tint, glint, rim, defs, shadow); if (opts.append) el.append(c); else el.prepend(c);
@@ -76,7 +79,7 @@ function lens(el, kind, W0, H0, opts) {
   let gx = 0.5, gy = 0.35;
   const set = (k) => {
     const kp = Math.max(0, k);
-    filtered.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
+    src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
     const w = W0 * (1 + (GX - 1) * k), h = H0 * (1 + (GY - 1) * k), lx = (CW - w) / 2, ly = (CH - h) / 2;
     c.style.clipPath = `inset(${ly}px ${lx}px round ${h / 2}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;`;
@@ -137,6 +140,7 @@ function bindSeg(seg) {
   seg.addEventListener("pointerdown", (e) => {
     if (e.button > 0 || seg.closest("[aria-disabled=true]")) return;
     const bs = opts(), sel = bs.find((b) => b.getAttribute("aria-checked") === "true"); if (!sel) return;
+    if (seg._lgDone) seg._lgDone(); else seg.style.transform = "";
     const old = seg.querySelector(".lg-seglens"); if (old) old.remove();
     const sr = seg.getBoundingClientRect(), W = sr.width, H = sr.height, rr = sel.getBoundingClientRect();
     const sw = rr.width, ph = rr.height, pad = 26, LW = 18, LH = H + 3 - ph, CW = sw + LW + 2 * pad, CH = H + 2 * pad;
@@ -147,10 +151,16 @@ function bindSeg(seg) {
     filtered.style.cssText = "position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 13%,#0B1630)";
     const copyWrap = document.createElement("div");
     copyWrap.style.cssText = `position:absolute;top:${pad}px;width:${W}px;height:${H}px`;
-    const copy = seg.cloneNode(true); copy.removeAttribute("id"); copy.querySelectorAll(".seg-ind,.lg-seglens").forEach((n) => n.remove());
-    copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-    copy.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;margin:0;background:none;border-color:transparent;box-shadow:none;transform:none`;
-    copy.querySelectorAll("button").forEach((b) => { b.style.color = "#F4F7FF"; b.style.fontWeight = "600"; b.removeAttribute("aria-checked"); });
+    // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
+    // (22.12. iPhone: kloonattujen nappien teksti ei näkynyt linssin läpi, vain sotkua alareunassa).
+    const copy = document.createElement("div");
+    copy.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+    for (const b of bs) {
+      const br = b.getBoundingClientRect(), cs = getComputedStyle(b), s = document.createElement("span");
+      s.style.cssText = `position:absolute;left:${br.left - sr.left}px;top:${br.top - sr.top}px;width:${br.width}px;height:${br.height}px;display:flex;align-items:center;justify-content:center;gap:${cs.columnGap === "normal" ? "0px" : cs.columnGap};font-family:${cs.fontFamily};font-size:${cs.fontSize};letter-spacing:${cs.letterSpacing};font-weight:600;color:#F4F7FF;white-space:nowrap;line-height:1`;
+      for (const n of b.childNodes) { const m = n.cloneNode(true); if (m.nodeType === 1) { m.removeAttribute("id"); m.querySelectorAll("[id]").forEach((q) => q.removeAttribute("id")); } s.appendChild(m); }
+      copy.appendChild(s);
+    }
     copyWrap.appendChild(copy); filtered.appendChild(copyWrap);
     const lrim = document.createElement("div"), disp = document.createElement("div"), defs = document.createElement("div"), shadow = document.createElement("div");
     shadow.style.cssText = "position:absolute;pointer-events:none";
@@ -163,7 +173,8 @@ function bindSeg(seg) {
     const place = () => {
       if (!alive) return;
       { const now = performance.now(), dt = Math.max(1, now - lt0); vel = vel * 0.6 + 0.4 * Math.abs(x - lx0) / dt * 1000; lx0 = x; lt0 = now; }
-      if (ind) ind.style.opacity = String(Math.max(0, 1 - k * 1.6));
+      // vihreä pilleri seuraa samaa jousta kuin linssi (vertailusivun pill), ei omaa CSS-jousta (22.12. Pekka: "pompsahtaa")
+      if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * 1.6)); ind.style.transition = "none"; ind.style.width = `${sw}px`; ind.style.transform = `translateX(${x - bl}px)`; }
       const w = sw + LW * k, h = ph + LH * k, cx = Math.max(w / 2, Math.min(W - w / 2, x + sw / 2));
       const ox = cx - CW / 2; c.style.left = `${ox - bl}px`; copyWrap.style.left = `${-ox}px`;
       const l = (CW - w) / 2, t = (CH - h) / 2;
@@ -180,8 +191,12 @@ function bindSeg(seg) {
       if (k > 0.01) { engine.setOptions({ width: Math.round(w), height: Math.round(h) }); engine.refresh(); }
     };
     const spr = mkSpring(() => x, (v) => { x = v; place(); }, 700, 52);
-    const done = () => { if (!alive) return; alive = false; spr.stop(); try { engine.destroy(); } catch (err) {} c.remove(); seg.classList.remove("lg-segpress"); seg.style.transform = "";
-      if (ind) ind.style.opacity = ""; for (const b of opts()) { b.style.color = ""; b.style.transition = ""; } };
+    const done = () => { if (!alive) return; alive = false; seg._lgDone = null; spr.stop(); try { engine.destroy(); } catch (err) {} c.remove(); seg.classList.remove("lg-segpress"); seg.style.transform = "";
+      for (const b of opts()) { b.style.color = ""; b.style.transition = ""; }
+      if (ind) { const s2 = opts().find((b) => b.getAttribute("aria-checked") === "true");
+        if (s2 && s2.offsetWidth) { ind.style.width = `${s2.offsetWidth}px`; ind.style.transform = `translateX(${s2.offsetLeft}px)`; }
+        ind.style.opacity = ""; void ind.offsetWidth; ind.style.transition = ""; } };
+    seg._lgDone = done;
     const press = (on) => { const f = k, t = on ? 1 : 0; stopK && stopK(); stopK = tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (ee) => { k = f + (t - f) * ee; place(); }, on ? null : done); };
     const haptic = () => { const h = hap(); h && h.selection && h.selection(); };
     seg.classList.add("lg-segpress");
@@ -322,11 +337,164 @@ function bindRange(el) {
   });
 }
 
+// Kaksikahvainen säädin (Pilvianalyysin aikaikkuna .gd-dual): vertailusivun mkDual + build("move") sellaisenaan (Pekka 22.12.).
+// Selaimen kaksi säädintä pitävät arvot (input/change-tapahtumat kuten ennen); lasitilassa kosketus tulee koko riville.
+function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
+  const mkTrack = (h) => {
+    const t = document.createElement("div");
+    t.style.cssText = `position:absolute;left:0;top:${(H - h) / 2}px;width:${W}px;height:${h}px;border-radius:${h / 2}px;background:#2A3A5E;overflow:hidden`;
+    const f = document.createElement("div");
+    f.style.cssText = "position:absolute;left:0;top:0;bottom:0;background:#3DF2A0;border-radius:inherit";
+    t.appendChild(f); return { t, f };
+  };
+  const vis = mkTrack(trackH); if (visible) host.appendChild(vis.t);
+  const CW = Math.ceil(tw * 1.6) + 2 * pad, CH = H + 2 * pad;
+  const container = document.createElement("div");
+  container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
+  const filtered = document.createElement("div");
+  filtered.style.cssText = `position:absolute;inset:0;background:${bg};overflow:hidden`;
+  const bandWrap = document.createElement("div");
+  bandWrap.style.cssText = `position:absolute;left:${pad}px;top:${pad}px;width:${W}px;height:${H}px`;
+  const band = mkTrack(bandH); band.f.style.borderRadius = `${bandH / 2}px`; bandWrap.appendChild(band.t); filtered.appendChild(bandWrap);
+  const defs = document.createElement("div"), shadow = document.createElement("div");
+  shadow.style.cssText = "position:absolute;pointer-events:none";
+  const rim = document.createElement("div");
+  rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
+  container.append(filtered, rim, defs, shadow);
+  const puck = document.createElement("div");
+  puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
+  host.append(container, puck);
+  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: 8 / CW, width: tw, height: th });
+  engine.setPosition(0.5, 0.5);
+  const g = { engine, vis, band, puck, container, rim, W, H, pad, cx: 0, w: tw, h: th, upd: null,
+    clip() {
+      const t = g.pad + (g.H - g.h) / 2, ox = g.cx - CW / 2 + g.pad;
+      container.style.transform = `translateX(${ox}px)`; bandWrap.style.left = `${g.pad - ox}px`;
+      const l = CW / 2 - g.w / 2;
+      container.style.clipPath = `inset(${t}px ${CW - l - g.w}px ${CH - t - g.h}px ${l}px round ${g.h / 2}px)`;
+      Object.assign(rim.style, { left: `${l}px`, top: `${t}px`, width: `${g.w}px`, height: `${g.h}px`, borderRadius: `${g.h / 2}px` });
+    },
+    pos() { engine.refresh(); } };
+  return g;
+}
+function setRimG(g, fl, fr) {
+  const L = g.cx - g.w / 2, R = g.cx + g.w / 2, z = g.w * 0.3;
+  const ov = (a, b) => Math.max(0, Math.min(fr, b) - Math.max(fl, a));
+  const s = (o) => (o > 0.2 ? 0.7 + 0.3 * Math.min(1, o / (g.w * 0.12)) : 0);
+  const a = fr > fl ? s(ov(L, L + z)) : 0, b = fr > fl ? s(ov(R - z, R)) : 0;
+  const c = (v) => `rgba(61,242,160,${v.toFixed(3)})`;
+  g.rim.style.boxShadow = `inset 2.5px 0 0 -1px ${c(a)}, inset -2.5px 0 0 -1px ${c(b)}`;
+}
+function pressAnimG(g, tw, th, on, cur, done) {
+  const from = cur.k, to = on ? 1 : 0;
+  return tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (e) => {
+    const k = from + (to - from) * e; cur.k = k;
+    const s = 1 + 0.5 * k; g.w = Math.round(tw * s); g.h = Math.round(th * s);
+    g.engine.setOptions({ width: g.w, height: g.h }); g.clip(); g.pos(); g.upd && g.upd();
+    g.puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
+    g.container.style.opacity = String(Math.min(1, k * 2));
+    g.band.t.style.transform = `scale(${0.85 + 0.1 * k}, ${0.525 + 0.45 * k})`;
+  }, done);
+}
+let dualKill = null;
+function bindDual(zone) {
+  if (zone.dataset.lgdual) return; zone.dataset.lgdual = "1";
+  const ins = [...zone.querySelectorAll("input[type=range]")]; if (ins.length !== 2) return;
+  zone.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || ins[0].disabled) return;
+    dualKill && dualKill();
+    const r = zone.getBoundingClientRect(), fe = zone.querySelector(".gd-dual-fill"), ir = (fe || ins[0]).getBoundingClientRect(); if (!r.width) return;
+    const mn = Number(ins[0].min), mx = Number(ins[0].max), n = Math.max(1, Math.round((mx - mn) / (Number(ins[0].step) || 1)));
+    const H = 22, tw = 22, th = 22, W = r.width, travel = W - tw, pad = 34, sp = travel / n;
+    const host = document.createElement("div"); host.className = "lg-rng"; host.setAttribute("aria-hidden", "true");
+    host.style.cssText = `position:fixed;left:${r.left}px;top:${ir.top + (ir.height - H) / 2}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
+    document.body.appendChild(host);
+    let gs;
+    try { const bg = bgCss(zone); gs = [buildMove(host, W, H, tw, th, 6, pad, Math.round(0.75 * H), bg, true), buildMove(host, W, H, tw, th, 6, pad, Math.round(0.75 * H), bg, false)]; }
+    catch (err) { host.remove(); window.__lgErr = String(err && err.stack || err); return; }
+    const val = (i) => Math.round(Number(ins[i].value) - mn);
+    const idx = [val(0), val(1)], xs = idx.map((i) => i * sp), ks = [{ k: 0 }, { k: 0 }], stops = [null, null], squash = [0, 0];
+    let alive = true;
+    const place = () => {
+      if (!alive) return;
+      const c0 = tw / 2 + Math.max(0, xs[0]), c1 = tw / 2 + Math.min(travel, xs[1]);
+      gs.forEach((g, i) => {
+        const q = squash[i];
+        g.puck.style.transformOrigin = i === 0 ? "0% 50%" : "100% 50%";
+        g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
+        g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
+        const p0 = Math.max(0, Math.min(1, xs[0] / travel)), p1 = Math.max(0, Math.min(1, xs[1] / travel));
+        const V = tw * 1.5 * 0.9, bl = c0 + (p0 - 0.5) * V, br = c1 + (p1 - 0.5) * V;
+        g.band.f.style.left = `${bl}px`; g.band.f.style.width = `${Math.max(0, br - bl)}px`;
+        g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br); g.pos();
+      });
+    };
+    const springs = [0, 1].map((i) => mkSpring(() => xs[i], (v) => { xs[i] = v; place(); }, 1100, 64));
+    const sq = [0, 1].map((i) => mkSpring(() => squash[i], (v) => { squash[i] = v; place(); }, 900, 26));
+    gs.forEach((g) => (g.upd = place));
+    // arvo selaimen säätimeen ja sovelluksen omat input-käsittelijät (teksti, täyttö, naksahdus)
+    const emit = (a, type) => { const v = String(mn + idx[a]); if (type === "input" && ins[a].value === v) return; ins[a].value = v; ins[a].dispatchEvent(new Event(type, { bubbles: true })); };
+    const gap = (a) => gs[a].w / 2 + tw / 2;
+    let act = 0, s0 = 0, hit = false, pend = false, grabbed = false;
+    const drive = (raw) => {
+      const a = act, o = 1 - a, lim = a === 0 ? xs[o] - gap(a) : xs[o] + gap(a);
+      let t, touch = 0;
+      if (a === 0 && raw < 0) t = -rubber(-raw, 12);
+      else if (a === 1 && raw > travel) t = travel + rubber(raw - travel, 12);
+      else {
+        const i = Math.round(Math.max(0, Math.min(travel, raw)) / sp);
+        t = i * sp;
+        if (a === 0 ? t > lim : t < lim) {
+          const ex = Math.abs(raw - lim);
+          touch = ex; t = a === 0 ? lim + rubber(ex, 4) : lim - rubber(ex, 4);
+          hit = true;
+          const fit = a === 0 ? Math.min(i, Math.floor((xs[o] - tw) / sp + 1e-6)) : Math.max(i, Math.ceil((xs[o] + tw) / sp - 1e-6));
+          idx[a] = Math.max(0, Math.min(n, fit));
+        } else { idx[a] = i; hit = false; }
+      }
+      emit(a, "input");
+      if (touch) { springs[a].jump(t); sq[o].to(Math.min(0.12, 0.03 + touch / 160)); }
+      else { springs[a].to(t); sq[o].to(0); }
+    };
+    const grab = (a) => { act = a; s0 = xs[a]; grabbed = true; stops[a] && stops[a](); stops[a] = pressAnimG(gs[a], tw, th, true, ks[a]); };
+    const finish = () => {
+      if (!alive) return; alive = false; springs.forEach((s) => s.stop()); sq.forEach((s) => s.stop()); stops.forEach((s) => s && s());
+      removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
+      gs.forEach((g) => { try { g.engine.destroy(); } catch (err) {} }); host.remove(); zone.classList.remove("lg-act"); if (dualKill === finish) dualKill = null;
+    };
+    const px = e.clientX - r.left - tw / 2, sx = e.clientX;
+    const near = xs[1] - xs[0] < tw * 2.5 && px > xs[0] - tw / 2 && px < xs[1] + tw / 2;
+    const mv = (ev) => {
+      if (ev.pointerId !== e.pointerId) return; const dx = ev.clientX - sx;
+      if (pend) { if (Math.abs(dx) < 3) return; pend = false; grab(dx < 0 ? 0 : 1); }
+      if (grabbed) drive(s0 + dx);
+    };
+    const end = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
+      if (!grabbed) { finish(); return; }
+      const a = act, o = 1 - a;
+      let i = idx[a];
+      while (a === 0 ? i * sp > xs[o] - tw : i * sp < xs[o] + tw) i += a === 0 ? -1 : 1;
+      idx[a] = Math.max(0, Math.min(n, i));
+      emit(a, "input"); emit(a, "change");
+      // sovellus voi rajata arvon: lopuksi selaimen säätimen todellinen arvo
+      idx[a] = val(a); springs[a].to(idx[a] * sp); sq[o].to(0);
+      stops[a] && stops[a](); stops[a] = pressAnimG(gs[a], tw, th, false, ks[a], () => setTimeout(finish, 120));
+    };
+    dualKill = finish;
+    zone.classList.add("lg-act");
+    place();
+    if (near) pend = true; else { grab(Math.abs(px - xs[0]) <= Math.abs(px - xs[1]) ? 0 : 1); }
+    addEventListener("pointermove", mv, true); addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
+  });
+}
+
 const BTN = [
   // X ja takaisin: 40 pt kiekko 44 pt napin keskellä (Pekka 21.12.: X 40 pt levossa)
   [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm,.rv-cam-sortbtn", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
   // pikapalkki ja ☰ kartan päällä: kartan kopio linssiin
-  [".fab,#menuBtn", "fab", { opts: () => ({ map: true }) }],
+  [".fab,#menuBtn,.menu-opt", "fab", { opts: () => ({ map: true }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],
   ["#placeDlgOk", "pri", { opts: (el) => ({ bg: "#16244A", fill: getComputedStyle(el).backgroundColor }) }],
 ];
@@ -334,9 +502,10 @@ const BTN = [
 function scan(root) {
   for (const [sel, kind, cfg] of BTN) root.querySelectorAll(sel).forEach((el) => { if (el.dataset.lg) return; el.dataset.lg = kind; bindPress(el, kind, cfg); });
   root.querySelectorAll(".seg").forEach(bindSeg);
-  // kytkimet ja liukusäätimet: WebGL-lasi (gl-controls.js); ei aikajanaa eikä Guiden kaksikahvaista säädintä
+  // kytkimet: WebGL-lasi (gl-controls.js); liukusäätimet ja kaksikahvainen säädin: vertailusivun B-säädin; ei aikajanaa
   root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick); });
   root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
+  root.querySelectorAll(".gd-dual").forEach(bindDual);
   // kameroiden toistonappi (Kaikki kamerat, videokamerat): kolmio lasikiekossa, linssissä kuva tummennettuna
   root.querySelectorAll(".rv-cam-live").forEach((tile) => {
     if (tile.dataset.lg) return; const cta = tile.querySelector(".rv-cam-live-cta svg"); if (!cta) return; tile.dataset.lg = "play";

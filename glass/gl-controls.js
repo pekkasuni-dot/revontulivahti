@@ -191,12 +191,23 @@ export function bindSwitch(el0, blockClick) {
         kx: W / 2 + (kx - W / 2) * (1 - 0.27 * Math.pow(k, 2.5)), ky: H / 2, kw: tw * (1 + 0.64 * k), kh: th * (1 + 0.625 * k),
         white: L.wv, blur: 7 * (1 - L.cl), lens: Math.min(1, k * 2.5), shd: 0.075 + 0.111 * L.mo, shs: 3.4 - L.mo, min: 1 - 0.045 * k });
     };
-    const finish = () => {
-      if (!alive) return; alive = false; L.kill(); sx.stop(); if (raf) cancelAnimationFrame(raf); raf = 0;
+    let waitUntil = 0, ended = false;
+    const finish = (force) => {
+      if (!alive) return;
+      // odota, kunnes sovelluksen kytkin näyttää saman tilan kuin lasi (enintään 1,5 s), ettei CSS-nuppi hyppää takaisin
+      if (force !== true && ended) {
+        if (!track.isConnected) relink();
+        const a = el.getAttribute("aria-checked");
+        if (track.isConnected && a !== String(on) && (a === "true" || a === "false")) {
+          if (!waitUntil) waitUntil = performance.now() + 1500;
+          if (performance.now() < waitUntil) { setTimeout(finish, 50); return; }
+        }
+      }
+      alive = false; L.kill(); sx.stop(); if (raf) cancelAnimationFrame(raf); raf = 0;
       el.classList.remove("lg-act"); if (owner === me) { owner = null; hideCanvas(); }
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
     };
-    me.kill = finish; owner = me;
+    me.kill = () => finish(true); owner = me;
     // Sovellus voi piirtää kytkimen uudelleen heti vaihdon jälkeen (esim. tasovalikko): jatketaan animaatio uudella
     // elementillä samassa kohdassa, ettei lasi katoa kesken (22.12.: kytkin näytti liian nopealta).
     const cx = tr.left + W / 2, cy = tr.top + H / 2;
@@ -220,14 +231,19 @@ export function bindSwitch(el0, blockClick) {
       x = n; redraw();
     };
     const end = (ev) => {
-      if (ev.pointerId !== e.pointerId) return;
+      if (ev.pointerId !== e.pointerId) return; ended = true;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       const was = on;
       if (ev.type === "pointerup") {
         on = moved ? x + vel * 0.08 > travel / 2 : !on;
+        // Sovellus voi vaihtaa tilan vasta myöhemmin (22.12. Pekka: Kamerat ja hälytysten pääkytkin; toggleCameras odottaa
+        // kameroiden latausta, hälytykset luvan): lasi jatkaa valittuun tilaan ja odottaa lopussa sovelluksen tilaa.
+        // Jos sovellus vaihtoi tilan heti toiseksi (esim. Pro-lukitus piirsi kytkimen pois-tilaan), seurataan sitä.
+        const pro0 = document.body.classList.contains("pro-sheet");
         blockClick(el); if (on !== was) el.click();
-        // sovellus voi kieltää vaihdon (esim. Pro-lukitus): seurataan todellista tilaa
-        if (el.isConnected) on = el.getAttribute("aria-checked") === "true" ? true : el.getAttribute("aria-checked") === "false" ? false : on;
+        const gone = !el.isConnected; if (gone) relink();
+        const a = el.getAttribute("aria-checked");
+        if (gone || a !== String(was) || (!pro0 && document.body.classList.contains("pro-sheet"))) on = a === "true" ? true : a === "false" ? false : on;
       }
       if (dragging) { pg = Math.max(0, Math.min(1, x / travel)); dragging = false; }
       const g0 = pg; L.stops.g && L.stops.g(); L.stops.g = tween(50, SM, (t) => { pg = g0 + ((on ? 1 : 0) - g0) * t; redraw(); });

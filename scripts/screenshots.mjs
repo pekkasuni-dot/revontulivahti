@@ -3382,6 +3382,22 @@ const STATES = {
     await page.click('#glBack'); await page.waitForTimeout(500);
     const bk = await page.evaluate(() => ({gl: gl.open, info: state.infoOpen, guide: guide.open, mode: guide.mode}));
     if(bk.gl || bk.info || !bk.guide || bk.mode !== 'results') fail('ohjeesta takaisin ' + JSON.stringify(bk));
+    // Vyöhykkeet (Pekka 22.12.2026): pilvisyys laskee kohti keskustaa -> vyöhykkeet ≤ 45 % ja ≤ 22 % (raja 90 %), luvut valitulla alueella
+    const zn = await page.evaluate(async () => {
+      const orig = guideCloudsAt, c0 = {lat: 66.62, lon: 26.05};
+      guideCloudsAt = (lat, lon, at) => { const v = orig(lat, lon, at), d = AuroraCore.distKm(lat, lon, c0.lat, c0.lon);
+        const x = d < 14 ? 5 : d < 28 ? 30 : d < 45 ? 70 : 98; return {...v, vals: v.vals.map(q => q == null ? q : x)}; };
+      try{ guideCompute(); }finally{ guideCloudsAt = orig; }
+      guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guideSelect(0); guideAreasDraw();
+      const a = guide.res.places[0].area, b = AuroraCore.guideAreaBBox ? null : a.poly[0];
+      map.fitBounds([[Math.min(...b.map(q => q[0])), Math.min(...b.map(q => q[1]))], [Math.max(...b.map(q => q[0])), Math.max(...b.map(q => q[1]))]], {padding: {top: 80, bottom: innerHeight * 0.5, left: 30, right: 80}, duration: 0});
+      await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync();
+      const f = map.getSource('guide-areas')._data.features;
+      return {zones: a.zones.map(z => z.lim), feat: f.filter(x => x.properties.kind === 'zone').length, labs: [...document.querySelectorAll('.gd-zlab')].map(e => e.textContent),
+        rows: [...document.querySelectorAll('#guideReport .gd-atab th')].map(e => e.textContent).filter(x => /≤/.test(x))};
+    });
+    if(zn.zones.join() !== '45,22' || zn.feat < 2 || zn.labs.length !== 3 || zn.rows.length < 3) fail('vyöhykkeet ' + JSON.stringify(zn));
+    await shot('vyohykkeet');
   },
   // Liukunapit (17.12.2026, versio 1.1): Info-ikkunan sijaintivalinta liukuu, Guiden segmentit yhtä kapeita kuin Info,
   // pilleri kohotettu kuten X, Analysoi lasinappina joka painuu kuten X, liukusäätimen täyttö. liukunapit-pois = rv-v11 '0' (1.0:n ilme).

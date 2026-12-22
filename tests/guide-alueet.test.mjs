@@ -272,3 +272,27 @@ test('reitti katkeaa alueen rajalle (21.12.2026)', () => {
   const holed = [sq[0], [[25.3, 68.3], [25.7, 68.3], [25.7, 68.7], [25.3, 68.7], [25.3, 68.3]]];
   assert.ok(Math.abs(C.guideRouteClipArea([[27, 68.5], [25.5, 68.5]], holed).at[0] - 26) < 1e-9);
 });
+
+test('vyöhykkeet: ≤ puolet ja ≤ neljäsosa rajasta, vain jos 10 km:n ympyrä mahtuu (22.12.2026)', () => {
+  const c = {lat: 66.5, lon: 26.4};
+  const km = (lat, lon) => A.distKm(lat, lon, c.lat, c.lon);
+  const ring = (lat, lon) => { const d = km(lat, lon); return d < 12 ? 5 : d < 24 ? 20 : d < 36 ? 40 : 100; };
+  const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW, src((lat, lon) => ring(lat, lon)));
+  assert.equal(r.kind, 'ok');
+  const a = r.areas.find(x => km(x.center.lat, x.center.lon) < 30);
+  assert.ok(a, 'alue');
+  assert.equal(a.lim, 50);
+  assert.deepEqual(a.zones.map(z => z.lim), [25, 12]);
+  assert.ok(a.zones[0].km2 > a.zones[1].km2 && a.zones[1].km2 >= Math.PI * 25);
+  assert.ok(km(a.zones[1].at.lat, a.zones[1].at.lon) < 12);
+  // pieni sisäosa (alle 10 km:n ympyrä) ei ole vyöhyke
+  const r2 = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW, src((lat, lon) => { const d = km(lat, lon); return d < 3 ? 5 : d < 36 ? 40 : 100; }));
+  const b = r2.areas.find(x => km(x.center.lat, x.center.lon) < 30);
+  assert.ok(b);
+  assert.equal(b.zones.length, 0);
+  // koko alue ≤ 25 % -> alueen luokka 25, ei päällekkäistä vyöhykettä
+  const r3 = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW, src((lat, lon) => km(lat, lon) < 36 ? 20 : 100));
+  const d = r3.areas.find(x => km(x.center.lat, x.center.lon) < 30);
+  assert.equal(d.lim, 25);
+  assert.equal(d.zones.length, 0);
+});

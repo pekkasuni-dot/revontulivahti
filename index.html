@@ -2661,7 +2661,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.608';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.609';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11785,7 +11785,7 @@ async function guideAreasRouteTimes(r){
   r.areas.sort((a, b) => b.here - a.here || dm(a) - dm(b) || b.km2 - a.km2);
   r.est = r.areas.some(a => !a.here && !(a.route && a.route.min != null));
   // Hyvä aika -ytimen reitti samalla kertaa (Pekka 22.12.2026): välilehden vaihto ei hae mitään.
-  const gtodo = r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
+  const gtodo = !GUIDE_AREA_TABS ? [] : r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
   const gwork = async () => {
     for(let a; (a = gtodo.shift());){
       const {poly, mid} = guideGoodTarget(r, a), q = await guideAreaRouteGet(r, {poly, target: mid});
@@ -11826,7 +11826,8 @@ function guideAreasHTML(r){
 }
 /* Välilehdet Paras aika | Hyvä aika (Pekka 22.12.2026, kokeilu): Paras aika = selkein tunti, kartalla alue ja vyöhykkeet; Hyvä aika = koko
    jakso, jolla raja täyttyy yli puolella alueesta (a.clear), kartalla vain ydin, joka kelpaa koko jakson (a.good). Valinta guide.atab säilyy. */
-function guideATab(c){ return guide.atab === 'good' && c && c.area && c.area.good && c.area.clear ? 'good' : 'best'; }
+const GUIDE_AREA_TABS = false;   // Paras aika | Hyvä aika -välilehdet (kokeilu 22.12.); Pekka 22.12.: yksi rivi
+function guideATab(c){ return GUIDE_AREA_TABS && guide.atab === 'good' && c && c.area && c.area.good && c.area.clear ? 'good' : 'best'; }
 function guideATabsSync(){
   const r = guide.res;
   for(const el of document.querySelectorAll('#guideReport .gd-atabs')){
@@ -11883,14 +11884,17 @@ function guideATabRoutes(){
 function guideAreaDetailHTML(c){
   // 18.12.2026 (Pekka): nappi (avausnuoli, kopiointi) otsikon perässä, jotta arvo mahtuu yhdelle riville
   const a = c.area, R = [], e = escHtml, row = (k, v, btn, vars) => R.push('<tr><th>' + e(t(k, vars)) + (btn || '') + '</th><td>' + v + '</td></tr>');
-  const sub = x => '<span class="gd-sub">' + e(x) + '</span>', tab = guideATab(c), canGood = !!(a.good && a.clear), p = guideCloudPct();
+  const sub = x => '<span class="gd-sub">' + e(x) + '</span>', tab = guideATab(c), canGood = GUIDE_AREA_TABS && !!(a.good && a.clear), p = guideCloudPct();
   row('guide.area.t.drive', e(a.here ? t('guide.area.hereDrive') : guideAreaDriveText(c)));   // 18.12. Pekka: "0 min (olet alueella)"
   const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
   if(tab === 'best'){
     // Paras aika + pilvisyys (mallien mediaani, alueen keskiarvo) ja yksimielisyys samalla rivillä; nuoli avaa mallit (Pekka 22.12.)
     const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-    row('guide.area.t.time', e(fmtClock(a.best.from) + '–' + fmtClock(a.best.to))
-      + sub(a.cloud == null ? NO_DATA() : t('guide.area.bestSub', {c: Math.round(a.cloud), m: t(a.agree ? 'guide.area.agree' : 'guide.area.disagree').toLowerCase()})), btn);
+    // Yksi aikarivi (Pekka 22.12.): koko jakso, jolla raja täyttyy (a.clear), alarivillä paras tunti ja sen pilvisyys
+    const m = t(a.agree ? 'guide.area.agree' : 'guide.area.disagree').toLowerCase(), bt = fmtClock(a.best.from) + '–' + fmtClock(a.best.to);
+    const cl = GUIDE_AREA_TABS || !a.clear || (a.clear.from === a.best.from && a.clear.to === a.best.to) ? null : a.clear;
+    row(cl ? 'guide.area.t.when' : 'guide.area.t.time', e(cl ? fmtClock(cl.from) + '–' + fmtClock(cl.to) : bt)
+      + sub(a.cloud == null ? NO_DATA() : t(cl ? 'guide.area.whenSub' : 'guide.area.bestSub', {t: bt, c: Math.round(a.cloud), m})), btn);
     if(mvs.length){
       const hid = open ? '' : ' hidden';
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');

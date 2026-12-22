@@ -701,6 +701,27 @@
   html.v11 .seg-ind::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;background:var(--gbtn-rim);
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   html.v11 .seg{position:relative}
+  /* LASINAPIT (testi), 22.12.2026 (Pekka): Kehittäjä > Lasinapit (testi) -> html.glass + lib/aurora-glass.js. Levossa huurrettu
+     maitolasi, painettaessa linssi (aurora-glass.js lisää .lg-lens / .lg-seglens ja luokan .lg-pressed). Mitat Applen videoista. */
+  html.glass [data-lg]:not(.rv-cam-live){isolation:isolate;overflow:visible}
+  html.glass .rv-cam-live[data-lg]{isolation:isolate}
+  html.glass .gbtn.gb-press{transform:none;--gb-tint:none;--gb-glint:none}
+  html.glass .gbtn-sm.gb-press::before,html.glass .gbtn-sm.gb-press::after,html.glass .gbtn-sm.gb-press svg{transform:none}
+  html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 2px 6px rgba(0,0,0,.3)}
+  html.glass .gbtn-sm::after{inset:2px}
+  html.glass .lg-pressed{background:none !important;border-color:transparent !important;box-shadow:none !important}
+  html.glass .lg-pressed::before,html.glass .lg-pressed::after{opacity:0}
+  html.glass .lg-pressed > svg{position:relative;z-index:1}
+  html.glass .pl-dlg-btns button{border-radius:999px;padding:0 20px}
+  html.glass #placeDlgCancel{border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)}
+  html.glass .rv-cam-live-cta svg{width:48px;height:48px;padding:9px;border:0;background:rgba(255,255,255,.12);
+    -webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.14),0 2px 8px rgba(0,0,0,.35);transform-origin:50% 50%}
+  html.glass .rv-cam-live.lg-pressed .rv-cam-live-cta svg{background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  html.glass .seg{position:relative;background:color-mix(in srgb,#F4F7FF 9%,#0B1630);border-color:transparent;
+    box-shadow:inset 0 0 0 1px rgba(244,247,255,.16),inset 0 1px 0 rgba(244,247,255,.12),0 2px 8px rgba(0,0,0,.35);transform-origin:50% 50%}
+  html.glass .seg-ind{top:3px;bottom:3px}
+  html.glass .seg.lg-segpress button{color:var(--ink) !important;transition:color .1s}
   html.v11 .seg button{z-index:1;transition:color .25s}
   html.v11 :is(#guideRun,#guidePickOk,.gd-navb){position:relative;display:flex;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
@@ -2056,6 +2077,11 @@
       <span class="sw-txt">Versio 1.1.1 (48 h aikajana)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
+    <!-- Lasinapit (testi) 22.12.2026 (Pekka; kääntämätön testiteksti, vain DEV_BUILD + DEV_TOOLS): GLASS.on(), rv-glass '1' = päällä, oletus pois. -->
+    <button class="sw-row" id="glassSwitch" type="button" role="switch" aria-checked="false" hidden>
+      <span class="sw-txt">Lasinapit (testi)</span>
+      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+    </button>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2646,7 +2672,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.600';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.601';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7171,6 +7197,24 @@ function renderV111Switch(){
   sw.setAttribute('aria-checked', String(V111.on()));
 }
 $('v111Switch').addEventListener('click', () => { try{ localStorage.setItem(V111.key, V111.on() ? '0' : '1'); }catch(e){} location.reload(); });
+// Lasinapit (testi), 22.12.2026 (Pekka): Applen iOS 26 -lasin mallit (vertailusivu "Lasisäätimet ja -napit") Dev-versioon.
+// Päällä: html.glass + lib/aurora-glass.js (lähde glass/aurora-glass.src.js, käännös scripts/build-glass.mjs) ladataan
+// laiskasti. Koskee X/takaisin-nappeja, pikapalkkia ja ☰, Omat paikat -ikkunan Peruuta/Tallenna, Kaikki kamerat -toistonappia
+// ja segmenttejä. Kauppaversiossa aina pois (vaatii DEV_BUILD + DEV_TOOLS). Kytkimet ja liukusäätimet myöhemmin.
+const GLASS = {key: 'rv-glass', on(){ try{ return DEV_BUILD && DEV_TOOLS && localStorage.getItem(this.key) === '1'; }catch(e){ return false; } }};
+function renderGlassSwitch(){
+  const sw = $('glassSwitch'); sw.hidden = !(DEV_BUILD && DEV_TOOLS);
+  sw.setAttribute('aria-checked', String(GLASS.on()));
+}
+$('glassSwitch').addEventListener('click', () => { try{ localStorage.setItem(GLASS.key, GLASS.on() ? '0' : '1'); }catch(e){} location.reload(); });
+if(GLASS.on()){
+  document.documentElement.classList.add('glass');
+  const sc = document.createElement('script');
+  sc.src = new URL('lib/aurora-glass.js', document.baseURI).href;
+  sc.onload = () => { try{ AuroraGlass.init({getMap: () => map, getHaptic: () => haptic}); }catch(e){ console.warn('Lasinapit:', e); } };
+  sc.onerror = () => { document.documentElement.classList.remove('glass'); console.warn('Lasinapit: lib/aurora-glass.js ei latautunut'); };
+  document.head.appendChild(sc);
+}
 $('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
@@ -10221,7 +10265,7 @@ function setLmView(id){
   if(id === 'lmInfoView') renderLmInfo();
   if(id === 'placesView') renderPlacesList();
   if(id === 'settingsPanel' || id === 'alertsView'){ renderAlerts(); alertsCheckPerm(); }
-  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); renderV111Switch(); }
+  if(id === 'devView'){ renderProTest(); renderDevRow(); renderV11Switch(); renderV111Switch(); renderGlassSwitch(); }
   if(id === 'settingsPanel') renderProNav();
   if(id === 'proView'){ renderProView(true); proRefreshCi(); }   // päätös 96: tuore tila näkymän avautuessa
   $(id).scrollTop = 0;
@@ -13233,7 +13277,7 @@ function gbLensStart(el){
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
   sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
-  onPress: el => { if(el.matches(GBTN.lensSel)) gbLensStart(el); },
+  onPress: el => { if(el.matches(GBTN.lensSel) && !document.documentElement.classList.contains('glass')) gbLensStart(el); },   // lasinapeilla oma linssi (lib/aurora-glass.js)
   onRelease: () => { gbLens = null; },
 });
 let hapticsOn = true;

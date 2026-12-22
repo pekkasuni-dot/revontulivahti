@@ -2343,6 +2343,59 @@ const STATES = {
     await page.click('#placeDlgIcons [data-icon="fire"]'); await page.fill('#placeDlgInput', 'Nuotiopaikka');
   },
   // Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena (?v111), pilleri liukuu valittuun kuvakkeeseen.
+  // Lasinapit (testi), 22.12.2026 (Pekka): Kehittäjä > Lasinapit (testi) -> html.glass + lib/aurora-glass.js. Tarkistaa, että
+  // painettu nappi kasvaa linssiksi (kiekko +16 px, kapseli +15 px leveyttä) ja palaa, segmentin linssi liukuu ja valinta vaihtuu.
+  lasinapit: async page => {
+    const fail = m => { throw new Error('lasinapit: ' + m); };
+    page.setDefaultTimeout(8000);
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    const lensBox = () => page.evaluate(() => { const c = document.querySelector('.lg-lens'); if(!c) return null;
+      const m = /inset\(([^r]*)round/.exec(c.style.clipPath || ''); if(!m) return null;
+      const v = m[1].trim().split(/\s+/).map(parseFloat), t = v[0], rt = v.length > 1 ? v[1] : v[0], r = c.getBoundingClientRect();
+      return {w: Math.round(r.width - 2 * rt), h: Math.round(r.height - 2 * t)}; });
+    const hold = async (sel, name) => {
+      const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, sel);
+      await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
+      const lb = await lensBox(); if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
+      await page.screenshot({path: page.__shot(name)});
+      await page.mouse.up();
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail(name + ': linssi jäi'));
+      return {b, lb};
+    };
+    await page.screenshot({path: page.__shot('kartta')});
+    let r = await hold('#cloudsBtn', 'pikapalkki-painettu');
+    if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
+    await page.screenshot({path: page.__shot('asetukset')});
+    // segmentti: paina 12 h, linssi näkyy, vapautus vaihtaa valinnan
+    const seg = '#clockSeg button:not([aria-checked="true"])';
+    const want = await page.evaluate(s => document.querySelector(s).textContent, seg);
+    const sb = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, seg);
+    await page.mouse.move(sb[0], sb[1]); await page.mouse.down(); await page.waitForTimeout(300);
+    if(!await page.evaluate(() => !!document.querySelector('#clockSeg .lg-seglens'))) fail('segmentin linssi puuttuu');
+    if(process.env.LG_DBG) console.log(await page.evaluate(() => { const g = $('clockSeg'), c = g.querySelector('.lg-seglens'); return [JSON.stringify(g.getBoundingClientRect()), g.style.transform, c.style.cssText, JSON.stringify(c.getBoundingClientRect()), g.clientLeft, getComputedStyle(g).position]; }));
+    await page.screenshot({path: page.__shot('segmentti-painettu')});
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
+    const now = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
+    if(now !== want) fail('segmentin valinta ' + now + ' != ' + want);
+    if(await page.evaluate(() => !!document.querySelector('.lg-seglens'))) fail('segmentin linssi jäi');
+    await page.screenshot({path: page.__shot('segmentti-vapautettu')});
+    await page.click('#devNavRow'); await page.waitForTimeout(400);
+    const sw = await page.evaluate(() => [$('glassSwitch').hidden, $('glassSwitch').getAttribute('aria-checked')]);
+    if(sw[0] || sw[1] !== 'true') fail('kytkin ' + JSON.stringify(sw));
+    await page.evaluate(() => $('glassSwitch').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);
+    await page.screenshot({path: page.__shot('kehittaja')});
+    r = await hold('#lmHead .panel-head[data-view="devView"] .lm-back', 'takaisin-painettu');
+    if(!r.lb || Math.abs(r.lb.w - 56) > 2) fail('takaisin ' + JSON.stringify(r));   // 40 px kiekko + 16
+    r = await hold('#lmClose', 'x-painettu');
+    if(!r.lb || Math.abs(r.lb.w - 56) > 2) fail('X ' + JSON.stringify(r));
+    await page.evaluate(() => { closeMenu(); localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); openPlaceSave(66.5, 25.7); });
+    await page.waitForTimeout(500);
+    await page.screenshot({path: page.__shot('tallenna')});
+    r = await hold('#placeDlgOk', 'tallenna-painettu');
+    if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Tallenna ' + JSON.stringify(r));
+  },
   'paikka-kuvake-seg': async page => {
     const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };
     await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });
@@ -5108,6 +5161,10 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
+    if(state === 'lasinapit') await ctx.addInitScript(() => {
+      try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
+      try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
+    });
     if(state === 'kehittaja') await ctx.addInitScript(() => {
       // Dev-latain simuloituna: 5 esikatseluhaaraa, valittuna claude/esim-c; Haptics kirjaa kutsut.
       window.__hap = [];

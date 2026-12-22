@@ -149,6 +149,9 @@ const manual = [
     url: 'https://github.com/RevenueCat/purchases-hybrid-common', text: pkgs.get('@revenuecat/purchases-capacitor').text},
   {name: 'ocbpy (auroral oval model coefficients)', version: '0.7.0', license: 'BSD-3-Clause', url: 'https://github.com/aburrell/ocbpy', text: BSD3_OCBPY},
   {name: 'aacgmv2 (AACGM-v2 coordinate table)', version: '2.7.1', license: 'MIT', url: 'https://github.com/aburrell/aacgmv2', text: MIT_AACGMV2},
+  // Lasinapit (Dev-kokeilu 22.12.2026): LiquidGlassEngine koottu lib/aurora-glass.js:ään (scripts/build-glass.mjs).
+  {name: 'liquid-glass-web-react', version: '0.1.1', license: 'MIT', url: 'https://github.com/PallavAg/liquid-glass-web-react',
+    text: fs.readFileSync(path.join(ROOT, 'glass', 'LICENSE-liquid-glass-web-react.txt'), 'utf8').trim()},
   {name: 'AndroidX', version: '', license: 'Apache-2.0', url: 'https://developer.android.com/jetpack/androidx', text: apache},
 ];
 

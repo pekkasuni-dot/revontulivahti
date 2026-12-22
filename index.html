@@ -2661,7 +2661,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.606';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.607';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11429,6 +11429,7 @@ function guideSelect(i, o = {}){
   if(!guideHasList()) return;
   const r = guide.res, n = r.places.length;
   i = Math.max(0, Math.min(n - 1, i | 0)); guide.sel = i;
+  if(r.mode === 'areas') guideATabRoutes();
   $('guidePos').textContent = (i + 1) + ' / ' + n;
   $('guidePrev').disabled = i === 0; $('guideNext').disabled = i === n - 1;
   guide.markers.forEach((m, k) => { const el = m.getElement(); el.classList.toggle('sel', k === i); el.style.zIndex = k === i ? '3' : ''; });
@@ -11782,6 +11783,15 @@ async function guideAreasRouteTimes(r){
   r.areas = r.areas.filter(a => !a.noRoute && !(a.route && a.route.min != null && a.route.min > r.limit));
   r.areas.sort((a, b) => b.here - a.here || dm(a) - dm(b) || b.km2 - a.km2);
   r.est = r.areas.some(a => !a.here && !(a.route && a.route.min != null));
+  // Hyvä aika -ytimen reitti samalla kertaa (Pekka 22.12.2026): välilehden vaihto ei hae mitään.
+  const gtodo = r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
+  const gwork = async () => {
+    for(let a; (a = gtodo.shift());){
+      const {poly, mid} = guideGoodTarget(r, a), q = await guideAreaRouteGet(r, {poly, target: mid});
+      if(q.rt) a.goodRoute = q;
+    }
+  };
+  await Promise.all([gwork(), gwork()]);
   guideAreasPlaces(r);
 }
 function guideAreaDriveText(c){
@@ -11821,11 +11831,53 @@ function guideATabsSync(){
   for(const el of document.querySelectorAll('#guideReport .gd-atabs')){
     const c = r && r.places[+el.dataset.i];
     renderSeg(el, [['best', t('guide.area.t.time')], ['good', t('guide.area.t.good')]], guideATab(c), v => {
-      guide.atab = v; haptic.selection();
+      guide.atab = v; haptic.selection(); guideATabRoutes();
       const det = el.closest('.gd-det'); if(det){ det.innerHTML = guideDetailHTML(c); guideATabsSync(); }
       guideAreasDraw(); guideZoneLabelsDraw();
     });
   }
+}
+// Hyvä aika -ytimen kohde: lähtöpaikkaa lähin pala ja sen keskikohta; here = lähtöpaikka ytimessä.
+function guideGoodTarget(r, a){
+  const g = a.good, o = r.origin;
+  const dmin = poly => Math.min(...poly[0].map(q => AuroraCore.distKm(o.lat, o.lon, q[1], q[0])));
+  const poly = g.polys.slice().sort((x, y) => dmin(x) - dmin(y))[0], ring = poly[0];
+  return {poly, mid: {lat: ring.reduce((s, q) => s + q[1], 0) / ring.length, lon: ring.reduce((s, q) => s + q[0], 0) / ring.length},
+    here: g.polys.some(p => AuroraCore.guideGeoInPoly(o.lat, o.lon, p))};
+}
+/* Reitti välilehden mukaan (Pekka 22.12.2026): Hyvä aika -välilehdellä reitti, ajoaika, neula ja Navigoi ytimen (a.good) reunalle. Kentät
+   c.route / routeMin / lat / lon, area.target / here vaihdetaan; Paras aika -arvot talteen (c.rtBest), ytimen reitti haetaan kerran (c.rtGood). */
+function guideATabRoutes(){
+  const r = guide.res;
+  if(!r || r.mode !== 'areas') return;
+  const F = ['route', 'routeMin', 'lat', 'lon'], snap = c => ({...Object.fromEntries(F.map(k => [k, c[k]])), target: c.area.target, here: c.area.here});
+  const put = (c, x) => { for(const k of F) c[k] = x[k]; c.area.target = x.target; c.area.here = x.here; };
+  const redraw = () => { guideAreaMarkersPlace(); guideAreasDraw(); const det = document.querySelector('#guideReport .gd-det:not([hidden])');
+    const c = r.places[guide.sel]; if(det && c && c.kind === 'area'){ det.innerHTML = guideDetailHTML(c); guideATabsSync(); } };
+  r.places.forEach((c, i) => {
+    if(c.kind !== 'area') return;
+    const want = i === guide.sel ? guideATab(c) : 'best', cur = c.rtTab || 'best';
+    if(want === cur) return;
+    if(cur === 'best') c.rtBest = snap(c);
+    c.rtTab = want;
+    if(want === 'best'){ put(c, c.rtBest); return; }
+    if(c.rtGood){ put(c, c.rtGood); return; }
+    const a = c.area, g = a.good, o = r.origin;
+    if(g.same){ c.rtGood = c.rtBest; put(c, c.rtGood); return; }
+    // haettu jo ennen tuloksia (guideAreasRouteTimes)
+    if(a.goodRoute){ const q = a.goodRoute; c.rtGood = {route: q.rt, routeMin: q.rt.min, lat: q.to.lat, lon: q.to.lon, target: q.to, here: false}; put(c, c.rtGood); return; }
+    // lähin ytimen pala; lähtöpaikka ytimessä -> 0 min, ei reittiä
+    const {poly, mid, here} = guideGoodTarget(r, a);
+    if(here){ c.rtGood = {route: false, routeMin: 0, lat: o.lat, lon: o.lon, target: {lat: o.lat, lon: o.lon}, here: true}; put(c, c.rtGood); return; }
+    c.rtGood = {route: null, routeMin: null, lat: mid.lat, lon: mid.lon, target: mid, here: false};   // haku käynnissä: linnuntie ytimeen
+    put(c, c.rtGood);
+    if(!ROUTE_API) return;
+    guideAreaRouteGet(r, {poly, target: mid}).then(q => {
+      if(guide.res !== r) return;
+      c.rtGood = q.rt ? {route: q.rt, routeMin: q.rt.min, lat: q.to.lat, lon: q.to.lon, target: q.to, here: false} : {...c.rtGood, route: false};
+      if(c.rtTab === 'good'){ put(c, c.rtGood); redraw(); }
+    });
+  });
 }
 function guideAreaDetailHTML(c){
   // 18.12.2026 (Pekka): nappi (avausnuoli, kopiointi) otsikon perässä, jotta arvo mahtuu yhdelle riville

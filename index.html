@@ -721,7 +721,6 @@
   html.glass .seg{position:relative;background:color-mix(in srgb,#F4F7FF 9%,#0B1630);border-color:transparent;
     box-shadow:inset 0 0 0 1px rgba(244,247,255,.16),inset 0 1px 0 rgba(244,247,255,.12),0 2px 8px rgba(0,0,0,.35);transform-origin:50% 50%}
   html.glass .seg-ind{top:3px;bottom:3px}
-  html.glass .seg.lg-segpress button{color:var(--ink) !important;transition:color .1s}
   /* Lasikytkin ja -liukusäädin (lib/aurora-glass.js, WebGL): Applen mitat 63 x 28 / nuppi 37 x 24; säädin vedin 22 px valkoinen,
      ura 6 px (Pekka 21.12.). Painalluksen ajaksi CSS-osat piiloon (.lg-act), lasi piirretään canvasiin. */
   html.glass .sw-track{width:63px;height:28px;border-radius:14px}
@@ -729,10 +728,12 @@
   html.glass [role=switch][aria-checked=true] .sw-knob,html.glass [role=switch][aria-checked=true]:active .sw-knob{transform:translateX(22px)}
   html.glass [role=switch]:active .sw-knob{width:37px}
   html.glass .lg-act .sw-track{visibility:hidden}
+  html.glass [role=switch]:not([aria-checked=true]) .sw-track{background:#2A3A5E}   /* sama ura kuin vertailusivulla */
   html.glass [role=switch]{touch-action:pan-y}   /* vaakaveto kytkimelle, pystyveto vierittää */
   html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-runnable-track{height:6px !important}
   html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-thumb{width:22px !important;height:22px !important;margin-top:-8px !important;
     border:0 !important;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
+  html.glass :is(#guideBody,#alertsBody) input.rng-fill:not(.gd-dual input)::-webkit-slider-runnable-track{background:linear-gradient(90deg,#3DF2A0 var(--p,0%),#2A3A5E var(--p,0%)) !important}
   html.glass input[type=range].lg-act::-webkit-slider-runnable-track{background:transparent !important;box-shadow:none !important}
   html.glass input[type=range].lg-act::-webkit-slider-thumb{opacity:0}
   /* Kaikki kamerat: lasinapit ovat 40 px kiekkoja -> ruudukko hieman alemmas (Pekka 22.12.) */
@@ -2687,7 +2688,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.603';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.604';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

@@ -2405,10 +2405,20 @@ const STATES = {
     await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: si[0], y: si[1]}]}); await page.waitForTimeout(200);
     const cv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && !!document.querySelector('.lg-act'); });
     await page.screenshot({path: page.__shot('kytkin-painettu')});
+    // Irrotuksen jälkeen lasin pitää näkyä animaation loppuun (22.12.: sovellus piirsi kytkimen uudelleen -> lasi katosi heti)
+    await page.evaluate(() => { const t0 = performance.now(), tr = document.querySelector('.lg-act .sw-track'); window.__swVis = null; window.__swDisc = null;
+      const f = () => { const c = document.querySelector('.lg-glcv'), dt = performance.now() - t0;
+        if(window.__swDisc == null && tr && !tr.isConnected) window.__swDisc = Math.round(dt);
+        if(!c || c.style.display !== 'block'){ window.__swVis = Math.round(dt); return; } if(dt < 3000) requestAnimationFrame(f); };
+      window.__swGo = () => requestAnimationFrame(f); });
+    await page.evaluate(() => window.__swGo());
     await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(150);
     await page.screenshot({path: page.__shot('kytkin-liuku')});
     await page.waitForTimeout(700);
     if(!cv) fail('kytkimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+    const vis = await page.evaluate(() => [window.__swVis, window.__swDisc]);
+    console.log('lasinapit: kytkimen lasi näkyi irrotuksen jälkeen ' + vis[0] + ' ms, ura irrotettiin DOMista ' + vis[1] + ' ms');
+    if(vis[0] != null && vis[0] < 250) fail('kytkimen lasi katosi liian aikaisin (' + vis[0] + ' ms)');
     let si2 = await swInfo();
     if(si2[2] === si[2]) fail('kytkin ei vaihtunut napautuksesta');
     if(await page.evaluate(() => !!document.querySelector('.lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('kytkimen lasi jäi');
@@ -2427,7 +2437,7 @@ const STATES = {
       const rb = await page.evaluate(() => { const e = $('guideCloud'), r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2, e.value]; });
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
       if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));
-      const rcv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && $('guideCloud').classList.contains('lg-act'); });
+      const rcv = await page.evaluate(() => !!document.querySelector('.lg-rng') && $('guideCloud').classList.contains('lg-act'));
       await page.screenshot({path: page.__shot('saadin-painettu')});
       // veto: linssi seuraa sormea (Pekka 22.12.)
       for(let i = 1; i <= 6; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: rb[0] - i * 7, y: rb[1]}]}); await page.waitForTimeout(40); }
@@ -2435,7 +2445,7 @@ const STATES = {
       await page.screenshot({path: page.__shot('saadin-veto')});
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
       if(!rcv) fail('säätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
-      if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('säätimen lasi jäi');
+      if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || !!document.querySelector('.lg-rng'))) fail('säätimen lasi jäi');
       await page.screenshot({path: page.__shot('saadin-vapautettu')});
       await page.evaluate(() => { try { guideCloseSheet(); } catch(e){} }); await page.waitForTimeout(300);
     } else console.log('lasinapit: Guide ei auki, säädintä ei testattu');

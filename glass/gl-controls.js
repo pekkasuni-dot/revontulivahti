@@ -89,7 +89,6 @@ const rubber = (ex, limit) => limit * (1 - 1 / (ex / limit + 1));
 // rgb(r,g,b[,a]) tai color(srgb r g b / a) (color-mix palauttaa jälkimmäisen; 22.12.: sitä luettiin 0-255-asteikolla -> lasi musta)
 const hex = (c) => { c = String(c); const m = c.match(/[\d.]+/g); if (!m || m.length < 3) return [0.04, 0.09, 0.19];
   const f = c.startsWith("color(") ? 1 : 255; return [m[0] / f, m[1] / f, m[2] / f]; };
-function mixc(a, b, t) { return a.map((v, i) => v + (b[i] - v) * t); }
 // Taustaväri: lähin peittävä esivanhempi (lasi-ikkunan oma sävy), varalla yönsininen
 function bgOf(el) {
   for (let n = el.parentElement; n; n = n.parentElement) {
@@ -98,11 +97,7 @@ function bgOf(el) {
   }
   return hex("rgb(11,22,48)");
 }
-function cssColor(name, fb) {
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim(), m = v.match(/^#([0-9a-f]{6})$/i);
-  return m ? [0, 2, 4].map((i) => parseInt(m[1].slice(i, i + 2), 16) / 255) : (v.startsWith("rgb") ? hex(v) : fb);
-}
-const ON = hex("rgb(61,242,160)"), INK = hex("rgb(244,247,255)");
+const ON = hex("rgb(61,242,160)");
 
 // ── Yhteinen WebGL-piirtäjä ──
 const PAD = 24;
@@ -149,17 +144,17 @@ function hideCanvas() { if (R) R.cv.style.display = "none"; }
 function lensState(redraw) {
   const L = { k: 0, wv: 1, cl: 0, mo: 0, stops: {} };
   const tw = (key, dur, from, to, set, ease) => { L.stops[key] && L.stops[key](); L.stops[key] = tween(dur, ease || EASE_OUT, (e) => { set(from + (to - from) * e); redraw(); }); };
-  const sk = mkSpring(() => L.k, (v) => { L.k = Math.max(0, v); redraw(); }, 1400, 72);
+  const sk = mkSpring(() => L.k, (v) => { L.k = Math.max(0, v); redraw(); }, 2600, 80);
   L.press = () => {
     L.stops.k && L.stops.k(); sk.to(1);
-    tw("w", 90, L.wv, 0, (v) => (L.wv = v));
-    tw("c", 160, L.cl, 1, (v) => (L.cl = v), (t) => (t < 0.4 ? 0 : EASE_OUT((t - 0.4) / 0.6)));
+    tw("w", 45, L.wv, 0, (v) => (L.wv = v));
+    tw("c", 90, L.cl, 1, (v) => (L.cl = v), (t) => (t < 0.4 ? 0 : EASE_OUT((t - 0.4) / 0.6)));
   };
   L.shrink = (done) => {
     sk.stop(); const k0 = L.k, w0 = L.wv;
-    L.stops.k && L.stops.k(); L.stops.k = tween(340, SM, (e) => { L.k = k0 * (1 - e); redraw(); });
-    tw("c", 280, L.cl, 0, (v) => (L.cl = v), (t) => t);
-    L.stops.w && L.stops.w(); L.stops.w = tween(380, (t) => (t < 0.45 ? 0.25 * (t / 0.45) : 0.25 + 0.75 * SM((t - 0.45) / 0.55)), (e) => { L.wv = w0 + (1 - w0) * e; redraw(); }, done);
+    L.stops.k && L.stops.k(); L.stops.k = tween(250, SM, (e) => { L.k = k0 * (1 - e); redraw(); });
+    tw("c", 200, L.cl, 0, (v) => (L.cl = v), (t) => t);
+    L.stops.w && L.stops.w(); L.stops.w = tween(260, (t) => (t < 0.45 ? 0.25 * (t / 0.45) : 0.25 + 0.75 * SM((t - 0.45) / 0.55)), (e) => { L.wv = w0 + (1 - w0) * e; redraw(); }, done);
   };
   L.kill = () => { sk.stop(); for (const s of Object.values(L.stops)) s && s(); };
   return L;
@@ -168,16 +163,18 @@ function lensState(redraw) {
 // ── Kytkin [role=switch] + .sw-track > .sw-knob ──
 // Lasitilassa ura 63 x 28 ja nuppi 37 x 24 (Applen mitat, CSS html.glass). Valinta: napautus vaihtaa, veto uran
 // päältä vaihtaa sormen kohdan mukaan; valinta tehdään koodista el.click():llä ja selaimen oma click estetään (blockClick).
-export function bindSwitch(el, blockClick) {
-  if (el.dataset.lgsw) return; el.dataset.lgsw = "1";
-  el.addEventListener("pointerdown", (e) => {
+export function bindSwitch(el0, blockClick) {
+  if (el0.dataset.lgsw) return; el0.dataset.lgsw = "1";
+  el0.addEventListener("pointerdown", (e) => {
+    let el = el0;
     if (e.button > 0 || el.disabled || el.getAttribute("aria-disabled") === "true") return;
-    const track = el.querySelector(".sw-track"), knob = track && track.querySelector(".sw-knob"); if (!knob) return;
+    let track = el.querySelector(".sw-track"); const knob = track && track.querySelector(".sw-knob"); if (!knob) return;
     if (owner && owner.kill) owner.kill();
     const tr = track.getBoundingClientRect(), kr = knob.getBoundingClientRect(), er = el.getBoundingClientRect();
     if (!tr.width) return;
     const W = tr.width, H = tr.height, tw = kr.width, th = kr.height, gp = (H - th) / 2, travel = W - tw - 2 * gp;
-    const bg0 = bgOf(track), off = mixc(bg0, INK, 0.22), bg = mixc(bg0, INK, 0.14);   // linssin läpi tausta hieman vaaleana (huurre, Apple tummassa tilassa)
+    // värit kuten vertailusivulla (Pekka 22.12.: täsmälleen samat): tausta = kytkimen todellinen tausta, ura pois #2A3A5E, päällä #3DF2A0
+    const bg = bgOf(track), off = hex("rgb(42,58,94)");
     let on = el.getAttribute("aria-checked") === "true", x = on ? travel : 0, pg = on ? 1 : 0, dragging = false, alive = true, raf = 0;
     let lxD = x, ltD = 0;
     const me = {};
@@ -185,7 +182,7 @@ export function bindSwitch(el, blockClick) {
     const L = lensState(redraw);
     const paint = () => {
       raf = 0; if (!alive) return;
-      if (!track.isConnected) { finish(); return; }
+      if (!track.isConnected && !relink()) { finish(); return; }
       const k = L.k, p = dragging ? Math.max(0, Math.min(1, x / travel)) : pg;
       const kx = gp + tw / 2 + x, now = performance.now(), dt = ltD ? Math.min(100, Math.max(1, now - ltD)) : 16;
       const sp = Math.abs(x - lxD) / dt * 1000; lxD = x; ltD = now;
@@ -200,8 +197,16 @@ export function bindSwitch(el, blockClick) {
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
     };
     me.kill = finish; owner = me;
+    // Sovellus voi piirtää kytkimen uudelleen heti vaihdon jälkeen (esim. tasovalikko): jatketaan animaatio uudella
+    // elementillä samassa kohdassa, ettei lasi katoa kesken (22.12.: kytkin näytti liian nopealta).
+    const cx = tr.left + W / 2, cy = tr.top + H / 2;
+    const relink = () => {
+      const hit = document.elementFromPoint(cx, cy), n = hit && hit.closest('[role="switch"]'), t = n && n.querySelector(".sw-track");
+      if (!t || n === el) return false;
+      el.classList.remove("lg-act"); el = n; track = t; el.dataset.lgsw || bindSwitch(el, blockClick); el.classList.add("lg-act"); return true;
+    };
     let shrinkAt = false;
-    const sx = mkSpring(() => x, (v) => { x = v; if (shrinkAt && Math.abs(sx.target - x) < travel * 0.12) { shrinkAt = false; L.shrink(finish); } redraw(); }, 320, 36);
+    const sx = mkSpring(() => x, (v) => { x = v; if (shrinkAt && Math.abs(sx.target - x) < travel * 0.04) { shrinkAt = false; L.shrink(finish); } redraw(); }, 700, 53);
     el.classList.add("lg-act");
     try { paint(); } catch (err) { window.__lgErr = String(err && err.stack || err); finish(); return; }
     L.press();
@@ -225,7 +230,7 @@ export function bindSwitch(el, blockClick) {
         if (el.isConnected) on = el.getAttribute("aria-checked") === "true" ? true : el.getAttribute("aria-checked") === "false" ? false : on;
       }
       if (dragging) { pg = Math.max(0, Math.min(1, x / travel)); dragging = false; }
-      const g0 = pg; L.stops.g && L.stops.g(); L.stops.g = tween(140, SM, (t) => { pg = g0 + ((on ? 1 : 0) - g0) * t; redraw(); });
+      const g0 = pg; L.stops.g && L.stops.g(); L.stops.g = tween(50, SM, (t) => { pg = g0 + ((on ? 1 : 0) - g0) * t; redraw(); });
       const t = on ? travel : 0;
       if (Math.abs(t - x) < travel * 0.04) L.shrink(finish); else shrinkAt = true;
       sx.to(t, moved ? vel : 0);
@@ -234,60 +239,4 @@ export function bindSwitch(el, blockClick) {
   });
 }
 
-// ── Liukusäädin input[type=range] ──
-// Selaimen oma säädin hoitaa arvon (pykälät, näppäimistö, ruudunlukija); lasi piirretään painalluksen ajaksi.
-// Lasitilassa vedin 22 px valkoinen ja ura 6 px (CSS html.glass), kuten vertailusivulla (Pekka 21.12.).
-const THUMB = 22, TRACK = 6;
-export function bindRange(el) {
-  if (el.dataset.lgrg) return; el.dataset.lgrg = "1";
-  el.addEventListener("pointerdown", (e) => {
-    if (e.button > 0 || el.disabled) return;
-    if (owner && owner.kill) owner.kill();
-    const r = el.getBoundingClientRect(); if (!r.width) return;
-    const W = r.width, H = r.height, travel = W - THUMB, bg = bgOf(el), off = cssColor("--line", mixc(bg, INK, 0.2));
-    const pos = () => { const mn = Number(el.min || 0), mx = Number(el.max || 100); return ((Number(el.value) - mn) / ((mx - mn) || 1)) * travel; };
-    let x = pos(), alive = true, raf = 0, lxD = x, ltD = 0;
-    const me = {};
-    const redraw = () => { if (!raf && alive) raf = requestAnimationFrame(paint); };
-    const L = lensState(redraw);
-    const paint = () => {
-      raf = 0; if (!alive) return; if (!el.isConnected) { finish(); return; }
-      const k = L.k, kx = THUMB / 2 + x, now = performance.now(), dt = ltD ? Math.min(100, Math.max(1, now - ltD)) : 16;
-      const sp = Math.abs(x - lxD) / dt * 1000; lxD = x; ltD = now;
-      L.mo += (Math.min(1, sp / 120) - L.mo) * (1 - Math.exp(-dt / 50)); if (L.mo > 0.01) redraw(); else L.mo = 0;
-      draw({ el, ox: 0, oy: 0, W, H, tc: [W / 2, H / 2], tr: [W, TRACK], bg, off, on: ON, prog: 0, fill: el.classList.contains("rng-fill") ? (x / (travel || 1)) * W : -1e4,
-        kx, ky: H / 2, kw: THUMB * (1 + 0.9 * k), kh: THUMB * (1 + 0.5 * k),
-        // säädin (Pekka 22.12.): linssi kirkas ja suurentaa uran (ei harmaata huurretta eikä reunataitosta, joka kurisi täytön)
-        white: L.wv, blur: 5 * (1 - L.cl), lens: Math.min(1, k * 2.5), shd: 0.06 + 0.08 * L.mo, shs: 3.4 - L.mo, min: 1 - 0.36 * k, refr: 0, tint: 0.03 });
-    };
-    const finish = () => {
-      if (!alive) return; alive = false; L.kill(); sx.stop(); if (raf) cancelAnimationFrame(raf); raf = 0;
-      el.classList.remove("lg-act"); el.removeEventListener("input", onIn);
-      if (owner === me) { owner = null; hideCanvas(); }
-      removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); removeEventListener("pointermove", mv, true);
-    };
-    me.kill = finish; owner = me;
-    const sx = mkSpring(() => x, (v) => { x = v; redraw(); }, 600, 49);
-    // linssi seuraa sormea portaattomasti (Pekka 22.12.); arvo pykälöityy selaimen omalla säätimellä
-    let follow = false; const px0 = e.clientX;
-    const onIn = () => { if (!follow) sx.to(pos()); };
-    const mv = (ev) => {
-      if (ev.pointerId !== e.pointerId) return;
-      if (!follow && Math.abs(ev.clientX - px0) < 3) return;
-      if (!follow) { follow = true; sx.stop(); }
-      const n = ev.clientX - r.left - THUMB / 2;
-      x = n < 0 ? -rubber(-n, 8) : n > travel ? travel + rubber(n - travel, 8) : n; redraw();
-    };
-    addEventListener("pointermove", mv, true);
-    el.addEventListener("input", onIn);
-    el.classList.add("lg-act");
-    const end = (ev) => {
-      if (ev.pointerId !== e.pointerId) return;
-      removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); removeEventListener("pointermove", mv, true);
-      follow = false; sx.to(pos()); L.shrink(finish);
-    };
-    try { paint(); } catch (err) { window.__lgErr = String(err && err.stack || err); finish(); return; }
-    L.press();
-    addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
-  });
-}
+export { mkSpring, rubber };

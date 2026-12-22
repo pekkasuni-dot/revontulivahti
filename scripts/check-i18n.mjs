@@ -34,7 +34,8 @@ let bad = 0;
 const err = msg => { bad++; console.log(msg); };
 
 // Saa olla sama kuin englanniksi (nimi, yksikkö, pelkkä paikkamerkki tai kielessä sama sana).
-const SAME_OK = new Set(['guide.area.moonUp',   // es/fr "visible" on oikea käännös
+const SAME_OK = new Set(['guide.area.t.zone',   // fr "Zone ≤ {p} %" on oikea käännös
+  'guide.area.moonUp',   // es/fr "visible" on oikea käännös
  
   'pro.mode.guide', 'view.dist.aria',
   'app.name', 'pro.mode.pro', 'pro.buy.title', 'places.count', 'intro.count', 'alerts.sens.aria', 'net.at', 'net.atDay',

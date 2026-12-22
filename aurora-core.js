@@ -2205,6 +2205,7 @@ const GUIDE_AREA = {
   clearFrac: 0.5,                          // Selkeää-aika: jakso lasketaan mukaan, kun vähintään puolet alueen solmuista kelpaa
   dotMax: 2500,                            // hilapisteitä enintään (harvennus; skannaus käyttää 18.12.2026 alkaen pilviaukkoja gaps)
   gapMax: 400,                             // skannauksen pilviaukkoja enintään
+  zoneFrac: [0.5, 0.25],                  // vyöhykkeet (Pekka 22.12.2026): ≤ puolet ja ≤ neljäsosa käyttäjän pilvisyysrajasta, kumpikin vähintään minWidthKm-ympyrän kokoinen
   bestTiePct: 2,                           // Alueet: alueen mediaanipilvisyys enintään 2 %-yks. huonompi = tasapeli (Pekka 15.12.2026, OLETUS)
   // Reitin kohde tieltä (18.12.2026, Pekka): kokeilupisteitä enintään cands (väli sepKm), tie kelpaa alueella tai enintään edgeKm reunasta (OLETUS)
   road: {cands: 5, sepKm: 4, edgeKm: 2},
@@ -2553,7 +2554,47 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       let a0 = bs, a1 = bs;
       while(a0 > 0 && starts[a0 - 1].s === starts[a0].s - step && fr(a0 - 1) >= A.clearFrac) a0--;
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;
-      areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
+      /* Vyöhykkeet (Pekka 22.12.2026): alueen sisällä osat, joissa mallien mediaanipilvisyys on koko parhaan jakson ajan enintään
+         zoneFrac × raja. Vyöhyke vain, jos siihen mahtuu minWidthKm-ympyrä (kuten alueeseen); pieni alue jää yhdeksi luokaksi. Jos koko
+         alue mahtuu tiukempaan luokkaan, alueen luokka (lim) laskee eikä sisälle piirretä päällekkäistä viivaa. Luvut = vyöhykkeen yläraja. */
+      const pmax = new Map(pc.map(idx => { let m = -Infinity; for(let h = S.j0; h <= S.j1; h++){ const x = med[idx * T + h]; m = Math.max(m, Number.isNaN(x) ? Infinity : x); } return [idx, m]; }));
+      let lim = cloudMax, outer = null;
+      const zones = [], zg = [], zdd = [];
+      for(const f of A.zoneFrac){
+        const thr = Math.floor(cloudMax * f);   // alaspäin: luku lupaa vähintään sen, mitä näyttää
+        if(thr >= lim || thr < 1) continue;
+        const z = new Float32Array(N * N).fill(-1);
+        let ones = 0;
+        for(const idx of pc){ const y = pmax.get(idx) <= thr ? 1 : 0; z[idx] = y; ones += y; }
+        if(ones === pc.length){ lim = thr; continue; }
+        if(!ones) break;
+        const zd = guideEdt(z, N, N), zp = [];
+        let zk = 0, zat = null, zbest = -1;
+        for(const zpoly of guidePolys(guideContours(z, N, N, 0.5))){
+          const k2 = polyKm2(zpoly);
+          if(k2 < minKm2) continue;
+          const zc = cellsIn(zpoly, z);
+          let deepest = -1, di = -1;
+          for(const idx of zc){ const dd = Math.max(0, zd[idx] - 0.5) * cell; if(dd > deepest){ deepest = dd; di = idx; } }
+          if(deepest < A.minWidthKm / 2) continue;
+          zp.push(zpoly.map(r => { const g = ll(r); g.push(g[0]); return g; })); zk += k2;
+          if(deepest > zbest){ zbest = deepest; zat = di; }
+        }
+        if(!zp.length) break;
+        if(!outer) outer = z;
+        zg.push(z); zdd.push(zd);
+        zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat});
+      }
+      // Luvun paikka: vyöhykkeen syvin kohta seuraavan (tiukemman) vyöhykkeen ulkopuolella, jotta luvut eivät osu päällekkäin.
+      zones.forEach((zo, k) => {
+        let at = zo.atIdx;
+        if(zg[k + 1]){ let bd = -1; for(const idx of pc) if(zg[k][idx] === 1 && zg[k + 1][idx] !== 1 && zdd[k][idx] > bd){ bd = zdd[k][idx]; at = idx; } }
+        const q = toLL(at % N, Math.floor(at / N)); zo.at = {lat: +q.lat.toFixed(5), lon: +q.lon.toFixed(5)}; delete zo.atIdx;
+      });
+      // Alueen oman luvun paikka: syvin solmu ensimmäisen vyöhykkeen ulkopuolella (ei vyöhykkeitä -> alueen sisäpiste).
+      let lab = tp;
+      if(outer){ let bd = -1; for(const idx of pc) if(outer[idx] !== 1 && dep.get(idx) > bd){ bd = dep.get(idx); lab = toLL(idx % N, Math.floor(idx / N)); } }
+      areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, driveMin: Math.round(dMin), driveEst: dEst,
         target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }

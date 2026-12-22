@@ -853,6 +853,9 @@
   .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
   .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
   .gd-mk.sel::before{border-color:#F4F7FF}
+  .gd-zlab{padding:3px 8px;border-radius:999px;background:rgba(11,22,48,.78);color:#F4F7FF;font:600 11px var(--font-sans);
+    font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+  .gd-zlab.gd-zoff{opacity:0}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
   .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
   .gd-mk.gd-ctr::before{border-radius:50%;transform:none}
@@ -2643,7 +2646,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.598';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.599';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3988,7 +3991,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-area-line', 'guide-aroute-shadow', 'guide-aroute-casing', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-area-line', 'guide-zone-line', 'guide-aroute-shadow', 'guide-aroute-casing', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -10929,6 +10932,7 @@ function guideCls(c){ return 'one'; }
 function guideMarkersClear(){
   for(const m of guide.markers) m.remove();
   guide.markers = [];
+  guideZoneLabelsClear();
   if(guide.originMk){ guide.originMk.remove(); guide.originMk = null; }
 }
 // Merkit: helmet numeroituina kokeilujärjestyksessä (päätös 153), varasuunnitelman paikka sinisenä (.gd-alt). hidden = animaatio paljastaa ne.
@@ -10950,11 +10954,38 @@ function guideMarkersDraw(hidden){
   });
   guideAreaMarkersPlace();
 }
+/* Vyöhykkeiden ylärajat (Pekka 22.12.2026, mallikuva B): vain valitulla alueella, alueen oma raja (lim) ja kunkin vyöhykkeen raja
+   "≤ 25 %" vyöhykkeen syvimmässä kohdassa. Piiloon, kun alue tai vyöhyke on näytöllä alle zoneLabMinPx (zoomin mukaan, guideZoneLabelsSync). */
+function guideZoneLabelsClear(){ for(const m of guide.zoneMks || []) m.remove(); guide.zoneMks = []; }
+function guideZoneLabelsDraw(){
+  guideZoneLabelsClear();
+  const r = guide.res, c = r && r.places && r.places[guide.sel];
+  if(!map || !c || c.kind !== 'area' || !c.area.zones || !c.area.zones.length) return;
+  const a = c.area, items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly]}].concat(a.zones.map(z => ({p: z.lim, at: z.at, polys: z.polys})));
+  for(const it of items){
+    if(!it.at) continue;
+    const el = document.createElement('div');
+    el.className = 'gd-zlab'; el.textContent = '≤ ' + it.p + ' %';
+    const m = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([it.at.lon, it.at.lat]).addTo(map);
+    m.rvPolys = it.polys; guide.zoneMks.push(m);
+  }
+  guideZoneLabelsSync();
+  if(!guide.zoneZoomOn){ guide.zoneZoomOn = true; map.on('zoomend', guideZoneLabelsSync); }
+}
+function guideZoneLabelsSync(){
+  const min = GUIDE_AREA_STYLE.zoneLabMinPx;
+  for(const m of guide.zoneMks || []){
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for(const p of m.rvPolys) for(const q of p[0]){ const pt = map.project(q); x0 = Math.min(x0, pt.x); x1 = Math.max(x1, pt.x); y0 = Math.min(y0, pt.y); y1 = Math.max(y1, pt.y); }
+    m.getElement().classList.toggle('gd-zoff', !(x1 - x0 >= min && y1 - y0 >= min * 0.6));
+  }
+}
 /* Pilvianalyysin numerot (Pekka 21.12.2026): valitun alueen numero neulana reitin päätepisteessä alueen reunalla; muiden alueiden numero
    pienenä himmeänä kiekkona alueen sisällä (center), koska niihin ei piirretä reittiä. Sama numero ei näy kahdesti. */
 function guideAreaMarkersPlace(){
   const r = guide.res;
   if(!r || r.mode !== 'areas') return;
+  guideZoneLabelsDraw();
   guide.markers.forEach((m, k) => {
     const c = m.rvPlace; if(!c || c.kind !== 'area') return;
     const sel = k === guide.sel, el = m.getElement(), ctr = c.area.center || c.area.target;
@@ -11465,7 +11496,9 @@ const GUIDE_MODE_KEY = 'rv-guide-mode';
    erottuu vain reunasta (2,5 px, peittävä; muut 1,5 px, 70 %), reitti routeW px zoomeilla routeZ + tumma reunus casing + varjo. */
 const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: '#00c8ff', lineW: 1.5, lineWSel: 2.5, lineOpSel: 1,
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
-  lineOp: 0.7, route: '#00c8ff'};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
+  lineOp: 0.7, route: '#00c8ff',
+  // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
+  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5, zoneLabMinPx: 56};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat
    asettavat window.RV_GUIDE_PLACES (ei tallennusta). Vanha valinta rv-guide-mode poistetaan. */
@@ -11655,7 +11688,10 @@ function guideAreaDetailHTML(c){
     mvs.forEach((v, i) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
       + e(v == null ? NO_DATA() : t('guide.area.pct', {p: Math.round(v)})) + '</td></tr>'));
   }
-  row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));
+  if(a.zones && a.zones.length){   // vyöhykkeet (Pekka 22.12.2026): koko alueen raja + vyöhykkeet pinta-aloineen
+    row('guide.area.t.sizeLim', e(fmtNum(a.km2, 0) + ' km²'), '', {p: a.lim != null ? a.lim : guideCloudPct()});
+    for(const z of a.zones) row('guide.area.t.zone', e(fmtNum(z.km2, 0) + ' km²'), '', {p: z.lim});
+  } else row('guide.area.t.size', e(fmtNum(a.km2, 0) + ' km²'));
   const mv = a.moon.events.map(x => t(x.type === 'rise' ? 'guide.area.moonRise' : 'guide.area.moonSet', {t: fmtClock(x.t)}));
   row('guide.area.t.moon', e(mv.length ? mv.join(', ') : t(a.moon.up ? 'guide.area.moonUp' : 'guide.area.moonDown')));
   const co = c.lat.toFixed(5) + ', ' + c.lon.toFixed(5);
@@ -11690,9 +11726,15 @@ function guideAreasLayers(){
     paint: {'fill-color': GUIDE_AREA_ANIM.gap, 'fill-opacity': ['*', a, GUIDE_AREA_ANIM.gapOp], 'fill-antialias': false}});
   map.addLayer({id: 'guide-area-fill', type: 'fill', source: 'guide-areas', filter: k('area'),
     paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]]}});
+  const zi = ['coalesce', ['get', 'z'], 1];
+  map.addLayer({id: 'guide-zone-fill', type: 'fill', source: 'guide-areas', filter: k('zone'),
+    paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]]]}});
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
       'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
+  map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
+    paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': ['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]],
+      'line-width': S.zoneLineW}});
   /* Reitti (Pekka 21.12.2026, mallikuva): ohut sininen viiva tummalla reunuksella ja pehmeällä varjolla, leveys zoomin mukaan
      (kaukaa ohut, lähellä leveämpi, kuten kartan tiet). Linnuntie ohuempana ja himmeämpänä. */
   const lin = ['==', ['get', 'road'], 0], wz = (k0, k1) => ['interpolate', ['linear'], ['zoom'], S.routeZ[0], ['case', lin, k0 * 0.7, k0], S.routeZ[1], ['case', lin, k1 * 0.7, k1]];
@@ -11721,7 +11763,10 @@ function guideAreasDraw(st){
       const polys = AuroraCore.guideClipSector(r.gaps, r.origin.lat, r.origin.lon, st.a0, st.a0 + st.span);
       for(const p of polys) f.push(F({type: 'Polygon', coordinates: p}, {kind: 'gap', a: st.gap}));
     }
-    if(fill > 0) r.places.forEach((c, i) => f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0, a: fill})));
+    if(fill > 0) r.places.forEach((c, i) => {
+      f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0, a: fill}));
+      (c.area.zones || []).forEach((z, k) => z.polys.forEach(p => f.push(F({type: 'Polygon', coordinates: p}, {kind: 'zone', i, z: k + 1, a: fill}))));
+    });
     // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel], rib = st ? st.rib : 1;
     if(c && rib > 0 && !c.area.here){

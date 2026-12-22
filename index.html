@@ -2687,7 +2687,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.628';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.629';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10744,10 +10744,9 @@ function guideWinSync(w){
 /* Yövalinta (Pekka 23.12.2026): Tänä yönä | Huomisyönä, kummassakin ikkunan alkupäivä ("ke 23.12."), koska keskiyön jälkeen "tämä yö"
    on epäselvä. Päivä tulee samasta laskennasta kuin analyysi (AuroraCore.guideWindow, day). Valintaa ei muisteta (avaus = tämä yö). */
 function guideNightDate(w, day){
-  const win = AuroraCore.guideWindow(w, new Date(), 0, 0, day), r = AuroraCore.guideWindowRange(w);
-  if(!win || !r) return '';
+  const win = AuroraCore.guideWindow(w, new Date(), 0, 0, day);
   // ikkunan nimellinen alku (kesken olevan yön alku voi olla eilen: klo 0.30 "tämä yö" = eilisilta)
-  return fmtDate(new Date(win.to.getTime() - (r[1] - r[0]) * 3600e3), {weekday: 'short', day: 'numeric', month: 'numeric'});
+  return win ? fmtDate(win.start, {weekday: 'short', day: 'numeric', month: 'numeric'}) : '';
 }
 function guideNightSync(w){
   const seg = $('guideNightSeg'), cur = guide.o.day === 1 ? 1 : 0;
@@ -11604,7 +11603,8 @@ function renderGuideReport(){
   if(r.kind === 'nowindow'){ $('guideTop').hidden = true; box.innerHTML = '<p class="gd-none">' + escHtml(t('guide.noWindow')) + '</p>'; return; }
   let h = '';
   const hd = r.head, hl = [escHtml(t('guide.calcAt', {t: fmtClock(new Date(guide.resAt))}))];
-  if(r.day === 1 && r.win) hl.push(escHtml(t('guide.head.night', {d: fmtDate(r.win.hours[0], {weekday: 'short', day: 'numeric', month: 'numeric'})})));   // huomisyö (Pekka 23.12.2026)   // laskenta-aika (14.12.2026)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
+  // Yön päivä aina (Pekka 23.12.2026): "Yö ke 23.12." eikä "Huomisyö", koska auki jäänyt tulos olisi seuraavana päivänä väärin.
+  if(r.win && r.win.start) hl.push(escHtml(t('guide.head.night', {d: fmtDate(r.win.start, {weekday: 'short', day: 'numeric', month: 'numeric'})})));   // laskenta-aika (14.12.2026)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kp != null) hl.push(escHtml(t('guide.head.aurora', {k: fmtNum(hd.kp, 1)})));   // 8.12.: vain Kp, ei Tänä yönä -prosenttia (Pekka)
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
@@ -11865,8 +11865,9 @@ async function guideAreasRouteTimes(r){
   const gtodo = !GUIDE_AREA_TABS ? [] : r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
   const gwork = async () => {
     for(let a; (a = gtodo.shift());){
-      const {poly, mid} = guideGoodTarget(r, a), q = await guideAreaRouteGet(r, {poly, target: mid});
+      const {poly, mid} = guideGoodTarget(r, a), n = (r.routeErr || []).length, q = await guideAreaRouteGet(r, {poly, target: mid});
       if(q.rt) a.goodRoute = q;
+      else if(r.routeErr && r.routeErr.length > n) r.routeErr[r.routeErr.length - 1] = 'Hyvä aika -ydin, alue ' + (r.areas.indexOf(a) + 1) + ': ' + r.routeErr[r.routeErr.length - 1];
     }
   };
   await Promise.all([gwork(), gwork()]);

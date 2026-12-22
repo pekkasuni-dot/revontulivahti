@@ -294,16 +294,61 @@ function bindSeg(seg) {
 // 22.12. ilta (Pekka, vierekkäiskuvat): täyttö linssissä kasvaa arvon mukana (0 % vähän, 100 % lähes koko linssi,
 // kuten ennen v1.613), pää pyöreä (ura oikeasti 6 px korkea, ei skaalattu -> ei suippoa kärkeä), ohut syaani reuna,
 // ei värihajontaa.
-const LENS_PW = 44, LENS_PH = 32, RNG_STR = 22, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
+// 22.12. klo 19.50 (Pekka: "sininen osuus linssissä ei sinne päinkään"): moottori EI enää taita janaa (iPhonella moottori
+// skaalaa voimakkuuden linssin lävistäjällä -> eri tulos kuin Chromiumissa). Jana näkyy linssissä suorana todellisella
+// paksuudella, ja reunan taittuma piirretään itse SVG-muotona Applen videon pikselimittojen mukaan (ruudut 104 ja 316, ura 23 px,
+// linssi 162 x 105 px): täytön väri nousee linssin vasenta reunaa pitkin ohuena sirppinä (yläpuolella ~70°, alapuolella ~55°
+// janan keskikohdasta), sirpin paksuus säteen suunnassa 0,35 janan paksuutta janan reunalla -> 0,1 kärjessä, ja se haalistuu
+// kärkeä kohti; alapuolen sirppi heikompi. Janan yläreunassa sirppi liittyy janaan kaarevana olkana (0,17 linssin leveydestä); reunat pehmeät (blur).
+const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 0.6, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
+const LENS_PW = 42, LENS_PH = 27, RNG_STR = 22, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
   Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
   band.f.style.borderRadius = "3px";
-  band.t.style.background = `rgba(42,58,94,${Math.max(0, 1 - 1.4 * k).toFixed(3)})`;
+  band.t.style.background = `rgba(42,58,94,${(1 - (1 - FLARE.trackA) * k).toFixed(3)})`;
 }
-// täytön pää linssissä: arvo p (0..1) liu'uttaa päätä reunataittuman sisäreunalta (9 px, 0 % = ei vihreää) 8 px keskikohdan
-// yli (100 %); ei pidemmälle, jottei oikean reunan taittuma ja reunasuikale poimi täyttöä (pystyviiva, mitattu 22.12.)
-const lensFill = (cx, w, p) => cx - w / 2 + 9 + p * (w / 2 - 1);
+// sirppi linssin vasemmassa reunassa (paikalliset koordinaatit: l = linssin vasen reuna, w, h = koko, yc = janan keskikohta,
+// b = janan paksuus, sg = -1 yläpuoli / +1 alapuoli)
+function flarePath(l, w, h, yc, b, sg) {
+  const R = h / 2, cx = l + R, a0 = Math.asin(Math.min(1, b / 2 / R)), aM = ((sg < 0 ? FLARE.upMax : FLARE.dnMax) * Math.PI) / 180;
+  if (aM <= a0) return "";
+  const n = 20, out = [], inn = [], P = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`;
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((aM - a0) * i) / n, tt = b * (FLARE.t1 + (FLARE.t0 - FLARE.t1) * Math.exp(-(a - a0) / FLARE.tk)) * (1 - Math.pow(i / n, 4));
+    out.push(P(cx - R * Math.cos(a), yc + sg * R * Math.sin(a)));
+    inn.push(P(cx - (R - tt) * Math.cos(a), yc + sg * (R - tt) * Math.sin(a)));
+  }
+  // olka: sirpin sisäreuna kaartuu janan reunaan kohtaan l + shoulder * w
+  const ys = yc + (sg * b) / 2, a1 = a0 + (aM - a0) * 0.35, t1 = b * (FLARE.t1 + (FLARE.t0 - FLARE.t1) * Math.exp(-(a1 - a0) / FLARE.tk));
+  const ix = cx - (R - t1) * Math.cos(a1), iy = yc + sg * (R - t1) * Math.sin(a1), k = Math.round(n * 0.35);
+  return `M${out.join(" L")} L${inn.slice(k).reverse().join(" L")} Q${P(ix, ys)} ${P(l + FLARE.shoulder * w, ys)} Z`;
+}
+function mkFlare(CW, CH) {
+  const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("width", CW); svg.setAttribute("height", CH);
+  svg.style.cssText = `position:absolute;left:0;top:0;overflow:visible;pointer-events:none;filter:blur(${FLARE.blur}px)`;
+  const defs = document.createElementNS(NS, "defs"); svg.appendChild(defs);
+  const parts = [-1, 1].map((sg) => {
+    const id = "lgfl" + Math.random().toString(36).slice(2, 8), g = document.createElementNS(NS, "linearGradient");
+    g.setAttribute("id", id); g.setAttribute("gradientUnits", "userSpaceOnUse"); g.setAttribute("x1", "0"); g.setAttribute("x2", "0");
+    for (const [o, a] of [[0, 1], [1, FLARE.tipA]]) { const st = document.createElementNS(NS, "stop"); st.setAttribute("offset", o); st.setAttribute("stop-color", "#3DF2A0"); st.setAttribute("stop-opacity", a); g.appendChild(st); }
+    defs.appendChild(g); const path = document.createElementNS(NS, "path"); path.setAttribute("fill", `url(#${id})`); svg.appendChild(path);
+    return { sg, g, path };
+  });
+  return { svg, set(l, w, h, yc, b, a) {
+    svg.style.opacity = String(Math.max(0, Math.min(1, a)));
+    for (const p of parts) {
+      const aM = ((p.sg < 0 ? FLARE.upMax : FLARE.dnMax) * Math.PI) / 180;
+      p.g.setAttribute("y1", (yc + (p.sg * b) / 2).toFixed(2)); p.g.setAttribute("y2", (yc + p.sg * (h / 2) * Math.sin(aM)).toFixed(2));
+      p.path.setAttribute("d", a > 0 ? flarePath(l, w, h, yc, b, p.sg) : "");
+      p.path.setAttribute("opacity", p.sg < 0 ? "1" : String(FLARE.dnA));
+    }
+  } };
+}
+// täytön pää linssissä (Pekka 22.12.: vihreä lisääntyy kohti 100 % ja vähenee kohti 0 %): 0 % = sirpin olan kohta,
+// 100 % = 6 px keskikohdan yli
+const lensFill = (cx, w, p) => cx - w / 2 + FLARE.shoulder * w + p * (w / 2 + 6 - FLARE.shoulder * w);
 let rangeKill = null;
 function bgCss(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor, m = c.match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; }
@@ -340,12 +385,13 @@ function bindRange(el) {
     const rim = document.createElement("div");
     rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
     const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
-    container.append(filtered, rim, edge, defs, shadow);
+    const flare = mkFlare(CW, CH);
+    container.append(filtered, flare.svg, rim, edge, defs, shadow);
     const puck = document.createElement("div");
     puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
     host.append(container, puck); document.body.appendChild(host);
     let engine;
-    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: RNG_STR / CW, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
+    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: 0, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
     catch (err) { host.remove(); window.__lgErr = String(err && err.stack || err); return; }
     let cx = 0, w = tw, h = th, k = 0, stopP = null, alive = true;
     let x = Math.max(0, Math.min(travel, ((Number(el.value) - mn) / ((mx - mn) || 1)) * travel)), idx = Math.round(x / sp);
@@ -356,15 +402,6 @@ function bindRange(el) {
       container.style.clipPath = `inset(${t}px ${CW - l - w}px ${CH - t - h}px ${l}px round ${h / 2}px)`;
       for (const q of [rim, edge]) Object.assign(q.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${h / 2}px` });
     };
-    // kuperan reunan heijastus: täyttö linssin reunassa näkyy terävänä vihreänä suikaleena
-    const setRim = (fl, fr) => {
-      const L = cx - w / 2, R = cx + w / 2, z = w * 0.3;
-      const ov = (a, b) => Math.max(0, Math.min(fr, b) - Math.max(fl, a));
-      const s = (o) => (o > 0.2 ? 0.7 + 0.3 * Math.min(1, o / (w * 0.12)) : 0);
-      const a = fr > fl ? s(ov(L, L + z)) : 0, b = fr > fl ? s(ov(R - z, R)) : 0;
-      const col = (v) => `rgba(61,242,160,${v.toFixed(3)})`;
-      rim.style.boxShadow = `inset 2.5px 0 0 -1px ${col(a)}, inset -2.5px 0 0 -1px ${col(b)}`;
-    };
     const place = () => {
       if (!alive) return;
       puck.style.transform = `translateX(${x}px)`;
@@ -372,7 +409,9 @@ function bindRange(el) {
       cx = tw / 2 + x; clip();
       const br = lensFill(cx, w, Math.max(0, Math.min(1, x / travel)));
       band.f.style.left = "0"; band.f.style.width = `${Math.max(0, br)}px`; band.f.style.opacity = br > 0.5 ? "1" : "0";
-      setRim(0, Math.max(0, br));
+      // levenemä vain, kun täyttö tulee linssiin vasemmalta (linssin reuna uran alun oikealla puolella)
+      const L = cx - w / 2, l = CW / 2 - w / 2;
+      flare.set(l, w, h, CH / 2, 6, br - L > FLARE.shoulder * w ? k * Math.max(0, Math.min(1, L / 6)) : 0);
       engine.refresh();
     };
     const sp2 = mkSpring(() => x, (v) => { x = v; place(); }, 1100, 64);

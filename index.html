@@ -869,7 +869,7 @@
    
     font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;transform:scale(var(--zs,1));
     transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .12s}
-  .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .18s ease-in,opacity .18s ease-in}
+  .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .3s cubic-bezier(.36,0,.66,-.56),opacity .3s ease-in}
   @media (prefers-reduced-motion:reduce){.gd-zlab,.gd-zl.gd-zoff .gd-zlab{transition:opacity .15s;transform:scale(var(--zs,1))}}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
   .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
@@ -2661,7 +2661,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.607';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.608';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11044,7 +11044,7 @@ function guideMarkersDraw(hidden){
   guideAreaMarkersPlace();
 }
 /* Vyöhykkeiden ylärajat (Pekka 22.12.2026, mallikuva B): vain valitulla alueella, alueen oma raja (lim) ja kunkin vyöhykkeen raja
-   "≤ 25 %" vyöhykkeen syvimmässä kohdassa. Piiloon, kun alue tai vyöhyke on näytöllä alle zoneLabMinPx (zoomin mukaan, guideZoneLabelsSync). */
+   "≤ 25 %" vyöhykkeen syvimmässä kohdassa. Näkyy, kun luku mahtuu palan sisälle koskematta rajoihin (guideZoneLabelsSync). */
 function guideZoneLabelsClear(){ for(const m of guide.zoneMks || []) m.remove(); guide.zoneMks = []; }
 function guideZoneLabelsDraw(){
   guideZoneLabelsClear();
@@ -11059,7 +11059,7 @@ function guideZoneLabelsDraw(){
     const el = document.createElement('div'), in_ = document.createElement('span');
     el.className = 'gd-zl gd-zoff'; in_.className = 'gd-zlab'; in_.textContent = '≤ ' + it.p + ' %'; in_.style.setProperty('--zc', it.c || GUIDE_AREA_STYLE.line); el.appendChild(in_);
     const m = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([it.at.lon, it.at.lat]).addTo(map);
-    m.rvPolys = it.polys; m.rvHoles = (it.holes || []).map(h => ({h, mz: guideZoneMinZoom(h)})); m.rvAt = [it.at.lon, it.at.lat]; m.rvP = it.p; m.rvMin = it.zone ? GUIDE_AREA_STYLE.zoneMinPx : GUIDE_AREA_STYLE.zoneLabMinPx; guide.zoneMks.push(m);
+    m.rvPolys = it.polys; m.rvHoles = (it.holes || []).map(h => ({h, mz: guideZoneMinZoom(h)})); m.rvAt = [it.at.lon, it.at.lat]; m.rvP = it.p; m.rvMz = it.zone ? Math.min(...it.polys.map(guideZoneMinZoom)) : null; guide.zoneMks.push(m);
   }
   requestAnimationFrame(guideZoneLabelsSync);   // seuraavassa ruudussa -> pompahdus näkyy
   if(!guide.zoneZoomOn){ guide.zoneZoomOn = true; map.on('zoomend', guideZoneLabelsSync); }
@@ -11074,7 +11074,7 @@ function guideSegBox(ax, ay, bx, by, b){   // jana leikkaa suorakulmion (Liang�
 }
 function guideZoneLabelsSync(){
   if(!map) return;
-  const S = GUIDE_AREA_STYLE, min = S.zoneLabMinPx, z = map.getZoom();
+  const S = GUIDE_AREA_STYLE, z = map.getZoom();
   const zs = S.zoneLabScale[0] + (S.zoneLabScale[1] - S.zoneLabScale[0]) * Math.min(1, Math.max(0, (z - S.zoneLabZ[0]) / (S.zoneLabZ[1] - S.zoneLabZ[0])));
   // Oma raja ensin, sitten ½ ja ¼ (Pekka 22.12.: kaukaa käyttäjän raja, lähempänä tiukemmat): päällekkäin osuessa väljempi voittaa
   const cr = map.getContainer().getBoundingClientRect(), g = S.zoneLabGap;
@@ -11088,7 +11088,8 @@ function guideZoneLabelsSync(){
     const el = m.getElement(), in_ = el.firstChild;
     el.style.setProperty('--zs', zs.toFixed(3));
     const hw = in_.offsetWidth * zs / 2 + S.zoneLabGap, hh = in_.offsetHeight * zs / 2 + S.zoneLabGap;
-    const mn = m.rvMin || min; let ok = x1 - x0 >= mn && y1 - y0 >= mn * 0.6;   // sama raja kuin vyöhykkeen täytöllä (guideZoneMinZoom)
+    // Luku näkyy heti, kun se mahtuu oman palansa sisälle koskematta rajoihin (Pekka 22.12.); vyöhykkeen luku vasta, kun vyöhyke on häivytetty puoliksi esiin.
+    let ok = m.rvMz == null || z >= m.rvMz - S.zoneFadeZ / 2;
     let box = null;
     if(ok){
       // Paikka, jossa luku on kokonaan oman palan sisällä eikä koske yhteenkään viivaan (oma reuna, näkyvän tiukemman vyöhykkeen reuna)
@@ -11644,7 +11645,7 @@ const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: 
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
   lineOp: 0.7, route: '#00c8ff',
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
-  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5, zoneLabMinPx: 56,
+  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5,
   zoneLabScale: [0.8, 1], zoneLabZ: [5, 8], zoneLabGap: 3, zoneFadeZ: 0.5, zoneMinPx: 100};   // sisävyöhyke näkyviin, kun pala näytöllä >= 100 px (Pekka 22.12.)   // vyöhykeluku 80 % zoomissa <= 5, täysi zoomista 8; väli päällekkäisyystarkistuksessa px   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat

@@ -2561,6 +2561,39 @@ const STATES = {
     for(const p of v) if(Math.abs(p.pill[0] - v[0].pill[0]) > 0.5 || Math.abs(p.title[0] - v[0].title[0]) > 0.5)
       throw new Error('otsikko-tasaus: eri korkeus ' + JSON.stringify(pos));
   },
+  // Valittu kamera pisarana (päätös 178, ?v111): kärki kameran paikassa, pyöreä merkki piilossa, kortin yläpuolella,
+  // vaihto toiseen kameraan, sulku palauttaa pyöreän merkin.
+  'kamera-pisara': async page => { await kokeiluCams(page);
+    const fail = m => { throw new Error('kamera-pisara: ' + m); };
+    if(await page.evaluate(() => state.auroraOn)) await page.evaluate(() => toggleAurora());
+    await page.evaluate(() => map.jumpTo({center: [25.5, 66.2], zoom: 5.6}));
+    await page.waitForTimeout(900);
+    const look = () => page.evaluate(() => { const pins = document.querySelectorAll('.rv-cam-pin');
+      if(!pins.length) return {n: 0, sel: state.cameras.filter(c => map.getFeatureState({source: 'cameras', id: c.id}).sel).map(c => c.id)};
+      const c = state.cameras.find(x => x.id === state.openCameraId), q = map.project([c.lon, c.lat]), r = pins[0].getBoundingClientRect();
+      return {n: pins.length, id: c.id, dx: r.left + r.width / 2 - q.x, dy: r.bottom - q.y, top: r.top, bottom: r.bottom, card: $('cameraCard').getBoundingClientRect().top,
+        head: document.querySelector('header').getBoundingClientRect().bottom, z: map.getZoom(), hit: cameraAtPoint({x: q.x, y: q.y - 30}),
+        sel: state.cameras.filter(x => map.getFeatureState({source: 'cameras', id: x.id}).sel).map(x => x.id)}; });
+    const phone = page.viewportSize().width < 700;
+    const check = (r, id) => { if(r.n !== 1 || r.id !== id || r.hit !== id || r.sel.join() !== id) fail(JSON.stringify(r));
+      if(Math.abs(r.dx) > 1 || Math.abs(r.dy) > 1) fail('kärki ei kameran paikassa ' + JSON.stringify(r));
+      if(phone && (r.bottom > r.card || r.top < r.head)) fail('ei näkyvissä kortin yläpuolella ' + JSON.stringify(r)); };
+    const z0 = await page.evaluate(() => map.getZoom());
+    // Eteläisin näkymän kamera jäisi kortin alle -> kartta siirtyy; sitten toinen kamera ilman sulkua, lopuksi kaukainen.
+    for(const id of ['oulu-nallikari', 'nuuk', 'levi']){
+      if(!(await page.evaluate(i => state.cameras.some(c => c.id === i), id))) fail('kamera puuttuu: ' + id);
+      if(id === 'levi') await page.evaluate(() => map.jumpTo({center: [25.5, 67.2], zoom: 5.6}));
+      await page.evaluate(i => { openCameraCard(i); }, id); await page.waitForTimeout(1200);
+      const r = await look(); check(r, id);
+      if(Math.abs(r.z - z0) > 1e-6) fail('zoom muuttui');
+    }
+    // Tyylinvaihdon jälkeen pyöreä merkki pysyy piilossa.
+    await page.evaluate(() => { map.removeLayer('cameras-dot'); map.removeLayer('cameras'); map.removeLayer('cameras-off'); map.removeSource('cameras'); renderCameraLayer(); });
+    check(await look(), 'levi');
+    await page.evaluate(() => closeCameraCard()); await page.waitForTimeout(500);
+    const e = await look(); if(e.n || e.sel.length) fail('pisara jäi sulun jälkeen ' + JSON.stringify(e));
+    await page.evaluate(() => { openCameraCard('levi'); }); await page.waitForTimeout(1000);
+    console.log('  kamera-pisara ok'); },
   // Kamerakortti: sisällön korkuinen (ei vieritystä), ei kahvaa; Kaikki kamerat aina täysi (2026-10-31).
   'ikkuna-kamera': async page => { await kokeiluCams(page); await openSheet(page, 'kamera', false);
     const r = await page.evaluate(() => { const c = $('cameraCard'), b = c.querySelector('.rv-modal-body');
@@ -4886,7 +4919,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['herkkyys-valitsin', 'paikka-kuvake-seg']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['herkkyys-valitsin', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

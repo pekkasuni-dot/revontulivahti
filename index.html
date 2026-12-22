@@ -417,6 +417,17 @@
   .rv-cam-pin{pointer-events:none;z-index:2;width:44px;height:48.4px}
   .rv-cam-pin svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%;
     filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.55))}
+  /* Pilvianalyysin kohdan lippu (Pekka 22.12.2026): tavallisen lipun tanko, piste ja X; sisältönä otsikko ja kaavio */
+  .rv-cloudflag.gd-ptf{z-index:4;--cf-pole-h:32px}   /* tanko puolet tavallisesta 64 px (Pekka 22.12.) */
+  .gd-ptf .cf-flag{border-radius:0 calc(var(--cf-h) / 2) 10px 0;font-family:var(--font-sans);color:var(--ink)}
+  .gd-pt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;height:var(--cf-h);padding-left:10px;font-size:12px;font-weight:600}
+  .gd-pt-body{padding:2px 10px 6px;border-top:1px solid rgba(255,255,255,.08)}
+  .gd-pt-sub{font-size:10.5px;color:var(--ink-muted);margin:2px 0 6px}
+  .gd-pt-ch{display:flex;justify-content:center}
+  .gd-pt-h{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;font-variant-numeric:tabular-nums}
+  .gd-pt-ax{font-size:9px;fill:var(--ink-muted);text-anchor:end;font-variant-numeric:tabular-nums}
+  .gd-pt-ax.on{fill:var(--ink)}
+  .gd-pt-lim{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
   .rv-cloudflag{
     --cf-h:28px; --cf-bg:rgba(16,19,24,.92); --cf-close-bg:#3a3e45;
     --cf-pole-w:2px; --cf-pole-h:64px;
@@ -925,7 +936,7 @@
    
     font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;transform:scale(var(--zs,1));
     transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .12s}
-  .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .18s ease-in,opacity .18s ease-in}
+  .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .3s cubic-bezier(.36,0,.66,-.56),opacity .3s ease-in}
   @media (prefers-reduced-motion:reduce){.gd-zlab,.gd-zl.gd-zoff .gd-zlab{transition:opacity .15s;transform:scale(var(--zs,1))}}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
   .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
@@ -2722,7 +2733,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.620';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.621';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3212,25 +3223,10 @@ const CLOUD_MODELS = {
     attr:'NOAA/NCEP GFS',
     fadeEdges:false,
   },
-  // Mallien mediaani (päätös 179, 22.12.2026, Pekka): KOKEILU vain Dev-versiossa (devOnly -> poistetaan rekisteristä, kun ei DEV_BUILD).
-  // Lasketaan PALVELIMELLA (scripts/fetch-clouds-median.py, pilvidata-median.yml) julkaistuista malleista: ECMWF, ICON-EU, HARMONIE,
-  // IL ja GFS samaan ruudukkoon, arvo = 3. pienin viidestä; vain alue, jonka KAIKKI viisi kattavat (58–70,5° N, 4–35° E),
-  // muualla ei dataa (missing 255). Ei kerroksia, sumua eikä tuulta (WIND_SOURCES.median levels []). EI Guiden malli (guideModelOk), EI hälytyksiin.
-  median: {
-    id:'median', labelKey:'model.median', shortKey:'model.median.short', srcLabelKey:'model.median.src', resKm:5, devOnly:true,
-    area:{lat0:58, lat1:70.5, lon0:4, lon1:35},
-    lazy:true,
-    metaFile:'data/clouds-median-meta.json',
-    stepFile: i => 'data/clouds-median-step' + String(i).padStart(2,'0') + '.json',
-    hasLayers:false,
-    attr:'ECMWF, DWD, FMI, NOAA',
-    fadeEdges:false,
-  },
 };
 // Mallin nimet näkyviin (käännettävä nimi meteorologien ennusteelle).
 const modelLabel = m => m ? (m.labelKey ? t(m.labelKey) : m.label) : '';
-const modelShort = m => m ? (m.shortKey ? t(m.shortKey) : m.labelKey ? t(m.labelKey) : m.short) : '';   // shortKey: pilleri (päätös 179 Mediaani)
-const modelMenuName = m => m && m.shortKey ? t(m.labelKey) : modelShort(m);   // valikko + Tietoa tasoista: koko nimi (Mallien mediaani)
+const modelShort = m => m ? (m.labelKey ? t(m.labelKey) : m.short) : '';
 const modelSrcLabel = m => m ? (m.srcLabelKey ? t(m.srcLabelKey) : m.srcLabel || m.label) : '';
 const DEFAULT_CLOUD_MODEL = 'ecmwf';
 /* ── Pro-testikytkin (2026-10-28) ──────────────────────────────────
@@ -3276,7 +3272,6 @@ const V111 = {key: 'rv-v111', release: false,
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
 if(V111.on()) document.documentElement.classList.add('v111');   // 1.1.1:n ulkoasu CSS:llä html.v111 (säämallivalikon tiivistys)
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
-if(!DEV_BUILD) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].devOnly) delete CLOUD_MODELS[id];   // päätös 179: kokeilumallit vain Dev
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
 // -> poistetaan tässä, jos Debug-tilaa ei ole erikseen kytketty päälle. Uusi latain toimii samoin.
@@ -3379,10 +3374,8 @@ const WIND_SOURCES = {
   harmonie: { lazy:true,  levels:['surface','850','500','300'] },
   edited:   { lazy:true,  levels:['surface'] },   // meteorologien ennuste: vain pintatuuli (2026-10-27)
   gfs:      { lazy:true,  levels:['surface','850','500','300'] },   // GFS (1.1): scripts/fetch-wind-gfs.py, 0,25°, 0-48 h
-  median:   { lazy:true,  levels:[] },   // mallien mediaani (päätös 179): ei tuulta
 };
 if(!CLOUD_MODELS.gfs) delete WIND_SOURCES.gfs;   // V11 pois (ks. V11)
-if(!CLOUD_MODELS.median) delete WIND_SOURCES.median;   // kauppaversio (päätös 179: vain Dev)
 const DEFAULT_WIND_LEVEL = 'surface';
 const WIND_LEVEL_KEY = 'rv-wind-level';
 
@@ -4603,7 +4596,7 @@ function initMap(){
       if(Date.now() < LONG_PRESS.suppressUntil) return;   // pitkän painalluksen jälkeinen napautus
       if(Date.now() < MAP_TAP_GUARD.until) return;        // alapalkin napautuksen perään tullut click (Android, 11.11.2026)
       if(guide && guide.open && guide.mode === 'pick'){ guidePickTap(e.lngLat); return; }   // Guide: lähtöpaikan valinta kartalta
-      if(guideAreaTap(e.point)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
+      if(guideAreaTap(e.point, e.lngLat)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
@@ -5536,8 +5529,7 @@ function cloudGridMetaBase(d, model){
     times, isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.cloud, nightKeep: true, stepFile:model.stepFile, run: modelRunTime(d, times),
     hasLayers: !!d.hasLayers, fadeEdges: model ? model.fadeEdges !== false : true, missing: d.missing,
     // Askeltiedostojen t0: IL = origintime, HARMONIE = GRIB-ajo (2026-11-12, meta.run ISO), muilla 1. aika-askel.
-    // Mallien mediaani (päätös 179): t0 = meta.generated (sama tuntiakseli, uudet arvot lähteen päivittyessä).
-    runKey: model.id === 'median' ? d.generated : model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
+    runKey: model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
     legacyT0: model.id === 'harmonie',   // siirtymä 2026-11-12: vanha HARMONIE-askel (t0 = 1. aika-askel) kelpaa uuden metan kanssa
     model: model.id,
     ...AuroraCore.gridGeom(d)   // arvo hilapisteessä, väli rajoista (aurora-core.js)
@@ -10446,7 +10438,6 @@ const MODEL_INFO = [
   {id:'icon_eu',  len:60, run:6},
   {id:'ecmwf',    len:66, run:6},
   {id:'gfs',      len:60, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-60 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
-  {id:'median',   len:54, run:null},   // päätös 179: lyhimmän mallin (HARMONIE/IL) pituus, päivittyy kun jokin malli päivittyy -> mi.runMedian; vain Dev
   {id:'edited',   len:54, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
 ];
 function renderModelsInfo(){
@@ -10454,8 +10445,8 @@ function renderModelsInfo(){
     const m = CLOUD_MODELS[mi.id]; if(!m) return '';
     // 2026-11-20 (Pekan palaute): tekijä, tarkkuus, ennusteen pituus, ajoväli. Ei aluetta, ei ECMWF-jatkoa, ei Pro/ilmainen.
     const parts = [t('mi.by.' + mi.id), t('mi.res', {res: fmtDist(m.resKm)}), t('mi.len', {h: mi.len}),
-      mi.id === 'edited' ? t('mi.runEdited') : mi.id === 'median' ? t('mi.runMedian') : t('mi.run', {h: mi.run})];
-    return '<p data-mi="' + mi.id + '"><b>' + escHtml(modelMenuName(m)) + '</b> · ' + escHtml(parts.join(t('mi.sep'))) + '</p>';
+      mi.id === 'edited' ? t('mi.runEdited') : t('mi.run', {h: mi.run})];
+    return '<p data-mi="' + mi.id + '"><b>' + escHtml(modelShort(m)) + '</b> · ' + escHtml(parts.join(t('mi.sep'))) + '</p>';
   });
   $('modelsInfoBody').innerHTML = rows.join('') + '<p data-mi-how="edited">' + escHtml(t('mi.editedHow', {h: MODEL_INFO.find(m => m.id === 'edited').len})) + '</p>';   // Mahdollisuus-%-huomio poistettu (Pekka 20.11.)
 }
@@ -10876,7 +10867,7 @@ async function loadGuidePlaces(){
 /* Mallien mediaani (päätös 142): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
    tähän vain meta (askeleet tarpeen mukaan kuten Tänä yönä -hilalla, gridHourCloud). Malli, jonka meta ei lataudu, jää pois. */
 async function guideLoadGrids(){
-  await Promise.all(Object.values(CLOUD_MODELS).filter(guideModelOk).map(async model => {
+  await Promise.all(Object.values(CLOUD_MODELS).map(async model => {
     if(model.id === state.cloudModel && state.cloudGrid) return;
     const g = guide.grids[model.id];
     if(g && Date.now() - g.loadedAt < GUIDE_UI.staleMs) return;
@@ -10887,9 +10878,7 @@ async function guideLoadGrids(){
     }catch(e){ console.warn('Guide: malli ' + model.id + ' ei latautunut:', e && e.message); delete guide.grids[model.id]; }
   }));
 }
-// Päätös 179: mallien mediaani ei ole oma mallinsa -> ei mukaan Guiden mallilaskentaan (muuten mediaani laskettaisiin mediaanista).
-function guideModelOk(m){ return m && m.id !== 'median'; }
-function guideGridIds(){ return Object.keys(CLOUD_MODELS).filter(id => guideModelOk(CLOUD_MODELS[id])).filter(id => id === state.cloudModel && state.cloudGrid ? true : guide.grids[id]); }   // sama järjestys kuin guideGridList
+function guideGridIds(){ return Object.keys(CLOUD_MODELS).filter(id => id === state.cloudModel && state.cloudGrid ? true : guide.grids[id]); }   // sama järjestys kuin guideGridList
 function guideGridList(){ return guideGridIds().map(id => id === state.cloudModel && state.cloudGrid ? state.cloudGrid : guide.grids[id]); }
 // Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
@@ -10966,6 +10955,7 @@ function guideOpen(){
 }
 function guideCloseSheet(){
   if(!guide || !guide.open) return;
+  guidePtFlagClear();
   guide.open = false;
   const el = $('guideSheet');
   el.classList.remove('open', 'full'); el.setAttribute('aria-hidden', 'true');
@@ -11146,7 +11136,7 @@ function guideMarkersDraw(hidden){
   guideAreaMarkersPlace();
 }
 /* Vyöhykkeiden ylärajat (Pekka 22.12.2026, mallikuva B): vain valitulla alueella, alueen oma raja (lim) ja kunkin vyöhykkeen raja
-   "≤ 25 %" vyöhykkeen syvimmässä kohdassa. Piiloon, kun alue tai vyöhyke on näytöllä alle zoneLabMinPx (zoomin mukaan, guideZoneLabelsSync). */
+   "≤ 25 %" vyöhykkeen syvimmässä kohdassa. Näkyy, kun luku mahtuu palan sisälle koskematta rajoihin (guideZoneLabelsSync). */
 function guideZoneLabelsClear(){ for(const m of guide.zoneMks || []) m.remove(); guide.zoneMks = []; }
 function guideZoneLabelsDraw(){
   guideZoneLabelsClear();
@@ -11161,7 +11151,7 @@ function guideZoneLabelsDraw(){
     const el = document.createElement('div'), in_ = document.createElement('span');
     el.className = 'gd-zl gd-zoff'; in_.className = 'gd-zlab'; in_.textContent = '≤ ' + it.p + ' %'; in_.style.setProperty('--zc', it.c || GUIDE_AREA_STYLE.line); el.appendChild(in_);
     const m = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([it.at.lon, it.at.lat]).addTo(map);
-    m.rvPolys = it.polys; m.rvHoles = (it.holes || []).map(h => ({h, mz: guideZoneMinZoom(h)})); m.rvAt = [it.at.lon, it.at.lat]; m.rvP = it.p; m.rvMin = it.zone ? GUIDE_AREA_STYLE.zoneMinPx : GUIDE_AREA_STYLE.zoneLabMinPx; guide.zoneMks.push(m);
+    m.rvPolys = it.polys; m.rvHoles = (it.holes || []).map(h => ({h, mz: guideZoneMinZoom(h)})); m.rvAt = [it.at.lon, it.at.lat]; m.rvP = it.p; m.rvMz = it.zone ? Math.min(...it.polys.map(guideZoneMinZoom)) : null; guide.zoneMks.push(m);
   }
   requestAnimationFrame(guideZoneLabelsSync);   // seuraavassa ruudussa -> pompahdus näkyy
   if(!guide.zoneZoomOn){ guide.zoneZoomOn = true; map.on('zoomend', guideZoneLabelsSync); }
@@ -11176,7 +11166,7 @@ function guideSegBox(ax, ay, bx, by, b){   // jana leikkaa suorakulmion (Liang�
 }
 function guideZoneLabelsSync(){
   if(!map) return;
-  const S = GUIDE_AREA_STYLE, min = S.zoneLabMinPx, z = map.getZoom();
+  const S = GUIDE_AREA_STYLE, z = map.getZoom();
   const zs = S.zoneLabScale[0] + (S.zoneLabScale[1] - S.zoneLabScale[0]) * Math.min(1, Math.max(0, (z - S.zoneLabZ[0]) / (S.zoneLabZ[1] - S.zoneLabZ[0])));
   // Oma raja ensin, sitten ½ ja ¼ (Pekka 22.12.: kaukaa käyttäjän raja, lähempänä tiukemmat): päällekkäin osuessa väljempi voittaa
   const cr = map.getContainer().getBoundingClientRect(), g = S.zoneLabGap;
@@ -11190,7 +11180,8 @@ function guideZoneLabelsSync(){
     const el = m.getElement(), in_ = el.firstChild;
     el.style.setProperty('--zs', zs.toFixed(3));
     const hw = in_.offsetWidth * zs / 2 + S.zoneLabGap, hh = in_.offsetHeight * zs / 2 + S.zoneLabGap;
-    const mn = m.rvMin || min; let ok = x1 - x0 >= mn && y1 - y0 >= mn * 0.6;   // sama raja kuin vyöhykkeen täytöllä (guideZoneMinZoom)
+    // Luku näkyy heti, kun se mahtuu oman palansa sisälle koskematta rajoihin (Pekka 22.12.); vyöhykkeen luku vasta, kun vyöhyke on häivytetty puoliksi esiin.
+    let ok = m.rvMz == null || z >= m.rvMz - S.zoneFadeZ / 2;
     let box = null;
     if(ok){
       // Paikka, jossa luku on kokonaan oman palan sisällä eikä koske yhteenkään viivaan (oma reuna, näkyvän tiukemman vyöhykkeen reuna)
@@ -11746,7 +11737,8 @@ const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: 
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
   lineOp: 0.7, route: '#00c8ff',
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
-  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5, zoneLabMinPx: 56,
+  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5,
+  zoneHlFill: 0.16, zoneHlW: 3,   // kohdan lipun vyöhyke korostettuna (Pekka 22.12.2026): täyttöön lisää, reunaviiva paksumpi
   zoneLabScale: [0.8, 1], zoneLabZ: [5, 8], zoneLabGap: 3, zoneFadeZ: 0.5, zoneMinPx: 100};   // sisävyöhyke näkyviin, kun pala näytöllä >= 100 px (Pekka 22.12.)   // vyöhykeluku 80 % zoomissa <= 5, täysi zoomista 8; väli päällekkäisyystarkistuksessa px   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat
@@ -11886,7 +11878,7 @@ async function guideAreasRouteTimes(r){
   r.areas.sort((a, b) => b.here - a.here || dm(a) - dm(b) || b.km2 - a.km2);
   r.est = r.areas.some(a => !a.here && !(a.route && a.route.min != null));
   // Hyvä aika -ytimen reitti samalla kertaa (Pekka 22.12.2026): välilehden vaihto ei hae mitään.
-  const gtodo = r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
+  const gtodo = !GUIDE_AREA_TABS ? [] : r.areas.filter(a => !a.here && a.good && !a.good.same && !guideGoodTarget(r, a).here);
   const gwork = async () => {
     for(let a; (a = gtodo.shift());){
       const {poly, mid} = guideGoodTarget(r, a), q = await guideAreaRouteGet(r, {poly, target: mid});
@@ -11927,7 +11919,8 @@ function guideAreasHTML(r){
 }
 /* Välilehdet Paras aika | Hyvä aika (Pekka 22.12.2026, kokeilu): Paras aika = selkein tunti, kartalla alue ja vyöhykkeet; Hyvä aika = koko
    jakso, jolla raja täyttyy yli puolella alueesta (a.clear), kartalla vain ydin, joka kelpaa koko jakson (a.good). Valinta guide.atab säilyy. */
-function guideATab(c){ return guide.atab === 'good' && c && c.area && c.area.good && c.area.clear ? 'good' : 'best'; }
+const GUIDE_AREA_TABS = false;   // Paras aika | Hyvä aika -välilehdet (kokeilu 22.12.); Pekka 22.12.: yksi rivi
+function guideATab(c){ return GUIDE_AREA_TABS && guide.atab === 'good' && c && c.area && c.area.good && c.area.clear ? 'good' : 'best'; }
 function guideATabsSync(){
   const r = guide.res;
   for(const el of document.querySelectorAll('#guideReport .gd-atabs')){
@@ -11984,14 +11977,17 @@ function guideATabRoutes(){
 function guideAreaDetailHTML(c){
   // 18.12.2026 (Pekka): nappi (avausnuoli, kopiointi) otsikon perässä, jotta arvo mahtuu yhdelle riville
   const a = c.area, R = [], e = escHtml, row = (k, v, btn, vars) => R.push('<tr><th>' + e(t(k, vars)) + (btn || '') + '</th><td>' + v + '</td></tr>');
-  const sub = x => '<span class="gd-sub">' + e(x) + '</span>', tab = guideATab(c), canGood = !!(a.good && a.clear), p = guideCloudPct();
+  const sub = x => '<span class="gd-sub">' + e(x) + '</span>', tab = guideATab(c), canGood = GUIDE_AREA_TABS && !!(a.good && a.clear), p = guideCloudPct();
   row('guide.area.t.drive', e(a.here ? t('guide.area.hereDrive') : guideAreaDriveText(c)));   // 18.12. Pekka: "0 min (olet alueella)"
   const mvs = a.mv || [], ids = guide.modelsNow || [], open = guide.modelsOpen;
   if(tab === 'best'){
     // Paras aika + pilvisyys (mallien mediaani, alueen keskiarvo) ja yksimielisyys samalla rivillä; nuoli avaa mallit (Pekka 22.12.)
     const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-    row('guide.area.t.time', e(fmtClock(a.best.from) + '–' + fmtClock(a.best.to))
-      + sub(a.cloud == null ? NO_DATA() : t('guide.area.bestSub', {c: Math.round(a.cloud), m: t(a.agree ? 'guide.area.agree' : 'guide.area.disagree').toLowerCase()})), btn);
+    // Yksi aikarivi (Pekka 22.12.): koko jakso, jolla raja täyttyy (a.clear), alarivillä paras tunti ja sen pilvisyys
+    const m = t(a.agree ? 'guide.area.agree' : 'guide.area.disagree').toLowerCase(), bt = fmtClock(a.best.from) + '–' + fmtClock(a.best.to);
+    const cl = GUIDE_AREA_TABS || !a.clear || (a.clear.from === a.best.from && a.clear.to === a.best.to) ? null : a.clear;
+    row(cl ? 'guide.area.t.when' : 'guide.area.t.time', e(cl ? fmtClock(cl.from) + '–' + fmtClock(cl.to) : bt)
+      + sub(a.cloud == null ? NO_DATA() : t(cl ? 'guide.area.whenSub' : 'guide.area.bestSub', {t: bt, c: Math.round(a.cloud), m})), btn);
     if(mvs.length){
       const hid = open ? '' : ' hidden';
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
@@ -12062,13 +12058,13 @@ function guideAreasLayers(){
     paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]]}});
   const zi = ['coalesce', ['get', 'z'], 1];
   map.addLayer({id: 'guide-zone-fill', type: 'fill', source: 'guide-areas', filter: k('zone'),
-    paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]]])}});
+    paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['+', ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]], ['case', ['==', ['get', 'hl'], 1], S.zoneHlFill, 0]]])}});
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
       'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
   map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
     paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
-      'line-width': S.zoneLineW}});
+      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   /* Reitti (Pekka 21.12.2026, mallikuva): ohut sininen viiva tummalla reunuksella ja pehmeällä varjolla, leveys zoomin mukaan
      (kaukaa ohut, lähellä leveämpi, kuten kartan tiet). Linnuntie ohuempana ja himmeämpänä. */
   const lin = ['==', ['get', 'road'], 0], wz = (k0, k1) => ['interpolate', ['linear'], ['zoom'], S.routeZ[0], ['case', lin, k0 * 0.7, k0], S.routeZ[1], ['case', lin, k1 * 0.7, k1]];
@@ -12103,7 +12099,7 @@ function guideAreasDraw(st){
         return;
       }
       f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0, a: fill}));
-      (c.area.zones || []).forEach((z, k) => z.polys.forEach(p => f.push(F({type: 'Polygon', coordinates: p}, {kind: 'zone', i, z: k + 1, a: fill, mz: guideZoneMinZoom(p)}))));
+      (c.area.zones || []).forEach((z, k) => z.polys.forEach(p => f.push(F({type: 'Polygon', coordinates: p}, {kind: 'zone', i, z: k + 1, a: fill, mz: guideZoneMinZoom(p), hl: guide.ptHl && guide.ptHl.i === i && guide.ptHl.z === k + 1 ? 1 : 0}))));
     });
     // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel], rib = st ? st.rib : 1;
@@ -12194,13 +12190,78 @@ function guideAreasAnimStart(){
   return false;
 }
 // Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
-function guideAreaTap(pt){
+function guideAreaTap(pt, ll){
+  guidePtFlagClear();
   if(typeof guide === 'undefined' || !guide || !guide.open || guide.mode !== 'results' || !guide.res || guide.res.mode !== 'areas' || !map.getLayer('guide-area-fill')) return false;
   const hits = map.queryRenderedFeatures([pt.x, pt.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i).filter(Number.isFinite);
   if(!hits.length) return false;
   const i = hits.includes(guide.sel) ? guide.sel : Math.min(...hits);
-  guideSelect(i); haptic.selection();
+  if(i !== guide.sel) guideSelect(i);
+  haptic.selection();
+  if(ll) guidePtFlag(ll.lat, ll.lng, guide.res.places[i]);
   return true;
+}
+/* Pilvisyys tunneittain napautetussa kohdassa (Pekka 22.12.2026, mallikuva kohta-kaavio-kapea.png): lippu, jossa kapeat palkit aikaikkunan
+   tunneille (mallien mediaani, AuroraCore.guideAreaPointClouds), raja katkoviivana, rajan alittavat sinisinä, paras aika korostettuna.
+   Otsikko = tiukin vyöhyke, jonka sisällä kohta on, muuten alue. */
+const GUIDE_PT = {barW: 6, step: 8, gap: 2, h: 48, axisW: 20, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
+function guidePtFlagClear(){
+  if(guide && guide.ptFlag){ guide.ptFlag.remove(); guide.ptFlag = null; }
+  if(guide && guide.ptHl){ guide.ptHl = null; try{ guideAreasDraw(); }catch(e){} }
+}
+function guidePtFlag(lat, lon, c){
+  guidePtFlagClear();
+  const r = guide.res, a = c && c.area, vals = r && AuroraCore.guideAreaPointClouds(r.grid, lat, lon);
+  if(!a || !vals || !vals.length) return;
+  const lim = a.lim != null ? a.lim : r.cloudMax, e = escHtml, P = GUIDE_PT;
+  let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + lim + ' %';
+  const zs = a.zones || [];
+  for(let k = zs.length - 1; k >= 0; k--){
+    const z = zs[k];
+    if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){
+      title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²';
+      guide.ptHl = {i: guide.res.places.indexOf(c), z: k + 1};   // vyöhyke korostuu kartalla lipun ajan
+      break;
+    }
+  }
+  if(guide.ptHl) guideAreasDraw();
+  const n = vals.length, X = P.axisW, H = P.h, ly = H - r.cloudMax / 100 * H;
+  const bf = a.best.from.getTime(), bt = a.best.to.getTime();
+  const chart = (bw, bwid = P.barW) => {
+    const W = X + n * bw;
+    let svg = '';
+    // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
+    for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
+    svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
+    vals.forEach((x, i) => {
+      const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
+      if(x.v != null){
+        const h = Math.max(2, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
+        svg += '<rect x="' + (cx - bwid / 2) + '" y="' + (H - h) + '" width="' + bwid + '" height="' + h + '" rx="1" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
+      }
+      if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
+    });
+    return '<svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible;display:block">' + svg + '</svg>';
+  };
+  // Tavallisen lipun tyyli (Pekka 22.12.): tanko, valkoinen piste, X kuten lipussa
+  const el = document.createElement('div');
+  el.className = 'rv-cloudflag gd-ptf';
+  el.innerHTML = '<div class="cf-flag"><div class="gd-pt-head"><span>' + e(title) + '</span><button class="cf-close" type="button" aria-label="' + e(t('common.close')) + '">'
+    + '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>'
+    + '<div class="gd-pt-body"><div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><div class="gd-pt-ch">' + chart(P.step) + '</div></div></div>'
+    + '<div class="cf-pole"><div class="cf-dot"></div></div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.cf-close')){ haptic.impact(); guidePtFlagClear(); } });
+  guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-left'}).setLngLat([lon, lat]).addTo(map);
+  const hw = el.querySelector('.gd-pt-head').scrollWidth, cw = X + n * P.step;   // 20 = .gd-pt-body sivupadding
+  // Kaavio koko lipun levyiseksi: palkit levenevät, väli pysyy P.gap (Pekka 22.12.)
+  if(hw - 20 > cw){ const bw = (hw - 20 - X) / n; el.querySelector('.gd-pt-ch').innerHTML = chart(bw, bw - P.gap); }
+  // Kuten tavallinen lippu (fitFlagClear): lippu ei käänny, vaan kartta siirtyy, jos lippu osuisi nappisarakkeeseen, logoon tai yläreunaan
+  const cr = map.getContainer().getBoundingClientRect(), b = el.querySelector('.cf-flag').getBoundingClientRect(), M = FLAG_FIT.margin;
+  const col = cr.right - btnMetrics().size - 24;
+  const dx = b.right > col ? Math.max(0, Math.min(b.right - col, b.left - M)) : 0;
+  const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + btnMetrics().size + 8;
+  const dy = b.top < top ? -(top - b.top) : 0;
+  if(dx || dy) map.panBy([dx, dy], {duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FLAG_FIT.ms});
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
 // Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.
@@ -13702,7 +13763,7 @@ function renderModelQuick(){
     b.setAttribute('aria-selected', String(m.id === state.cloudModel));
     if(off) b.setAttribute('aria-description', t('model.noCover'));
     // Rivillä vain mallin nimi ja tarkkuus (päivitysaika poistettu 2026-10-25, käyttäjän päätös).
-    b.innerHTML = '<span class="mq-txt"><span class="mq-l1"><span>' + escHtml(modelMenuName(m)) + '</span><span class="oi-sub">' + (m.resKm ? escHtml(fmtDist(m.resKm)) : '') + '</span>' + (Features.canUseModel(m.id) ? '' : PRO_BADGE) + '</span></span>'
+    b.innerHTML = '<span class="mq-txt"><span class="mq-l1"><span>' + escHtml(modelShort(m)) + '</span><span class="oi-sub">' + (m.resKm ? escHtml(fmtDist(m.resKm)) : '') + '</span>' + (Features.canUseModel(m.id) ? '' : PRO_BADGE) + '</span></span>'
       + '<svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
     b.addEventListener('click', () => { setModelQuickOpen(false, true); switchCloudModel(m.id); });
     list.appendChild(b);
@@ -14261,9 +14322,8 @@ function computeNight(lat, lon, now){
 function nightPillGhostHTML(){
   const names = new Set();
   for(const m of Object.values(CLOUD_MODELS)){
-    const k = m.shortKey || m.labelKey;
-    if(!k){ names.add(m.short); continue; }
-    for(const l of Object.keys(I18N)) if(I18N[l][k]) names.add(I18N[l][k]);
+    if(!m.labelKey){ names.add(m.short); continue; }
+    for(const l of Object.keys(I18N)) if(I18N[l][m.labelKey]) names.add(I18N[l][m.labelKey]);
   }
   return [...names].map(n => '<span class="nt-pw" aria-hidden="true" data-t="' + escHtml(n) + '"></span>').join('');
 }
@@ -14974,7 +15034,7 @@ function weekBestNight(nights){
 /* ── Piirto ── */
 // Pilvimallin merkki 7 vrk -listassa (mallien nimiä ei käännetä).
 // Merkit ja selitteet (2026-10-27): M = meteorologien ennuste, H = HARMONIE, I = ICON-EU, E = ECMWF.
-const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E', gfs: 'G', median: 'Md'};
+const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E', gfs: 'G'};
 const cloudSrcShort = src => modelShort(CLOUD_MODELS[src]);
 const cloudSrcLong = src => t('model.legend.' + src);   // "Ilmatieteen laitoksen meteorologien ennuste", "HARMONIE-malli"
 const cloudMark = src => CLOUD_MARK[src];

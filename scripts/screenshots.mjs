@@ -3581,21 +3581,12 @@ const STATES = {
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
       route: map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'route').length}));
     if(det.rows < 5 || det.route !== (here ? 0 : 1)) fail('tiedot ' + JSON.stringify(det));
-    // Välilehdet Paras aika | Hyvä aika (Pekka 22.12.2026): Hyvä aika näyttää koko jakson ja kartalla vain ytimen (a.good)
-    const tb = await page.evaluate(async () => { const c = guide.res.places[0], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');
-      if(!c.area.good) return {skip: true, seg: !!seg};
-      seg.querySelectorAll('button')[1].click(); await new Promise(ok => setTimeout(ok, 300));
-      const ths = [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].map(x => x.textContent);
-      const fa = map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'area' && x.properties.sel).length;
-      const out = {seg: !!seg, good: ths.includes(t('guide.area.t.good')), fa, np: c.area.good.polys.length, zl: document.querySelectorAll('.gd-zl').length};
-      return out; });
-    console.log('välilehdet', JSON.stringify(tb));
-    if(!tb.skip){ await shot('hyva-aika'); }
-    if(!tb.skip) Object.assign(tb, await page.evaluate(async () => { const out = {};
-      document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs button').click(); await new Promise(ok => setTimeout(ok, 300));
-      out.back = [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].some(x => x.textContent.startsWith(t('guide.area.t.time')));
-      return out; }));
-    if(!tb.skip && (!tb.seg || !tb.good || tb.fa !== tb.np || tb.zl || !tb.back)) fail('välilehdet ' + JSON.stringify(tb));
+    // Yksi aikarivi (Pekka 22.12.2026, välilehdet poistettu): ei segmenttiä, aikarivi = koko jakso tai paras aika
+    const tb = await page.evaluate(() => { const a = guide.res.places[0].area, ths = [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) th')].map(x => x.textContent);
+      return {seg: !!document.querySelector('#guideReport .gd-atabs'), when: ths.some(x => x.startsWith(t('guide.area.t.when')) || x.startsWith(t('guide.area.t.time'))), good: ths.includes(t('guide.area.t.good')),
+        sub: (document.querySelector('#guideReport .gd-det:not([hidden]) .gd-sub') || {}).textContent, clear: !!a.clear}; });
+    console.log('aikarivi', JSON.stringify(tb));
+    if(tb.seg || !tb.when || tb.good) fail('aikarivi ' + JSON.stringify(tb));
     // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
     await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
@@ -3608,11 +3599,11 @@ const STATES = {
     if(ov.over || ov.out.length) fail('taulukko yli ' + JSON.stringify(ov));
     // 17.12.2026 (Pekka): Pilvisyys + yksimielisyys samalla rivillä (ei erillistä Säämallit-riviä), ajoajassa ei n.-sanaa, Navigate lasinappina
     const row1 = await page.evaluate(() => { const d = document.querySelector('#guideReport .gd-det:not([hidden])'), ths = [...d.querySelectorAll('tr:not(.gd-models) th')].map(x => x.textContent);
-      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && x.querySelector('th').textContent === t('guide.area.t.time'));   // pilvisyys Paras aika -rivillä, nuoli otsikossa (22.12.)
+      const tr = [...d.querySelectorAll('tr')].find(x => x.querySelector('th') && (x.querySelector('th').textContent.startsWith(t('guide.area.t.time')) || x.querySelector('th').textContent.startsWith(t('guide.area.t.when'))));   // pilvisyys Paras aika -rivillä, nuoli otsikossa (22.12.)
       const nb = d.parentElement.querySelector('.gd-navb'), cs = getComputedStyle(nb);
       return {clear: ths.includes(t('guide.t.clear')), cloud: tr ? tr.querySelector('td').textContent : null, tog: !!(tr && tr.querySelector('.gd-mtog')),
         est: t('guide.area.driveEst', {t: 'X'}), nbH: Math.round(nb.getBoundingClientRect().height), nbBorder: cs.borderTopWidth, v11: document.documentElement.classList.contains('v11')}; });
-    if(row1.clear || !row1.tog || !/ % · /.test(row1.cloud || '') || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
+    if(row1.clear || !row1.tog || !/[ \u00a0]% · /.test(row1.cloud || '') || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
     if(row1.v11 && (row1.nbH !== 44 || row1.nbBorder !== '0px')) fail('Navigate-lasinappi ' + JSON.stringify(row1));
     // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
     const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];
@@ -3665,8 +3656,17 @@ const STATES = {
     });
     if(zn.zones.join() !== '45,22' || zn.feat < 2 || zn.labs.length !== 3 || zn.rows.length < 3) fail('vyöhykkeet ' + JSON.stringify(zn));
     await shot('vyohykkeet');
+    // Kohdan lippu (Pekka 22.12.2026): napautus alueella -> pilvisyys tunneittain, tiivis lippu
+    const pf = await page.evaluate(async () => { const c = guide.res.places[guide.sel], z = c.area.zones[c.area.zones.length - 1], at = z.labs ? z.labs[0] : c.area.center;
+      const p = map.project([at.lon, at.lat]); map.fire('click', {point: p, lngLat: map.unproject(p), originalEvent: {}}); await new Promise(ok => setTimeout(ok, 300));
+      const el = document.querySelector('.gd-ptf .cf-flag'); if(!el) return {none: true};
+      const b = el.getBoundingClientRect(); return {w: Math.round(b.width), bars: el.querySelectorAll('rect').length, title: el.querySelector('.gd-pt-head span').textContent}; });
+    console.log('kohdan lippu', JSON.stringify(pf));
+    if(pf.none || !pf.bars || pf.w > 260) fail('kohdan lippu ' + JSON.stringify(pf));
+    await shot('kohta');
+    await page.evaluate(() => guidePtFlagClear());
     const vg = await page.evaluate(async () => { const c = guide.res.places[guide.sel], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');
-      if(!seg) return {seg: false, good: c.area.good, clear: c.area.clear};
+      if(!seg) return {seg: false, good: !!c.area.good};
       seg.querySelectorAll('button')[1].click(); await new Promise(ok => setTimeout(ok, 400)); return {seg: true, same: !!c.area.good.same, km2: c.area.good.km2, all: c.area.km2}; });
     console.log('vyöhykkeet hyvä aika', JSON.stringify(vg));
     if(vg.seg){ await shot('vyohykkeet-hyva-aika'); await page.evaluate(async () => { document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs button').click(); await new Promise(ok => setTimeout(ok, 300)); }); }

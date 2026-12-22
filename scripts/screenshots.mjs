@@ -2429,6 +2429,10 @@ const STATES = {
       if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));
       const rcv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && $('guideCloud').classList.contains('lg-act'); });
       await page.screenshot({path: page.__shot('saadin-painettu')});
+      // veto: linssi seuraa sormea (Pekka 22.12.)
+      for(let i = 1; i <= 6; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: rb[0] - i * 7, y: rb[1]}]}); await page.waitForTimeout(40); }
+      await page.waitForTimeout(150);
+      await page.screenshot({path: page.__shot('saadin-veto')});
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
       if(!rcv) fail('säätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
       if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('säätimen lasi jäi');

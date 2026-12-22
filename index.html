@@ -735,6 +735,8 @@
     border:0 !important;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
   html.glass input[type=range].lg-act::-webkit-slider-runnable-track{background:transparent !important;box-shadow:none !important}
   html.glass input[type=range].lg-act::-webkit-slider-thumb{opacity:0}
+  /* Kaikki kamerat: lasinapit ovat 40 px kiekkoja -> ruudukko hieman alemmas (Pekka 22.12.) */
+  html.glass #cameraGrid{margin-top:10px}
   html.v11 .seg button{z-index:1;transition:color .25s}
   html.v11 :is(#guideRun,#guidePickOk,.gd-navb){position:relative;display:flex;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
@@ -2685,7 +2687,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.602';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.603';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

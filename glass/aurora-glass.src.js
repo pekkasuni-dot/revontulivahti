@@ -173,13 +173,21 @@ function bindSeg(seg) {
     seg.classList.add("lg-segpress");
     stopK = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = t; place(); });
     const tb = at(e.clientX); if (tb) go(tb);
-    const mv = (ev) => { if (ev.pointerId !== e.pointerId) return; const b = at(ev.clientX); if (b) go(b); };
+    // veto: linssi seuraa sormea portaattomasti (Pekka 22.12., kuten Apple), valinta lähimpään vaihtoehtoon irrotettaessa
+    let drag = false; const px0 = e.clientX;
+    const mv = (ev) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!drag && Math.abs(ev.clientX - px0) < 4) return; drag = true;
+      const b = at(ev.clientX); if (b && b !== target) { target = b; const h = hap(); h && h.selection && h.selection(); }
+      tgtX = Math.max(0, Math.min(sr.width - sw, ev.clientX - sr.left - sw / 2)); if (!raf) raf = requestAnimationFrame(run);
+    };
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta; WebKit ei antanut omaa clickiä,
       // kun segmentti muuttui painalluksen aikana). Selaimen oma click estetään, ettei valinta tule kahdesti.
       if (ev.type === "pointerup") { blockClick(seg); if (target && target !== sel) { S = target; S.click(); S = null; } }
+      if (drag && target) { const r = target.getBoundingClientRect(); tgtX = r.left - sr.left; if (!raf) raf = requestAnimationFrame(run); }
       stopK && stopK(); const f = k;
       stopK = tween(reduce() ? 1 : 260, EASE_OUT, (t) => { k = f * (1 - t); place(); }, () => { cancelAnimationFrame(raf); engine.destroy(); c.remove(); seg.classList.remove("lg-segpress"); seg.style.transform = ""; const ind = seg.querySelector(".seg-ind"); if (ind) ind.style.opacity = ""; });
     };
@@ -189,7 +197,7 @@ function bindSeg(seg) {
 
 const BTN = [
   // X ja takaisin: 40 pt kiekko 44 pt napin keskellä (Pekka 21.12.: X 40 pt levossa)
-  [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
+  [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm,.rv-cam-sortbtn", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
   // pikapalkki ja ☰ kartan päällä: kartan kopio linssiin
   [".fab,#menuBtn", "fab", { opts: () => ({ map: true }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],

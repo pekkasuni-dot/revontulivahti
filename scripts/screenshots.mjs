@@ -3438,6 +3438,15 @@ const STATES = {
     });
     if(zn.zones.join() !== '45,22' || zn.feat < 2 || zn.labs.length !== 3 || zn.rows.length < 3) fail('vyöhykkeet ' + JSON.stringify(zn));
     await shot('vyohykkeet');
+    // Kohdan lippu (Pekka 22.12.2026): napautus alueella -> pilvisyys tunneittain, tiivis lippu
+    const pf = await page.evaluate(async () => { const c = guide.res.places[guide.sel], z = c.area.zones[c.area.zones.length - 1], at = z.labs ? z.labs[0] : c.area.center;
+      const p = map.project([at.lon, at.lat]); map.fire('click', {point: p, lngLat: map.unproject(p), originalEvent: {}}); await new Promise(ok => setTimeout(ok, 300));
+      const el = document.querySelector('.gd-ptf .gd-pt-box'); if(!el) return {none: true};
+      const b = el.getBoundingClientRect(); return {w: Math.round(b.width), bars: el.querySelectorAll('rect').length, title: el.querySelector('.gd-pt-head span').textContent}; });
+    console.log('kohdan lippu', JSON.stringify(pf));
+    if(pf.none || !pf.bars || pf.w > 260) fail('kohdan lippu ' + JSON.stringify(pf));
+    await shot('kohta');
+    await page.evaluate(() => guidePtFlagClear());
     const vg = await page.evaluate(async () => { const c = guide.res.places[guide.sel], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');
       if(!seg) return {seg: false, good: !!c.area.good};
       seg.querySelectorAll('button')[1].click(); await new Promise(ok => setTimeout(ok, 400)); return {seg: true, same: !!c.area.good.same, km2: c.area.good.km2, all: c.area.km2}; });

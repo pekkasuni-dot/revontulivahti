@@ -417,6 +417,22 @@
   .rv-cam-pin{pointer-events:none;z-index:2;width:44px;height:48.4px}
   .rv-cam-pin svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%;
     filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.55))}
+  /* Pilvianalyysin kohdan lippu (Pekka 22.12.2026) */
+  .gd-ptf{display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;z-index:4}
+  .gd-pt-box{pointer-events:auto;margin-left:-1px;padding:8px 12px 6px;background:rgba(11,22,48,.94);border-radius:0 12px 12px 12px;color:var(--ink);
+    box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:var(--font-sans);white-space:nowrap}
+  .gd-pt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+  .gd-pt-x{position:relative;width:22px;height:22px;flex:none;border-radius:50%;border:0;padding:0;background:var(--line);color:var(--ink);display:grid;place-items:center}
+  .gd-pt-x::after{content:'';position:absolute;inset:-11px}
+  .gd-pt-sub{font-size:11px;color:var(--ink-muted);margin:2px 0 8px}
+  .gd-pt-h{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;font-variant-numeric:tabular-nums}
+  .gd-pt-h.on{fill:var(--ink)}
+  .gd-pt-ax{font-size:9px;fill:var(--ink-muted);text-anchor:end;font-variant-numeric:tabular-nums}
+  .gd-pt-ax.on{fill:var(--ink)}
+  .gd-pt-lim{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
+  .gd-pt-pole{width:2px;height:40px;background:rgba(11,22,48,.94)}
+  .gd-ptf.flip{align-items:flex-end}
+  .gd-ptf.flip .gd-pt-box{margin-left:0;margin-right:-1px;border-radius:12px 0 12px 12px}
   .rv-cloudflag{
     --cf-h:28px; --cf-bg:rgba(16,19,24,.92); --cf-close-bg:#3a3e45;
     --cf-pole-w:2px; --cf-pole-h:64px;
@@ -2661,7 +2677,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.610';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.611';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4524,7 +4540,7 @@ function initMap(){
       if(Date.now() < LONG_PRESS.suppressUntil) return;   // pitkän painalluksen jälkeinen napautus
       if(Date.now() < MAP_TAP_GUARD.until) return;        // alapalkin napautuksen perään tullut click (Android, 11.11.2026)
       if(guide && guide.open && guide.mode === 'pick'){ guidePickTap(e.lngLat); return; }   // Guide: lähtöpaikan valinta kartalta
-      if(guideAreaTap(e.point)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
+      if(guideAreaTap(e.point, e.lngLat)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
@@ -10864,6 +10880,7 @@ function guideOpen(){
 }
 function guideCloseSheet(){
   if(!guide || !guide.open) return;
+  guidePtFlagClear();
   guide.open = false;
   const el = $('guideSheet');
   el.classList.remove('open', 'full'); el.setAttribute('aria-hidden', 'true');
@@ -12097,13 +12114,56 @@ function guideAreasAnimStart(){
   return false;
 }
 // Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
-function guideAreaTap(pt){
+function guideAreaTap(pt, ll){
+  guidePtFlagClear();
   if(typeof guide === 'undefined' || !guide || !guide.open || guide.mode !== 'results' || !guide.res || guide.res.mode !== 'areas' || !map.getLayer('guide-area-fill')) return false;
   const hits = map.queryRenderedFeatures([pt.x, pt.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i).filter(Number.isFinite);
   if(!hits.length) return false;
   const i = hits.includes(guide.sel) ? guide.sel : Math.min(...hits);
-  guideSelect(i); haptic.selection();
+  if(i !== guide.sel) guideSelect(i);
+  haptic.selection();
+  if(ll) guidePtFlag(ll.lat, ll.lng, guide.res.places[i]);
   return true;
+}
+/* Pilvisyys tunneittain napautetussa kohdassa (Pekka 22.12.2026, mallikuva kohta-kaavio-kapea.png): lippu, jossa kapeat palkit aikaikkunan
+   tunneille (mallien mediaani, AuroraCore.guideAreaPointClouds), raja katkoviivana, rajan alittavat sinisinä, paras aika korostettuna.
+   Otsikko = tiukin vyöhyke, jonka sisällä kohta on, muuten alue. */
+const GUIDE_PT = {barW: 6, step: 9, h: 48, axisW: 22, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
+function guidePtFlagClear(){ if(guide && guide.ptFlag){ guide.ptFlag.remove(); guide.ptFlag = null; } }
+function guidePtFlag(lat, lon, c){
+  guidePtFlagClear();
+  const r = guide.res, a = c && c.area, vals = r && AuroraCore.guideAreaPointClouds(r.grid, lat, lon);
+  if(!a || !vals || !vals.length) return;
+  const lim = a.lim != null ? a.lim : r.cloudMax, e = escHtml, P = GUIDE_PT;
+  let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + lim + ' %';
+  for(const z of (a.zones || []).slice().reverse())
+    if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){ title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²'; break; }
+  const n = vals.length, bw = P.step, X = P.axisW, W = X + n * bw, H = P.h, ly = H - r.cloudMax / 100 * H;
+  const bf = a.best.from.getTime(), bt = a.best.to.getTime();
+  let svg = '';
+  // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
+  for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
+  svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
+  vals.forEach((x, i) => {
+    const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
+    if(x.v != null){
+      const h = Math.max(P.barW, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
+      svg += '<rect x="' + (cx - P.barW / 2) + '" y="' + (H - h) + '" width="' + P.barW + '" height="' + h + '" rx="' + P.barW / 2 + '" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
+    }
+    if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
+  });
+  const el = document.createElement('div');
+  el.className = 'gd-ptf';
+  el.innerHTML = '<div class="gd-pt-box"><div class="gd-pt-head"><span>' + e(title) + '</span><button type="button" class="gd-pt-x" aria-label="' + e(t('common.close')) + '">'
+    + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
+    + '<div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible">' + svg + '</svg></div><div class="gd-pt-pole"></div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.gd-pt-x')){ haptic.impact(); guidePtFlagClear(); } });
+  guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-left'}).setLngLat([lon, lat]).addTo(map);
+  // Oikean reunan nappisarakkeen kohdalla lippu kääntyy vasemmalle; yläreunan yli -> kartta siirtyy alas
+  const cr = map.getContainer().getBoundingClientRect(), box = el.querySelector('.gd-pt-box'), b = box.getBoundingClientRect();
+  if(b.right > cr.right - btnMetrics().size - 24){ el.classList.add('flip'); guide.ptFlag.remove(); guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-right'}).setLngLat([lon, lat]).addTo(map); }
+  const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + 8, b2 = box.getBoundingClientRect();
+  if(b2.top < top) map.panBy([0, -(top - b2.top)], {duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300});
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
 // Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.

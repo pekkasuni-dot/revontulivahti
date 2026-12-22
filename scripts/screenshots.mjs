@@ -2368,6 +2368,14 @@ const STATES = {
     await page.screenshot({path: page.__shot('kartta')});
     let r = await hold('#cloudsBtn', 'pikapalkki-painettu');
     if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
+    // napin vierestä (8 px ohi reunan) alkava painallus näyttää saman efektin (iOS ohjaa clickin napille)
+    { const bb = await page.evaluate(() => { const r = document.querySelector('#cloudsBtn').getBoundingClientRect(); return [r.left - 8, r.top + r.height / 2]; });
+      await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForTimeout(200);
+      const ok = await page.evaluate(() => !!document.querySelector('.lg-lens') && document.querySelector('#cloudsBtn').classList.contains('lg-pressed'));
+      if(!ok) fail('pikanapin vierestä painettu: ei efektiä');
+      await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
+      await page.mouse.up();
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi')); }
     // alivalikko (Kamerat > Kaikki kamerat, Omat paikat > lista) lasitilassa
     await page.click('#camerasBtn'); await page.waitForTimeout(1500);
     await page.screenshot({path: page.__shot('alivalikko-kamerat')});

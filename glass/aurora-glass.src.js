@@ -137,7 +137,26 @@ function bindPress(el, kind, cfg) {
   el.addEventListener("pointerdown", down);
   el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("lostpointercapture", up);
   el.addEventListener("pointerleave", up);
+  el._lgDown = down; el._lgUp = up;
 }
+
+// iOS ohjaa napin reunan ohi osuvan napautuksen napille (click), mutta pointerdown menee kartalle -> ei painallusefektiä.
+// Siksi napin vierestä (enintään NEAR px) alkava painallus näyttää saman efektin (Pekka 22.12.).
+const NEAR = 14;
+addEventListener("pointerdown", (e) => {
+  if (e.button > 0 || !document.documentElement.classList.contains("glass")) return;
+  if (e.target.closest && e.target.closest("[data-lg]")) return;
+  let best = null, bd = NEAR;
+  document.querySelectorAll('[data-lg="fab"],[data-lg="x"]').forEach((el) => {
+    if (!el._lgDown) return; const r = el.getBoundingClientRect(); if (!r.width) return;
+    const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+    const d = Math.hypot(dx, dy); if (d <= bd) { bd = d; best = el; }
+  });
+  if (!best) return;
+  const el = best; el._lgDown(e);
+  const end = (ev) => { if (ev.pointerId !== e.pointerId) return; removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); el._lgUp(); };
+  addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
+}, true);
 
 // Segmentti (.seg + .seg-ind): painettaessa valinta muuttuu linssiksi, joka liukuu napautettuun kohtaan;
 // vetämällä valinta vaihtuu napin click()-kutsulla (sovelluksen oma logiikka ennallaan).

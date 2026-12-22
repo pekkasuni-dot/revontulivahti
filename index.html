@@ -2672,7 +2672,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.617';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.618';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3162,10 +3162,25 @@ const CLOUD_MODELS = {
     attr:'NOAA/NCEP GFS',
     fadeEdges:false,
   },
+  // Mallien mediaani (päätös 179, 22.12.2026, Pekka): KOKEILU vain Dev-versiossa (devOnly -> poistetaan rekisteristä, kun ei DEV_BUILD).
+  // Lasketaan PALVELIMELLA (scripts/fetch-clouds-median.py, pilvidata-median.yml) julkaistuista malleista: ECMWF, ICON-EU, HARMONIE,
+  // IL ja GFS samaan ruudukkoon, arvo = 3. pienin viidestä; vain alue, jonka KAIKKI viisi kattavat (58–70,5° N, 4–35° E),
+  // muualla ei dataa (missing 255). Ei kerroksia, sumua eikä tuulta (WIND_SOURCES.median levels []). EI Guiden malli (guideModelOk), EI hälytyksiin.
+  median: {
+    id:'median', labelKey:'model.median', shortKey:'model.median.short', srcLabelKey:'model.median.src', resKm:5, devOnly:true,
+    area:{lat0:58, lat1:70.5, lon0:4, lon1:35},
+    lazy:true,
+    metaFile:'data/clouds-median-meta.json',
+    stepFile: i => 'data/clouds-median-step' + String(i).padStart(2,'0') + '.json',
+    hasLayers:false,
+    attr:'ECMWF, DWD, FMI, NOAA',
+    fadeEdges:false,
+  },
 };
 // Mallin nimet näkyviin (käännettävä nimi meteorologien ennusteelle).
 const modelLabel = m => m ? (m.labelKey ? t(m.labelKey) : m.label) : '';
-const modelShort = m => m ? (m.labelKey ? t(m.labelKey) : m.short) : '';
+const modelShort = m => m ? (m.shortKey ? t(m.shortKey) : m.labelKey ? t(m.labelKey) : m.short) : '';   // shortKey: pilleri (päätös 179 Mediaani)
+const modelMenuName = m => m && m.shortKey ? t(m.labelKey) : modelShort(m);   // valikko + Tietoa tasoista: koko nimi (Mallien mediaani)
 const modelSrcLabel = m => m ? (m.srcLabelKey ? t(m.srcLabelKey) : m.srcLabel || m.label) : '';
 const DEFAULT_CLOUD_MODEL = 'ecmwf';
 /* ── Pro-testikytkin (2026-10-28) ──────────────────────────────────
@@ -3211,6 +3226,7 @@ const V111 = {key: 'rv-v111', release: false,
   on(){ if(this.release || this.qs) return true; if(!DEV_BUILD) return false; try{ return localStorage.getItem(this.key) !== '0'; }catch(e){ return true; } }};
 if(V111.on()) document.documentElement.classList.add('v111');   // 1.1.1:n ulkoasu CSS:llä html.v111 (säämallivalikon tiivistys)
 if(!V11.on()) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].v11) delete CLOUD_MODELS[id];
+if(!DEV_BUILD) for(const id of Object.keys(CLOUD_MODELS)) if(CLOUD_MODELS[id].devOnly) delete CLOUD_MODELS[id];   // päätös 179: kokeilumallit vain Dev
 // Päätös 156 (13.12.2026): Dev-versiossa kehittäjätyökalut AINA PÄÄLLÄ ja Debug-tila
 // oletuksena POIS (rv-dev-debug2 '1' = päällä). Vanha latain (APK/TestFlight ennen 13.12.) lisää ?debug, ellei arvo ole '0'
 // -> poistetaan tässä, jos Debug-tilaa ei ole erikseen kytketty päälle. Uusi latain toimii samoin.
@@ -3313,8 +3329,10 @@ const WIND_SOURCES = {
   harmonie: { lazy:true,  levels:['surface','850','500','300'] },
   edited:   { lazy:true,  levels:['surface'] },   // meteorologien ennuste: vain pintatuuli (2026-10-27)
   gfs:      { lazy:true,  levels:['surface','850','500','300'] },   // GFS (1.1): scripts/fetch-wind-gfs.py, 0,25°, 0-48 h
+  median:   { lazy:true,  levels:[] },   // mallien mediaani (päätös 179): ei tuulta
 };
 if(!CLOUD_MODELS.gfs) delete WIND_SOURCES.gfs;   // V11 pois (ks. V11)
+if(!CLOUD_MODELS.median) delete WIND_SOURCES.median;   // kauppaversio (päätös 179: vain Dev)
 const DEFAULT_WIND_LEVEL = 'surface';
 const WIND_LEVEL_KEY = 'rv-wind-level';
 
@@ -5468,7 +5486,8 @@ function cloudGridMetaBase(d, model){
     times, isLazy:true, steps:new Map(), pending:new Set(), stepCap: STEP_MEM.cloud, nightKeep: true, stepFile:model.stepFile, run: modelRunTime(d, times),
     hasLayers: !!d.hasLayers, fadeEdges: model ? model.fadeEdges !== false : true, missing: d.missing,
     // Askeltiedostojen t0: IL = origintime, HARMONIE = GRIB-ajo (2026-11-12, meta.run ISO), muilla 1. aika-askel.
-    runKey: model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
+    // Mallien mediaani (päätös 179): t0 = meta.generated (sama tuntiakseli, uudet arvot lähteen päivittyessä).
+    runKey: model.id === 'median' ? d.generated : model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
     legacyT0: model.id === 'harmonie',   // siirtymä 2026-11-12: vanha HARMONIE-askel (t0 = 1. aika-askel) kelpaa uuden metan kanssa
     model: model.id,
     ...AuroraCore.gridGeom(d)   // arvo hilapisteessä, väli rajoista (aurora-core.js)
@@ -10359,6 +10378,7 @@ const MODEL_INFO = [
   {id:'icon_eu',  len:60, run:6},
   {id:'ecmwf',    len:66, run:6},
   {id:'gfs',      len:60, run:6},      // 1.1 (V11): fetch-clouds-gfs.py 0-60 h, GFS ajetaan 4x vrk; puuttuu rekisteristä -> rivi ohitetaan
+  {id:'median',   len:54, run:null},   // päätös 179: lyhimmän mallin (HARMONIE/IL) pituus, päivittyy kun jokin malli päivittyy -> mi.runMedian; vain Dev
   {id:'edited',   len:54, run:null},   // ajoväli vaihtelee (skriptin docstring: päivällä 1 h, illalla ja yöllä 2 h) -> mi.runEdited
 ];
 function renderModelsInfo(){
@@ -10366,8 +10386,8 @@ function renderModelsInfo(){
     const m = CLOUD_MODELS[mi.id]; if(!m) return '';
     // 2026-11-20 (Pekan palaute): tekijä, tarkkuus, ennusteen pituus, ajoväli. Ei aluetta, ei ECMWF-jatkoa, ei Pro/ilmainen.
     const parts = [t('mi.by.' + mi.id), t('mi.res', {res: fmtDist(m.resKm)}), t('mi.len', {h: mi.len}),
-      mi.id === 'edited' ? t('mi.runEdited') : t('mi.run', {h: mi.run})];
-    return '<p data-mi="' + mi.id + '"><b>' + escHtml(modelShort(m)) + '</b> · ' + escHtml(parts.join(t('mi.sep'))) + '</p>';
+      mi.id === 'edited' ? t('mi.runEdited') : mi.id === 'median' ? t('mi.runMedian') : t('mi.run', {h: mi.run})];
+    return '<p data-mi="' + mi.id + '"><b>' + escHtml(modelMenuName(m)) + '</b> · ' + escHtml(parts.join(t('mi.sep'))) + '</p>';
   });
   $('modelsInfoBody').innerHTML = rows.join('') + '<p data-mi-how="edited">' + escHtml(t('mi.editedHow', {h: MODEL_INFO.find(m => m.id === 'edited').len})) + '</p>';   // Mahdollisuus-%-huomio poistettu (Pekka 20.11.)
 }
@@ -10787,7 +10807,7 @@ async function loadGuidePlaces(){
 /* Mallien mediaani (päätös 142): kaikkien CLOUD_MODELS-mallien pilvihilat. Kartan mallin hila = state.cloudGrid; muista ladataan
    tähän vain meta (askeleet tarpeen mukaan kuten Tänä yönä -hilalla, gridHourCloud). Malli, jonka meta ei lataudu, jää pois. */
 async function guideLoadGrids(){
-  await Promise.all(Object.values(CLOUD_MODELS).map(async model => {
+  await Promise.all(Object.values(CLOUD_MODELS).filter(guideModelOk).map(async model => {
     if(model.id === state.cloudModel && state.cloudGrid) return;
     const g = guide.grids[model.id];
     if(g && Date.now() - g.loadedAt < GUIDE_UI.staleMs) return;
@@ -10798,7 +10818,9 @@ async function guideLoadGrids(){
     }catch(e){ console.warn('Guide: malli ' + model.id + ' ei latautunut:', e && e.message); delete guide.grids[model.id]; }
   }));
 }
-function guideGridIds(){ return Object.keys(CLOUD_MODELS).filter(id => id === state.cloudModel && state.cloudGrid ? true : guide.grids[id]); }   // sama järjestys kuin guideGridList
+// Päätös 179: mallien mediaani ei ole oma mallinsa -> ei mukaan Guiden mallilaskentaan (muuten mediaani laskettaisiin mediaanista).
+function guideModelOk(m){ return m && m.id !== 'median'; }
+function guideGridIds(){ return Object.keys(CLOUD_MODELS).filter(id => guideModelOk(CLOUD_MODELS[id])).filter(id => id === state.cloudModel && state.cloudGrid ? true : guide.grids[id]); }   // sama järjestys kuin guideGridList
 function guideGridList(){ return guideGridIds().map(id => id === state.cloudModel && state.cloudGrid ? state.cloudGrid : guide.grids[id]); }
 // Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
@@ -13683,7 +13705,7 @@ function renderModelQuick(){
     b.setAttribute('aria-selected', String(m.id === state.cloudModel));
     if(off) b.setAttribute('aria-description', t('model.noCover'));
     // Rivillä vain mallin nimi ja tarkkuus (päivitysaika poistettu 2026-10-25, käyttäjän päätös).
-    b.innerHTML = '<span class="mq-txt"><span class="mq-l1"><span>' + escHtml(modelShort(m)) + '</span><span class="oi-sub">' + (m.resKm ? escHtml(fmtDist(m.resKm)) : '') + '</span>' + (Features.canUseModel(m.id) ? '' : PRO_BADGE) + '</span></span>'
+    b.innerHTML = '<span class="mq-txt"><span class="mq-l1"><span>' + escHtml(modelMenuName(m)) + '</span><span class="oi-sub">' + (m.resKm ? escHtml(fmtDist(m.resKm)) : '') + '</span>' + (Features.canUseModel(m.id) ? '' : PRO_BADGE) + '</span></span>'
       + '<svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
     b.addEventListener('click', () => { setModelQuickOpen(false, true); switchCloudModel(m.id); });
     list.appendChild(b);
@@ -14242,8 +14264,9 @@ function computeNight(lat, lon, now){
 function nightPillGhostHTML(){
   const names = new Set();
   for(const m of Object.values(CLOUD_MODELS)){
-    if(!m.labelKey){ names.add(m.short); continue; }
-    for(const l of Object.keys(I18N)) if(I18N[l][m.labelKey]) names.add(I18N[l][m.labelKey]);
+    const k = m.shortKey || m.labelKey;
+    if(!k){ names.add(m.short); continue; }
+    for(const l of Object.keys(I18N)) if(I18N[l][k]) names.add(I18N[l][k]);
   }
   return [...names].map(n => '<span class="nt-pw" aria-hidden="true" data-t="' + escHtml(n) + '"></span>').join('');
 }
@@ -14954,7 +14977,7 @@ function weekBestNight(nights){
 /* ── Piirto ── */
 // Pilvimallin merkki 7 vrk -listassa (mallien nimiä ei käännetä).
 // Merkit ja selitteet (2026-10-27): M = meteorologien ennuste, H = HARMONIE, I = ICON-EU, E = ECMWF.
-const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E', gfs: 'G'};
+const CLOUD_MARK = {edited: 'M', harmonie: 'H', icon_eu: 'I', ecmwf: 'E', gfs: 'G', median: 'Md'};
 const cloudSrcShort = src => modelShort(CLOUD_MODELS[src]);
 const cloudSrcLong = src => t('model.legend.' + src);   // "Ilmatieteen laitoksen meteorologien ennuste", "HARMONIE-malli"
 const cloudMark = src => CLOUD_MARK[src];

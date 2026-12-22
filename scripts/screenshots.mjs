@@ -3611,6 +3611,18 @@ const STATES = {
     await page.mouse.up(); await page.waitForTimeout(300);
     console.log('numeronappi', JSON.stringify({w0: nb.w, ...np, row: nr}));
     if(!np.press || np.w < nb.w * 1.2 || nr) fail('numeronappi ' + JSON.stringify({w0: nb.w, ...np, row: nr}));
+    // painallukset avasivat/sulkivat rivin: valitun paikan tiedot takaisin auki seuraaville tarkistuksille
+    await page.evaluate(() => { if(!document.querySelector('#guideReport .gd-det:not([hidden])')) document.querySelector('#guideReport .gd-item.sel .gd-rowh, #guideReport .gd-rowh').click(); }); await page.waitForTimeout(300);
+    // Pekka 23.12.2026: tavallinen lippu poistuu alueen napautuksesta (vain yksi lippu) ja liput numeromerkkien päällä
+    const one = await page.evaluate(() => { const c = map.getCenter(); setPoint(c.lat, c.lng); const had = !!state.marker, cv = map.getCanvas().getBoundingClientRect();
+      let hit = null;
+      for(let y = 0; y < cv.height && !hit; y += 8) for(let x = 0; x < cv.width; x += 8){ if(map.queryRenderedFeatures([x, y], {layers: ['guide-area-fill']}).some(f => +f.properties.i === guide.sel)){ hit = {x, y}; break; } }
+      const ok = hit ? guideAreaTap(hit, map.unproject([hit.x, hit.y])) : null;
+      const z = el => el ? +getComputedStyle(el).zIndex || 0 : null, mk = Math.max(...[...document.querySelectorAll('.gd-mk')].map(z));
+      const r = {had, hit: !!hit, ok, marker: !!state.marker, pt: !!(guide.ptFlag), zPt: z(guide.ptFlag && guide.ptFlag.getElement()), mk};
+      setPoint(c.lat, c.lng); r.zFlag = z(state.marker && state.marker.getElement()); clearPoint(); return r; });
+    console.log('yksi lippu', JSON.stringify(one));
+    if(!one.had || !one.ok || one.marker || !one.pt || !(one.zPt > one.mk) || !(one.zFlag > one.mk)) fail('yksi lippu ' + JSON.stringify(one));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
       const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));

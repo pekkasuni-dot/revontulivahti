@@ -3590,8 +3590,17 @@ const STATES = {
     // Säämallit-rivi avautuu pilvisyyteen malleittain (Pekka 15.12.2026)
     await page.evaluate(() => document.querySelector('#guideReport .gd-det:not([hidden]) .gd-mtog').click()); await page.waitForTimeout(200);
     const mvr = await page.evaluate(() => { const tr = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-models');
-      return {hidden: tr ? tr.hidden : null, rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not([hidden])').length, n: guide.modelsNow.length}; });
+      return {hidden: tr ? tr.hidden : null, rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not(.gd-mmed):not([hidden])').length, n: guide.modelsNow.length}; });
     if(mvr.hidden !== false || !mvr.rows || mvr.rows !== mvr.n) fail('mallit ' + JSON.stringify(mvr));
+    // Pekka 22.12.2026: mediaanirivi = raportin luku; sama aika ei kahdesti aikarivillä
+    const cons = await page.evaluate(() => { const c = guide.res.places[guide.sel], a = c.area, d = document.querySelector('#guideReport .gd-det:not([hidden])');
+      const mm = d.querySelector('.gd-mmed td'), h0 = Math.floor(Date.now() / 3600e3) * 3600e3, mid = (+a.best.from + +a.best.to) / 2;
+      const same = +a.clear.from === +a.best.from && +a.clear.to === +a.best.to, sub = (d.querySelector('.gd-sub') || {}).textContent || '';
+      return {med: mm ? mm.textContent : null, want: a.cloud == null ? null : t('guide.area.pct', {p: Math.round(a.cloud)}), same, dup: same && sub.includes(fmtClock(a.best.from))}; });
+    const ord = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not(.gd-mmed) td')].map(x => parseFloat(x.textContent)).filter(Number.isFinite));
+    if(ord.some((x, k) => k && x < ord[k - 1])) fail('mallirivien järjestys ' + JSON.stringify(ord));
+    console.log('johdonmukaisuus', JSON.stringify(cons));
+    if(cons.med !== cons.want || cons.dup) fail('johdonmukaisuus ' + JSON.stringify(cons));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
       const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));

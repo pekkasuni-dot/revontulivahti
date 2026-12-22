@@ -309,7 +309,16 @@ const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
   Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
   band.f.style.borderRadius = "3px";
-  band.t.style.background = `rgba(42,58,94,${(1 - (1 - FLARE.trackA) * k).toFixed(3)})`;
+  band.a = 1 - (1 - FLARE.trackA) * k; bandPaint(band);
+}
+// linssin sisäinen jana: täyttö [l, r]. Uran tumma pohja jätetään täytön kohdalta tyhjäksi (gradientti), muuten tumma pohja
+// näkyi täytön ylä- ja alareunassa ohuena tummana viivana (Pekka 22.12.)
+function bandSet(band, l, r) {
+  band.l = l; band.r = r; band.f.style.left = `${l}px`; band.f.style.width = `${Math.max(0, r - l)}px`; band.f.style.opacity = r - l > 0.5 ? "1" : "0"; bandPaint(band);
+}
+function bandPaint(band) {
+  const d = `rgba(42,58,94,${(band.a == null ? 1 : band.a).toFixed(3)})`, l = band.l || 0, r = band.r || 0;
+  band.t.style.background = r - l > 0.5 ? `linear-gradient(90deg,${d} ${(l + 1).toFixed(1)}px,transparent ${(l + 1).toFixed(1)}px,transparent ${(r - 1).toFixed(1)}px,${d} ${(r - 1).toFixed(1)}px)` : d;
 }
 // sirppi linssin vasemmassa reunassa (paikalliset koordinaatit: l = linssin vasen reuna, w, h = koko, yc = janan keskikohta,
 // b = janan paksuus, sg = -1 yläpuoli / +1 alapuoli)
@@ -354,7 +363,10 @@ function mkFlare(CW, CH) {
 }
 // täytön pää linssissä (Pekka 22.12.: vihreä lisääntyy kohti 100 % ja vähenee kohti 0 %): 0 % = sirpin olan kohta,
 // 100 % = 6 px keskikohdan yli
-const lensFill = (cx, w, p) => cx - w / 2 + FLARE.shoulder * w + p * (w / 2 + 6 - FLARE.shoulder * w);
+// täytön pää linssissä: Applen videolta mitattu 10 % -> 0,28, 50 % -> ~0,5, 94 % -> 0,64 linssin leveydestä; puolivälissä
+// täyttö loppuu linssin keskelle (Pekka 22.12., ennen 0,41)
+const LENS_FILL = { a: 0.28, b: 0.44 };
+const lensFill = (cx, w, p) => cx - w / 2 + w * (LENS_FILL.a + LENS_FILL.b * p);
 // Linssin muodon muutos liikkeessä (Pekka 22.12., Applen sivun video): liikkuva linssi pyöristyy (kapenee ja korkenee nopeuden
 // mukaan), suunnan vaihto litistää sen hetkeksi enemmän (vaimennettu jousi ylittää). m 0 = levossa, 1 = täysi nopeus.
 const MORPH = { vMax: 450, sx: 0.28, sy: 0.14, K: 320, c: 19, kick: 7, flipMin: 120, min: -0.3, max: 1.45 };
@@ -432,7 +444,7 @@ function bindRange(el) {
     const flare = mkFlare(CW, CH);
     container.append(filtered, flare.svg, rim, edge, defs, shadow);
     const puck = document.createElement("div");
-    puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
+    puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1);will-change:transform,opacity`;
     host.append(container, puck); document.body.appendChild(host);
     let engine;
     try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: 0, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
@@ -456,7 +468,7 @@ function bindRange(el) {
       cx = tw / 2 + x; clip();
       trackHole(vis.t, [[cx - w / 2 + 1, cx + w / 2 - 1]], Math.min(1, k * 2));
       const br = lensFill(cx, w, Math.max(0, Math.min(1, x / travel)));
-      band.f.style.left = "0"; band.f.style.width = `${Math.max(0, br)}px`; band.f.style.opacity = br > 0.5 ? "1" : "0";
+      bandSet(band, 0, br);
       // levenemä vain, kun täyttö tulee linssiin vasemmalta (linssin reuna uran alun oikealla puolella)
       const L = cx - w / 2, l = CW / 2 - w / 2;
       flare.set(l, w, h, CH / 2, 6, br - L > FLARE.shoulder * w ? k * Math.max(0, Math.min(1, L / 6)) : 0);
@@ -530,7 +542,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   flR.svg.style.transformOrigin = `${CW / 2}px 50%`; flR.svg.style.transform = "scaleX(-1)";
   container.append(filtered, flL.svg, flR.svg, rim, edge, defs, shadow);
   const puck = document.createElement("div");
-  puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
+  puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1);will-change:transform,opacity`;
   host.append(container, puck);
   // ei moottorin taittumaa (kuten yksikahvainen säädin): iPhonella moottori skaalasi voimakkuuden linssin lävistäjällä ja
   // linssiin tuli tummia läiskiä (Pekka 22.12.)
@@ -597,7 +609,7 @@ function bindDual(zone) {
         g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
         const bl = lensFill(c0, g.w, Math.max(0, Math.min(1, xs[0] / travel))), br = lensFill(c1, g.w, Math.max(0, Math.min(1, xs[1] / travel)));
-        g.band.f.style.left = `${bl}px`; g.band.f.style.width = `${Math.max(0, br - bl)}px`;
+        bandSet(g.band, bl, br);
         g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br, ks[i].k); g.pos();
       });
       trackHole(gs[0].vis.t, gs.map((g, i) => [g.cx - g.w / 2 + 1, g.cx + g.w / 2 - 1, ks[i].k]).filter((q) => q[2] > 0).map((q) => [q[0], q[1]]), Math.min(1, 2 * Math.max(ks[0].k, ks[1].k)));

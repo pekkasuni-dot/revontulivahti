@@ -6,7 +6,7 @@
    vastaa. Hetkellinen ero julkaisun aikana on normaali (kopiointi ajetaan julkaisun jälkeen) -> siksi uusinta.
    Käyttö: node scripts/r2-watch.mjs   (ympäristö: PAGES, MIRROR, WAIT_S). Ei kirjoita mitään. */
 export const WATCH_FILES = [
-  'data/clouds-ecmwf-meta.json', 'data/clouds-icon_eu-meta.json', 'data/clouds-harmonie-meta.json', 'data/clouds-edited-meta.json', 'data/clouds-gfs-meta.json',
+  'data/clouds-ecmwf-meta.json', 'data/clouds-icon_eu-meta.json', 'data/clouds-harmonie-meta.json', 'data/clouds-edited-meta.json', 'data/clouds-gfs-meta.json', 'data/clouds-median-meta.json',
   'data/wind-ecmwf-surface-meta.json', 'data/wind-icon_eu-surface-meta.json', 'data/wind-harmonie-surface-meta.json', 'data/wind-gfs-surface-meta.json',
 ];
 // Ajon tunniste millisekunteina: meta.run (ms tai ISO), muuten 1. aika-askel. null = ei tunnistettavissa.

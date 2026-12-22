@@ -403,7 +403,7 @@ _Täydennys 29.11.2026 (Pekka): KUU-rivi poistetaan myös Tänä yönä -kaavios
 _Testit: `tests/aurora-core.test.mjs`, `screenshots.mjs --states=napit-kaista,paivanakyma-102`. Puhelintestit (iPhone ja Android) tekemättä: ensimmäinen ja viimeinen päivä, yö jolloin kuu ei nouse, yö < 5 %, napautus aivan nappien vieressä._
 
 ## 5. Nykytila
-- **Valittu kamera pisarana (22.12.2026, päätös 178, V111), VERKKOPUOLTA:** offline-testi `--states=kamera-pisara` läpi (360, 390, 430 ja 1440 px); puhelintesti Devissä tekemättä.
+- **Valittu kamera pisarana (22.12.2026, päätös 178, V111), VERKKOPUOLTA:** offline-testi `--states=kamera-pisara` läpi (360, 390, 430 ja 1440 px); puhelintesti Devissä OK (Pekka, 22.12.2026, v1.601).
 - **Versio 1.1.1 Dev-lipun takana (20.12.2026, päätös 176):** 48 h aikajana ja keskiyön merkit vain Devissä (`V111`, Kehittäjä > Versio 1.1.1); kauppaversio 24 h. Tarkistettu offline-testillä (lippu pois: 24 h, ei merkkejä; ?v111: 48 h, 2 keskiyötä).
 - **Aikajana takaisin versioon 1 mainissa (21.12.2026, Pekka):** kokeiluvaihtoehdot 2–7 (pilleri, kiinteä aikateksti, keskineula, neula vasemmalla, Lasikohdistin, Nestelasi), Dev-nappi `#tlVarBtn`, säämallin lasikupla ja WebGL-lasi poistettu mainista. Mainissa pallo (48 h V111 + keskiyön vihreät viivat, päätökset 174–175). Vaihtoehdot jatkavat haarassa `claude/lasisaatimet` yhdessä lasisäätimien kanssa Dev-asetuksen takana.
 - **Säämallivalikko tiiviimmäksi (21.12.2026, Pekka, V111):** `html.v111` -> rivit 40 px (alle päätöksen 28 44 px:n Pekan pyynnöstä), otsikkorivi 28 px.

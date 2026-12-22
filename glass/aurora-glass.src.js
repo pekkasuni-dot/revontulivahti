@@ -299,8 +299,8 @@ function bindSeg(seg) {
 // paksuudella, ja reunan taittuma piirretään itse SVG-muotona Applen videon pikselimittojen mukaan (ruudut 104 ja 316, ura 23 px,
 // linssi 162 x 105 px): täytön väri nousee linssin vasenta reunaa pitkin ohuena sirppinä (yläpuolella ~70°, alapuolella ~55°
 // janan keskikohdasta), sirpin paksuus säteen suunnassa 0,35 janan paksuutta janan reunalla -> 0,1 kärjessä, ja se haalistuu
-// kärkeä kohti; alapuolen sirppi heikompi. Janan yläreunassa sirppi liittyy janaan kaarevana olkana (0,17 linssin leveydestä); reunat pehmeät (blur).
-const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 0.6, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
+// kärkeä kohti; alapuolen sirppi lyhyempi mutta samanvärinen (Pekka 22.12.). Janan yläreunassa sirppi liittyy janaan kaarevana olkana (0,17 linssin leveydestä); reunat pehmeät (blur).
+const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 1, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
 const LENS_PW = 42, LENS_PH = 27, RNG_STR = 22, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {

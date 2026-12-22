@@ -226,7 +226,7 @@ function bindSeg(seg) {
     host.style.cssText = `position:fixed;left:${sr.left}px;top:${sr.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
     let engine = null;
-    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, strength: 13 / CW, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
+    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, strength: 16 / CW, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
     const ind = seg.querySelector(".seg-ind");
     let x = leftOf(sel), k = 0, stopK = null, target = sel, alive = true, lx0 = x, lt0 = performance.now(), vel = 0;
     const place = () => {
@@ -247,7 +247,7 @@ function bindSeg(seg) {
       const base = `color-mix(in srgb,#A3AFCB ${Math.round(100 - 70 * Math.max(0, k))}%,#F4F7FF)`, q = Math.round(100 * Math.max(0, 1 - k * 1.6));
       for (const b of opts()) b.style.transition = "none", b.style.color = b.getAttribute("aria-checked") === "true" ? `color-mix(in srgb,#070E20 ${q}%,${base})` : base;
       c.style.opacity = String(Math.min(1, k * 2));
-      copy.style.transform = `scale(${1 + 0.08 * k})`; copy.style.transformOrigin = `${cx}px 50%`;
+      copy.style.transform = `scale(${1 + 0.15 * k})`; copy.style.transformOrigin = `${cx}px 50%`;
       if (k > 0.01) { engine.setOptions({ width: Math.round(w), height: Math.round(h) }); engine.refresh(); }
     };
     const spr = mkSpring(() => x, (v) => { x = v; place(); }, 700, 52);
@@ -288,6 +288,14 @@ function bindSeg(seg) {
 // Liukusäädin: vertailusivun B-säädin sellaisenaan (mkSlider + build "move" + setRim + pressAnim; Pekka 22.12.).
 // Selaimen oma säädin pitää arvon (pykälät, näppäimistö, ruudunlukija); painalluksen ajaksi sen päälle piirretään
 // vertailusivun ura, vedin ja lasi (body-tasolla, position:fixed), ja oma ura ja vedin piilotetaan (.lg-act).
+// Applen liukusäädin (Pekan video 22.12., päätös: "Molemmat Applen mukaan"): nuppi painettaessa soikea linssi
+// (~1,5 : 1), linssin läpi täyttö samanpaksuisena ja päättyy todelliseen kohtaan, täyttämätön ura häviää linssin alla
+// (vain tausta), voimakkaampi taittuma reunoilla (täyttö taipuu reunaan).
+const LENS_W = 2.3, LENS_H = 1.55, RNG_STR = 16;
+function bandK(band, bandH, k) {
+  band.t.style.transform = `scale(1, ${(6 / bandH).toFixed(3)})`;
+  band.t.style.background = `rgba(42,58,94,${Math.max(0, 1 - 1.4 * k).toFixed(3)})`;
+}
 let rangeKill = null;
 function bgCss(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor, m = c.match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; }
@@ -311,7 +319,7 @@ function bindRange(el) {
       t.appendChild(f); return { t, f };
     };
     const vis = mkTrack(6); host.appendChild(vis.t);
-    const bandH = Math.round(0.75 * H), CW = Math.ceil(tw * 1.6) + 2 * pad, CH = H + 2 * pad;
+    const bandH = Math.round(0.75 * H), CW = Math.ceil(tw * LENS_W) + 2 * pad, CH = H + 2 * pad;
     const container = document.createElement("div");
     container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
     const filtered = document.createElement("div");
@@ -328,7 +336,7 @@ function bindRange(el) {
     puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
     host.append(container, puck); document.body.appendChild(host);
     let engine;
-    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: 8 / CW, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
+    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: RNG_STR / CW, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
     catch (err) { host.remove(); window.__lgErr = String(err && err.stack || err); return; }
     let cx = 0, w = tw, h = th, k = 0, stopP = null, alive = true;
     let x = Math.max(0, Math.min(travel, ((Number(el.value) - mn) / ((mx - mn) || 1)) * travel)), idx = Math.round(x / sp);
@@ -353,7 +361,7 @@ function bindRange(el) {
       puck.style.transform = `translateX(${x}px)`;
       vis.f.style.width = `${tw / 2 + x}px`;
       cx = tw / 2 + x; clip();
-      const p = Math.max(0, Math.min(1, x / travel)), V = tw * 1.5 * 0.9, br = cx + (p - 0.5) * V;
+      const br = cx;   // Apple: täyttö loppuu linssin keskelle (todellinen arvo)
       band.f.style.left = "0"; band.f.style.width = `${Math.max(0, br)}px`; band.f.style.opacity = br > 0.5 ? "1" : "0";
       setRim(0, Math.max(0, br));
       engine.refresh();
@@ -368,11 +376,11 @@ function bindRange(el) {
       const from = k, to = on ? 1 : 0; stopP && stopP();
       stopP = tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (ee) => {
         k = from + (to - from) * ee;
-        const s = 1 + 0.5 * k; w = Math.round(tw * s); h = Math.round(th * s);
+        w = Math.round(tw * (1 + (LENS_W - 1) * k)); h = Math.round(th * (1 + (LENS_H - 1) * k));
         engine.setOptions({ width: w, height: h }); place();
         puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
         container.style.opacity = String(Math.min(1, k * 2));
-        band.t.style.transform = `scale(${0.85 + 0.1 * k}, ${0.525 + 0.45 * k})`;
+        bandK(band, bandH, k);
       }, on ? null : finish);
     };
     // pykälät: sormen kohta pyöristetään lähimpään pykälään, vedin napsahtaa sinne jousella; päissä kuminauha
@@ -408,7 +416,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
     t.appendChild(f); return { t, f };
   };
   const vis = mkTrack(trackH); if (visible) host.appendChild(vis.t);
-  const CW = Math.ceil(tw * 1.6) + 2 * pad, CH = H + 2 * pad;
+  const CW = Math.ceil(tw * LENS_W) + 2 * pad, CH = H + 2 * pad;
   const container = document.createElement("div");
   container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
   const filtered = document.createElement("div");
@@ -424,9 +432,9 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   const puck = document.createElement("div");
   puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
   host.append(container, puck);
-  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: 8 / CW, width: tw, height: th });
+  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: RNG_STR / CW, width: tw, height: th });
   engine.setPosition(0.5, 0.5);
-  const g = { engine, vis, band, puck, container, rim, W, H, pad, cx: 0, w: tw, h: th, upd: null,
+  const g = { engine, vis, band, bandH, puck, container, rim, W, H, pad, cx: 0, w: tw, h: th, upd: null,
     clip() {
       const t = g.pad + (g.H - g.h) / 2, ox = g.cx - CW / 2 + g.pad;
       container.style.transform = `translateX(${ox}px)`; bandWrap.style.left = `${g.pad - ox}px`;
@@ -449,11 +457,11 @@ function pressAnimG(g, tw, th, on, cur, done) {
   const from = cur.k, to = on ? 1 : 0;
   return tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (e) => {
     const k = from + (to - from) * e; cur.k = k;
-    const s = 1 + 0.5 * k; g.w = Math.round(tw * s); g.h = Math.round(th * s);
+    g.w = Math.round(tw * (1 + (LENS_W - 1) * k)); g.h = Math.round(th * (1 + (LENS_H - 1) * k));
     g.engine.setOptions({ width: g.w, height: g.h }); g.clip(); g.pos(); g.upd && g.upd();
     g.puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
     g.container.style.opacity = String(Math.min(1, k * 2));
-    g.band.t.style.transform = `scale(${0.85 + 0.1 * k}, ${0.525 + 0.45 * k})`;
+    bandK(g.band, g.bandH, k);
   }, done);
 }
 let dualKill = null;
@@ -483,8 +491,7 @@ function bindDual(zone) {
         g.puck.style.transformOrigin = i === 0 ? "0% 50%" : "100% 50%";
         g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
-        const p0 = Math.max(0, Math.min(1, xs[0] / travel)), p1 = Math.max(0, Math.min(1, xs[1] / travel));
-        const V = tw * 1.5 * 0.9, bl = c0 + (p0 - 0.5) * V, br = c1 + (p1 - 0.5) * V;
+        const bl = c0, br = c1;   // Apple: täyttö todellisiin kohtiin
         g.band.f.style.left = `${bl}px`; g.band.f.style.width = `${Math.max(0, br - bl)}px`;
         g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br); g.pos();
       });

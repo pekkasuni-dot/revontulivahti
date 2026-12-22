@@ -2490,6 +2490,7 @@ const STATES = {
       await page.waitForTimeout(300);
       const rb = await page.evaluate(() => { const e = $('guideCloud'), r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2, e.value]; });
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
+      await page.screenshot({path: page.__shot('saadin-painettu')});
       if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));
       const rcv = await page.evaluate(() => !!document.querySelector('.lg-rng') && $('guideCloud').classList.contains('lg-act'));
       await page.screenshot({path: page.__shot('saadin-painettu')});

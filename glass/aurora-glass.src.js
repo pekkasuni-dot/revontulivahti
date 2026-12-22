@@ -305,7 +305,10 @@ const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 1, shoulde
 // 5,2 x 3,4 uran paksuutta (W/H 1,51) -> 6 px uralla 31 x 21 px; linssi 42 x 27 = sama suhde uraan kuin Applella.
 const KNOB_W = 31, KNOB_H = 21;
 const LENS_PW = 42, LENS_PH = 27, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
-const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
+// linssin reuna 1 px rengas, väri vaihtuu ylhäältä alas kuten Applen videolla (Pekka 22.12.): yläosa ja kyljet sininen
+// (vahvin kyljissä janan yläpuolella), puolivälin jälkeen liukuu vaaleaan ja alareunassa kirkas valkoinen korostus
+const RIM_EDGE_CSS = "box-sizing:border-box;padding:1px;background:linear-gradient(180deg,rgba(80,150,200,.6) 0%,rgba(70,160,225,.75) 40%,rgba(150,205,235,.55) 58%,rgba(225,240,250,.7) 78%,rgba(255,255,255,.95) 100%);" +
+  "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)";
 function bandK(band, bandH, k) {
   Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
   band.f.style.borderRadius = "3px";
@@ -440,7 +443,7 @@ function bindRange(el) {
     shadow.style.cssText = "position:absolute;pointer-events:none";
     const rim = document.createElement("div");
     rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
-    const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
+    const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;${RIM_EDGE_CSS}`;
     const flare = mkFlare(CW, CH);
     container.append(filtered, flare.svg, rim, edge, defs, shadow);
     const puck = document.createElement("div");
@@ -536,7 +539,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   shadow.style.cssText = "position:absolute;pointer-events:none";
   const rim = document.createElement("div");
   rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
-  const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
+  const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;${RIM_EDGE_CSS}`;
   // sirpit: vasen (täyttö tulee linssiin vasemmalta) ja peilattu oikea (täyttö jatkuu linssistä oikealle)
   const flL = mkFlare(CW, CH), flR = mkFlare(CW, CH);
   flR.svg.style.transformOrigin = `${CW / 2}px 50%`; flR.svg.style.transform = "scaleX(-1)";

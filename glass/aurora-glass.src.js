@@ -236,8 +236,10 @@ function bindSeg(seg) {
     const host = document.createElement("div"); host.className = "lg-seghost"; host.setAttribute("aria-hidden", "true");
     host.style.cssText = `position:fixed;left:${sr.left}px;top:${sr.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
-    let engine = null;
-    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, chromaticAberration: 0, strength: 0, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
+    // Ei lasimoottoria segmentissä (22.12. klo 23.37 iPhone: moottorin suodin piirsi linssin alareunaan vaakaviivan, eikä se taita
+    // segmentissä mitään, strength 0). Reuna = oma lrim, sisältö = inner.
+    const engine = { setOptions() {}, refresh() {}, destroy() {} };
+    void sw; void filtered; void defs; void shadow;
     const ind = seg.querySelector(".seg-ind");
     // Applen video (22.12. klo 23.19, Pekka: "täysin Applen videon mukaisesti"): pilleri vaihtaa leveyttä valinnan mukaan,
     // linssi kasvaa painettaessa paikallaan, liikkuu vasta irrotuksessa, kutistuu perillä ja pilleri joustaa.

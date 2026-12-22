@@ -745,14 +745,14 @@
   html.glass .seg{touch-action:pan-y}
   /* toistonappi kuten vertailusivulla: valkoinen kolmio, verho rgba(7,14,32,.6) */
   html.glass .rv-cam-live-cta{color:#fff;background:rgba(7,14,32,.6)}
-  /* Pilvianalyysin aikaikkuna lasitilassa: vertailusivun kaksikahvainen säädin (22 px valkoiset vetimet, 6 px ura);
+  /* Pilvianalyysin aikaikkuna lasitilassa: vertailusivun kaksikahvainen säädin (31 x 21 px valkoiset soikiovetimet Applen muodossa 22.12., 6 px ura);
      kosketus koko riville (lib/aurora-glass.js bindDual), selaimen säätimet pitävät arvot */
-  html.glass .gd-dual{--dual-r:11px;touch-action:none}
+  html.glass .gd-dual{--dual-r:15.5px;touch-action:none}
   html.glass .gd-dual input[type=range],html.glass .gd-dual input[type=range]::-webkit-slider-thumb{pointer-events:none}
   html.glass .gd-dual::before{top:19px;height:6px;background:#2A3A5E}
   html.glass .gd-dual-fill{top:19px;height:6px;background:#3DF2A0}
-  html.glass #guideWinRange input[type=range]::-webkit-slider-thumb{width:22px !important;height:22px !important;margin-top:-8.5px !important;
-    border-radius:50%;background:#fff !important;border:0 !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
+  html.glass #guideWinRange input[type=range]::-webkit-slider-thumb{width:31px !important;height:21px !important;margin-top:-8px !important;
+    border-radius:10.5px;background:#fff !important;border:0 !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
   html.glass .gd-dual.lg-act::before,html.glass .gd-dual.lg-act .gd-dual-fill{visibility:hidden}
   html.glass .gd-dual.lg-act input[type=range]::-webkit-slider-thumb{visibility:hidden}
   /* Lasikytkin ja -liukusäädin (lib/aurora-glass.js, WebGL): Applen mitat 63 x 28 / nuppi 37 x 24; säädin vedin 22 px valkoinen,
@@ -765,8 +765,8 @@
   html.glass [role=switch]:not([aria-checked=true]) .sw-track{background:#2A3A5E}   /* sama ura kuin vertailusivulla */
   html.glass [role=switch]{touch-action:pan-y}   /* vaakaveto kytkimelle, pystyveto vierittää */
   html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-runnable-track{height:6px !important}
-  html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-thumb{width:22px !important;height:22px !important;margin-top:-8px !important;
-    border:0 !important;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
+  html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-thumb{width:31px !important;height:21px !important;margin-top:-7.5px !important;
+    border-radius:10.5px !important;border:0 !important;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
   html.glass :is(#guideBody,#alertsBody) input.rng-fill:not(.gd-dual input)::-webkit-slider-runnable-track{background:linear-gradient(90deg,#3DF2A0 var(--p,0%),#2A3A5E var(--p,0%)) !important}
   html.glass input[type=range].lg-act::-webkit-slider-runnable-track{background:transparent !important;box-shadow:none !important}
   html.glass input[type=range].lg-act::-webkit-slider-thumb{opacity:0}
@@ -2733,7 +2733,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.622';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.623';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10777,7 +10777,7 @@ function guideWinSync(w){
   a.value = w[0]; b.value = w[1];
   a.setAttribute('aria-valuetext', guideHourTxt(w[0])); b.setAttribute('aria-valuetext', guideHourTxt(w[1]));
   // Täyttö kahvojen keskikohtien välissä (kahva 18 px kuten muissa säätimissä: keskikohta kulkee 9 px .. leveys - 9 px).
-  // lasitilassa (Dev) vedin 22 px: --dual-r 11px (html.glass)
+  // lasitilassa (Dev) vedin 31 x 21 px: --dual-r 15.5px (html.glass)
   const f = $('guideWinFill'), pos = h => 'calc(var(--dual-r) + (100% - 2 * var(--dual-r)) * ' + ((h - R.min) / span) + ')';
   f.style.left = pos(w[0]); f.style.width = 'calc((100% - 2 * var(--dual-r)) * ' + ((w[1] - w[0]) / span) + ')';
   a.style.zIndex = w[0] > R.min + span / 2 ? 2 : 1;   // päällekkäin osuessa tarttuu se kahva, joka pääsee liikkumaan

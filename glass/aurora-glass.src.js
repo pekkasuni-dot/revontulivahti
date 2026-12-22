@@ -301,6 +301,9 @@ function bindSeg(seg) {
 // janan keskikohdasta), sirpin paksuus säteen suunnassa 0,35 janan paksuutta janan reunalla -> 0,1 kärjessä, ja se haalistuu
 // kärkeä kohti; alapuolen sirppi lyhyempi mutta samanvärinen (Pekka 22.12.). Janan yläreunassa sirppi liittyy janaan kaarevana olkana (0,17 linssin leveydestä); reunat pehmeät (blur).
 const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 1, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
+// Vedin levossa Applen muotoinen soikio (Pekka 22.12. klo 22: "ei pyöreä"): mitattu Applen sivun videosta levossa
+// 5,2 x 3,4 uran paksuutta (W/H 1,51) -> 6 px uralla 31 x 21 px; linssi 42 x 27 = sama suhde uraan kuin Applella.
+const KNOB_W = 31, KNOB_H = 21;
 const LENS_PW = 42, LENS_PH = 27, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
@@ -402,7 +405,7 @@ function bindRange(el) {
     rangeKill && rangeKill();
     const r = el.getBoundingClientRect(); if (!r.width) return;
     const mn = Number(el.min || 0), mx = Number(el.max || 100), st = Number(el.step) || 1;
-    const H = 22, tw = H, th = H, W = r.width, travel = W - tw, pad = 30, n = Math.max(1, Math.round((mx - mn) / st)), sp = travel / n;
+    const H = 22, tw = KNOB_W, th = KNOB_H, W = r.width, travel = W - tw, pad = 30, n = Math.max(1, Math.round((mx - mn) / st)), sp = travel / n;
     const host = document.createElement("div"); host.className = "lg-rng"; host.setAttribute("aria-hidden", "true");
     host.style.cssText = `position:fixed;left:${r.left}px;top:${r.top + (r.height - H) / 2}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     const mkTrack = (h) => {
@@ -572,7 +575,7 @@ function bindDual(zone) {
     dualKill && dualKill();
     const r = zone.getBoundingClientRect(), fe = zone.querySelector(".gd-dual-fill"), ir = (fe || ins[0]).getBoundingClientRect(); if (!r.width) return;
     const mn = Number(ins[0].min), mx = Number(ins[0].max), n = Math.max(1, Math.round((mx - mn) / (Number(ins[0].step) || 1)));
-    const H = 22, tw = 22, th = 22, W = r.width, travel = W - tw, pad = 34, sp = travel / n;
+    const H = 22, tw = KNOB_W, th = KNOB_H, W = r.width, travel = W - tw, pad = 34, sp = travel / n;
     const host = document.createElement("div"); host.className = "lg-rng"; host.setAttribute("aria-hidden", "true");
     host.style.cssText = `position:fixed;left:${r.left}px;top:${ir.top + (ir.height - H) / 2}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     document.body.appendChild(host);

@@ -35,6 +35,14 @@ function rimCss(k, pri) {
     `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)`;
 }
 
+// segmentin linssin reuna: vasen-oikea symmetrinen, kirkkain ylhäällä, hieman himmeämpi alhaalla, kyljet himmeät
+function segRimCss(k) {
+  const hi = (0.6 + 0.25 * k).toFixed(2), lo = (0.16).toFixed(2), bo = (Number(hi) * 0.75).toFixed(2);
+  return `position:absolute;pointer-events:none;padding:1.25px;box-sizing:border-box;` +
+    `background:linear-gradient(180deg,rgba(255,255,255,${hi}) 0%,rgba(255,255,255,${lo}) 38%,rgba(255,255,255,${lo}) 62%,rgba(255,255,255,${bo}) 100%);` +
+    `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)`;
+}
+
 let G = {};
 
 // Kartan kopio napin alta (pikapalkki): luetaan MapLibren render-tapahtumassa (ei preserveDrawingBuffer).
@@ -260,7 +268,8 @@ function bindSeg(seg) {
       const l = (CW - w) / 2, t = (CH - h) / 2, a = w / 2, e = Math.min(a * SEG.edge, a), M = 1 + SEG.mag * k;
       c.style.clipPath = `inset(${t}px ${l}px round ${h / 2}px)`;
       const box = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;`;
-      lrim.style.cssText = rimCss(k, false) + ";" + box;
+      // reuna symmetrisenä (22.12. klo 23.58 Pekka: vino heijastus, kirkas vasen yläkulma + oikea alakulma, sai linssin näyttämään vinolta)
+      lrim.style.cssText = segRimCss(k) + ";" + box;
       // tekstit kirkastuvat (valitun tumma teksti häviää vihreän pilleriin mukana)
       const base = `color-mix(in srgb,#A3AFCB ${Math.round(100 - 70 * Math.max(0, k))}%,#F4F7FF)`, q = Math.round(100 * Math.max(0, 1 - k * SEG.fadeK));
       for (const b of opts()) b.style.transition = "none", b.style.color = b.getAttribute("aria-checked") === "true" ? `color-mix(in srgb,#070E20 ${q}%,${base})` : base;

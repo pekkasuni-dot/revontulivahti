@@ -3431,6 +3431,18 @@ const STATES = {
     });
     if(zn.zones.join() !== '45,22' || zn.feat < 2 || zn.labs.length !== 3 || zn.rows.length < 3) fail('vyöhykkeet ' + JSON.stringify(zn));
     await shot('vyohykkeet');
+    // Luvut eivät koske viivoihin (Pekka 22.12.): näkyvän luvun suorakulmio ei leikkaa alueen eikä vyöhykkeiden reunoja
+    const zt = await page.evaluate(() => {
+      const cr = map.getContainer().getBoundingClientRect(), f = map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'zone' || (x.properties.kind === 'area' && x.properties.sel));
+      let hit = [];
+      for(const e of document.querySelectorAll('.gd-zl:not(.gd-zoff) .gd-zlab')){
+        const r = e.getBoundingClientRect(), b = [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top];
+        for(const x of f) for(const ring of x.geometry.coordinates){ const R = ring.map(q => map.project(q));
+          for(let i = 1; i < R.length; i++) if(guideSegBox(R[i - 1].x, R[i - 1].y, R[i].x, R[i].y, b)){ hit.push(e.textContent); break; } }
+      }
+      return {hit, vis: document.querySelectorAll('.gd-zl:not(.gd-zoff)').length};
+    });
+    if(zt.hit.length || zt.vis < 3) fail('luvut viivoilla ' + JSON.stringify(zt));
     // Kauempaa (Pekka 22.12.): luvut pienempinä, päällekkäiset piiloon, ei koskaan kahta näkyvää päällekkäin
     const zo = await page.evaluate(async () => {
       map.jumpTo({zoom: map.getZoom() - 1.6}); await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync(); await new Promise(ok => setTimeout(ok, 600));

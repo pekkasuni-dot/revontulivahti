@@ -2657,7 +2657,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.604';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.605';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11046,16 +11046,27 @@ function guideZoneLabelsDraw(){
   guideZoneLabelsClear();
   const r = guide.res, c = r && r.places && r.places[guide.sel];
   if(!map || !c || c.kind !== 'area' || !c.area.zones || !c.area.zones.length) return;
-  const a = c.area, items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly]}].concat(...a.zones.map(z => z.labs ? z.polys.map((pl, i) => ({p: z.lim, at: z.labs[i], polys: [pl], zone: 1, c: GUIDE_AREA_STYLE.zoneLine[a.zones.indexOf(z)] || GUIDE_AREA_STYLE.zoneLine[1]})) : [{p: z.lim, at: z.at, polys: z.polys, zone: 1, c: GUIDE_AREA_STYLE.zoneLine[a.zones.indexOf(z)] || GUIDE_AREA_STYLE.zoneLine[1]}]));   // luku jokaiseen palaan (Pekka 22.12.)
+  const a = c.area, zc = k => GUIDE_AREA_STYLE.zoneLine[k] || GUIDE_AREA_STYLE.zoneLine[1], inner = k => (a.zones[k] ? a.zones[k].polys : []);
+  // holes = seuraavan tiukemman vyöhykkeen palat: luku ei saa osua niiden viivoihin (Pekka 22.12.)
+  const items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly], holes: inner(0)}].concat(...a.zones.map((z, k) => z.labs ?
+    z.polys.map((pl, i) => ({p: z.lim, at: z.labs[i], polys: [pl], holes: inner(k + 1), zone: 1, c: zc(k)})) : [{p: z.lim, at: z.at, polys: z.polys, holes: inner(k + 1), zone: 1, c: zc(k)}]));   // luku jokaiseen palaan (Pekka 22.12.)
   for(const it of items){
     if(!it.at) continue;
     const el = document.createElement('div'), in_ = document.createElement('span');
     el.className = 'gd-zl gd-zoff'; in_.className = 'gd-zlab'; in_.textContent = '≤ ' + it.p + ' %'; in_.style.setProperty('--zc', it.c || GUIDE_AREA_STYLE.line); el.appendChild(in_);
     const m = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([it.at.lon, it.at.lat]).addTo(map);
-    m.rvPolys = it.polys; m.rvP = it.p; m.rvMin = it.zone ? GUIDE_AREA_STYLE.zoneMinPx : GUIDE_AREA_STYLE.zoneLabMinPx; guide.zoneMks.push(m);
+    m.rvPolys = it.polys; m.rvHoles = (it.holes || []).map(h => ({h, mz: guideZoneMinZoom(h)})); m.rvAt = [it.at.lon, it.at.lat]; m.rvP = it.p; m.rvMin = it.zone ? GUIDE_AREA_STYLE.zoneMinPx : GUIDE_AREA_STYLE.zoneLabMinPx; guide.zoneMks.push(m);
   }
   requestAnimationFrame(guideZoneLabelsSync);   // seuraavassa ruudussa -> pompahdus näkyy
   if(!guide.zoneZoomOn){ guide.zoneZoomOn = true; map.on('zoomend', guideZoneLabelsSync); }
+}
+function guideSegBox(ax, ay, bx, by, b){   // jana leikkaa suorakulmion (Liang–Barsky)
+  let t0 = 0, t1 = 1; const dx = bx - ax, dy = by - ay;
+  for(const [p, q] of [[-dx, ax - b[0]], [dx, b[2] - ax], [-dy, ay - b[1]], [dy, b[3] - ay]]){
+    if(p === 0){ if(q < 0) return false; continue; }
+    const t = q / p; if(p < 0){ if(t > t1) return false; if(t > t0) t0 = t; } else { if(t < t0) return false; if(t < t1) t1 = t; }
+  }
+  return true;
 }
 function guideZoneLabelsSync(){
   if(!map) return;
@@ -11070,12 +11081,42 @@ function guideZoneLabelsSync(){
   for(const m of mks){
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for(const p of m.rvPolys) for(const q of p[0]){ const pt = map.project(q); x0 = Math.min(x0, pt.x); x1 = Math.max(x1, pt.x); y0 = Math.min(y0, pt.y); y1 = Math.max(y1, pt.y); }
-    const el = m.getElement(), in_ = el.firstChild, c = map.project(m.getLngLat());
+    const el = m.getElement(), in_ = el.firstChild;
     el.style.setProperty('--zs', zs.toFixed(3));
     const hw = in_.offsetWidth * zs / 2 + S.zoneLabGap, hh = in_.offsetHeight * zs / 2 + S.zoneLabGap;
-    const box = [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
     const mn = m.rvMin || min; let ok = x1 - x0 >= mn && y1 - y0 >= mn * 0.6;   // sama raja kuin vyöhykkeen täytöllä (guideZoneMinZoom)
-    if(ok && shown.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) ok = false;
+    let box = null;
+    if(ok){
+      // Paikka, jossa luku on kokonaan oman palan sisällä eikä koske yhteenkään viivaan (oma reuna, näkyvän tiukemman vyöhykkeen reuna)
+      // eikä toiseen lukuun tai numeroon; lähin ehdotettua kohtaa (Pekka 22.12.). Ei paikkaa -> piiloon.
+      const rings = [], P = q => { const t = map.project(q); return [t.x, t.y]; };
+      for(const p of m.rvPolys) for(const ring of p) rings.push({r: ring.map(P), own: 1});
+      for(const h of m.rvHoles) if(z >= h.mz - S.zoneFadeZ) for(const ring of h.h) rings.push({r: ring.map(P), own: 0});
+      const fits = (cx, cy) => {
+        const b = [cx - hw, cy - hh, cx + hw, cy + hh];
+        if(shown.some(o => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) return null;
+        let inOwn = false, inHole = false;
+        for(const {r: R, own} of rings){
+          for(let i = 0, j = R.length - 1; i < R.length; j = i++){
+            const [ax, ay] = R[j], [bx, by] = R[i];
+            if(guideSegBox(ax, ay, bx, by, b)) return null;
+            if((ay > cy) !== (by > cy) && cx < ax + (cy - ay) * (bx - ax) / (by - ay)){ if(own) inOwn = !inOwn; else inHole = !inHole; }
+          }
+        }
+        return inOwn && !inHole ? b : null;
+      };
+      const c0 = map.project(m.rvAt), N = 14;
+      box = fits(c0.x, c0.y);
+      if(!box){
+        let best = null, bd = Infinity;
+        for(let iy = 0; iy <= N; iy++) for(let ix = 0; ix <= N; ix++){
+          const cx = x0 + (x1 - x0) * ix / N, cy = y0 + (y1 - y0) * iy / N, d = (cx - c0.x) ** 2 + (cy - c0.y) ** 2;
+          if(d < bd){ const b = fits(cx, cy); if(b){ best = [cx, cy, b]; bd = d; } }
+        }
+        if(best){ box = best[2]; const ll = map.unproject([best[0], best[1]]); m.setLngLat(ll); }
+      } else m.setLngLat(m.rvAt);
+      ok = !!box;
+    }
     if(ok) shown.push(box);
     el.classList.toggle('gd-zoff', !ok);
   }

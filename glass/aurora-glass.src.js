@@ -226,7 +226,7 @@ function bindSeg(seg) {
     host.style.cssText = `position:fixed;left:${sr.left}px;top:${sr.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
     let engine = null;
-    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, chromaticAberration: 0, strength: 16 / CW, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
+    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, chromaticAberration: 0, strength: 0, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
     const ind = seg.querySelector(".seg-ind");
     let x = leftOf(sel), k = 0, stopK = null, target = sel, alive = true, lx0 = x, lt0 = performance.now(), vel = 0;
     const place = () => {

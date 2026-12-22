@@ -196,7 +196,14 @@ export { blockClick };
 // linssi enimmillään pilleri + 0,35 x pilleriin korkeus leveyteen ja 1,45 x korkeus, tekstit 1,17 x, reunakaista 6,5 % puolileveydestä):
 // kasvu 200 ms paikallaan (ease-in-out), liike vasta irrotuksessa ~480 ms / segmentti (ease-in-out), kutistus 170 ms alkaa 55 %:ssa liikettä,
 // perillä jousto 0,93 (~80 ms) -> 1,02 (~0,29 s) -> 1.
-const SEG = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.09, moveDelay: 60, fadeK: 6, shadow: "0 6px 18px rgba(0,0,0,.32),0 2px 5px rgba(0,0,0,.18)", growMs: 200, moveMs: 480, moveMin: 260, shrinkAt: 0.55, shrinkMs: 170, bounceA: 0.125, bz: 6.5, bw: 15, bounceMs: 600 };
+// (v1.637, verkkosivun video) SEG_WEB: linssi +35 % / +45 % pillerin korkeudesta, tekstit 1,17x, kasvu 200 ms, liike 480 ms.
+const SEG_WEB = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.09, moveDelay: 60, fadeK: 6, shadow: "0 6px 18px rgba(0,0,0,.32),0 2px 5px rgba(0,0,0,.18)", growMs: 200, moveMs: 480, moveMin: 260, shrinkAt: 0.55, shrinkMs: 170, bounceA: 0.125, bz: 6.5, bw: 15, bounceMs: 600 };
+// Puhelimen oma säädin tummassa tilassa (Pekka 23.12. klo 0.09, Ruutuaika > Apit ja sivustot, 60 fps): linssi vain ~6 % leveämpi
+// ja ~15 % korkeampi kuin pilleri, EI suurennusta, sisus uran sävyinen (kirkas), reunassa teksti puristuu ja saa värihajonnan,
+// liikkeessä linssi venyy ~15 %, liike alkaa heti ja on perillä ~220 ms:ssa, perillä pillerin leveys joustaa ~0,5 s.
+const SEG_PHONE = { lw: 0.24, lh: 0.15, mag: 0, edge: 0.1, sq: 0.34, chroma: true, stretch: 0.15, moveDelay: 0, fadeK: 6, shadow: "none", growMs: 80, moveMs: 220, moveMin: 160, shrinkAt: 0.8, shrinkMs: 110, bounceA: 0.06, bz: 7, bw: 16, bounceMs: 500 };
+// valinta: oletus puhelimen säädin; vanha verkkosivun versio localStorage lg-seg = "web" (testisivu ?seg=web)
+const SEG = (() => { try { if (/[?&]seg=web/.test(location.search) || localStorage.getItem("lg-seg") === "web") return SEG_WEB; } catch (e) {} return SEG_PHONE; })();
 // (HISTORIA) Vertailusivun mkSeg sellaisenaan (Pekka 22.12.: täsmälleen samat arvot): linssi = valinta + 18 px leveämpi ja palkkia
 // 3 px korkeampi, liike jousella 700/52 (myös veto), kasvu 80 ms, kutistus 150 ms (napautus 170 ms viiveellä, veto 30 ms),
 // palkki kasvaa (+12 / +2 px), tekstit kirkastuvat, linssin tekstit suurenevat 8 %, liikkeessä värihajonta reunassa.
@@ -221,7 +228,7 @@ function bindSeg(seg) {
     const inner = document.createElement("div");
     // Linssin täyttö tasainen uran sävy hieman vaaleampana (Apple: linssin sisällä ei näy uran reunoja; 22.12. klo 23.47 Pekka:
     // läpi näkyvät uran ylä- ja alareuna (alla varjo) saivat linssin näyttämään vinolta / ei vaakatasossa)
-    inner.style.cssText = `position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 7%,${getComputedStyle(seg).backgroundColor})`;
+    inner.style.cssText = `position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF ${SEG.mag ? 7 : 2}%,${getComputedStyle(seg).backgroundColor})`;
     const copyWrap = document.createElement("div");
     copyWrap.style.cssText = `position:absolute;top:${(CH - H) / 2}px;width:${W}px;height:${H}px`;
     // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
@@ -237,6 +244,8 @@ function bindSeg(seg) {
     copyWrap.appendChild(copy);
     const mkWrap = (cw) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;inset:0"; d.appendChild(cw); inner.appendChild(d); return d; };
     const mid = mkWrap(copyWrap), edL = mkWrap(copyWrap.cloneNode(true)), edR = mkWrap(copyWrap.cloneNode(true));
+    // värihajonta reunassa (puhelimen säädin): punainen ja sininen kopio sivuttain
+    if (SEG.chroma) for (const ed of [edL, edR]) ed.querySelectorAll("span").forEach((q) => { q.style.textShadow = "-2px 0 rgba(255,70,110,.85),2px 0 rgba(70,170,255,.85),0 0 1px rgba(255,230,120,.6)"; });
     const lrim = document.createElement("div"), disp = document.createElement("div"), defs = document.createElement("div"), shadow = document.createElement("div");
     shadow.style.cssText = "position:absolute;pointer-events:none";
     const DISP = "position:absolute;pointer-events:none;padding:2px;box-sizing:border-box;background:conic-gradient(from 200deg,#ff5a7a,#ffd36b,#7dffb0,#5cc8ff,#b48cff,#ff5a7a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(1px);";
@@ -257,13 +266,13 @@ function bindSeg(seg) {
     // linssi kasvaa painettaessa paikallaan, liikkuu vasta irrotuksessa, kutistuu perillä ja pilleri joustaa.
     const lefts = bs.map((b) => leftOf(b)), widths = bs.map((b) => b.getBoundingClientRect().width);
     const widthAt = (px) => { if (px <= lefts[0]) return widths[0]; for (let i = 0; i < lefts.length - 1; i++) if (px <= lefts[i + 1]) { const f = (px - lefts[i]) / Math.max(1, lefts[i + 1] - lefts[i]); return widths[i] + (widths[i + 1] - widths[i]) * f; } return widths[widths.length - 1]; };
-    let x = leftOf(sel), k = 0, sc = 1, stopK = null, stopMv = null, stopB = null, target = sel, alive = true, held = true, grown = false, shrinking = false;
+    let st = 0, x = leftOf(sel), k = 0, sc = 1, stopK = null, stopMv = null, stopB = null, target = sel, alive = true, held = true, grown = false, shrinking = false;
     const place = () => {
       if (!alive) return;
       const pw = widthAt(x);
       // vihreä pilleri seuraa linssiä ja joustaa perillä (sc)
       if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * SEG.fadeK)); ind.style.transition = "none"; ind.style.width = `${pw}px`; ind.style.transformOrigin = "50% 50%"; ind.style.transform = `translateX(${x - bl}px) scale(${sc})`; }
-      const w = pw + LW * k, h = ph + LH * k, cx = x + pw / 2, cy = CH / 2;
+      const w = (pw + LW * k) * (1 + st), h = (ph + LH * k) * (1 - 0.25 * st), cx = x + pw / 2, cy = CH / 2;
       const ox = cx - CW / 2; c.style.left = `${ox}px`;
       const l = (CW - w) / 2, t = (CH - h) / 2, a = w / 2, e = Math.min(a * SEG.edge, a), M = 1 + SEG.mag * k;
       c.style.clipPath = `inset(${t}px ${l}px round ${h / 2}px)`;
@@ -277,8 +286,9 @@ function bindSeg(seg) {
       lsh.style.opacity = String(Math.min(1, k * SEG.fadeK)); Object.assign(lsh.style, { left: `${ox + l}px`, top: `${(H - CH) / 2 + t}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${h / 2}px` });
       // keskellä suurennus M (Apple 1,17), reunoilla ohut kaista, johon linssin reunan ja suurennetun alueen väli puristuu
       // (Applella reunalla puristuneet tekstinpalat: sisällä "Lib", reunassa kapea "r", ulkona "rary")
-      const sxe = e / Math.max(0.001, a - (a - e) / M);
-      for (const [wrap, cl, ox2, sx] of [[mid, `inset(0 ${l + e}px 0 ${l + e}px)`, cx, M], [edL, `inset(0 ${CW - l - e}px 0 ${l}px)`, cx - a, sxe], [edR, `inset(0 ${l}px 0 ${CW - l - e}px)`, cx + a, sxe]]) {
+      // puhelimen säädin (mag 0): reunakaista näyttää sisäreunasta alkaen 1/sq-kertaisen alueen puristettuna
+      const sxe = SEG.sq ? SEG.sq : e / Math.max(0.001, a - (a - e) / M), eo = SEG.sq ? a - e : a;
+      for (const [wrap, cl, ox2, sx] of [[mid, `inset(0 ${l + e}px 0 ${l + e}px)`, cx, M], [edL, `inset(0 ${CW - l - e}px 0 ${l}px)`, cx - eo, sxe], [edR, `inset(0 ${l}px 0 ${CW - l - e}px)`, cx + eo, sxe]]) {
         wrap.style.clipPath = cl; const cw = wrap.firstChild; cw.style.left = `${-ox}px`;
         cw.style.transformOrigin = `${ox2}px ${cy - (CH - H) / 2}px`; cw.style.transform = `scale(${sx},${M})`;
       }
@@ -308,7 +318,7 @@ function bindSeg(seg) {
       if (dist < 0.5) { x = to; place(); shrink(); return; }
       const dur = reduce() ? 1 : SEG.moveMin + (SEG.moveMs - SEG.moveMin) * Math.min(1, dist / unit);
       moveTo = to; stopMv && stopMv();
-      stopMv = tween(dur, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { x = from + (to - from) * u; place(); if (u >= SEG.shrinkAt) shrink(); }, () => { stopMv = null; x = to; place(); if (k <= 0.001) bounce(); else shrink(); });
+      stopMv = tween(dur, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { st = (SEG.stretch || 0) * Math.sin(Math.PI * Math.min(1, (u))); x = from + (to - from) * u; place(); if (u >= SEG.shrinkAt) shrink(); }, () => { stopMv = null; st = 0; x = to; place(); if (k <= 0.001) bounce(); else shrink(); });
     };
     const haptic = () => { const h = hap(); h && h.selection && h.selection(); };
     seg.classList.add("lg-segpress");

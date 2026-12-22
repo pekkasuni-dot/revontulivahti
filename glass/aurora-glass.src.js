@@ -582,8 +582,10 @@ function pressAnimG(g, tw, th, on, cur, done) {
   }, done);
 }
 let dualKill = null;
-// vetimen leveys, kun vetimet ovat d px päässä toisistaan (keskikohdat): rako 2 px, vähintään 12 px
-const DUAL_GAP = 2, DUAL_MINW = 12;
+// vetimen leveys, kun vetimet ovat d px päässä toisistaan (keskikohdat): rako 2 px, vähintään 12 px. Litistyessä vedin
+// kasvaa korkeutta (massa ei katoa, muoto pyöristyy, Pekka 22.12.): korkeus KNOB_H * (KNOB_W / leveys) ^ DUAL_HPOW
+const DUAL_GAP = 2, DUAL_MINW = 12, DUAL_HPOW = 0.5;
+const dualKnobH = (w) => KNOB_H * Math.pow(KNOB_W / w, DUAL_HPOW);
 function dualKnobW(W, ins, xs) {
   const mn = Number(ins[0].min), mx = Number(ins[0].max), travel = W - KNOB_W;
   const d = xs ? xs[1] - xs[0] : ((Number(ins[1].value) - Number(ins[0].value)) / ((mx - mn) || 1)) * travel;
@@ -596,8 +598,8 @@ function bindDual(zone) {
   // vedin kavennetaan läpinäkyvällä sivureunuksella (--kb), lasin pucks samalla leveydellä (dualKnobW)
   const squeeze = () => {
     const W = zone.clientWidth; if (!W) return;
-    const kw = dualKnobW(W, ins), kb = `${((KNOB_W - kw) / 2).toFixed(2)}px`;
-    for (const el of ins) { el.style.setProperty("--kb", kb); el.style.setProperty("--ksh", kw < KNOB_W ? "none" : ""); }
+    const kw = dualKnobW(W, ins), kb = `${((KNOB_W - kw) / 2).toFixed(2)}px`, kh = `${(dualKnobH(kw) - KNOB_H).toFixed(2)}px`;
+    for (const el of ins) { el.style.setProperty("--kb", kb); el.style.setProperty("--kh", kh); el.style.setProperty("--ksh", kw < KNOB_W ? "none" : ""); }
   };
   zone.addEventListener("input", squeeze); zone.addEventListener("change", squeeze);
   if (window.ResizeObserver) new ResizeObserver(squeeze).observe(zone);
@@ -624,9 +626,9 @@ function bindDual(zone) {
       gs.forEach((g, i) => {
         morphs[i].feed(xs[i]); const mm = morphs[i].m * ks[i].k;
         g.w = g.bw * (1 - MORPH.sx * mm); g.h = g.bh * (1 + MORPH.sy * mm);
-        const q = squash[i], kx = dualKnobW(W, ins, xs) / tw;
+        const kw = dualKnobW(W, ins, xs), kx = kw / tw, ky = dualKnobH(kw) / th, q = squash[i];
         g.puck.style.transformOrigin = "50% 50%";
-        g.puck.style.transform = `translateX(${xs[i]}px) scale(${kx * (1 - q)}, ${1 + q * 0.6})`;
+        g.puck.style.transform = `translateX(${xs[i]}px) scale(${kx * (1 - q)}, ${ky * (1 + q * 0.6)})`;
         g.puck.style.boxShadow = kx < 1 ? "none" : KNOB_SH;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
         const bl = lensFill(c0, g.w, Math.max(0, Math.min(1, xs[0] / travel))), br = lensFill(c1, g.w, Math.max(0, Math.min(1, xs[1] / travel)));

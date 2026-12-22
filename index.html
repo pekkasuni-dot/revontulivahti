@@ -752,8 +752,8 @@
   html.glass .gd-dual input[type=range],html.glass .gd-dual input[type=range]::-webkit-slider-thumb{pointer-events:none}
   html.glass .gd-dual::before{top:19px;height:6px;background:#2A3A5E}
   html.glass .gd-dual-fill{top:19px;height:6px;background:#3DF2A0}
-  html.glass #guideWinRange input[type=range]::-webkit-slider-thumb{width:31px !important;height:21px !important;margin-top:-8px !important;
-    border-radius:calc(10.5px + var(--kb,0px)) / 10.5px !important;background:#fff !important;border:0 solid transparent !important;border-left-width:var(--kb,0px) !important;border-right-width:var(--kb,0px) !important;background-clip:content-box !important;box-sizing:border-box !important;box-shadow:var(--ksh,0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1)) !important;transform:none !important}
+  html.glass #guideWinRange input[type=range]::-webkit-slider-thumb{width:31px !important;height:calc(21px + var(--kh,0px)) !important;margin-top:calc(-8px - var(--kh,0px) / 2) !important;
+    border-radius:calc(10.5px + var(--kb,0px)) / calc(10.5px + var(--kh,0px) / 2) !important;background:#fff !important;border:0 solid transparent !important;border-left-width:var(--kb,0px) !important;border-right-width:var(--kb,0px) !important;background-clip:content-box !important;box-sizing:border-box !important;box-shadow:var(--ksh,0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1)) !important;transform:none !important}
   html.glass .gd-dual.lg-act::before,html.glass .gd-dual.lg-act .gd-dual-fill{visibility:hidden}
   html.glass .gd-dual.lg-act input[type=range]::-webkit-slider-thumb{visibility:hidden}
   /* Lasikytkin ja -liukusäädin (lib/aurora-glass.js, WebGL): Applen mitat 63 x 28 / nuppi 37 x 24; säädin vedin 22 px valkoinen,
@@ -2735,7 +2735,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.629';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.630';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

@@ -413,6 +413,10 @@
      reunaviivaa - reuna on lipun omaa väriä. Lipun vasen reuna on
      TÄSMÄLLEEN tangon vasemmassa reunassa (margin-left = -puolet tangon
      leveydestä, koska tanko on keskitetty x=0:aan, ks. cf-pole). */
+  /* Valittu kamera pisarana (päätös 178, V111), ks. camSelSync. Ei ota kosketuksia: kartan veto ja nipistys toimivat pisaran päältä. */
+  .rv-cam-pin{pointer-events:none;z-index:2;width:44px;height:48.4px}
+  .rv-cam-pin svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%;
+    filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.55))}
   .rv-cloudflag{
     --cf-h:28px; --cf-bg:rgba(16,19,24,.92); --cf-close-bg:#3a3e45;
     --cf-pole-w:2px; --cf-pole-h:64px;
@@ -2704,7 +2708,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.605';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.606';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4585,6 +4589,7 @@ function initMap(){
       // Kamerat (2026-10): ensin näkyvä kuvake, sitten pieni piste
       // CAM_DOT.hitPx-kokoisella kosketusalueella (piste on pieni).
       const camId = cameraAtPoint(e.point);
+      if(camId && camSel && camId === camSel.id) return;   // avoimen kameran pisara: kortti on jo auki
       if(camId){ openCameraCard(camId); return; }   // myös näkyvyystyökalun aikana (päätös 152): kortti työkalun päälle
       const pl = placeAtPoint(e.point);   // oma paikka (tähti) -> lippu tasan sen kohdalle
       // Näkyvyystyökalu auki: oma paikka siirtää työkalun siihen (päätös 152); tyhjän kartan napautus ei tee mitään
@@ -8001,11 +8006,78 @@ function updateCameraStatusStyle(anim = true){
 // Tila muuttui (YouTube-tila päivittyi tai still-kuva ladattiin / epäonnistui).
 function camStatusChanged(){
   if(map && map.getSource('cameras')){ map.getSource('cameras').setData(camerasGeoJSON()); updateCameraStatusStyle(true); }
+  camSelSync();   // pisaran väri (harmaa, jos ei aktiivinen)
+}
+// ── Valittu kamera pisarana (päätös 178, 22.12.2026, Pekka; versio 1.1.1, V111) ──
+// Kun kamerakortti on auki, sen kameran pyöreä merkki muuttuu pisaraksi, jonka kärki on kameran paikassa ja jonka
+// sisällä on sama pyöreä kamerakuvake isompana. Ääriviiva = Autoilijan kartan P-merkki (autoilijan-kartta src/pins.js
+// base(): 56 x 61,6 yksikköä, ympyrä r 27, sivut 48° kulmasta, kärjen pyöristys r 7,5). DOM-merkki, joten se säilyy
+// tyylinvaihdon ja WebGL-palautuksen yli; pyöreä merkki piilotetaan feature-statella 'sel'.
+const CAM_PIN = {w: 44, h: 48.4, discUp: 27.2, discR: 21.2, inMs: 420, outMs: 180, panMs: 450, margin: 12};
+let camSel = null;   // {id, el, mk} = avoimen kortin kamera
+function camPinColors(cam){
+  return camOffline(cam) ? [CAM_DOT.offColor, CAM_DOT.offStroke] : cam.devOnly ? [CAM_DOT.devColor, CAM_DOT.devStroke] : [CAM_DOT.color, CAM_DOT.stroke];
+}
+function camPinSvg(){
+  return '<svg viewBox="0 0 56 61.6" aria-hidden="true">' +
+    '<path fill="var(--pin)" d="M46.07 47.07A27 27 0 1 0 9.93 47.07L22.79 59.48A7.5 7.5 0 0 0 33.21 59.48Z"/>' +
+    '<circle cx="28" cy="27" r="22.4" fill="var(--pin-bg)"/>' +
+    '<g transform="translate(28 27) scale(1.08) translate(-12 -12)" fill="var(--pin)" stroke="var(--pin)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></g></svg>';
+}
+// Lähtöasento: pisaran kiekko pyöreän merkin (tai pienen pisteen) kohdalla ja kokoisena -> merkki "kasvaa" pisaraksi.
+function camPinFrom(id){
+  const k = (camIsBig(id) ? CAM_BIG.discR + CAM_BIG.ring : CAM_DOT.radius[0][1]) / CAM_PIN.discR;
+  return 'translateY(' + (CAM_PIN.discUp * k).toFixed(1) + 'px) scale(' + k.toFixed(3) + ')';
+}
+function camSelState(id, on){ if(map && map.getSource('cameras')) map.setFeatureState({source: 'cameras', id}, {sel: on ? 1 : 0}); }
+function camSelSync(){
+  const id = V111.on() && map && state.camerasOn && $('cameraCardBackdrop').classList.contains('open') ? state.openCameraId : null;
+  const cam = id && (state.cameras || []).find(c => c.id === id);
+  const reduced = camReducedMotion();
+  if(camSel && (!cam || camSel.id !== id)){
+    const old = camSel; camSel = null;
+    const end = () => { old.mk.remove(); if(!camSel || camSel.id !== old.id) camSelState(old.id, false); };
+    if(!state.camerasOn) end();
+    else old.el.firstChild.animate(reduced ? [{opacity: 1}, {opacity: 0}] : [{transform: 'none'}, {transform: camPinFrom(old.id)}],
+      {duration: reduced ? CAM_BIG.reducedMs : CAM_PIN.outMs, easing: 'ease-in', fill: 'forwards'}).onfinish = end;
+  }
+  if(!cam) return;
+  if(!camSel){
+    const el = document.createElement('div');
+    el.className = 'rv-cam-pin';
+    el.innerHTML = camPinSvg();
+    camSel = {id, el, mk: new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat([cam.lon, cam.lat]).addTo(map)};
+    el.firstChild.animate(reduced ? [{opacity: 0}, {opacity: 1}] : [{transform: camPinFrom(id)}, {transform: 'none'}],
+      {duration: reduced ? CAM_BIG.reducedMs : CAM_PIN.inMs, easing: reduced ? 'ease-out' : 'cubic-bezier(.34,1.56,.64,1)'});
+  }
+  const [c, bg] = camPinColors(cam);
+  camSel.el.style.setProperty('--pin', c);
+  camSel.el.style.setProperty('--pin-bg', bg);
+  camSelState(id, true);
+}
+// Pisara näkyviin kortin yläpuolelle (puhelin): kartta siirtyy vain sen verran kuin tarvitaan, zoom ei muutu. Kaukana
+// oleva kamera (valittu Kaikki kamerat -sivulta) hypätään suoraan vapaan alueen keskelle.
+function camSelFit(){
+  if(!camSel || innerWidth >= 700) return;
+  const m = CAM_PIN.margin, p = map.project(camSel.mk.getLngLat()), r0 = map.getContainer().getBoundingClientRect();
+  const head = document.querySelector('header').getBoundingClientRect(), menu = $('menuBtn').getBoundingClientRect();
+  const x0 = m + CAM_PIN.w / 2, x1 = (menu.width ? menu.left : innerWidth) - m - CAM_PIN.w / 2;
+  const y0 = head.bottom + m + CAM_PIN.h, y1 = Math.max(y0, innerHeight - $('cameraCard').offsetHeight - m);
+  const x = p.x + r0.left, y = p.y + r0.top;
+  const far = Math.abs(x - innerWidth / 2) > innerWidth * 1.5 || Math.abs(y - innerHeight / 2) > innerHeight * 1.5;
+  const tx = far ? (x0 + x1) / 2 : clamp(x, x0, x1), ty = far ? (y0 + y1) / 2 : clamp(y, y0, y1);
+  if(Math.abs(x - tx) < 1 && Math.abs(y - ty) < 1) return;
+  map.panBy([x - tx, y - ty], {duration: far || camReducedMotion() ? 0 : CAM_PIN.panMs});
 }
 // Napautettu kamera: näkyvä kuvake pisteessä, muuten lähin piste
 // CAM_DOT.hitPx-alueella. null = ei kameraa.
 function cameraAtPoint(pt){
   if(!map || !map.getLayer('cameras') || !state.camerasOn) return null;
+  if(camSel){   // valitun kameran pisara on päällimmäisenä
+    const q = map.project(camSel.mk.getLngLat());
+    if(Math.abs(pt.x - q.x) <= CAM_PIN.w / 2 && pt.y <= q.y + 4 && pt.y >= q.y - CAM_PIN.h) return camSel.id;
+  }
   // Taulukkona: MapLibre ei tulkitse tavallista {x, y}-oliota pisteeksi.
   // Vain näkyvät (isot) kuvakkeet; piilossa olevat ovat läpinäkyviä mutta sijoitettuja.
   const icon = map.queryRenderedFeatures([pt.x, pt.y], {layers:['cameras', 'cameras-off']}).filter(f => camIsBig(f.properties.id));
@@ -8048,6 +8120,7 @@ function renderCameraLayer(pop = false){
     // Säde lineaarisesti p:n mukaan ILMAN rajausta -> easeOutBackin ylitys näkyy kiekon kasvuna.
     // Väri: piste täytetty renkaan värillä, kiekko tumma pohja + värillinen rengas.
     const op = ['coalesce', ['feature-state', 'op'], 0];
+    const vis = ['-', 1, ['coalesce', ['feature-state', 'sel'], 0]];   // 0 = valittu, pisara tilalla (camSelSync)
     const pc = (a, b) => ['interpolate', ['linear'], op, 0, a, 1, b];   // rajattu 0..1
     const R = d => ['+', d, ['*', CAM_BIG.discR - d, op]];
     const ringCol = ['case', isDev, mix(CAM_DOT.devColor, CAM_DOT.offColor), mix(CAM_DOT.color, CAM_DOT.offColor)];
@@ -8060,14 +8133,14 @@ function renderCameraLayer(pop = false){
         'circle-color':pc(ringCol, darkCol),
         'circle-stroke-color':pc(darkCol, ringCol),
         'circle-stroke-width':pc(CAM_DOT.strokeWidth, CAM_BIG.ring),
-        'circle-opacity':pc(CAM_DOT.opacity, 0.9), 'circle-stroke-opacity':CAM_DOT.opacity}});
+        'circle-opacity':['*', vis, pc(CAM_DOT.opacity, 0.9)], 'circle-stroke-opacity':['*', vis, CAM_DOT.opacity]}});
     // Kamerasymboli: normaali ja harmaa päällekkäin, ristihäivytys g:llä; esiin pompahduksen loppuosalla.
     const glyph = ['interpolate', ['linear'], op, CAM_BIG.glyphFrom, 0, 1, 1];
     for(const [id, img, w] of [['cameras', ['case', isDev, 'camera-dot-dev', 'camera-dot'], ['-', 1, g]], ['cameras-off', 'camera-dot-off', g]])
       map.addLayer({id, type:'symbol', source:'cameras',
         layout:{'icon-image':img, 'icon-size':1, 'icon-allow-overlap':true,
           'icon-ignore-placement':true, 'symbol-sort-key':['get', 'prio']},
-        paint:{'icon-opacity':['*', glyph, w]}});
+        paint:{'icon-opacity':['*', glyph, w, vis]}});
     camOp = {}; camTgt = {}; camG = {};   // uusi lähde (myös tyylinvaihdon jälkeen) -> tilat alusta
     if(!renderCameraLayer.zoomHook){ renderCameraLayer.zoomHook = true; map.on('zoom', () => updateCameraIcons(true)); }
     // Klikkaus käsitellään kartan YLEISESSÄ click-kuuntelijassa (queryRenderedFeatures),
@@ -8083,6 +8156,7 @@ function renderCameraLayer(pop = false){
     updateCameraIcons(true);
   } else updateCameraIcons(false);
   updateCameraStatusStyle(false);
+  camSelSync();
   reorderAllLayers();
 }
 
@@ -8145,6 +8219,7 @@ async function toggleCameras(){
     renderCameraLayer(true);
   } else if(map && map.getLayer('cameras')){
     for(const id of CAM_LAYERS) if(map.getLayer(id)) map.setLayoutProperty(id, 'visibility', 'none');
+    camSelSync();
   }
 }
 
@@ -8732,6 +8807,7 @@ async function openCameraCard(camId){
     } else show();
     renderCameraCardStatus(camId);
     $('cameraCardBackdrop').classList.add('open');
+    camSelSync(); camSelFit();
     return;
   }
   wrap.classList.remove('heavy');
@@ -8741,6 +8817,7 @@ async function openCameraCard(camId){
   loadCameraThumb(cam, $('cameraCardImg'), $('cameraCardThumbWrap'));
   renderCameraCardStatus(camId);
   $('cameraCardBackdrop').classList.add('open');
+  camSelSync(); camSelFit();
   // Automaattinen toisto (päätös 66, 20.11.2026): video mykistettynä ja ilman ohjaimia heti kortin
   // avautuessa (embed/youtube.html: autoplay, mute, controls=0, fs=0). Vain yksittäisessä kortissa,
   // ei ruudukossa; ei, jos lähetystä ei ole. Sulku poistaa soittimen (stopCameraVideo).
@@ -8769,6 +8846,7 @@ function closeCameraCard(){
   stopCameraRefresh();
   stopCameraVideo();
   $('cameraCardBackdrop').classList.remove('open');
+  camSelSync();
 }
 $('cameraCardClose').addEventListener('click', closeCameraCard);
 $('cameraCardBackdrop').addEventListener('click', e=>{ if(e.target.id==='cameraCardBackdrop') closeCameraCard(); });

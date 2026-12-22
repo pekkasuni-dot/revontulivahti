@@ -1564,6 +1564,9 @@ kulmat CSS:llä 7 px; `icons/logo.svg` ja inline-SVG poistettu 27.11.2026).
     44 px alueella). `queryRenderedFeatures` vaatii
     `[x, y]`-taulukon tai Pointin - tavallinen `{x, y}` antoi väärän kohteen.
     Ks. MUISTIO-webkamerat.md osat 13-14.
+    **Valittu kamera pisarana (2026-12-22, päätös 178, V111):** avoimen kortin kamera = DOM-merkki `.rv-cam-pin`
+    (`camSelSync` kortin avauksessa, sulussa, tilan ja tason muutoksessa; `camSelFit` tuo sen kortin yläpuolelle), pyöreä
+    merkki piiloon feature-statella `sel`. Merkki `pointer-events:none`, osuma `cameraAtPoint`issa. Testi `--states=kamera-pisara`.
   - **Tuuli (2026-10, MUUTOS: seuraa pilvimallia, ei enää itsenäinen):**
     U/V-komponentit, 4 korkeutta (Pinta 10 m, 850/500/300 hPa) — mutta
     nyt JOKA kolmelle pilvimallille OMA tuulidatansa samasta lähteestä

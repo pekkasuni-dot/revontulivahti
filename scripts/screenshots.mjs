@@ -2768,6 +2768,33 @@ const STATES = {
   'lasi-tasot-koko': async page => { await glassMap(page); await page.click('#menuBtn'); await page.waitForTimeout(900); },
   // Ikkunauudistus (2026-10-30, päätökset 8 ja 26): kolme ikkunatyyppiä puolikkaana ja täytenä; jokaisessa
   // tarkistetaan geometria (sheetGeom) ja X (checkClose: sama paikka, ei osu sisältöön).
+  // Pillerit lasina: vertailukuva (23.12. Pekka), ei muuta sovellusta. Nykyinen / A lasipinta + vihreä reuna / B valittu vihreä lasi.
+  'pillerit-malli': async page => {
+    await glassMap(page); await openSheet(page, 'tasot', true);
+    await page.evaluate(() => { if(!state.windOn) document.querySelector('#lmMain [data-act="wind"]')?.click(); }).catch(() => {});
+    await page.waitForTimeout(500);
+    const V = {
+      A: `.lm-pill{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06))!important;border-color:transparent!important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.25)!important;-webkit-backdrop-filter:blur(8px) brightness(1.1);backdrop-filter:blur(8px) brightness(1.1)}
+          .lm-pill.sel{box-shadow:inset 0 0 0 2px #3DF2A0,inset 0 3px 0 rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.25)!important;background:linear-gradient(180deg,rgba(61,242,160,.20),rgba(61,242,160,.07))!important}`,
+      B: `.lm-pill{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06))!important;border-color:transparent!important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.25)!important}
+          .lm-pill.sel{background:linear-gradient(180deg,#6af7b8,#3DF2A0 45%,#2fd88c)!important;color:#0B1630!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px rgba(61,242,160,.35)!important}
+          .lm-pill.sel svg{color:#0B1630}`,
+    };
+    const clip = await page.evaluate(() => { const a = document.querySelector('#lmMain .lm-pills.grid'), b = [...document.querySelectorAll('#lmMain .lm-pills')].pop();
+      const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect(); return {x: 0, y: Math.round(r1.top - 70), width: innerWidth, height: Math.round(r2.bottom - r1.top + 86)}; });
+    await page.screenshot({path: page.__shot('nyt'), clip});
+    for(const k of ['A', 'B']){
+      const h = await page.addStyleTag({content: V[k]});
+      await page.screenshot({path: page.__shot(k), clip});
+      // painettu: linssi kasvaa (kuten Ohita/Tallenna), simuloitu pillerin kasvulla
+      await page.evaluate(() => { const e = document.querySelectorAll('#lmMain .lm-pills.grid .lm-pill')[1]; e.style.transform = 'scale(1.07)'; e.style.zIndex = 2;
+        e.style.filter = 'brightness(1.25)'; });
+      await page.screenshot({path: page.__shot(k + '-painettu'), clip});
+      await page.evaluate(h => { h.remove(); const e = document.querySelectorAll('#lmMain .lm-pills.grid .lm-pill')[1]; e.style.transform = e.style.zIndex = e.style.filter = ''; }, h);
+    }
+  },
   'ikkuna-tasot-koko':  async page => { await glassMap(page); await openSheet(page, 'tasot', true); },
   'ikkuna-nyt-puoli':   async page => { await glassMap(page); await openSheet(page, 'info', false); },
   'ikkuna-nyt-koko':    async page => { await glassMap(page); await openSheet(page, 'info', true); },

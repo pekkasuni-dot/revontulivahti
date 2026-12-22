@@ -859,21 +859,22 @@
   .gd-card.none .gd-big b{color:var(--ink)}
   .gd-big span{font-size:13px;line-height:1.3;color:var(--dim)}
   .gd-dir-alt h4{color:var(--info)}
-  .gd-cls-one{--mk:#00c8ff;--mk-ink:var(--night)}   /* sähkönsininen kuten alueet (GUIDE_AREA_STYLE), Pekka 18.12.2026 valitsi A; ennen --accent-dim + valkoinen */
+  .gd-cls-one{--mk:rgba(36,84,140,.9);--mk-ink:#fff}   /* B3 kohotettu lasi (Pekka 22.12.2026, korvasi sähkönsinisen #00c8ff): täyttö + X-napin valoreuna + sisähehku + varjo */
+  .gd-num.gd-cls-one{box-sizing:border-box;border:1.5px solid transparent;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box;
+    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35)}   /* sähkönsininen kuten alueet (GUIDE_AREA_STYLE), Pekka 18.12.2026 valitsi A; ennen --accent-dim + valkoinen */
   .gd-alt{--mk:#5CB8FF;--mk-ink:var(--night)}
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
   .gd-mk.gd-pre{opacity:0 !important;pointer-events:none}
   /* Nuppineula (Pekka 8.12.2026, korvasi ympyrän): kärki = paikan tarkka sijainti (Marker anchor bottom). --d = pään halkaisija. */
   .gd-mk{--d:28px;width:calc(var(--d) + 2px);height:calc(var(--d) * 1.24 + 1px);padding:0;border:0;background:none;color:var(--mk-ink);
-    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;
-    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* valitsematon ei himmeä (Pekka 22.12.) */
   .gd-mk::before{content:"";position:absolute;left:1px;top:1px;width:var(--d);height:var(--d);box-sizing:border-box;border-radius:50% 50% 50% 0;
-    transform:rotate(-45deg);background:var(--mk);border:2px solid var(--night)}
+    transform:rotate(-45deg);border:1.5px solid transparent;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box;
+    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35),0 0 10px rgba(92,184,255,.35)}
   .gd-mk span{position:relative;display:block;height:calc(var(--d) + 2px);line-height:calc(var(--d) + 2px);text-align:center}
   .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
-  .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
-  .gd-mk.sel::before{border-color:#F4F7FF}
+  .gd-mk.sel{--d:36px;font-size:16px;z-index:1}
   /* Vyöhykeluvut (Pekka 22.12.2026): pienenevät kauempaa (--zs), päällekkäiset piiloon, pompahdus kuten kamerakuvakkeet (easeOutBack 420 ms,
      piiloon 180 ms). Marker asettaa transformin uloimmalle elementille, joten skaalaus sisemmällä .gd-zlab. */
   .gd-zl{pointer-events:none}
@@ -885,9 +886,9 @@
   .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .3s cubic-bezier(.36,0,.66,-.56),opacity .3s ease-in}
   @media (prefers-reduced-motion:reduce){.gd-zlab,.gd-zl.gd-zoff .gd-zlab{transition:opacity .15s;transform:scale(var(--zs,1))}}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
-  .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
-  .gd-mk.gd-ctr::before{border-radius:50%;transform:none}
-  .gd-mk.gd-ctr.sel{--d:30px;font-size:14px;opacity:1}
+  .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px}
+  .gd-mk.gd-ctr::before{border-radius:50%;transform:none;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box}
+  .gd-mk.gd-ctr.sel{--d:30px;font-size:14px}
   .gd-mk .gd-own{position:absolute;right:-7px;top:-7px;filter:drop-shadow(0 0 1.5px #000)}
   .gd-origin{width:22px;height:22px;pointer-events:none}
   .gd-origin i{display:block;width:14px;height:14px;margin:4px;transform:rotate(45deg);background:var(--night);border:3px solid #F4F7FF;box-shadow:0 2px 6px rgba(0,0,0,.5);box-sizing:border-box;border-radius:2px}
@@ -2674,7 +2675,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.623';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.624';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

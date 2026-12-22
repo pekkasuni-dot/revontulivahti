@@ -417,6 +417,17 @@
   .rv-cam-pin{pointer-events:none;z-index:2;width:44px;height:48.4px}
   .rv-cam-pin svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%;
     filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.55))}
+  /* Pilvianalyysin kohdan lippu (Pekka 22.12.2026): tavallisen lipun tanko, piste ja X; sisältönä otsikko ja kaavio */
+  .rv-cloudflag.gd-ptf{z-index:4;--cf-pole-h:32px}   /* tanko puolet tavallisesta 64 px (Pekka 22.12.) */
+  .gd-ptf .cf-flag{border-radius:0 calc(var(--cf-h) / 2) 10px 0;font-family:var(--font-sans);color:var(--ink)}
+  .gd-pt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;height:var(--cf-h);padding-left:10px;font-size:12px;font-weight:600}
+  .gd-pt-body{padding:2px 10px 6px;border-top:1px solid rgba(255,255,255,.08)}
+  .gd-pt-sub{font-size:10.5px;color:var(--ink-muted);margin:2px 0 6px}
+  .gd-pt-ch{display:flex;justify-content:center}
+  .gd-pt-h{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;font-variant-numeric:tabular-nums}
+  .gd-pt-ax{font-size:9px;fill:var(--ink-muted);text-anchor:end;font-variant-numeric:tabular-nums}
+  .gd-pt-ax.on{fill:var(--ink)}
+  .gd-pt-lim{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
   .rv-cloudflag{
     --cf-h:28px; --cf-bg:rgba(16,19,24,.92); --cf-close-bg:#3a3e45;
     --cf-pole-w:2px; --cf-pole-h:64px;
@@ -2661,7 +2672,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.611';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.617';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4524,7 +4535,7 @@ function initMap(){
       if(Date.now() < LONG_PRESS.suppressUntil) return;   // pitkän painalluksen jälkeinen napautus
       if(Date.now() < MAP_TAP_GUARD.until) return;        // alapalkin napautuksen perään tullut click (Android, 11.11.2026)
       if(guide && guide.open && guide.mode === 'pick'){ guidePickTap(e.lngLat); return; }   // Guide: lähtöpaikan valinta kartalta
-      if(guideAreaTap(e.point)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
+      if(guideAreaTap(e.point, e.lngLat)) return;   // Guide Alueet: alueen napautus valitsee sen raportista kuten numeromerkki (Pekka 15.12.2026)
       // Asetusrivi auki -> napautus vain sulkee sen, ei valitse pistettä. Tasovalikko (alaikkuna) EI sulkeudu
       // kartan napautuksesta (2026-10-30, kohta 4): kartta sen yläpuolella on käytettävissä, piste valitaan normaalisti.
       if(state.openMenu && state.openMenu !== 'layerMenu'){ closeMenu(); return; }
@@ -10864,6 +10875,7 @@ function guideOpen(){
 }
 function guideCloseSheet(){
   if(!guide || !guide.open) return;
+  guidePtFlagClear();
   guide.open = false;
   const el = $('guideSheet');
   el.classList.remove('open', 'full'); el.setAttribute('aria-hidden', 'true');
@@ -11646,6 +11658,7 @@ const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: 
   lineOp: 0.7, route: '#00c8ff',
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
   zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5,
+  zoneHlFill: 0.16, zoneHlW: 3,   // kohdan lipun vyöhyke korostettuna (Pekka 22.12.2026): täyttöön lisää, reunaviiva paksumpi
   zoneLabScale: [0.8, 1], zoneLabZ: [5, 8], zoneLabGap: 3, zoneFadeZ: 0.5, zoneMinPx: 100};   // sisävyöhyke näkyviin, kun pala näytöllä >= 100 px (Pekka 22.12.)   // vyöhykeluku 80 % zoomissa <= 5, täysi zoomista 8; väli päällekkäisyystarkistuksessa px   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat
@@ -11965,13 +11978,13 @@ function guideAreasLayers(){
     paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]]}});
   const zi = ['coalesce', ['get', 'z'], 1];
   map.addLayer({id: 'guide-zone-fill', type: 'fill', source: 'guide-areas', filter: k('zone'),
-    paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]]])}});
+    paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['+', ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]], ['case', ['==', ['get', 'hl'], 1], S.zoneHlFill, 0]]])}});
   map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
     paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
       'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
   map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
     paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
-      'line-width': S.zoneLineW}});
+      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   /* Reitti (Pekka 21.12.2026, mallikuva): ohut sininen viiva tummalla reunuksella ja pehmeällä varjolla, leveys zoomin mukaan
      (kaukaa ohut, lähellä leveämpi, kuten kartan tiet). Linnuntie ohuempana ja himmeämpänä. */
   const lin = ['==', ['get', 'road'], 0], wz = (k0, k1) => ['interpolate', ['linear'], ['zoom'], S.routeZ[0], ['case', lin, k0 * 0.7, k0], S.routeZ[1], ['case', lin, k1 * 0.7, k1]];
@@ -12006,7 +12019,7 @@ function guideAreasDraw(st){
         return;
       }
       f.push(F({type: 'Polygon', coordinates: c.area.poly}, {kind: 'area', i, sel: i === guide.sel ? 1 : 0, a: fill}));
-      (c.area.zones || []).forEach((z, k) => z.polys.forEach(p => f.push(F({type: 'Polygon', coordinates: p}, {kind: 'zone', i, z: k + 1, a: fill, mz: guideZoneMinZoom(p)}))));
+      (c.area.zones || []).forEach((z, k) => z.polys.forEach(p => f.push(F({type: 'Polygon', coordinates: p}, {kind: 'zone', i, z: k + 1, a: fill, mz: guideZoneMinZoom(p), hl: guide.ptHl && guide.ptHl.i === i && guide.ptHl.z === k + 1 ? 1 : 0}))));
     });
     // Isokronin rajaa ei piirretä (Pekka 15.12.2026: valkoiset viivat sekoittivat); sitä käytetään vain ajoaikojen laskentaan.
     const c = r.places[guide.sel], rib = st ? st.rib : 1;
@@ -12097,13 +12110,78 @@ function guideAreasAnimStart(){
   return false;
 }
 // Kartan napautus Alueet-tuloksen aikana: osuiko alueeseen -> valinta (päällekkäisistä valittu ensin, muuten pienin numero).
-function guideAreaTap(pt){
+function guideAreaTap(pt, ll){
+  guidePtFlagClear();
   if(typeof guide === 'undefined' || !guide || !guide.open || guide.mode !== 'results' || !guide.res || guide.res.mode !== 'areas' || !map.getLayer('guide-area-fill')) return false;
   const hits = map.queryRenderedFeatures([pt.x, pt.y], {layers: ['guide-area-fill']}).map(f => +f.properties.i).filter(Number.isFinite);
   if(!hits.length) return false;
   const i = hits.includes(guide.sel) ? guide.sel : Math.min(...hits);
-  guideSelect(i); haptic.selection();
+  if(i !== guide.sel) guideSelect(i);
+  haptic.selection();
+  if(ll) guidePtFlag(ll.lat, ll.lng, guide.res.places[i]);
   return true;
+}
+/* Pilvisyys tunneittain napautetussa kohdassa (Pekka 22.12.2026, mallikuva kohta-kaavio-kapea.png): lippu, jossa kapeat palkit aikaikkunan
+   tunneille (mallien mediaani, AuroraCore.guideAreaPointClouds), raja katkoviivana, rajan alittavat sinisinä, paras aika korostettuna.
+   Otsikko = tiukin vyöhyke, jonka sisällä kohta on, muuten alue. */
+const GUIDE_PT = {barW: 6, step: 8, gap: 2, h: 48, axisW: 20, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
+function guidePtFlagClear(){
+  if(guide && guide.ptFlag){ guide.ptFlag.remove(); guide.ptFlag = null; }
+  if(guide && guide.ptHl){ guide.ptHl = null; try{ guideAreasDraw(); }catch(e){} }
+}
+function guidePtFlag(lat, lon, c){
+  guidePtFlagClear();
+  const r = guide.res, a = c && c.area, vals = r && AuroraCore.guideAreaPointClouds(r.grid, lat, lon);
+  if(!a || !vals || !vals.length) return;
+  const lim = a.lim != null ? a.lim : r.cloudMax, e = escHtml, P = GUIDE_PT;
+  let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + lim + ' %';
+  const zs = a.zones || [];
+  for(let k = zs.length - 1; k >= 0; k--){
+    const z = zs[k];
+    if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){
+      title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²';
+      guide.ptHl = {i: guide.res.places.indexOf(c), z: k + 1};   // vyöhyke korostuu kartalla lipun ajan
+      break;
+    }
+  }
+  if(guide.ptHl) guideAreasDraw();
+  const n = vals.length, X = P.axisW, H = P.h, ly = H - r.cloudMax / 100 * H;
+  const bf = a.best.from.getTime(), bt = a.best.to.getTime();
+  const chart = (bw, bwid = P.barW) => {
+    const W = X + n * bw;
+    let svg = '';
+    // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
+    for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
+    svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
+    vals.forEach((x, i) => {
+      const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
+      if(x.v != null){
+        const h = Math.max(2, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
+        svg += '<rect x="' + (cx - bwid / 2) + '" y="' + (H - h) + '" width="' + bwid + '" height="' + h + '" rx="1" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
+      }
+      if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
+    });
+    return '<svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible;display:block">' + svg + '</svg>';
+  };
+  // Tavallisen lipun tyyli (Pekka 22.12.): tanko, valkoinen piste, X kuten lipussa
+  const el = document.createElement('div');
+  el.className = 'rv-cloudflag gd-ptf';
+  el.innerHTML = '<div class="cf-flag"><div class="gd-pt-head"><span>' + e(title) + '</span><button class="cf-close" type="button" aria-label="' + e(t('common.close')) + '">'
+    + '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>'
+    + '<div class="gd-pt-body"><div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><div class="gd-pt-ch">' + chart(P.step) + '</div></div></div>'
+    + '<div class="cf-pole"><div class="cf-dot"></div></div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.cf-close')){ haptic.impact(); guidePtFlagClear(); } });
+  guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-left'}).setLngLat([lon, lat]).addTo(map);
+  const hw = el.querySelector('.gd-pt-head').scrollWidth, cw = X + n * P.step;   // 20 = .gd-pt-body sivupadding
+  // Kaavio koko lipun levyiseksi: palkit levenevät, väli pysyy P.gap (Pekka 22.12.)
+  if(hw - 20 > cw){ const bw = (hw - 20 - X) / n; el.querySelector('.gd-pt-ch').innerHTML = chart(bw, bw - P.gap); }
+  // Kuten tavallinen lippu (fitFlagClear): lippu ei käänny, vaan kartta siirtyy, jos lippu osuisi nappisarakkeeseen, logoon tai yläreunaan
+  const cr = map.getContainer().getBoundingClientRect(), b = el.querySelector('.cf-flag').getBoundingClientRect(), M = FLAG_FIT.margin;
+  const col = cr.right - btnMetrics().size - 24;
+  const dx = b.right > col ? Math.max(0, Math.min(b.right - col, b.left - M)) : 0;
+  const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + btnMetrics().size + 8;
+  const dy = b.top < top ? -(top - b.top) : 0;
+  if(dx || dy) map.panBy([dx, dy], {duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : FLAG_FIT.ms});
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */
 // Guide-taso muuttui (Guide-tila (testi) tai myöhemmin tilaus): nappi ja Kehittäjä-rivi näkyviin / piiloon, auki oleva paneeli kiinni.

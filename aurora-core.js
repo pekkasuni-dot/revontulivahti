@@ -2462,6 +2462,26 @@ function guideAreaRoadCands(area, lat, lon){
   if(area.target && out.every(q => distKm(q.lat, q.lon, area.target.lat, area.target.lon) >= R.sepKm / 2)) out.push({lat: area.target.lat, lon: area.target.lon});
   return out;
 }
+/* Pilvisyys tunneittain pisteessä (Pekka 22.12.2026, alueen napautus): sama mallien mediaani kuin alueen laskennassa, bilineaarisesti
+   hilasta (puuttuvat solmut ohitetaan). Vain tunnit, jotka eivät ole jo menneet. -> [{t (tunnin alku, ms), v (% tai null)}] */
+function guideAreaPointClouds(g, lat, lon){
+  if(!g || !g.med) return null;
+  const fi = (lon - g.lon0) * g.kmLon / g.cell + g.half, fj = (lat - g.lat0) * g.kmLat / g.cell + g.half, i0 = Math.floor(fi), j0 = Math.floor(fj), out = [];
+  for(let h = 0; h < g.T - 1; h++){
+    if(g.hours[h + 1] <= g.t0) continue;
+    let s = 0, w = 0;
+    for(const [di, dj] of [[0, 0], [1, 0], [0, 1], [1, 1]]){
+      const i = i0 + di, j = j0 + dj;
+      if(i < 0 || j < 0 || i >= g.N || j >= g.N) continue;
+      const v = g.med[(j * g.N + i) * g.T + h];
+      if(Number.isNaN(v)) continue;
+      const ww = (di ? fi - i0 : 1 - (fi - i0)) * (dj ? fj - j0 : 1 - (fj - j0));
+      s += v * ww; w += ww;
+    }
+    out.push({t: g.hours[h], v: w > 1e-6 ? s / w : null});
+  }
+  return out;
+}
 function guideAreasAnalyze(origin, o, now, src, iso){
   const A = GUIDE_AREA, win = guideWindow(o.window, now, origin.lat, origin.lon);
   if(!win) return {kind: 'nowindow'};
@@ -2682,7 +2702,9 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     if(gaps.length >= A.gapMax) break;
     gaps.push(comp.map(r => { const g = guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; }); g.push(g[0]); return g; }));
   }
-  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, ...guideAreaDots(v, N, half, cell, toLL)};
+  // Pisteen pilvisyys tunneittain lippuun (Pekka 22.12.2026): mallien mediaani hilassa, tunnit ikkunan alusta (guideAreaPointClouds)
+  const grid = {N, half, cell, lat0: origin.lat, lon0: origin.lon, kmLat, kmLon, T, t0, hours: [...win.hours, win.extra].map(t => t.getTime()), med};
+  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, grid, ...guideAreaDots(v, N, half, cell, toLL)};
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -3224,7 +3246,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze,
+  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreaPointClouds,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

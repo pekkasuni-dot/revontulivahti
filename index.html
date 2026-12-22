@@ -800,6 +800,7 @@
   .gd-atab tr.gd-msub,.gd-atab tr.gd-mhead{height:24px}   /* säämallirivit tiiviit (Pekka 18.12.), muut rivit 40 px */
   .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > *{padding-bottom:6px}
   .gd-atab tr.gd-msub > *,.gd-atab tr.gd-mhead > *,.gd-atab tr.gd-mhead + tr > *{border-top:0}
+  .gd-atab tr.gd-mmed > *{border-top:1px solid rgba(244,247,255,.14)}   /* mediaanirivi erotettuna mallirivien alle (Pekka 22.12.) */
   .gd-atab tr.gd-msub th,.gd-atab tr.gd-mhead th{padding-left:14px}
   /* säämallit kevyessä laatikossa (Pekka 18.12.) */
   .gd-atab tr.gd-models > *{background:color-mix(in srgb,var(--pal-text) 6%,transparent)}
@@ -2672,7 +2673,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.618';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.619';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11480,7 +11481,15 @@ function guideSelect(i, o = {}){
     map.easeTo({center: [c.lon, c.lat], offset: [pad.left + (W - pad.left - pad.right) / 2 - W / 2, pad.top + (H - pad.top - pad.bottom) / 2 - H / 2],
       duration: fbReduceMotion() ? 0 : 500});
   }
-  if(r.mode === 'areas'){ guideAreaRoute(i); guideAreasDraw(); }   // päätös 165: reitti valittuun alueeseen
+  if(r.mode === 'areas'){ guideAreaRoute(i); guideAreasDraw(); guideAreaTimeline(r.places[i]); }   // päätös 165: reitti valittuun alueeseen
+}
+// Pekka 22.12.2026: alueen valinta siirtää pääaikajanan alueen parhaan jakson tuntiin, jotta pilvitaso näyttää saman ajan kuin alue.
+function guideAreaTimeline(c){
+  const b = c && c.area && c.area.best;
+  if(!b) return;
+  const h = Math.round(((+b.from + +b.to) / 2 - Math.floor(Date.now() / 3600e3) * 3600e3) / 3600e3);
+  const max = +$('timeSlider').max, hh = Math.max(0, Math.min(max, h));
+  if(hh !== state.hour) setHour(hh);
 }
 function guideStep(d){ if(!guideHasList()) return; const n = guide.sel + d; if(n < 0 || n >= guide.res.places.length) return; guideSelect(n); haptic.selection(); }
 
@@ -11927,7 +11936,7 @@ function guideAreaDetailHTML(c){
     const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
     // Yksi aikarivi (Pekka 22.12.): koko jakso, jolla raja täyttyy (a.clear), alarivillä paras tunti ja sen pilvisyys
     const m = t(a.agree ? 'guide.area.agree' : 'guide.area.disagree').toLowerCase(), bt = fmtClock(a.best.from) + '–' + fmtClock(a.best.to);
-    const cl = GUIDE_AREA_TABS || !a.clear || (a.clear.from === a.best.from && a.clear.to === a.best.to) ? null : a.clear;
+    const cl = GUIDE_AREA_TABS || !a.clear || (+a.clear.from === +a.best.from && +a.clear.to === +a.best.to) ? null : a.clear;   // Date-oliot: vertaa aikoja (22.12.: sama aika näkyi kahdesti)
     row(cl ? 'guide.area.t.when' : 'guide.area.t.time', e(cl ? fmtClock(cl.from) + '–' + fmtClock(cl.to) : bt)
       + sub(a.cloud == null ? NO_DATA() : t(cl ? 'guide.area.whenSub' : 'guide.area.bestSub', {t: bt, c: Math.round(a.cloud), m})), btn);
     if(mvs.length){
@@ -11935,6 +11944,8 @@ function guideAreaDetailHTML(c){
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
       mvs.forEach((v, i) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
         + e(v == null ? NO_DATA() : t('guide.area.pct', {p: Math.round(v)})) + '</td></tr>'));
+      // Pekka 22.12.2026: raportin luku = mallien mediaani kohdittain, sitten alueen keskiarvo; ei aina sama kuin yllä olevien mediaani
+      if(a.cloud != null) R.push('<tr class="gd-models gd-msub gd-mmed"' + hid + '><th>' + e(t('guide.area.mvMed')) + '</th><td>' + e(t('guide.area.pct', {p: Math.round(a.cloud)})) + '</td></tr>');
     }
     // Pinta-alat yhden otsikon alle (Pekka 22.12.): ≤ raja (koko alue), ≤ ½, ≤ ¼
     R.push('<tr class="gd-shead"><th colspan="2">' + e(t('guide.area.t.area')) + '</th></tr>');

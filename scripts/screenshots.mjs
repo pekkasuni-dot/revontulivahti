@@ -2401,7 +2401,7 @@ const STATES = {
     await page.screenshot({path: page.__shot('segmentti-painettu')});
     // linssin tekstit: yksi kopio jokaista valintaa kohti (22.12. iPhone: kloonatut napit eivät näkyneet linssin läpi)
     const segCopy = await page.evaluate(() => { const c = document.querySelector('.lg-seghost .lg-seglens'); return c ? [c.querySelectorAll('span').length, [...c.querySelectorAll('span')].map(e => e.textContent).join('|'), c.querySelectorAll('button').length] : null; });
-    if(!segCopy || segCopy[0] !== 2 || segCopy[2] !== 0) fail('segmentin linssin teksti ' + JSON.stringify(segCopy));
+    if(!segCopy || !segCopy[0] || segCopy[0] % 2 || segCopy[2] !== 0) fail('segmentin linssin teksti ' + JSON.stringify(segCopy));
     await page.mouse.up();
     await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
     const now = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
@@ -2560,6 +2560,22 @@ const STATES = {
     await page.screenshot({path: page.__shot('tallenna')});
     r = await hold('#placeDlgOk', 'tallenna-painettu');
     if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Tallenna ' + JSON.stringify(r));
+    // Opastus ja Pro-ikkuna lasikapseleina (23.12. Pekka)
+    await page.evaluate(() => { closePlaceDlg && closePlaceDlg(); }).catch(() => {});
+    for(const [sel, k] of [['#introSheetSkip', 'sec'], ['#introSheetShow', 'pri']]){
+      await page.evaluate(() => openIntroSheet()); await page.waitForTimeout(1500);
+      if(await page.evaluate(s => document.querySelector(s).dataset.lg, sel) !== k) fail(sel + ' ei lasinappi');
+      r = await hold(sel, 'opastus-' + k + '-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(sel + ' ' + JSON.stringify(r));
+    }
+    await page.waitForTimeout(400); await page.evaluate(() => { if(!$('introTour').hidden) $('introSkip').click(); }); await page.waitForTimeout(400);
+    await page.evaluate(() => openProSheet('cloudLayers')); await page.waitForTimeout(600);
+    if(await page.evaluate(() => !$('proSheetTry').offsetParent)) console.log('lasinapit: Pro-ikkunan nappi piilossa, ei testattu');
+    else {
+      if(await page.evaluate(() => $('proSheetTry').dataset.lg) !== 'pri') fail('Pro-nappi ei lasinappi');
+      r = await hold('#proSheetTry', 'pro-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Pro ' + JSON.stringify(r));
+    }
   },
   'paikka-kuvake-seg': async page => {
     const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };

@@ -775,6 +775,9 @@ const BTN = [
   // Reittiohjeiden sovellusvalinta (Apple Kartat / Google Maps / Waze): samat lasikapselit kuin Peruuta (22.12. Pekka)
   ["#placeDlgChoices > button", "sec", { opts: () => ({ bg: "#16244A" }) }],
   ["#placeDlgOk", "pri", { opts: (el) => ({ bg: "#16244A", fill: getComputedStyle(el).backgroundColor }) }],
+  // Pro-ikkuna, Pro-näkymä ja opastus (23.12. Pekka): pääkapseli täytettynä, toissijaiset kevyenä kapselina; Palauta ostot ja linkit jäävät tekstiksi
+  ["#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow", "pri", { opts: (el) => ({ bg: "#14213F", fill: getComputedStyle(el).backgroundColor }) }],
+  ["#introSheetSkip,.ps-retry", "sec", { opts: () => ({ bg: "#14213F" }) }],
 ];
 
 function scan(root) {

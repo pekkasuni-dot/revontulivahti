@@ -1750,8 +1750,9 @@ function guideWindowRange(kind){
   }
   return GUIDE.windows[kind] || null;
 }
-function guideWindow(kind, now, lat, lon){
-  const H = 3600e3, t0 = now.getTime();
+// day 1 = huomisyö (Pekka 23.12.2026): sama kellonaikaväli vuorokautta myöhemmin kuin "tämä yö" (= ensimmäinen, joka ei ole vielä päättynyt).
+function guideWindow(kind, now, lat, lon, day){
+  const H = 3600e3, t0 = now.getTime(), dd = day === 1 ? 1 : 0;
   let from, to;
   if(kind === 'dark'){
     const p = darkPeriod(lat, lon, now);
@@ -1764,7 +1765,11 @@ function guideWindow(kind, now, lat, lon){
     for(let d = -1; d <= 1; d++){
       const a = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, w[0]).getTime();
       const b = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, w[1]).getTime();
-      if(b > t0){ from = Math.max(a, t0); to = b; break; }
+      if(b > t0){
+        if(dd){ from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d + 1, w[0]).getTime(); to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d + 1, w[1]).getTime(); }
+        else{ from = Math.max(a, t0); to = b; }
+        break;
+      }
     }
   }
   const hours = [];
@@ -2099,12 +2104,12 @@ function guideHead(origin, win, times, now, src){
     if(blk){ const p = kpVisibility(blk.kp, omlat).p; if(kpPct == null || p > kpPct){ kpPct = p; kp = blk.kp; } }
     if(moonPos(times[i], origin.lat, origin.lon).alt > 0) moonUp = true;
   });
-  const dp = darkPeriod(origin.lat, origin.lon, now);
+  const dp = darkPeriod(origin.lat, origin.lon, win.from > now ? win.from : now);   // huomisyö: sen yön pimeä jakso
   return {kpPct: kpPct == null ? null : Math.round(kpPct), kp, dark: dp.none ? null : {from: dp.all ? null : dp.from || null, to: dp.all ? null : dp.to || null, all: !!dp.all},
     moon: Math.round(moonPos(times[Math.floor(win.hours.length / 2)], origin.lat, origin.lon).illum * 100), moonUp};
 }
 function guideAnalyze(origin, own, pre, o, now, src){
-  const win = guideWindow(o.window, now, origin.lat, origin.lon);
+  const win = guideWindow(o.window, now, origin.lat, origin.lon, o.day);
   if(!win) return {kind: 'nowindow'};
   const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), t0 = now.getTime(), B = GUIDE.block;
   const useOwn = o.places !== 'pre', usePre = o.places !== 'own';
@@ -2483,7 +2488,7 @@ function guideAreaPointClouds(g, lat, lon){
   return out;
 }
 function guideAreasAnalyze(origin, o, now, src, iso){
-  const A = GUIDE_AREA, win = guideWindow(o.window, now, origin.lat, origin.lon);
+  const A = GUIDE_AREA, win = guideWindow(o.window, now, origin.lat, origin.lon, o.day);
   if(!win) return {kind: 'nowindow'};
   const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), watch = A.watchMin.includes(+o.watch) ? +o.watch : A.watchDef;
   const cloudMax = guideCloudMax(o.cloudMax), t0 = now.getTime(), times = guideTimes(win, now), sky = guideSky(src, times, !!o.partial, cloudMax);
@@ -2494,7 +2499,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   const reach = guideIsoReach(limit, iso), drive = new Float32Array(N * N).fill(NaN), estAt = new Uint8Array(N * N);
   const T = times.length, med = new Float32Array(N * N * T).fill(NaN), cnt = new Uint8Array(N * N * T), CS = new Array(N * N);
   let est = false;
-  const base = {mode: 'areas', win, limit, watch, cloudMax, head, cellKm: cell};
+  const base = {mode: 'areas', win, day: o.day === 1 ? 1 : 0, limit, watch, cloudMax, head, cellKm: cell};
   if(!ns) return {kind: 'ok', ...base, models: 0, est: false, areas: [], polys: [], short: true};
   for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){
     const km = Math.hypot(i - half, j - half) * cell;

@@ -693,6 +693,7 @@
   .gd-start{margin:2px 0 8px;font-size:15px;font-weight:600}
   .gd-start.none{font-weight:400;font-size:13px;color:var(--info)}
   .gd-seg{display:flex;width:100%;position:relative}
+  .gd-night-d{opacity:.7;font-weight:400}
   .gd-seg button{flex:1 1 0;min-height:44px;padding:0 4px;white-space:normal;line-height:1.15;z-index:1;transition:color .25s}
   /* 15.12.2026 (Pekka): valittu pilleri liukuu uuteen valintaan kuten välilehtien alleviivaus (.seg-ind, segIndPlace);
      napin oma vihreä tausta pois, kun liukuva pilleri on käytössä. Jousi = --spring kuten .tab-ind. */
@@ -2020,6 +2021,9 @@
       <div class="seg gd-seg" id="guideStartSeg" role="radiogroup" aria-labelledby="guideStartLabel"></div>
       <div class="al-sens"><div class="al-sens-head"><span id="guideDriveLabel" data-i18n="guide.drive">Ajoaika yhteen suuntaan</span><span class="al-sens-val" id="guideDriveVal" aria-hidden="true"></span></div>
         <input type="range" class="rng-fill" id="guideDrive" min="30" max="360" step="30" value="60" aria-labelledby="guideDriveLabel"></div>
+      <!-- 23.12.2026 (Pekka, mallikuva pilvianalyysi/yovalinta-mallikuva.png): yö = tämä yö tai huomisyö, aikaikkuna siirtyy vuorokaudella. -->
+      <div class="set-sub" id="guideNightLabel" data-i18n="guide.night">Yö</div>
+      <div class="seg gd-seg" id="guideNightSeg" role="radiogroup" aria-labelledby="guideNightLabel"></div>
       <!-- 14.12.2026 (Pekka): aikaikkuna kahden kahvan liukusäätimellä 17–05, tasatunnit (ennen Ilta / Yö / Koko pimeä aika). -->
       <div class="al-sens gd-win"><div class="al-sens-head"><span id="guideWinLabel" data-i18n="guide.window">Aikaikkuna</span><span class="al-sens-val" id="guideWinVal" aria-hidden="true"></span></div>
         <div class="gd-dual" id="guideWinRange"><span class="gd-dual-fill" id="guideWinFill"></span>
@@ -2750,7 +2754,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.640';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.641';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10781,7 +10785,7 @@ const GUIDE_DATA = {url: 'https://data.suniapps.com/guide/kohdepaikat_test.geojs
 const GUIDE_KEY = 'rv-guide';
 const GUIDE_UI = {small: 0.2, smallMin: 150, half: 0.5, fitMaxZoom: 11, swipePx: 40, flick: 0.5, staleMs: 30 * 60e3};
 /* Aluekartta- ja pilvisektorikokeilut (päätökset 146, 153) POISTETTU 8.12.2026 (Pekka: kartalle vain reittinauha). Vanha avain rv-guide-debug jää vaarattomana. */
-var guide = {o: {driveMin: 60, cloudMax: AuroraCore.GUIDE.cloud.agreePct, window: AuroraCore.GUIDE.windowRange.def.slice(), places: 'both', order: 'best', allRoads: false, watch: 60, start: {kind: 'own'}}, grids: {}, iso: null, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
+var guide = {o: {driveMin: 60, cloudMax: AuroraCore.GUIDE.cloud.agreePct, window: AuroraCore.GUIDE.windowRange.def.slice(), day: 0, places: 'both', order: 'best', allRoads: false, watch: 60, start: {kind: 'own'}}, grids: {}, iso: null, gridsNow: [], wait: 0, pre: null, preErr: false, res: null, resAt: 0,
   busy: false, ms: 0, open: false, mode: 'form', snap: 'full', hPx: 0, sel: 0, openRow: null, markers: [], originMk: null,
   locTimer: 0, pickLL: null, mapBound: false};
 try{
@@ -10818,8 +10822,33 @@ function guideWinSync(w){
   const f = $('guideWinFill'), pos = h => 'calc(var(--dual-r) + (100% - 2 * var(--dual-r)) * ' + ((h - R.min) / span) + ')';
   f.style.left = pos(w[0]); f.style.width = 'calc((100% - 2 * var(--dual-r)) * ' + ((w[1] - w[0]) / span) + ')';
   a.style.zIndex = w[0] > R.min + span / 2 ? 2 : 1;   // päällekkäin osuessa tarttuu se kahva, joka pääsee liikkumaan
-  $('guideWinVal').textContent = txt;
+  const day = guide.o.day === 1 ? 1 : 0, wd = guideNightDate(w, day);
+  $('guideWinVal').textContent = day && wd ? wd + ' ' + txt : txt;   // huomisyö: päivä näkyviin (Pekka 23.12.2026)
+  guideNightSync(w);
   $('guideWinMin').textContent = guideHourTxt(R.min); $('guideWinMax').textContent = guideHourTxt(R.max);
+}
+/* Yövalinta (Pekka 23.12.2026): Tänä yönä | Huomisyönä, kummassakin ikkunan alkupäivä ("ke 23.12."), koska keskiyön jälkeen "tämä yö"
+   on epäselvä. Päivä tulee samasta laskennasta kuin analyysi (AuroraCore.guideWindow, day). Valintaa ei muisteta (avaus = tämä yö). */
+function guideNightDate(w, day){
+  const win = AuroraCore.guideWindow(w, new Date(), 0, 0, day), r = AuroraCore.guideWindowRange(w);
+  if(!win || !r) return '';
+  // ikkunan nimellinen alku (kesken olevan yön alku voi olla eilen: klo 0.30 "tämä yö" = eilisilta)
+  return fmtDate(new Date(win.to.getTime() - (r[1] - r[0]) * 3600e3), {weekday: 'short', day: 'numeric', month: 'numeric'});
+}
+function guideNightSync(w){
+  const seg = $('guideNightSeg'), cur = guide.o.day === 1 ? 1 : 0;
+  if(!seg) return;
+  const lab = d => { const x = guideNightDate(w, d); return escHtml(t(d ? 'guide.night.tomorrow' : 'guide.night.tonight')) + (x ? ' <span class="gd-night-d">' + escHtml(x) + '</span>' : ''); };
+  const bs = seg.querySelectorAll('button');
+  if(bs.length === 2){ bs.forEach((b, d) => { b.innerHTML = lab(d); b.setAttribute('aria-checked', String(d === cur)); }); segIndPlace(seg); return; }
+  segClear(seg);
+  [0, 1].forEach(d => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.innerHTML = lab(d); b.setAttribute('aria-checked', String(d === cur));
+    b.addEventListener('click', () => { if((guide.o.day === 1 ? 1 : 0) === d) return; haptic.selection(); guide.o.day = d; guideWinSync(guide.winShown || guide.o.window); });
+    seg.appendChild(b);
+  });
+  segIndPlace(seg);
 }
 function guideWinInput(e){
   const R = AuroraCore.GUIDE.windowRange, isA = e.target.id === 'guideWinA', shown = guide.winShown || guide.o.window.slice();
@@ -11660,7 +11689,8 @@ function renderGuideReport(){
   if(!r) return;
   if(r.kind === 'nowindow'){ $('guideTop').hidden = true; box.innerHTML = '<p class="gd-none">' + escHtml(t('guide.noWindow')) + '</p>'; return; }
   let h = '';
-  const hd = r.head, hl = [escHtml(t('guide.calcAt', {t: fmtClock(new Date(guide.resAt))}))];   // laskenta-aika (14.12.2026)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
+  const hd = r.head, hl = [escHtml(t('guide.calcAt', {t: fmtClock(new Date(guide.resAt))}))];
+  if(r.day === 1 && r.win) hl.push(escHtml(t('guide.head.night', {d: fmtDate(r.win.hours[0], {weekday: 'short', day: 'numeric', month: 'numeric'})})));   // huomisyö (Pekka 23.12.2026)   // laskenta-aika (14.12.2026)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kp != null) hl.push(escHtml(t('guide.head.aurora', {k: fmtNum(hd.kp, 1)})));   // 8.12.: vain Kp, ei Tänä yönä -prosenttia (Pekka)
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));

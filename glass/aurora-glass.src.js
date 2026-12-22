@@ -72,7 +72,17 @@ function lens(el, kind, W0, H0, opts) {
     if (opts.scrim) { const s2 = document.createElement("div"); s2.style.cssText = `position:absolute;inset:0;background:${opts.scrim}`; filtered.appendChild(s2); } }
   const tint = document.createElement("div"), glint = document.createElement("div"), rim = document.createElement("div");
   const defs = document.createElement("div"), shadow = document.createElement("div"); shadow.style.cssText = "position:absolute;pointer-events:none";
-  c.append(filtered, tint, glint, rim, defs, shadow); if (opts.append) el.append(c); else el.prepend(c);
+  c.append(filtered, tint, glint, rim, defs, shadow);
+  // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
+  // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
+  let layer = null;
+  if (opts.layer) {
+    const r = el.getBoundingClientRect();
+    layer = document.createElement("div"); layer.className = "lg-fablayer";
+    layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:29";
+    c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + r.height / 2 + "px"; c.style.zIndex = "0";
+    layer.append(c); document.body.append(layer);
+  } else if (opts.append) el.append(c); else el.prepend(c);
   const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: W0, height: H0, edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
@@ -90,7 +100,7 @@ function lens(el, kind, W0, H0, opts) {
     engine.setOptions({ width: Math.round(w), height: Math.round(h), strength: (kind === "play" ? 7 : pill ? 8 * kp : 4 + 10 * kp) / Math.max(CW, CH) }); engine.refresh();
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
-  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { stopSrc(); engine.destroy(); c.remove(); if (opts.label) opts.label.style.transform = ""; } };
+  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { stopSrc(); engine.destroy(); c.remove(); if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
 }
 
 // Painalluksen elinkaari yhdelle napille
@@ -494,7 +504,7 @@ const BTN = [
   // X ja takaisin: 40 pt kiekko 44 pt napin keskellä (Pekka 21.12.: X 40 pt levossa)
   [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm,.rv-cam-sortbtn", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
   // pikapalkki ja ☰ kartan päällä: kartan kopio linssiin
-  [".fab,#menuBtn,.menu-opt", "fab", { opts: () => ({ map: true }) }],
+  [".fab,#menuBtn,.menu-opt", "fab", { opts: (el) => ({ map: true, layer: !el.matches(".menu-opt") }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],
   ["#placeDlgOk", "pri", { opts: (el) => ({ bg: "#16244A", fill: getComputedStyle(el).backgroundColor }) }],
 ];

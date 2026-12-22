@@ -425,6 +425,7 @@
   .gd-pt-sub{font-size:10.5px;color:var(--ink-muted);margin:2px 0 6px}
   .gd-pt-ch{display:flex;justify-content:center}
   .gd-pt-h{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;font-variant-numeric:tabular-nums}
+  .gd-pt-tick{stroke:var(--ink-muted);stroke-width:1}
   .gd-pt-ax{font-size:9px;fill:var(--ink-muted);text-anchor:end;font-variant-numeric:tabular-nums}
   .gd-pt-ax.on{fill:var(--ink)}
   .gd-pt-lim{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
@@ -2673,7 +2674,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.620';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.621';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12184,9 +12185,11 @@ function guidePtFlag(lat, lon, c){
         const h = Math.max(2, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
         svg += '<rect x="' + (cx - bwid / 2) + '" y="' + (H - h) + '" width="' + bwid + '" height="' + h + '" rx="1" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
       }
-      if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
+      // Pekka 22.12.2026: kellonaika kohdistuu palkkiinsa -> merkkiviiva palkin alle ja teksti sen alle
+      if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<line x1="' + cx + '" x2="' + cx + '" y1="' + (H + 1) + '" y2="' + (H + 5) + '" class="gd-pt-tick"/>'
+        + '<text x="' + cx + '" y="' + (H + 15) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
     });
-    return '<svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible;display:block">' + svg + '</svg>';
+    return '<svg width="' + W + '" height="' + (H + 18) + '" style="overflow:visible;display:block">' + svg + '</svg>';
   };
   // Tavallisen lipun tyyli (Pekka 22.12.): tanko, valkoinen piste, X kuten lipussa
   const el = document.createElement('div');

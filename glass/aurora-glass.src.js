@@ -93,7 +93,11 @@ function lens(el, kind, W0, H0, opts) {
     layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:29";
     c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + r.height / 2 + "px"; c.style.zIndex = "0";
     layer.append(c); document.body.append(layer);
-  } else if (opts.append) el.append(c); else el.prepend(c);
+  } else {
+    // 22.12. Pekka: Peruuta-napin linssi ikkunan keskellä -> napilla ei ollut omaa sijoitusta (static), linssi asettui ikkunaan
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    if (opts.append) el.append(c); else el.prepend(c);
+  }
   const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: W0, height: H0, edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
@@ -554,6 +558,8 @@ const BTN = [
   // Pilvianalyysin Analysoi, Vahvista lähtöpaikka ja Navigoi: lasikapseli kuten Peruuta (22.12. Pekka)
   ["#guideRun,#guidePickOk,.gd-navb", "sec", { opts: () => ({ bg: "#14213F" }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],
+  // Reittiohjeiden sovellusvalinta (Apple Kartat / Google Maps / Waze): samat lasikapselit kuin Peruuta (22.12. Pekka)
+  ["#placeDlgChoices > button", "sec", { opts: () => ({ bg: "#16244A" }) }],
   ["#placeDlgOk", "pri", { opts: (el) => ({ bg: "#16244A", fill: getComputedStyle(el).backgroundColor }) }],
 ];
 

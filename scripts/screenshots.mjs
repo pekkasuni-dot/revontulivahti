@@ -2470,6 +2470,19 @@ const STATES = {
       await touchTap(ci[0], ci[1]); await page.waitForTimeout(900);
     } else console.log('lasinapit: kamerakytkintä ei testattu ' + JSON.stringify(ci));
     await page.click('#lmClose').catch(() => {}); await page.waitForTimeout(300);
+    // Reittiohjeiden valintaikkuna (22.12. Pekka): Peruuta-linssi napin kohdalla (ei ikkunan keskellä), valinnat lasikapseleina
+    await page.evaluate(() => openPlaceDlg({title: 'T', text: 'x', choices: [['apple', 'Apple Maps'], ['google', 'Google Maps']]}, () => {})); await page.waitForTimeout(400);
+    for(const sel of ['#placeDlgCancel', '#placeDlgChoices > button']){
+      const bb = await page.evaluate(s2 => { const e = document.querySelector(s2), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.dataset.lg || '']; }, sel);
+      if(bb[2] !== 'sec') fail(sel + ': ei lasikapseli ' + bb[2]);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: bb[0], y: bb[1]}]}); await page.waitForTimeout(150);
+      if(process.env.LG_SHOT) await page.waitForTimeout(150), await page.screenshot({path: process.env.LG_SHOT + '-' + (sel.includes('Cancel') ? 'peruuta' : 'valinta') + '.png'});
+      const lc = await page.evaluate(s2 => { const l = document.querySelector(s2 + ' > .lg-lens'); if(!l) return null; const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []}); await page.waitForTimeout(450);
+      if(!lc || Math.abs(lc[0] - bb[0]) > 2 || Math.abs(lc[1] - bb[1]) > 2) fail(sel + ': linssi väärässä kohdassa ' + JSON.stringify([bb, lc]));
+    }
+    console.log('lasinapit: reittiohjeiden ikkuna ok');
+    await page.evaluate(() => closePlaceDlg()); await page.waitForTimeout(300);
     // Liukusäädin (Guiden pilvisyysraja): lasi painettaessa, arvo ennallaan napautuksesta, lasi poistuu
     await page.evaluate(() => { try { setProTestMode('guide'); guideOpen(); } catch(e){} }); await page.waitForTimeout(900);
     const rg = await page.evaluate(() => { const e = $('guideCloud'); if(!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2, e.value] : null; });

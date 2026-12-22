@@ -303,7 +303,7 @@ function bindSeg(seg) {
 const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 1, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
 // Vedin levossa Applen muotoinen soikio (Pekka 22.12. klo 22: "ei pyöreä"): mitattu Applen sivun videosta levossa
 // 5,2 x 3,4 uran paksuutta (W/H 1,51) -> 6 px uralla 31 x 21 px; linssi 42 x 27 = sama suhde uraan kuin Applella.
-const KNOB_W = 31, KNOB_H = 21;
+const KNOB_W = 31, KNOB_H = 21, KNOB_SH = "0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1)";
 const LENS_PW = 42, LENS_PH = 27, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 // linssin reuna 1 px rengas, väri vaihtuu ylhäältä alas kuten Applen videolla (Pekka 22.12.): yläosa ja kyljet sininen
 // (vahvin kyljissä janan yläpuolella), puolivälin jälkeen liukuu vaaleaan ja alareunassa kirkas valkoinen korostus
@@ -447,7 +447,7 @@ function bindRange(el) {
     const flare = mkFlare(CW, CH);
     container.append(filtered, flare.svg, rim, edge, defs, shadow);
     const puck = document.createElement("div");
-    puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1);will-change:transform,opacity`;
+    puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:${KNOB_SH};will-change:transform,opacity`;
     host.append(container, puck); document.body.appendChild(host);
     let engine;
     try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: 0, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
@@ -545,7 +545,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   flR.svg.style.transformOrigin = `${CW / 2}px 50%`; flR.svg.style.transform = "scaleX(-1)";
   container.append(filtered, flL.svg, flR.svg, rim, edge, defs, shadow);
   const puck = document.createElement("div");
-  puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.12),0 3px 8px rgba(0,0,0,.1);will-change:transform,opacity`;
+  puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:${KNOB_SH};will-change:transform,opacity`;
   host.append(container, puck);
   // ei moottorin taittumaa (kuten yksikahvainen säädin): iPhonella moottori skaalasi voimakkuuden linssin lävistäjällä ja
   // linssiin tuli tummia läiskiä (Pekka 22.12.)
@@ -582,9 +582,26 @@ function pressAnimG(g, tw, th, on, cur, done) {
   }, done);
 }
 let dualKill = null;
+// vetimen leveys, kun vetimet ovat d px päässä toisistaan (keskikohdat): rako 2 px, vähintään 12 px
+const DUAL_GAP = 2, DUAL_MINW = 12;
+function dualKnobW(W, ins, xs) {
+  const mn = Number(ins[0].min), mx = Number(ins[0].max), travel = W - KNOB_W;
+  const d = xs ? xs[1] - xs[0] : ((Number(ins[1].value) - Number(ins[0].value)) / ((mx - mn) || 1)) * travel;
+  return Math.max(DUAL_MINW, Math.min(KNOB_W, d - DUAL_GAP));
+}
 function bindDual(zone) {
   if (zone.dataset.lgdual) return; zone.dataset.lgdual = "1";
   const ins = [...zone.querySelectorAll("input[type=range]")]; if (ins.length !== 2) return;
+  // vetimet lähekkäin: kapenevat ("lyttyyn"), jotta 1 h ikkuna mahtuu ilman limitystä (Pekka 22.12.). Levossa selaimen
+  // vedin kavennetaan läpinäkyvällä sivureunuksella (--kb), lasin pucks samalla leveydellä (dualKnobW)
+  const squeeze = () => {
+    const W = zone.clientWidth; if (!W) return;
+    const kw = dualKnobW(W, ins), kb = `${((KNOB_W - kw) / 2).toFixed(2)}px`;
+    for (const el of ins) { el.style.setProperty("--kb", kb); el.style.setProperty("--ksh", kw < KNOB_W ? "none" : ""); }
+  };
+  zone.addEventListener("input", squeeze); zone.addEventListener("change", squeeze);
+  if (window.ResizeObserver) new ResizeObserver(squeeze).observe(zone);
+  squeeze(); setTimeout(squeeze, 300);
   zone.addEventListener("pointerdown", (e) => {
     if (e.button > 0 || ins[0].disabled) return;
     dualKill && dualKill();
@@ -607,9 +624,10 @@ function bindDual(zone) {
       gs.forEach((g, i) => {
         morphs[i].feed(xs[i]); const mm = morphs[i].m * ks[i].k;
         g.w = g.bw * (1 - MORPH.sx * mm); g.h = g.bh * (1 + MORPH.sy * mm);
-        const q = squash[i];
-        g.puck.style.transformOrigin = i === 0 ? "0% 50%" : "100% 50%";
-        g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
+        const q = squash[i], kx = dualKnobW(W, ins, xs) / tw;
+        g.puck.style.transformOrigin = "50% 50%";
+        g.puck.style.transform = `translateX(${xs[i]}px) scale(${kx * (1 - q)}, ${1 + q * 0.6})`;
+        g.puck.style.boxShadow = kx < 1 ? "none" : KNOB_SH;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
         const bl = lensFill(c0, g.w, Math.max(0, Math.min(1, xs[0] / travel))), br = lensFill(c1, g.w, Math.max(0, Math.min(1, xs[1] / travel)));
         bandSet(g.band, bl, br);
@@ -649,13 +667,18 @@ function bindDual(zone) {
     const finish = () => {
       if (!alive) return; alive = false; springs.forEach((s) => s.stop()); sq.forEach((s) => s.stop()); morphs.forEach((s) => s.stop()); stops.forEach((s) => s && s());
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
-      gs.forEach((g) => { try { g.engine.destroy(); } catch (err) {} }); host.remove(); zone.classList.remove("lg-act"); if (dualKill === finish) dualKill = null;
+      gs.forEach((g) => { try { g.engine.destroy(); } catch (err) {} }); host.remove(); zone.classList.remove("lg-act"); if (dualKill === finish) dualKill = null; squeeze();
     };
     const px = e.clientX - r.left - tw / 2, sx = e.clientX;
-    const near = xs[1] - xs[0] < tw * 2.5 && px > xs[0] - tw / 2 && px < xs[1] + tw / 2;
+    // epäselvä vain, kun kosketus on lähes yhtä kaukana molemmista lähekkäisistä vetimistä: silloin vetosuunta ratkaisee
+    const near = xs[1] - xs[0] < tw * 1.5 && Math.abs(Math.abs(px - xs[0]) - Math.abs(px - xs[1])) < 6 && px > xs[0] - tw / 2 && px < xs[1] + tw / 2;
     const mv = (ev) => {
       if (ev.pointerId !== e.pointerId) return; const dx = ev.clientX - sx;
-      if (pend) { if (Math.abs(dx) < 3) return; pend = false; grab(dx < 0 ? 0 : 1); }
+      if (pend) {
+        if (Math.abs(dx) < 3) return; pend = false;
+        // vetimellä, joka ei pääse vetosuuntaan (ääripäässä), vedetään toista
+        grab(dx < 0 ? (idx[0] <= 0 ? 1 : 0) : (idx[1] >= n ? 0 : 1));
+      }
       if (grabbed) drive(s0 + dx);
     };
     const end = (ev) => {

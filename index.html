@@ -722,6 +722,19 @@
     box-shadow:inset 0 0 0 1px rgba(244,247,255,.16),inset 0 1px 0 rgba(244,247,255,.12),0 2px 8px rgba(0,0,0,.35);transform-origin:50% 50%}
   html.glass .seg-ind{top:3px;bottom:3px}
   html.glass .seg.lg-segpress button{color:var(--ink) !important;transition:color .1s}
+  /* Lasikytkin ja -liukusäädin (lib/aurora-glass.js, WebGL): Applen mitat 63 x 28 / nuppi 37 x 24; säädin vedin 22 px valkoinen,
+     ura 6 px (Pekka 21.12.). Painalluksen ajaksi CSS-osat piiloon (.lg-act), lasi piirretään canvasiin. */
+  html.glass .sw-track{width:63px;height:28px;border-radius:14px}
+  html.glass .sw-knob{top:2px;left:2px;width:37px;height:24px;border-radius:12px}
+  html.glass [role=switch][aria-checked=true] .sw-knob,html.glass [role=switch][aria-checked=true]:active .sw-knob{transform:translateX(22px)}
+  html.glass [role=switch]:active .sw-knob{width:37px}
+  html.glass .lg-act .sw-track{visibility:hidden}
+  html.glass [role=switch]{touch-action:pan-y}   /* vaakaveto kytkimelle, pystyveto vierittää */
+  html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-runnable-track{height:6px !important}
+  html.glass :is(#guideBody,#alertsBody) input[type=range]:not(.gd-dual input)::-webkit-slider-thumb{width:22px !important;height:22px !important;margin-top:-8px !important;
+    border:0 !important;background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25) !important;transform:none !important}
+  html.glass input[type=range].lg-act::-webkit-slider-runnable-track{background:transparent !important;box-shadow:none !important}
+  html.glass input[type=range].lg-act::-webkit-slider-thumb{opacity:0}
   html.v11 .seg button{z-index:1;transition:color .25s}
   html.v11 :is(#guideRun,#guidePickOk,.gd-navb){position:relative;display:flex;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
@@ -2672,7 +2685,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.601';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.602';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10135,7 +10148,7 @@ document.addEventListener('input', e => { if(e.target.classList && e.target.clas
 // Liukuva valintapilleri (15.12.2026, Pekka): .seg-ind säilyy segmentin uudelleenpiirrossa (segClear poistaa vain
 // napit), joten se liukuu edellisestä valinnasta uuteen samalla jousella kuin välilehtien alleviivaus (SuniUI.placeTabInd).
 // Ensimmäinen sijoitus ja piilossa olleen segmentin sijoitus ilman animaatiota. Käytössä Guiden segmenteissä.
-function segClear(el){ for(const c of [...el.children]) if(!c.classList.contains('seg-ind')) c.remove(); }
+function segClear(el){ for(const c of [...el.children]) if(!c.classList.contains('seg-ind') && !c.classList.contains('lg-seglens')) c.remove(); }   // lg-seglens = lasilinssi (Dev, lib/aurora-glass.js)
 function segIndPlace(el){
   if(!el) return;
   let ind = el.querySelector('.seg-ind');

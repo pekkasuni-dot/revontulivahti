@@ -2356,7 +2356,8 @@ const STATES = {
     const hold = async (sel, name) => {
       const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, sel);
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
-      const lb = await lensBox(); if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
+      let lb = await lensBox();
+      for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
       await page.screenshot({path: page.__shot(name)});
       await page.mouse.up();
       await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail(name + ': linssi jäi'));
@@ -2381,7 +2382,61 @@ const STATES = {
     if(now !== want) fail('segmentin valinta ' + now + ' != ' + want);
     if(await page.evaluate(() => !!document.querySelector('.lg-seglens'))) fail('segmentin linssi jäi');
     await page.screenshot({path: page.__shot('segmentti-vapautettu')});
-    await page.click('#devNavRow'); await page.waitForTimeout(400);
+    // Kosketus kuten iPhonella (22.12. Pekka: valinta ei vaihtunut napautuksesta): valinta vaihtuu tasan kerran.
+    const cdp = await page.context().newCDPSession(page);
+    const touchTap = async (x, y, holdMs = 120, dx = 0) => {
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}); await page.waitForTimeout(holdMs);
+      if(dx){ for(let i = 1; i <= 8; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x + dx * i / 8, y}]}); await page.waitForTimeout(16); } }
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    };
+    for(const round of [1, 2]){
+      const tb = await page.evaluate(() => { const b = document.querySelector('#clockSeg button:not([aria-checked="true"])'), r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.textContent]; });
+      await touchTap(tb[0], tb[1]); await page.waitForTimeout(500);
+      const got = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
+      if(got !== tb[2]) fail('kosketus segmentti kierros ' + round + ': ' + got + ' != ' + tb[2]);
+    }
+    // Kytkin: napautus vaihtaa tasan kerran, lasi näkyy painettaessa, CSS palaa
+    await page.evaluate(() => setLmView('lmMain')); await page.waitForTimeout(400);
+    if(process.env.LG_DBG) console.log(await page.evaluate(() => [...document.querySelectorAll('#lmMain [role="switch"]')].map(e => e.outerHTML.slice(0, 120))));
+    const swSel = '#lmMain [role="switch"]:has(.sw-track)';
+    const swInfo = () => page.evaluate(s => { const e = document.querySelector(s), r = e.querySelector('.sw-track').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.getAttribute('aria-checked'), r.width, r.height]; }, swSel);
+    let si = await swInfo();
+    if(Math.round(si[3]) !== 63 || Math.round(si[4]) !== 28) fail('kytkimen koko ' + si[3] + 'x' + si[4]);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: si[0], y: si[1]}]}); await page.waitForTimeout(200);
+    const cv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && !!document.querySelector('.lg-act'); });
+    await page.screenshot({path: page.__shot('kytkin-painettu')});
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(150);
+    await page.screenshot({path: page.__shot('kytkin-liuku')});
+    await page.waitForTimeout(700);
+    if(!cv) fail('kytkimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+    let si2 = await swInfo();
+    if(si2[2] === si[2]) fail('kytkin ei vaihtunut napautuksesta');
+    if(await page.evaluate(() => !!document.querySelector('.lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('kytkimen lasi jäi');
+    // veto samaan suuntaan kuin nykyinen tila ei vaihda; veto vastakkaiseen vaihtaa
+    await touchTap(si2[0], si2[1], 80, si2[2] === 'true' ? 30 : -30); await page.waitForTimeout(800);
+    if((await swInfo())[2] !== si2[2]) fail('veto samaan suuntaan vaihtoi');
+    await touchTap(si2[0], si2[1], 80, si2[2] === 'true' ? -30 : 30); await page.waitForTimeout(800);
+    if((await swInfo())[2] === si2[2]) fail('veto ei vaihtanut');
+    await touchTap(si2[0], si2[1]); await page.waitForTimeout(800);   // takaisin alkuperäiseen
+    await page.click('#lmClose').catch(() => {}); await page.waitForTimeout(300);
+    // Liukusäädin (Guiden pilvisyysraja): lasi painettaessa, arvo ennallaan napautuksesta, lasi poistuu
+    await page.evaluate(() => { try { setProTestMode('guide'); guideOpen(); } catch(e){} }); await page.waitForTimeout(900);
+    const rg = await page.evaluate(() => { const e = $('guideCloud'); if(!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2, e.value] : null; });
+    if(rg){
+      await page.waitForTimeout(300);
+      const rb = await page.evaluate(() => { const e = $('guideCloud'), r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2, e.value]; });
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
+      if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));
+      const rcv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && $('guideCloud').classList.contains('lg-act'); });
+      await page.screenshot({path: page.__shot('saadin-painettu')});
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
+      if(!rcv) fail('säätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+      if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('säätimen lasi jäi');
+      await page.screenshot({path: page.__shot('saadin-vapautettu')});
+      await page.evaluate(() => { try { guideCloseSheet(); } catch(e){} }); await page.waitForTimeout(300);
+    } else console.log('lasinapit: Guide ei auki, säädintä ei testattu');
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
+    await page.click('#devNavRow'); await page.waitForTimeout(400); await page.waitForTimeout(400);
     const sw = await page.evaluate(() => [$('glassSwitch').hidden, $('glassSwitch').getAttribute('aria-checked')]);
     if(sw[0] || sw[1] !== 'true') fail('kytkin ' + JSON.stringify(sw));
     await page.evaluate(() => $('glassSwitch').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);

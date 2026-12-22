@@ -9,6 +9,7 @@
 //  - segmentti: palkki kasvaa hieman, valinta muuttuu palkkia korkeammaksi kirkkaaksi linssiksi, joka liukuu
 //    napautettuun kohtaan jo painalluksen aikana; liikkeessä reunassa värihajonta
 import { LiquidGlassEngine } from "liquid-glass-web-react";
+import { bindSwitch, bindRange } from "./gl-controls.js";
 
 const OPT = { strength: 0.16, chromaticAberration: 0.5, curvature: 0.45, depth: 8, splay: 0.6, glow: 0,
   edgeHighlight: 0.45, edgeWidth: 2, specular: 1.2, quality: 256, blur: 0 };
@@ -113,6 +114,18 @@ function bindPress(el, kind, cfg) {
 
 // Segmentti (.seg + .seg-ind): painettaessa valinta muuttuu linssiksi, joka liukuu napautettuun kohtaan;
 // vetämällä valinta vaihtuu napin click()-kutsulla (sovelluksen oma logiikka ennallaan).
+// Selaimen oma click (isTrusted) estetään hetken painalluksen jälkeen, kun valinta tehdään koodista.
+// Ikkunan capture-vaihe ajetaan ennen sovelluksen omia kuuntelijoita (myös dokumentin haptiikka).
+// Sovellus voi piirtää säätimen uudelleen (esim. tasovalikko), joten estetään myös saman kohdan click (talteen otettu alue).
+let blockEl = null, blockUntil = 0, blockRect = null;
+function blockClick(el) { blockEl = el; blockRect = el.getBoundingClientRect(); blockUntil = performance.now() + 700; }
+addEventListener("click", (e) => {
+  if (!e.isTrusted || !blockEl || performance.now() > blockUntil) return;
+  const r = blockRect, inRect = r && e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top - 12 && e.clientY <= r.bottom + 12;
+  if (blockEl.contains(e.target) || inRect) { e.stopImmediatePropagation(); e.preventDefault(); blockEl = null; }
+}, true);
+export { blockClick };
+
 function bindSeg(seg) {
   if (seg.dataset.lg) return; seg.dataset.lg = "1";
   let S = null;
@@ -164,9 +177,9 @@ function bindSeg(seg) {
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
-      const pressedBtn = e.target.closest && e.target.closest("button");
-      // napautus samaan nappiin: selaimen oma click hoitaa valinnan; veto toiseen: valitaan koodista
-      if (ev.type === "pointerup" && target && target !== sel && target !== pressedBtn) { S = target; setTimeout(() => { S && S.click(); S = null; }, 0); }
+      // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta; WebKit ei antanut omaa clickiä,
+      // kun segmentti muuttui painalluksen aikana). Selaimen oma click estetään, ettei valinta tule kahdesti.
+      if (ev.type === "pointerup") { blockClick(seg); if (target && target !== sel) { S = target; S.click(); S = null; } }
       stopK && stopK(); const f = k;
       stopK = tween(reduce() ? 1 : 260, EASE_OUT, (t) => { k = f * (1 - t); place(); }, () => { cancelAnimationFrame(raf); engine.destroy(); c.remove(); seg.classList.remove("lg-segpress"); seg.style.transform = ""; const ind = seg.querySelector(".seg-ind"); if (ind) ind.style.opacity = ""; });
     };
@@ -186,6 +199,9 @@ const BTN = [
 function scan(root) {
   for (const [sel, kind, cfg] of BTN) root.querySelectorAll(sel).forEach((el) => { if (el.dataset.lg) return; el.dataset.lg = kind; bindPress(el, kind, cfg); });
   root.querySelectorAll(".seg").forEach(bindSeg);
+  // kytkimet ja liukusäätimet: WebGL-lasi (gl-controls.js); ei aikajanaa eikä Guiden kaksikahvaista säädintä
+  root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick); });
+  root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
   // kameroiden toistonappi (Kaikki kamerat, videokamerat): kolmio lasikiekossa, linssissä kuva tummennettuna
   root.querySelectorAll(".rv-cam-live").forEach((tile) => {
     if (tile.dataset.lg) return; const cta = tile.querySelector(".rv-cam-live-cta svg"); if (!cta) return; tile.dataset.lg = "play";

@@ -2677,7 +2677,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.612';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.613';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12128,7 +12128,7 @@ function guideAreaTap(pt, ll){
 /* Pilvisyys tunneittain napautetussa kohdassa (Pekka 22.12.2026, mallikuva kohta-kaavio-kapea.png): lippu, jossa kapeat palkit aikaikkunan
    tunneille (mallien mediaani, AuroraCore.guideAreaPointClouds), raja katkoviivana, rajan alittavat sinisinä, paras aika korostettuna.
    Otsikko = tiukin vyöhyke, jonka sisällä kohta on, muuten alue. */
-const GUIDE_PT = {barW: 6, step: 9, stepMax: 14, h: 48, axisW: 20, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
+const GUIDE_PT = {barW: 6, step: 8, stepMax: 8, h: 48, axisW: 20, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
 function guidePtFlagClear(){ if(guide && guide.ptFlag){ guide.ptFlag.remove(); guide.ptFlag = null; } }
 function guidePtFlag(lat, lon, c){
   guidePtFlagClear();
@@ -12161,17 +12161,17 @@ function guidePtFlag(lat, lon, c){
   el.className = 'rv-cloudflag gd-ptf';
   el.innerHTML = '<div class="cf-flag"><div class="gd-pt-head"><span>' + e(title) + '</span><button class="cf-close" type="button" aria-label="' + e(t('common.close')) + '">'
     + '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>'
-    + '<div class="gd-pt-body"><div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><div class="gd-pt-ch">' + chart(P.step) + '</div></div></div>'
+    + '<div class="gd-pt-body"><div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '<br>' + e(t('guide.pt.lim', {p: r.cloudMax})) + '</div><div class="gd-pt-ch">' + chart(P.step) + '</div></div></div>'
     + '<div class="cf-pole"><div class="cf-dot"></div></div>';
   el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.cf-close')){ haptic.impact(); guidePtFlagClear(); } });
   guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-left'}).setLngLat([lon, lat]).addTo(map);
   // Kaavio koko lipun levyiseksi (ei tyhjää reunoille): otsikkorivi määrää leveyden, palkkiväli venyy enintään stepMax
   const hw = el.querySelector('.gd-pt-head').scrollWidth, cw = X + n * P.step;
   if(hw > cw) el.querySelector('.gd-pt-ch').innerHTML = chart(Math.min(P.stepMax, (hw - X) / n));
-  // Oikean reunan nappisarakkeen kohdalla lippu kääntyy vasemmalle; yläreunan yli -> kartta siirtyy alas
+  // Oikean reunan nappisarakkeen kohdalla lippu kääntyy vasemmalle; logon/yläreunan päälle -> kartta siirtyy alas
   const cr = map.getContainer().getBoundingClientRect(), box = el.querySelector('.cf-flag'), b = box.getBoundingClientRect();
   if(b.right > cr.right - btnMetrics().size - 24){ el.classList.add('flip'); guide.ptFlag.remove(); guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-right'}).setLngLat([lon, lat]).addTo(map); }
-  const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + 8, b2 = box.getBoundingClientRect();
+  const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + btnMetrics().size + 8, b2 = box.getBoundingClientRect();
   if(b2.top < top) map.panBy([0, -(top - b2.top)], {duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300});
 }
 /* ── Napit, liukusäädin ja otsikkorivin eleet ── */

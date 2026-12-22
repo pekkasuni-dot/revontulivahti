@@ -184,7 +184,12 @@ addEventListener("click", (e) => {
 }, true);
 export { blockClick };
 
-// Vertailusivun mkSeg sellaisenaan (Pekka 22.12.: täsmälleen samat arvot): linssi = valinta + 18 px leveämpi ja palkkia
+// Segmentti Applen videon mukaan (Pekka 22.12. klo 23.19), mitattu 60 fps ruuduista (ura 647 x 139, pilleri 4 px sisennys,
+// linssi enimmillään pilleri + 0,35 x pilleriin korkeus leveyteen ja 1,45 x korkeus, tekstit 1,17 x, reunakaista 6,5 % puolileveydestä):
+// kasvu 200 ms paikallaan (ease-in-out), liike vasta irrotuksessa ~480 ms / segmentti (ease-in-out), kutistus 170 ms alkaa 55 %:ssa liikettä,
+// perillä jousto 0,93 (~80 ms) -> 1,02 (~0,29 s) -> 1.
+const SEG = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.065, growMs: 200, moveMs: 480, moveMin: 260, shrinkAt: 0.55, shrinkMs: 170, bounceA: 0.125, bz: 6.5, bw: 15, bounceMs: 600 };
+// (HISTORIA) Vertailusivun mkSeg sellaisenaan (Pekka 22.12.: täsmälleen samat arvot): linssi = valinta + 18 px leveämpi ja palkkia
 // 3 px korkeampi, liike jousella 700/52 (myös veto), kasvu 80 ms, kutistus 150 ms (napautus 170 ms viiveellä, veto 30 ms),
 // palkki kasvaa (+12 / +2 px), tekstit kirkastuvat, linssin tekstit suurenevat 8 %, liikkeessä värihajonta reunassa.
 function bindSeg(seg) {
@@ -197,14 +202,14 @@ function bindSeg(seg) {
     if (seg._lgDone) seg._lgDone(); else seg.style.transform = "";
     if (seg._lgHost) { seg._lgHost.remove(); seg._lgHost = null; }
     const sr = seg.getBoundingClientRect(), W = sr.width, H = sr.height, rr = sel.getBoundingClientRect();
-    const sw = rr.width, ph = rr.height, pad = 26, LW = 18, LH = H + 3 - ph, CW = sw + LW + 2 * pad, CH = H + 2 * pad;
+    const bs0 = opts(), maxW = Math.max(...bs0.map((b) => b.getBoundingClientRect().width)), sw = rr.width, ph = rr.height, pad = 26, LW = SEG.lw * ph, LH = SEG.lh * ph, CW = maxW + LW + 2 * pad, CH = Math.max(H, ph + LH) + 2 * pad;
     const bl = seg.clientLeft || 0, bt = seg.clientTop || 0, leftOf = (b) => b.getBoundingClientRect().left - sr.left;
     const c = document.createElement("div"); c.className = "lg-seglens";
-    c.style.cssText = `position:absolute;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;z-index:3;opacity:0`;
+    c.style.cssText = `position:absolute;top:${(H - CH) / 2}px;width:${CW}px;height:${CH}px;pointer-events:none;z-index:3;opacity:0`;
     const filtered = document.createElement("div");
     filtered.style.cssText = "position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 13%,#0B1630)";
     const copyWrap = document.createElement("div");
-    copyWrap.style.cssText = `position:absolute;top:${pad}px;width:${W}px;height:${H}px`;
+    copyWrap.style.cssText = `position:absolute;top:${(CH - H) / 2}px;width:${W}px;height:${H}px`;
     // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
     // (22.12. iPhone: kloonattujen nappien teksti ei näkynyt linssin läpi, vain sotkua alareunassa).
     const copy = document.createElement("div");
@@ -215,7 +220,9 @@ function bindSeg(seg) {
       for (const n of b.childNodes) { const m = n.cloneNode(true); if (m.nodeType === 1) { m.removeAttribute("id"); m.querySelectorAll("[id]").forEach((q) => q.removeAttribute("id")); } s.appendChild(m); }
       copy.appendChild(s);
     }
-    copyWrap.appendChild(copy); filtered.appendChild(copyWrap);
+    copyWrap.appendChild(copy);
+    const mkWrap = (cw) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;inset:0"; d.appendChild(cw); filtered.appendChild(d); return d; };
+    const mid = mkWrap(copyWrap), edL = mkWrap(copyWrap.cloneNode(true)), edR = mkWrap(copyWrap.cloneNode(true));
     const lrim = document.createElement("div"), disp = document.createElement("div"), defs = document.createElement("div"), shadow = document.createElement("div");
     shadow.style.cssText = "position:absolute;pointer-events:none";
     const DISP = "position:absolute;pointer-events:none;padding:2px;box-sizing:border-box;background:conic-gradient(from 200deg,#ff5a7a,#ffd36b,#7dffb0,#5cc8ff,#b48cff,#ff5a7a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(1px);";
@@ -228,58 +235,77 @@ function bindSeg(seg) {
     let engine = null;
     try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, chromaticAberration: 0, strength: 0, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
     const ind = seg.querySelector(".seg-ind");
-    let x = leftOf(sel), k = 0, stopK = null, target = sel, alive = true, lx0 = x, lt0 = performance.now(), vel = 0;
+    // Applen video (22.12. klo 23.19, Pekka: "täysin Applen videon mukaisesti"): pilleri vaihtaa leveyttä valinnan mukaan,
+    // linssi kasvaa painettaessa paikallaan, liikkuu vasta irrotuksessa, kutistuu perillä ja pilleri joustaa.
+    const lefts = bs.map((b) => leftOf(b)), widths = bs.map((b) => b.getBoundingClientRect().width);
+    const widthAt = (px) => { if (px <= lefts[0]) return widths[0]; for (let i = 0; i < lefts.length - 1; i++) if (px <= lefts[i + 1]) { const f = (px - lefts[i]) / Math.max(1, lefts[i + 1] - lefts[i]); return widths[i] + (widths[i + 1] - widths[i]) * f; } return widths[widths.length - 1]; };
+    let x = leftOf(sel), k = 0, sc = 1, stopK = null, stopMv = null, stopB = null, target = sel, alive = true, held = true, grown = false, shrinking = false;
     const place = () => {
       if (!alive) return;
-      { const now = performance.now(), dt = Math.max(1, now - lt0); vel = vel * 0.6 + 0.4 * Math.abs(x - lx0) / dt * 1000; lx0 = x; lt0 = now; }
-      // vihreä pilleri seuraa samaa jousta kuin linssi (vertailusivun pill), ei omaa CSS-jousta (22.12. Pekka: "pompsahtaa")
-      if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * 1.6)); ind.style.transition = "none"; ind.style.width = `${sw}px`; ind.style.transform = `translateX(${x - bl}px)`; }
-      const w = sw + LW * k, h = ph + LH * k, cx = Math.max(w / 2, Math.min(W - w / 2, x + sw / 2));
-      const ox = cx - CW / 2; c.style.left = `${ox}px`; copyWrap.style.left = `${-ox}px`;
-      const l = (CW - w) / 2, t = (CH - h) / 2;
+      const pw = widthAt(x);
+      // vihreä pilleri seuraa linssiä ja joustaa perillä (sc)
+      if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * 1.6)); ind.style.transition = "none"; ind.style.width = `${pw}px`; ind.style.transformOrigin = "50% 50%"; ind.style.transform = `translateX(${x - bl}px) scale(${sc})`; }
+      const w = pw + LW * k, h = ph + LH * k, cx = x + pw / 2, cy = CH / 2;
+      const ox = cx - CW / 2; c.style.left = `${ox}px`;
+      const l = (CW - w) / 2, t = (CH - h) / 2, a = w / 2, e = Math.min(a * SEG.edge, a), M = 1 + SEG.mag * k;
       c.style.clipPath = `inset(${t}px ${l}px round ${h / 2}px)`;
       const box = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;`;
       lrim.style.cssText = rimCss(k, false) + ";" + box;
-      disp.style.cssText = DISP + box + `opacity:${(Math.min(0.75, vel / 900) * Math.max(0, k)).toFixed(3)}`;
-      seg.style.transform = `scale(${1 + (12 / W) * k},${1 + (2 / H) * k})`;
-      host.style.transform = seg.style.transform;
       // tekstit kirkastuvat (valitun tumma teksti häviää vihreän pilleriin mukana)
       const base = `color-mix(in srgb,#A3AFCB ${Math.round(100 - 70 * Math.max(0, k))}%,#F4F7FF)`, q = Math.round(100 * Math.max(0, 1 - k * 1.6));
       for (const b of opts()) b.style.transition = "none", b.style.color = b.getAttribute("aria-checked") === "true" ? `color-mix(in srgb,#070E20 ${q}%,${base})` : base;
       c.style.opacity = String(Math.min(1, k * 2));
-      copy.style.transform = `scale(${1 + 0.15 * k})`; copy.style.transformOrigin = `${cx}px 50%`;
+      // keskellä suurennus M (Apple 1,17), reunoilla ohut kaista, johon linssin reunan ja suurennetun alueen väli puristuu
+      // (Applella reunalla puristuneet tekstinpalat: sisällä "Lib", reunassa kapea "r", ulkona "rary")
+      const sxe = e / Math.max(0.001, a - (a - e) / M);
+      for (const [wrap, cl, ox2, sx] of [[mid, `inset(0 ${l + e}px 0 ${l + e}px)`, cx, M], [edL, `inset(0 ${CW - l - e}px 0 ${l}px)`, cx - a, sxe], [edR, `inset(0 ${l}px 0 ${CW - l - e}px)`, cx + a, sxe]]) {
+        wrap.style.clipPath = cl; const cw = wrap.firstChild; cw.style.left = `${-ox}px`;
+        cw.style.transformOrigin = `${ox2}px ${cy - (CH - H) / 2}px`; cw.style.transform = `scale(${sx},${M})`;
+      }
       if (k > 0.01) { engine.setOptions({ width: Math.round(w), height: Math.round(h) }); engine.refresh(); }
     };
     const spr = mkSpring(() => x, (v) => { x = v; place(); }, 700, 52);
-    const done = () => { if (!alive) return; alive = false; seg._lgDone = null; spr.stop(); try { engine.destroy(); } catch (err) {} host.remove(); if (seg._lgHost === host) seg._lgHost = null; seg.classList.remove("lg-segpress"); seg.style.transform = "";
+    const done = () => { if (!alive) return; alive = false; seg._lgDone = null; spr.stop(); stopK && stopK(); stopMv && stopMv(); stopB && stopB(); try { engine.destroy(); } catch (err) {} host.remove(); if (seg._lgHost === host) seg._lgHost = null; seg.classList.remove("lg-segpress"); seg.style.transform = "";
       for (const b of opts()) { b.style.color = ""; b.style.transition = ""; }
       if (ind) { const s2 = opts().find((b) => b.getAttribute("aria-checked") === "true");
+        ind.style.transformOrigin = "";
         if (s2 && s2.offsetWidth) { ind.style.width = `${s2.offsetWidth}px`; ind.style.transform = `translateX(${s2.offsetLeft}px)`; }
         ind.style.opacity = ""; void ind.offsetWidth; ind.style.transition = ""; } };
     seg._lgDone = done;
-    const press = (on) => { const f = k, t = on ? 1 : 0; stopK && stopK(); stopK = tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (ee) => { k = f + (t - f) * ee; place(); }, on ? null : done); };
+    // perillä: pilleri painuu ~0,93:een ja palaa ~1,02:n kautta (Apple: ~95 ms pohjaan, ~0,35 s huippuun, ~0,6 s lepoon)
+    const bounce = () => { if (reduce()) return done(); stopB = tween(SEG.bounceMs, (u) => u, (u) => { const tt = u * SEG.bounceMs / 1000; sc = 1 - SEG.bounceA * Math.exp(-SEG.bz * tt) * Math.sin(SEG.bw * tt); place(); }, () => { sc = 1; place(); done(); }); };
+    const shrink = () => { if (shrinking) return; shrinking = true; stopK && stopK(); const f = k; stopK = tween(reduce() ? 1 : SEG.shrinkMs, (u) => u * u, (u) => { k = f * (1 - u); place(); }, () => { k = 0; place(); stopMv ? null : bounce(); }); };
+    const grow = () => { stopK && stopK(); const f = k; stopK = tween(reduce() ? 1 : SEG.growMs, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { k = f + (1 - f) * u; place(); }, () => { grown = true; if (!held) settle(); }); };
+    // liike kohteeseen: kesto etäisyyden mukaan (Apple: yksi segmentti ~0,48 s), ease-in-out; kutistus alkaa 55 %:ssa
+    let moveTo = null;
+    const settle = () => {
+      if (!alive || !grown) return; spr.stop();
+      const ti = bs.indexOf(target), to = ti >= 0 ? lefts[ti] : x, from = x, dist = Math.abs(to - from), unit = Math.max(1, Math.abs((lefts[1] ?? lefts[0] + 1) - lefts[0]));
+      if (dist < 0.5) { x = to; place(); shrink(); return; }
+      const dur = reduce() ? 1 : SEG.moveMin + (SEG.moveMs - SEG.moveMin) * Math.min(1, dist / unit);
+      moveTo = to; stopMv && stopMv();
+      stopMv = tween(dur, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { x = from + (to - from) * u; place(); if (u >= SEG.shrinkAt) shrink(); }, () => { stopMv = null; x = to; place(); if (k <= 0.001) bounce(); else shrink(); });
+    };
     const haptic = () => { const h = hap(); h && h.selection && h.selection(); };
     seg.classList.add("lg-segpress");
-    place(); press(true);
-    // Apple: napautettaessa toista valintaa linssi lähtee liukumaan sitä kohti jo painalluksen aikana
-    { const b = at(e.clientX); if (b && b !== target) { target = b; haptic(); spr.to(leftOf(b)); } }
-    const minX = leftOf(bs[0]), maxX = leftOf(bs[bs.length - 1]);
+    place(); grow();
+    { const b = at(e.clientX); if (b && b !== target) { target = b; haptic(); } }
+    const minX = lefts[0], maxX = lefts[lefts.length - 1];
     let moved = false; const px0 = e.clientX, s0 = x;
     const mv = (ev) => {
       if (ev.pointerId !== e.pointerId) return; const d = ev.clientX - px0;
       if (!moved && Math.abs(d) < 4) return; moved = true;
       let n = s0 + d; if (n < minX) n = minX - rubber(minX - n, 10); else if (n > maxX) n = maxX + rubber(n - maxX, 10);
       spr.to(n);
-      const b = at(sr.left + n + sw / 2); if (b && b !== target) { target = b; haptic(); }
+      const b = at(sr.left + n + widthAt(n) / 2); if (b && b !== target) { target = b; haptic(); }
     };
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       if (!moved && ev.type === "pointerup") { const b = at(ev.clientX); if (b && b !== target) { target = b; haptic(); } }
-      if (target && target.isConnected) spr.to(leftOf(target));
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta); selaimen oma click estetään.
       if (ev.type === "pointerup") { blockClick(seg); if (target && target !== sel) target.click(); }
-      setTimeout(() => press(false), moved ? 30 : 170);
+      held = false; settle();
     };
     addEventListener("pointermove", mv, true); addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
   });

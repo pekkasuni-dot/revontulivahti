@@ -20,6 +20,7 @@ ODOTETUT = {
     "fetch-wind-harmonie.py": ["WIND"],
     "fetch-clouds-gfs.py": ["CLOUDS"],
     "fetch-wind-gfs.py": ["WIND"],
+    "fetch-clouds-median.py": ["CLOUDS"],   # mallien mediaani (päätös 179)
 }
 
 

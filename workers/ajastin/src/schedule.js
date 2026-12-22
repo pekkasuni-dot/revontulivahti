@@ -47,6 +47,7 @@ export const SCHEDULE = [
   {wf: 'wind-gfs.yml',           hours: [4, 10, 16, 22], minute: 0},
   {wf: 'wind-gfs.yml',           hours: [4, 10, 16, 22], minute: 30},
   {wf: 'pilvidata-edited.yml',   every: 60, offset: 25},                                      // FMI editoitu (IL), tunnin välein xx.25 (ainoa haku; xx.50 poistettu 25.11., päätös 86 kohta 3)
+  {wf: 'pilvidata-median.yml',   every: 60, offset: 45},                                      // mallien mediaani xx.45 (päätös 179): IL xx.25 julkaistu; ohittaa, jos lähdeajot samat
   {wf: 'ennustevertailu.yml',    every: 60, offset: 30},                                      // ennustevertailuloki xx.30 (2026-10-27, väliaikainen, MUISTIO-selvitykset.md)
   {wf: 'kpcal-loki.yml',         every: 60, offset: 30},                                      // kalibrointiloki xx.30 (vaihe 3, 2026-11-23: erotettu ennustevertailusta)
   // Päätös 125 (2026-12-06): FMI:n R-luku (päivittyy 5 min, 10 min ikkuna) talteen 10 min välein, VAIN kun jollain
@@ -59,7 +60,7 @@ export const SCHEDULE = [
 // käynnistystä tunnissa (tests/ajastin.test.mjs), pahimmassa tapauksessa = jokainen ajo julkaisee. Datatyönkulut
 // julkaisevat nyt vain uudesta ajosta ja kameratila vain tilan muuttuessa, joten todellinen määrä on pienempi.
 export const PAGES_PUBLISHERS = ['camera-status.yml', 'pilvidata-ecmwf.yml', 'wind-ecmwf.yml', 'ecmwf-7d.yml', 'pilvidata-harmonie.yml',
-  'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml', 'pilvidata-gfs.yml', 'wind-gfs.yml'];
+  'wind-harmonie.yml', 'pilvidata-icon_eu.yml', 'wind-icon_eu.yml', 'pilvidata-edited.yml', 'pilvidata-gfs.yml', 'wind-gfs.yml', 'pilvidata-median.yml'];
 // Päätös 86 (2026-11-23): 10 -> 13. Luku on käynnistysten pahin tapaus (klo 08 ja 20 UTC: kamerat 4, ECMWF 2, e7d 1,
 // HARMONIE 2, ICON-EU 2, IL 2); julkaisuja syntyy vain uusista ajoista (run_check), joten todellinen määrä on pienempi.
 // GitHub Pagesin pehmeä raja 10 rakennusta tunnissa voi pahimmillaan viivästää rakennusta näinä tunteina.

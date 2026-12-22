@@ -772,7 +772,7 @@
   .gd-navb{width:100%;justify-content:center;margin-top:10px}
   /* Pilvianalyysin taulukko (Pekka 18.12.2026, mallikuva taulukko-ehdotus-a): kaikki arvot samasta linjasta, nuoli ja kopiointi otsikon perässä,
      säämallit omina sisennettyinä riveinä otsikolla "Säämallit | Alueen keskiarvo", tasakorkeat rivit, Navigoi taulukon levyinen. */
-  .gd-atab th{width:46%;padding:0 10px 0 0}   /* 46 %: "Pilvisyys (mediaani)" yhdelle riville 390 px:n puhelimessa (Pekka 18.12.) */
+  .gd-atab th{width:46%;padding:0 10px 0 0;hyphens:manual;overflow-wrap:normal}   /* 46 %: "Pilvisyys (mediaani)" yhdelle riville 390 px:n puhelimessa (Pekka 18.12.) */
   .gd-atab td{padding:0}
   .gd-atab tr{height:40px}
   .gd-atab td:has(.gd-ico){display:table-cell}
@@ -2646,7 +2646,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.599';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.600';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10961,7 +10961,7 @@ function guideZoneLabelsDraw(){
   guideZoneLabelsClear();
   const r = guide.res, c = r && r.places && r.places[guide.sel];
   if(!map || !c || c.kind !== 'area' || !c.area.zones || !c.area.zones.length) return;
-  const a = c.area, items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly]}].concat(a.zones.map(z => ({p: z.lim, at: z.at, polys: z.polys})));
+  const a = c.area, items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly]}].concat(...a.zones.map(z => z.labs ? z.polys.map((pl, i) => ({p: z.lim, at: z.labs[i], polys: [pl]})) : [{p: z.lim, at: z.at, polys: z.polys}]));   // luku jokaiseen palaan (Pekka 22.12.)
   for(const it of items){
     if(!it.at) continue;
     const el = document.createElement('div');

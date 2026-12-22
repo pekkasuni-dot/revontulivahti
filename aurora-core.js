@@ -2568,7 +2568,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         for(const idx of pc){ const y = pmax.get(idx) <= thr ? 1 : 0; z[idx] = y; ones += y; }
         if(ones === pc.length){ lim = thr; continue; }
         if(!ones) break;
-        const zd = guideEdt(z, N, N), zp = [];
+        const zd = guideEdt(z, N, N), zp = [], zcs = [];
         let zk = 0, zat = null, zbest = -1;
         for(const zpoly of guidePolys(guideContours(z, N, N, 0.5))){
           const k2 = polyKm2(zpoly);
@@ -2577,19 +2577,25 @@ function guideAreasAnalyze(origin, o, now, src, iso){
           let deepest = -1, di = -1;
           for(const idx of zc){ const dd = Math.max(0, zd[idx] - 0.5) * cell; if(dd > deepest){ deepest = dd; di = idx; } }
           if(deepest < A.minWidthKm / 2) continue;
-          zp.push(zpoly.map(r => { const g = ll(r); g.push(g[0]); return g; })); zk += k2;
+          zp.push(zpoly.map(r => { const g = ll(r); g.push(g[0]); return g; })); zcs.push(zc); zk += k2;
           if(deepest > zbest){ zbest = deepest; zat = di; }
         }
         if(!zp.length) break;
         if(!outer) outer = z;
         zg.push(z); zdd.push(zd);
-        zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat});
+        zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat, cells: zcs});
       }
       // Luvun paikka: vyöhykkeen syvin kohta seuraavan (tiukemman) vyöhykkeen ulkopuolella, jotta luvut eivät osu päällekkäin.
       zones.forEach((zo, k) => {
         let at = zo.atIdx;
         if(zg[k + 1]){ let bd = -1; for(const idx of pc) if(zg[k][idx] === 1 && zg[k + 1][idx] !== 1 && zdd[k][idx] > bd){ bd = zdd[k][idx]; at = idx; } }
-        const q = toLL(at % N, Math.floor(at / N)); zo.at = {lat: +q.lat.toFixed(5), lon: +q.lon.toFixed(5)}; delete zo.atIdx;
+        const LL = i => { const q = toLL(i % N, Math.floor(i / N)); return {lat: +q.lat.toFixed(5), lon: +q.lon.toFixed(5)}; };
+        zo.at = LL(at);
+        // Pekka 22.12.: luku jokaiseen erilliseen palaan (labs[i] = polys[i]:n luvun paikka), syvin kohta tiukemman vyöhykkeen ulkopuolella
+        zo.labs = zo.cells.map(zc => { let bi = -1, bd = -1, fi = -1, fd = -1;
+          for(const idx of zc){ const dd = zdd[k][idx]; if(dd > fd){ fd = dd; fi = idx; } if((!zg[k + 1] || zg[k + 1][idx] !== 1) && dd > bd){ bd = dd; bi = idx; } }
+          return LL(bi >= 0 ? bi : fi); });
+        delete zo.atIdx; delete zo.cells;
       });
       // Alueen oman luvun paikka: syvin solmu ensimmäisen vyöhykkeen ulkopuolella (ei vyöhykkeitä -> alueen sisäpiste).
       let lab = tp;

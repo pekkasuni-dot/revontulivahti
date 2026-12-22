@@ -2675,7 +2675,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.624';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.625';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4038,7 +4038,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-area-line', 'guide-zone-line', 'guide-aroute-shadow', 'guide-aroute-casing', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-aroute-shadow', 'guide-area-casing', 'guide-aroute-casing', 'guide-area-line', 'guide-zone-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -11680,7 +11680,7 @@ const GUIDE_MODE_KEY = 'rv-guide-mode';
    erottuu vain reunasta (2,5 px, peittävä; muut 1,5 px, 70 %), reitti routeW px zoomeilla routeZ + tumma reunus casing + varjo. */
 const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: '#00c8ff', lineW: 1.5, lineWSel: 2.5, lineOpSel: 1,
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
-  lineOp: 0.7, route: '#00c8ff',
+  lineOp: 0.7, route: '#00c8ff', casingW: 2.5,   // alueen reunan tumma reunus kuten reitissä (Pekka 22.12.2026, mallikuva A)
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
   zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5,
   zoneHlFill: 0.16, zoneHlW: 3,   // kohdan lipun vyöhyke korostettuna (Pekka 22.12.2026): täyttöön lisää, reunaviiva paksumpi
@@ -12007,20 +12007,25 @@ function guideAreasLayers(){
   const zi = ['coalesce', ['get', 'z'], 1];
   map.addLayer({id: 'guide-zone-fill', type: 'fill', source: 'guide-areas', filter: k('zone'),
     paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['+', ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]], ['case', ['==', ['get', 'hl'], 1], S.zoneHlFill, 0]]])}});
-  map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
-    paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
-      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
-  map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
-    paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
-      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   /* Reitti (Pekka 21.12.2026, mallikuva): ohut sininen viiva tummalla reunuksella ja pehmeällä varjolla, leveys zoomin mukaan
      (kaukaa ohut, lähellä leveämpi, kuten kartan tiet). Linnuntie ohuempana ja himmeämpänä. */
   const lin = ['==', ['get', 'road'], 0], wz = (k0, k1) => ['interpolate', ['linear'], ['zoom'], S.routeZ[0], ['case', lin, k0 * 0.7, k0], S.routeZ[1], ['case', lin, k1 * 0.7, k1]];
   const rl = {'line-cap': 'round', 'line-join': 'round'}, W = S.routeW;
   map.addLayer({id: 'guide-aroute-shadow', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
     paint: {'line-color': '#000', 'line-opacity': ['case', lin, 0.2, 0.45], 'line-blur': 3, 'line-width': wz(W[0] + 4, W[1] + 5), 'line-translate': [0, 1]}});
+  /* Alueen reuna ja reitti yhtenä (Pekka 22.12.2026): ensin kaikki tummat reunukset (alue + reitti), sitten siniset viivat, joten reitin
+     reunus liittyy alueen reunukseen eikä piirry sinisen reunaviivan päälle. Reunukset peittäviä, jotta liitoskohta ei tummu. */
+  map.addLayer({id: 'guide-area-casing', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
+    paint: {'line-color': S.casing, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
+      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel + S.casingW, S.lineW + S.casingW]}});
   map.addLayer({id: 'guide-aroute-casing', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
-    paint: {'line-color': S.casing, 'line-opacity': ['case', lin, 0.35, 0.65], 'line-width': wz(W[0] + 2, W[1] + 2)}});
+    paint: {'line-color': S.casing, 'line-opacity': ['case', lin, 0.35, 1], 'line-width': wz(W[0] + 2, W[1] + 2)}});
+  map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
+    paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
+      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
+  map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
+    paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
+      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   map.addLayer({id: 'guide-aroute', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
     paint: {'line-color': S.route, 'line-opacity': ['case', lin, 0.6, 1], 'line-width': wz(W[0], W[1])}});
   reorderAllLayers();

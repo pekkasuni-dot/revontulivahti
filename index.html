@@ -417,22 +417,22 @@
   .rv-cam-pin{pointer-events:none;z-index:2;width:44px;height:48.4px}
   .rv-cam-pin svg{display:block;width:100%;height:100%;overflow:visible;transform-origin:50% 100%;
     filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.55))}
-  /* Pilvianalyysin kohdan lippu (Pekka 22.12.2026) */
-  .gd-ptf{display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;z-index:4}
-  .gd-pt-box{pointer-events:auto;margin-left:-1px;padding:8px 12px 6px;background:rgba(11,22,48,.94);border-radius:0 12px 12px 12px;color:var(--ink);
-    box-shadow:0 4px 14px rgba(0,0,0,.4);font-family:var(--font-sans);white-space:nowrap}
-  .gd-pt-head{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
-  .gd-pt-x{position:relative;width:22px;height:22px;flex:none;border-radius:50%;border:0;padding:0;background:var(--line);color:var(--ink);display:grid;place-items:center}
-  .gd-pt-x::after{content:'';position:absolute;inset:-11px}
-  .gd-pt-sub{font-size:11px;color:var(--ink-muted);margin:2px 0 8px}
+  /* Pilvianalyysin kohdan lippu (Pekka 22.12.2026): tavallisen lipun tanko, piste ja X; sisältönä otsikko ja kaavio */
+  .gd-ptf{z-index:4}
+  .gd-ptf .cf-flag{border-radius:0 calc(var(--cf-h) / 2) 10px 10px;font-family:var(--font-sans);color:var(--ink)}
+  .gd-pt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;height:var(--cf-h);padding-left:10px;font-size:12px;font-weight:600}
+  .gd-pt-body{padding:2px 10px 6px;border-top:1px solid rgba(255,255,255,.08)}
+  .gd-pt-sub{font-size:10.5px;color:var(--ink-muted);margin:2px 0 6px}
+  .gd-pt-ch{display:flex;justify-content:center}
   .gd-pt-h{font-size:9.5px;fill:var(--ink-muted);text-anchor:middle;font-variant-numeric:tabular-nums}
-  .gd-pt-h.on{fill:var(--ink)}
   .gd-pt-ax{font-size:9px;fill:var(--ink-muted);text-anchor:end;font-variant-numeric:tabular-nums}
   .gd-pt-ax.on{fill:var(--ink)}
   .gd-pt-lim{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.8}
-  .gd-pt-pole{width:2px;height:40px;background:rgba(11,22,48,.94)}
   .gd-ptf.flip{align-items:flex-end}
-  .gd-ptf.flip .gd-pt-box{margin-left:0;margin-right:-1px;border-radius:12px 0 12px 12px}
+  .gd-ptf.flip .cf-flag{margin-left:0;margin-right:calc(var(--cf-pole-w) / -2);border-radius:calc(var(--cf-h) / 2) 0 10px 10px}
+  .gd-ptf.flip .gd-pt-head{flex-direction:row-reverse;padding:0 10px 0 0}
+  .gd-ptf.flip .cf-dot{left:auto;right:0;transform:translate(50%,50%)}
+  .gd-ptf.flip .cf-pole::before{left:auto;right:0;transform:translateX(50%)}
   .rv-cloudflag{
     --cf-h:28px; --cf-bg:rgba(16,19,24,.92); --cf-close-bg:#3a3e45;
     --cf-pole-w:2px; --cf-pole-h:64px;
@@ -2677,7 +2677,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.611';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.612';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12128,7 +12128,7 @@ function guideAreaTap(pt, ll){
 /* Pilvisyys tunneittain napautetussa kohdassa (Pekka 22.12.2026, mallikuva kohta-kaavio-kapea.png): lippu, jossa kapeat palkit aikaikkunan
    tunneille (mallien mediaani, AuroraCore.guideAreaPointClouds), raja katkoviivana, rajan alittavat sinisinä, paras aika korostettuna.
    Otsikko = tiukin vyöhyke, jonka sisällä kohta on, muuten alue. */
-const GUIDE_PT = {barW: 6, step: 9, h: 48, axisW: 22, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
+const GUIDE_PT = {barW: 6, step: 9, stepMax: 14, h: 48, axisW: 20, labEvery: 3};   // palkit tiiviisti (Pekka 22.12.: kapea lippu), tunnit joka 3., asteikko vasemmalla
 function guidePtFlagClear(){ if(guide && guide.ptFlag){ guide.ptFlag.remove(); guide.ptFlag = null; } }
 function guidePtFlag(lat, lon, c){
   guidePtFlagClear();
@@ -12138,29 +12138,38 @@ function guidePtFlag(lat, lon, c){
   let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + lim + ' %';
   for(const z of (a.zones || []).slice().reverse())
     if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){ title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²'; break; }
-  const n = vals.length, bw = P.step, X = P.axisW, W = X + n * bw, H = P.h, ly = H - r.cloudMax / 100 * H;
+  const n = vals.length, X = P.axisW, H = P.h, ly = H - r.cloudMax / 100 * H;
   const bf = a.best.from.getTime(), bt = a.best.to.getTime();
-  let svg = '';
-  // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
-  for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
-  svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
-  vals.forEach((x, i) => {
-    const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
-    if(x.v != null){
-      const h = Math.max(P.barW, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
-      svg += '<rect x="' + (cx - P.barW / 2) + '" y="' + (H - h) + '" width="' + P.barW + '" height="' + h + '" rx="' + P.barW / 2 + '" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
-    }
-    if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
-  });
+  const chart = bw => {
+    const W = X + n * bw;
+    let svg = '';
+    // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
+    for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
+    svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
+    vals.forEach((x, i) => {
+      const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
+      if(x.v != null){
+        const h = Math.max(2, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
+        svg += '<rect x="' + (cx - P.barW / 2) + '" y="' + (H - h) + '" width="' + P.barW + '" height="' + h + '" rx="1" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';
+      }
+      if(new Date(x.t).getHours() % P.labEvery === 0) svg += '<text x="' + cx + '" y="' + (H + 13) + '" class="gd-pt-h">' + e(fmtDate(new Date(x.t), timeOpts({}))) + '</text>';
+    });
+    return '<svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible;display:block">' + svg + '</svg>';
+  };
+  // Tavallisen lipun tyyli (Pekka 22.12.): tanko, valkoinen piste, X kuten lipussa
   const el = document.createElement('div');
-  el.className = 'gd-ptf';
-  el.innerHTML = '<div class="gd-pt-box"><div class="gd-pt-head"><span>' + e(title) + '</span><button type="button" class="gd-pt-x" aria-label="' + e(t('common.close')) + '">'
-    + '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'
-    + '<div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><svg width="' + W + '" height="' + (H + 16) + '" style="overflow:visible">' + svg + '</svg></div><div class="gd-pt-pole"></div>';
-  el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.gd-pt-x')){ haptic.impact(); guidePtFlagClear(); } });
+  el.className = 'rv-cloudflag gd-ptf';
+  el.innerHTML = '<div class="cf-flag"><div class="gd-pt-head"><span>' + e(title) + '</span><button class="cf-close" type="button" aria-label="' + e(t('common.close')) + '">'
+    + '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div>'
+    + '<div class="gd-pt-body"><div class="gd-pt-sub">' + e(t('guide.pt.sub')) + '</div><div class="gd-pt-ch">' + chart(P.step) + '</div></div></div>'
+    + '<div class="cf-pole"><div class="cf-dot"></div></div>';
+  el.addEventListener('click', ev => { ev.stopPropagation(); if(ev.target.closest('.cf-close')){ haptic.impact(); guidePtFlagClear(); } });
   guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-left'}).setLngLat([lon, lat]).addTo(map);
+  // Kaavio koko lipun levyiseksi (ei tyhjää reunoille): otsikkorivi määrää leveyden, palkkiväli venyy enintään stepMax
+  const hw = el.querySelector('.gd-pt-head').scrollWidth, cw = X + n * P.step;
+  if(hw > cw) el.querySelector('.gd-pt-ch').innerHTML = chart(Math.min(P.stepMax, (hw - X) / n));
   // Oikean reunan nappisarakkeen kohdalla lippu kääntyy vasemmalle; yläreunan yli -> kartta siirtyy alas
-  const cr = map.getContainer().getBoundingClientRect(), box = el.querySelector('.gd-pt-box'), b = box.getBoundingClientRect();
+  const cr = map.getContainer().getBoundingClientRect(), box = el.querySelector('.cf-flag'), b = box.getBoundingClientRect();
   if(b.right > cr.right - btnMetrics().size - 24){ el.classList.add('flip'); guide.ptFlag.remove(); guide.ptFlag = new maplibregl.Marker({element: el, anchor: 'bottom-right'}).setLngLat([lon, lat]).addTo(map); }
   const top = cr.top + (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--btn-top')) || 60) + 8, b2 = box.getBoundingClientRect();
   if(b2.top < top) map.panBy([0, -(top - b2.top)], {duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300});

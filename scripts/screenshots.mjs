@@ -3441,7 +3441,7 @@ const STATES = {
     // Kohdan lippu (Pekka 22.12.2026): napautus alueella -> pilvisyys tunneittain, tiivis lippu
     const pf = await page.evaluate(async () => { const c = guide.res.places[guide.sel], z = c.area.zones[c.area.zones.length - 1], at = z.labs ? z.labs[0] : c.area.center;
       const p = map.project([at.lon, at.lat]); map.fire('click', {point: p, lngLat: map.unproject(p), originalEvent: {}}); await new Promise(ok => setTimeout(ok, 300));
-      const el = document.querySelector('.gd-ptf .gd-pt-box'); if(!el) return {none: true};
+      const el = document.querySelector('.gd-ptf .cf-flag'); if(!el) return {none: true};
       const b = el.getBoundingClientRect(); return {w: Math.round(b.width), bars: el.querySelectorAll('rect').length, title: el.querySelector('.gd-pt-head span').textContent}; });
     console.log('kohdan lippu', JSON.stringify(pf));
     if(pf.none || !pf.bars || pf.w > 260) fail('kohdan lippu ' + JSON.stringify(pf));

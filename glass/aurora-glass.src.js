@@ -782,6 +782,7 @@ const BTN = [
   ["#introSheetSkip,.ps-retry", "sec", { opts: () => ({ bg: "#14213F" }) }],
   // Tasovalikon pillerit ja säämallin pilleri (23.12. Pekka, vaihtoehto B): valittu = vihreä lasi (pri), muut huurrelasi (sec);
   // linssi napin omalla kulmasäteellä
+  ['.al-btn[data-alert="__sensReset"]', "sec", { opts: () => ({ bg: "#14213F" }) }],
   [".lm-pill,.nt-pill", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
     opts: (el) => ({ bg: "#14213F", fill: "#3DF2A0", r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }) }],
 ];
@@ -791,7 +792,7 @@ function scan(root) {
   root.querySelectorAll(".seg").forEach(bindSeg);
   // kytkimet: WebGL-lasi (gl-controls.js); liukusäätimet ja kaksikahvainen säädin: vertailusivun B-säädin; ei aikajanaa
   root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick); });
-  root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
+  root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range], #viewPanel input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
   root.querySelectorAll(".gd-dual").forEach(bindDual);
   // kameroiden toistonappi (Kaikki kamerat, videokamerat): kolmio lasikiekossa, linssissä kuva tummennettuna
   root.querySelectorAll(".rv-cam-live").forEach((tile) => {

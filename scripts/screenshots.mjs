@@ -2111,6 +2111,17 @@ const STATES = {
       if(/taso|aerial|lippu|tietoja/.test(left)) fail('Guide-ominaisuus jäi näkyviin Pro-tilassa: ' + left); }
     await ev(() => setProTestMode('guide')); await page.waitForTimeout(600);
     await open('avoin');
+    if(process.env.LG_GLASS){   // lasisäädin (23.12. Pekka): painettaessa linssi ja täyttö kuten Pilvianalyysissä
+      await page.waitForTimeout(800);
+      const r = await ev(() => { const b = $('vpAngle').getBoundingClientRect(); return {x: b.left + b.width * (+$('vpAngle').value / 12), y: b.top + b.height / 2, lg: $('vpAngle').dataset.lgrg}; });
+      if(!r.lg) fail('näkyvyystyökalun säädin ei ole lasisäädin');
+      await page.mouse.move(r.x, r.y); await page.mouse.down(); await page.waitForTimeout(350);
+      await page.mouse.move(r.x + 60, r.y, {steps: 8}); await page.waitForTimeout(300);
+      if(!await ev(() => !!document.querySelector('.lg-rng'))) fail('lasisäätimen linssi puuttuu');
+      await page.screenshot({path: page.__shot('lasisaadin')});
+      await page.mouse.up(); await page.waitForTimeout(700);
+      console.log('nakyvyys: lasisäädin ' + await ev(() => $('vpAngle').value + ' ' + $('vpAngleVal').textContent));
+    }
     console.log('nakyvyys: OK ' + JSON.stringify({worker: g.worker, perf: g.perf}));
   },
   // Kauppaversio: ei Guide-kytkintä, ei näkyvyystyökalua eikä ilmakuvaa, vaikka vanha valinta olisi tallessa; ei pyyntöjä MML-Workerille.
@@ -5511,7 +5522,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit') await ctx.addInitScript(() => {
+    if(state === 'lasinapit' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

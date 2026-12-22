@@ -2576,6 +2576,27 @@ const STATES = {
       r = await hold('#proSheetTry', 'pro-painettu');
       if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Pro ' + JSON.stringify(r));
     }
+    // Tasovalikon pillerit (23.12. Pekka, B): valittu vihreä lasi, muut huurrelasi; linssi kasvaa +15 px napin omalla kulmasäteellä
+    await page.evaluate(() => { try{ closeProSheet(); }catch(e){} document.querySelectorAll('#proSheet').forEach(e => e.hidden = true); });
+    await page.waitForTimeout(400); await page.evaluate(() => $('menuBtn').click()); await page.waitForTimeout(900);
+    await page.screenshot({path: page.__shot('tasot')});
+    const pillBg = await page.evaluate(() => { const e = document.querySelector('#lmMain .lm-pill.sel'); return e && getComputedStyle(e).backgroundImage; });
+    if(!pillBg || !/gradient/.test(pillBg)) fail('valittu pilleri ei lasia ' + pillBg);
+    for(const [sel, name] of [['#lmMain .lm-pills.grid .lm-pill:not(.sel):not(.dim)', 'pilleri-painettu'], ['#lmMain .lm-pill.sel', 'pilleri-valittu-painettu']]){
+      if(!await page.evaluate(s => !!document.querySelector(s)?.dataset.lg, sel)){ fail(name + ': ei lasinappi'); }
+      r = await hold(sel, name);
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(name + ' ' + JSON.stringify(r));
+      await page.waitForTimeout(500);
+    }
+    // säämallin pilleri (infoikkuna): huurrelasi, linssi kasvaa
+    await page.evaluate(() => { closeMenu(); }); await page.waitForTimeout(500);
+    await page.click('#infoBar'); await page.waitForTimeout(900);
+    if(!await page.evaluate(() => { const e = [...document.querySelectorAll('#info .nt-pill')].find(e => e.offsetParent); if(e) e.setAttribute('data-lgtest', '1'); return !!e; }))
+      console.log('lasinapit: säämallin pilleri piilossa, ei testattu');
+    else {
+      r = await hold('[data-lgtest]', 'saamalli-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('säämallin pilleri ' + JSON.stringify(r));
+    }
   },
   'paikka-kuvake-seg': async page => {
     const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };

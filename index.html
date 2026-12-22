@@ -736,6 +736,11 @@
   html.glass .pl-dlg-btns button{border-radius:999px;padding:0 20px}
   html.glass #placeDlgChoices button{border-radius:999px;padding:0 20px;text-align:center;border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)}
   html.glass :is(#introSheetSkip,.ps-retry){border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)}
+  /* Pillerit (23.12. Pekka, B): valittu täytettyä vihreää lasia, muut ja säämallin pilleri (Tänä yönä / 7 vrk) huurrelasia */
+  html.glass :is(.lm-pill,.nt-src-btn.nt-pill){border-color:transparent;background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.25)}
+  html.glass .lm-pill.sel{border-color:transparent;color:#0B1630;background:linear-gradient(180deg,#6af7b8,#3DF2A0 45%,#2fd88c);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px rgba(61,242,160,.35)}
+  html.glass .lm-pill.sel .lm-pill-sub{color:rgba(11,22,48,.7)}
+  html.glass .nt-src-btn.nt-pill:active{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06))}
   html.glass #placeDlgCancel{border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)}
   html.glass .rv-cam-live-cta svg{width:48px;height:48px;padding:9px;border:0;background:rgba(255,255,255,.12);
     -webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);
@@ -2745,7 +2750,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.639';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.640';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

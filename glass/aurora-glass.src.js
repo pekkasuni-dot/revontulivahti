@@ -109,20 +109,22 @@ function lens(el, kind, W0, H0, opts) {
   const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: W0, height: H0, edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
+  // Kulman säde: kapseli (h/2) tai napin oma säde skaalattuna (tasovalikon ruudukkopillerit 56 px / 22 px)
+  const RAD = (h) => opts.r ? Math.min(h / 2, opts.r * h / H0) : h / 2;
   let gx = 0.5, gy = 0.35;
   const set = (k) => {
     const kp = Math.max(0, k);
     src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
     const w = W0 * (1 + (GX - 1) * k), h = H0 * (1 + (GY - 1) * k), lx = (CW - w) / 2, ly = (CH - h) / 2;
-    c.style.clipPath = `inset(${ly}px ${lx}px round ${h / 2}px)`;
-    const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;`;
+    c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
+    const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
     const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : kind === "fab" ? `rgba(16,28,54,${(0.56 - 0.45 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
     const on = kind === "fab" && el.classList.contains("on");
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "inset 0 0 0 2px rgba(61,242,160,.95), " : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     rim.style.cssText = rimCss(k, kind === "pri") + ";" + box + (on ? "display:none" : "");
     if (icon) { icon.style.color = getComputedStyle(el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
-    engine.setOptions({ width: Math.round(w), height: Math.round(h), strength: (kind === "play" ? 7 : pill ? 8 * kp : 4 + 10 * kp) / Math.max(CW, CH) }); engine.refresh();
+    engine.setOptions({ width: Math.round(w), height: Math.round(h), radius: opts.r ? RAD(h) : "auto", strength: (kind === "play" ? 7 : pill ? 8 * kp : 4 + 10 * kp) / Math.max(CW, CH) }); engine.refresh();
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
   return { set, glint(x, y) { gx = x; gy = y; }, destroy() { stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
@@ -137,7 +139,7 @@ function bindPress(el, kind, cfg) {
     const r = el.getBoundingClientRect();
     const W0 = cfg.w ? cfg.w(el) : r.width, H0 = cfg.h ? cfg.h(el) : r.height;
     if (L) { stop && stop(); L.destroy(); L = null; }
-    try { L = lens(el, kind, W0, H0, cfg.opts ? cfg.opts(el) : {}); } catch (err) { L = null; window.__lgErr = String(err && err.stack || err); return; }
+    try { L = lens(el, cfg.kind ? cfg.kind(el) : kind, W0, H0, cfg.opts ? cfg.opts(el) : {}); } catch (err) { L = null; window.__lgErr = String(err && err.stack || err); return; }
     el.classList.add("lg-pressed");
     const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0); g();
     const f = k; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); });
@@ -778,6 +780,10 @@ const BTN = [
   // Pro-ikkuna, Pro-näkymä ja opastus (23.12. Pekka): pääkapseli täytettynä, toissijaiset kevyenä kapselina; Palauta ostot ja linkit jäävät tekstiksi
   ["#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow", "pri", { opts: (el) => ({ bg: "#14213F", fill: getComputedStyle(el).backgroundColor }) }],
   ["#introSheetSkip,.ps-retry", "sec", { opts: () => ({ bg: "#14213F" }) }],
+  // Tasovalikon pillerit ja säämallin pilleri (23.12. Pekka, vaihtoehto B): valittu = vihreä lasi (pri), muut huurrelasi (sec);
+  // linssi napin omalla kulmasäteellä
+  [".lm-pill,.nt-pill", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
+    opts: (el) => ({ bg: "#14213F", fill: "#3DF2A0", r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }) }],
 ];
 
 function scan(root) {

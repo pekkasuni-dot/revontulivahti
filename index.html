@@ -2674,7 +2674,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.622';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.623';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11857,7 +11857,7 @@ function guideAreasHTML(r){
         + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideAreaDetailHTML(c) : '') + '</div></div>';
     });
   }
-  return h + '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + '<br>' + escHtml(t(!r.iso ? 'guide.area.noteEst' : r.est ? 'guide.area.noteIso' : 'guide.area.noteRoute')) + '</p>'
+  return h + '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + (!r.iso ? '<br>' + escHtml(t('guide.area.noteEst')) : '') + '</p>'   // ajoaikalause pois (Pekka 22.12.2026), vain varapolun varoitus jää
     + '<p class="gd-note">' + escHtml(t('guide.area.stats', {n: r.models, c: fmtNum(r.cellKm, 1), s: fmtNum(guide.ms / 1000, 1)})) + '</p>'
     + (DEV_TOOLS && r.routeErr && r.routeErr.length ? '<p class="gd-note">Reittivirhe (Dev): ' + escHtml(r.routeErr.join('; ')) + '</p>' : '');   // testinäkymä, ei käännetä
 }

@@ -266,8 +266,6 @@ const I18N = {
     'guide.area.here': 'Olet alueella',
     'guide.area.none': "Valitulle ajalle ei löytynyt aluetta, jolla säämallien mediaanipilvisyys on enintään {p} % vähintään {w} ajan. Aja analyysi uudelleen myöhemmin.",
     'guide.area.short': 'Aikaikkuna on lyhyempi kuin tarkkailuaika ({w}).',
-    'guide.area.noteIso': 'Ajoajat tietä pitkin reitityspalvelusta (yli 60 min arvioita). Reitti päättyy kohtaan, jossa tie tulee alueelle.',
-    'guide.area.noteRoute': 'Ajoajat tietä pitkin reitityspalvelusta. Reitti päättyy kohtaan, jossa tie tulee alueelle.',   // 18.12.2026: kaikki ajoajat reittiä pitkin (myös yli 60 min)
     'guide.area.routing': 'Haetaan ajoaikoja…',
     'guide.area.noteEst': 'Ajoajat ovat arvioita linnuntiestä (reitityspalvelu ei vastannut), joten alueen raja on suuntaa-antava.',
     'guide.area.stats': '{n} säämallia · hila {c} km · laskenta {s} s',
@@ -1151,8 +1149,6 @@ const I18N = {
     'guide.area.here': 'You are in the area',
     'guide.area.none': "No area was found for the selected time where the median cloud cover of the weather models is at most {p} % for at least {w}. Run the analysis again later.",
     'guide.area.short': 'The time window is shorter than the watching time ({w}).',
-    'guide.area.noteIso': 'Drive times along roads from the routing service (over 60 min are estimates). The route ends where the road enters the area.',
-    'guide.area.noteRoute': 'Drive times along roads from the routing service. The route ends where the road enters the area.',   // 18.12.2026: kaikki ajoajat reittiä pitkin (myös yli 60 min)
     'guide.area.routing': 'Fetching drive times…',
     'guide.area.noteEst': 'Drive times are estimates from straight-line distance (the routing service did not respond), so the area boundary is approximate.',
     'guide.area.stats': '{n} weather models · grid {c} km · computed in {s} s',
@@ -2036,8 +2032,6 @@ const I18N = {
     'guide.area.here': '你在该区域内',
     'guide.area.none': "在所选时间内未找到天气模型云量中位数不超过 {p}% 且持续至少 {w} 的区域。请稍后重新分析。",
     'guide.area.short': '时间窗口短于观测时长（{w}）。',
-    'guide.area.noteIso': '沿道路的驾车时间来自路线服务（超过 60 分钟为估算）。路线终点为道路进入区域之处。',
-    'guide.area.noteRoute': '沿道路的驾车时间来自路线服务。路线终点为道路进入区域之处。',   // 18.12.2026: kaikki ajoajat reittiä pitkin (myös yli 60 min)
     'guide.area.routing': '正在获取驾车时间…',
     'guide.area.noteEst': '驾车时间按直线距离估算（路线服务未响应），因此区域边界仅供参考。',
     'guide.area.stats': '{n} 个天气模型 · 网格 {c} 公里 · 计算 {s} 秒',
@@ -2921,8 +2915,6 @@ const I18N = {
     'guide.area.here': 'Estás en la zona',
     'guide.area.none': "No se encontró ninguna zona para el periodo elegido en la que la nubosidad mediana de los modelos meteorológicos sea como máximo {p} % durante al menos {w}. Vuelve a ejecutar el análisis más tarde.",
     'guide.area.short': 'La franja horaria es más corta que el tiempo de observación ({w}).',
-    'guide.area.noteIso': 'Tiempos de conducción por carretera del servicio de rutas (más de 60 min son estimaciones). La ruta termina donde la carretera entra en la zona.',
-    'guide.area.noteRoute': 'Tiempos de conducción por carretera del servicio de rutas. La ruta termina donde la carretera entra en la zona.',   // 18.12.2026: kaikki ajoajat reittiä pitkin (myös yli 60 min)
     'guide.area.routing': 'Obteniendo tiempos de conducción…',
     'guide.area.noteEst': 'Los tiempos de conducción son estimaciones en línea recta (el servicio de rutas no respondió), por lo que el límite de la zona es aproximado.',
     'guide.area.stats': '{n} modelos meteorológicos · cuadrícula {c} km · cálculo {s} s',
@@ -3806,8 +3798,6 @@ const I18N = {
     'guide.area.here': 'Vous êtes dans la zone',
     'guide.area.none': "Aucune zone trouvée pour la période choisie où la nébulosité médiane des modèles météo est d'au plus {p} % pendant au moins {w}. Relancez l'analyse plus tard.",
     'guide.area.short': "La plage horaire est plus courte que la durée d'observation ({w}).",
-    'guide.area.noteIso': "Temps de trajet par la route issus du service d'itinéraire (au-delà de 60 min, estimations). L'itinéraire se termine là où la route entre dans la zone.",
-    'guide.area.noteRoute': "Temps de trajet par la route issus du service d'itinéraire. L'itinéraire se termine là où la route entre dans la zone.",   // 18.12.2026: kaikki ajoajat reittiä pitkin (myös yli 60 min)
     'guide.area.routing': "Récupération des temps de trajet…",
     'guide.area.noteEst': "Les temps de trajet sont estimés à vol d'oiseau (le service d'itinéraire n'a pas répondu) : la limite de la zone est approximative.",
     'guide.area.stats': '{n} modèles météo · grille {c} km · calcul {s} s',

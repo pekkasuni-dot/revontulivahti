@@ -211,16 +211,15 @@ function bindSeg(seg) {
     // Linssin sisältö (tausta + tekstit) moottorin suotimen ULKOPUOLELLA (22.12. klo 23.32 iPhone: suotimen alla teksti katosi
     // ja linssiin jäi tumma suorakulmio; moottori ei taita segmentissä mitään, strength 0, joten suodinta ei tarvita sisällölle).
     const inner = document.createElement("div");
-    inner.style.cssText = "position:absolute;inset:0;overflow:hidden";
+    // Linssin täyttö tasainen uran sävy hieman vaaleampana (Apple: linssin sisällä ei näy uran reunoja; 22.12. klo 23.47 Pekka:
+    // läpi näkyvät uran ylä- ja alareuna (alla varjo) saivat linssin näyttämään vinolta / ei vaakatasossa)
+    inner.style.cssText = `position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 7%,${getComputedStyle(seg).backgroundColor})`;
     const copyWrap = document.createElement("div");
     copyWrap.style.cssText = `position:absolute;top:${(CH - H) / 2}px;width:${W}px;height:${H}px`;
     // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
     // (22.12. iPhone: kloonattujen nappien teksti ei näkynyt linssin läpi, vain sotkua alareunassa).
     const copy = document.createElement("div");
     copy.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
-    // Kirkas lasi kuten Applella (22.12. vertailukuva): linssin läpi näkyy ura (suurennettuna), uran ulkopuolella paneeli.
-    { const tr = document.createElement("div"), tb = getComputedStyle(seg).backgroundColor;
-      tr.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;border-radius:${H / 2}px;background:color-mix(in srgb,#F4F7FF 4%,${tb})`; copy.appendChild(tr); }
     for (const b of bs) {
       const br = b.getBoundingClientRect(), cs = getComputedStyle(b), s = document.createElement("span");
       s.style.cssText = `position:absolute;left:${br.left - sr.left}px;top:${br.top - sr.top}px;width:${br.width}px;height:${br.height}px;display:flex;align-items:center;justify-content:center;gap:${cs.columnGap === "normal" ? "0px" : cs.columnGap};font-family:${cs.fontFamily};font-size:${cs.fontSize};letter-spacing:${cs.letterSpacing};font-weight:600;color:#F4F7FF;white-space:nowrap;line-height:1`;

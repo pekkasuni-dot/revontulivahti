@@ -308,19 +308,18 @@ test('vyöhykkeet: ≤ puolet ja ≤ neljäsosa rajasta, vain jos 10 km:n ympyr�
   assert.deepEqual(near, [1, 2]);
 });
 
-test('Hyvä aika -alue (22.12.2026): ydin, joka kelpaa koko hyvän ajan; koko alue kelpaa -> same', () => {
+test('Aika-jakso koko alueella (22.12.2026): jakso jatkuu vain, kun raja täyttyy koko näkyvällä alueella', () => {
   const c = {lat: 66.5, lon: 26.4}, km = (lat, lon) => A.distKm(lat, lon, c.lat, c.lon);
   const hr = at => (new Date(at).getHours() + 24 - 12) % 24 + 12;
-  // sisäosa (alle 28 km) selkeä klo 20–24, reunarengas (28–40 km) vain klo 20–21
+  // sisäosa (alle 28 km) selkeä klo 20–24, reunarengas (28–40 km) vain klo 20–21 -> alue = 40 km, jakso vain paras tunti
   const f = (lat, lon, at) => { const d = km(lat, lon), h = hr(at); if(d < 28) return h >= 20 && h < 24 ? 15 : 100; if(d < 40) return h === 20 ? 0 : 100; return 100; };
   const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, src(f), null);
   const a = r.areas.find(x => km(x.center.lat, x.center.lon) < 30);
-  assert.ok(a && a.good, 'hyvä aika -alue');
-  assert.ok(!a.good.same && a.good.km2 < a.km2 && a.good.km2 > Math.PI * 20 * 20, 'ydin ' + a.good.km2 + ' / ' + a.km2);
-  assert.ok((a.clear.to - a.clear.from) / 60e3 >= 150);
-  assert.ok(a.good.cloud != null && a.good.cloud <= 20);
-  // koko alue selkeä koko ajan -> sama alue
+  assert.ok(a && a.clear, 'alue');
+  assert.equal(a.clear.from.getTime(), a.best.from.getTime());
+  assert.ok((a.clear.to - a.clear.from) / 60e3 <= 90, 'jakso ' + (a.clear.to - a.clear.from) / 60e3);
+  // koko alue selkeä 20–24 -> jakso vähintään 3 h
   const r2 = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, src((lat, lon, at) => km(lat, lon) < 36 && hr(at) >= 20 && hr(at) < 24 ? 5 : 100), null);
   const b = r2.areas.find(x => km(x.center.lat, x.center.lon) < 30);
-  assert.ok(b.good && b.good.same);
+  assert.ok(b && (b.clear.to - b.clear.from) / 60e3 >= 180, 'jakso 2');
 });

@@ -294,15 +294,16 @@ function bindSeg(seg) {
 // 22.12. ilta (Pekka, vierekkäiskuvat): täyttö linssissä kasvaa arvon mukana (0 % vähän, 100 % lähes koko linssi,
 // kuten ennen v1.613), pää pyöreä (ura oikeasti 6 px korkea, ei skaalattu -> ei suippoa kärkeä), ohut syaani reuna,
 // ei värihajontaa.
-const LENS_W = 2.3, LENS_H = 1.55, RNG_STR = 16, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1 };
+const LENS_PW = 44, LENS_PH = 32, RNG_STR = 22, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
   Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
   band.f.style.borderRadius = "3px";
   band.t.style.background = `rgba(42,58,94,${Math.max(0, 1 - 1.4 * k).toFixed(3)})`;
 }
-// täytön pää linssissä: arvo p (0..1) liu'uttaa päätä linssin vasemmasta reunasta oikeaan (pyöreä pää mahtuu)
-const lensFill = (cx, w, p) => cx + (p - 0.5) * Math.max(0, w - 14);
+// täytön pää linssissä: arvo p (0..1) liu'uttaa päätä reunataittuman sisäreunalta (9 px, 0 % = ei vihreää) 8 px keskikohdan
+// yli (100 %); ei pidemmälle, jottei oikean reunan taittuma ja reunasuikale poimi täyttöä (pystyviiva, mitattu 22.12.)
+const lensFill = (cx, w, p) => cx - w / 2 + 9 + p * (w / 2 - 1);
 let rangeKill = null;
 function bgCss(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor, m = c.match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; }
@@ -326,7 +327,7 @@ function bindRange(el) {
       t.appendChild(f); return { t, f };
     };
     const vis = mkTrack(6); host.appendChild(vis.t);
-    const bandH = Math.round(0.75 * H), CW = Math.ceil(tw * LENS_W) + 2 * pad, CH = H + 2 * pad;
+    const bandH = Math.round(0.75 * H), CW = LENS_PW + 2 * pad, CH = H + 2 * pad;
     const container = document.createElement("div");
     container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
     const filtered = document.createElement("div");
@@ -384,7 +385,7 @@ function bindRange(el) {
       const from = k, to = on ? 1 : 0; stopP && stopP();
       stopP = tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (ee) => {
         k = from + (to - from) * ee;
-        w = Math.round(tw * (1 + (LENS_W - 1) * k)); h = Math.round(th * (1 + (LENS_H - 1) * k));
+        w = Math.round(tw + (LENS_PW - tw) * k); h = Math.round(th + (LENS_PH - th) * k);
         engine.setOptions({ width: w, height: h }); place();
         puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
         container.style.opacity = String(Math.min(1, k * 2));
@@ -424,7 +425,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
     t.appendChild(f); return { t, f };
   };
   const vis = mkTrack(trackH); if (visible) host.appendChild(vis.t);
-  const CW = Math.ceil(tw * LENS_W) + 2 * pad, CH = H + 2 * pad;
+  const CW = LENS_PW + 2 * pad, CH = H + 2 * pad;
   const container = document.createElement("div");
   container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
   const filtered = document.createElement("div");
@@ -466,7 +467,7 @@ function pressAnimG(g, tw, th, on, cur, done) {
   const from = cur.k, to = on ? 1 : 0;
   return tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (e) => {
     const k = from + (to - from) * e; cur.k = k;
-    g.w = Math.round(tw * (1 + (LENS_W - 1) * k)); g.h = Math.round(th * (1 + (LENS_H - 1) * k));
+    g.w = Math.round(tw + (LENS_PW - tw) * k); g.h = Math.round(th + (LENS_PH - th) * k);
     g.engine.setOptions({ width: g.w, height: g.h }); g.clip(); g.pos(); g.upd && g.upd();
     g.puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
     g.container.style.opacity = String(Math.min(1, k * 2));

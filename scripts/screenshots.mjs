@@ -2498,6 +2498,18 @@ const STATES = {
         await page.screenshot({path: page.__shot('saadin-arvo-' + v)});
         await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(500);
       }
+      // LG_RNG_SWEEP=1: yksi painallus, sormi pykälä kerrallaan 0 -> 90 %, kuva säätimestä joka pykälästä (linssin mittojen tarkistus)
+      if(process.env.LG_RNG_SWEEP){
+        const g = await page.evaluate(() => { const e = $('guideCloud'); e.value = 0; e.dispatchEvent(new Event('input', {bubbles: true})); const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, +e.min, +e.max, +e.step || 1]; });
+        const px = v => g[0] + 11 + (v - g[4]) / (g[5] - g[4]) * (g[2] - 22), py = g[1] + g[3] / 2;
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: px(0), y: py}]}); await page.waitForTimeout(300);
+        for(let v = 0; v <= g[5]; v += +(process.env.LG_RNG_SWEEP_STEP || g[6])){
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: px(v), y: py}]}); await page.waitForTimeout(350);
+          await page.screenshot({path: page.__shot('pyyhkaisy-' + String(v).padStart(2, '0')), clip: {x: g[0] - 20, y: py - 30, width: g[2] + 40, height: 60}});
+          console.log('pyyhkaisy', v, JSON.stringify(await page.evaluate(([ox, oy]) => { const h = document.querySelector('.lg-rng'); if(!h) return null; const e = [...h.querySelectorAll('div')].find(d => d.style.boxShadow.includes('150, 220, 255')); const r = e.getBoundingClientRect(); return [r.left - ox, r.top - oy, r.width, r.height]; }, [g[0] - 20, py - 30])));
+        }
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
+      }
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
       await page.screenshot({path: page.__shot('saadin-painettu')});
       if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));

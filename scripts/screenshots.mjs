@@ -3440,6 +3440,15 @@ const STATES = {
     });
     if(zo.over || zo.zs >= 1) fail('luvut kauempaa ' + JSON.stringify(zo));
     await shot('vyohykkeet-kaukaa');
+    // Hyvin kaukaa (Pekka 22.12.): vain alueen oma raja, sisävyöhykkeet (täyttö, viiva, luku) piilossa, kunnes zoomataan lähemmäs
+    const zf = await page.evaluate(async () => {
+      map.jumpTo({zoom: map.getZoom() - 2}); await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync(); await new Promise(ok => setTimeout(ok, 600));
+      const z = map.getZoom(), f = map.getSource('guide-areas')._data.features.filter(x => x.properties.kind === 'zone');
+      return {z: +z.toFixed(2), mz: f.map(x => x.properties.mz), labs: [...document.querySelectorAll('.gd-zl:not(.gd-zoff) .gd-zlab')].map(e => e.textContent),
+        area: '≤ ' + (guide.res.places[0].area.lim != null ? guide.res.places[0].area.lim : guide.res.cloudMax) + ' %'};
+    });
+    if(zf.mz.some(m => !(m > zf.z)) || zf.labs.some(t => t !== zf.area)) fail('vyöhykkeet hyvin kaukaa ' + JSON.stringify(zf));
+    await shot('vyohykkeet-hyvin-kaukaa');
   },
   // Liukunapit (17.12.2026, versio 1.1): Info-ikkunan sijaintivalinta liukuu, Guiden segmentit yhtä kapeita kuin Info,
   // pilleri kohotettu kuten X, Analysoi lasinappina joka painuu kuten X, liukusäätimen täyttö. liukunapit-pois = rv-v11 '0' (1.0:n ilme).

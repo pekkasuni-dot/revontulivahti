@@ -322,7 +322,10 @@ function flarePath(l, w, h, yc, b, sg) {
   // olka: sirpin sisäreuna kaartuu janan reunaan kohtaan l + shoulder * w
   const ys = yc + (sg * b) / 2, a1 = a0 + (aM - a0) * 0.35, t1 = b * (FLARE.t1 + (FLARE.t0 - FLARE.t1) * Math.exp(-(a1 - a0) / FLARE.tk));
   const ix = cx - (R - t1) * Math.cos(a1), iy = yc + sg * (R - t1) * Math.sin(a1), k = Math.round(n * 0.35);
-  return `M${out.join(" L")} L${inn.slice(k).reverse().join(" L")} Q${P(ix, ys)} ${P(l + FLARE.shoulder * w, ys)} Z`;
+  // alareuna jatkuu janan keskiviivaan asti (päällekkäin janan kanssa): reunaviivalla kahden pehmennetyn reunan väliin jäi
+  // tumma rako (Pekka 22.12.)
+  const x0 = cx - R * Math.cos(a0) - 1;
+  return `M${out.join(" L")} L${inn.slice(k).reverse().join(" L")} Q${P(ix, ys)} ${P(l + FLARE.shoulder * w, ys)} L${P(l + FLARE.shoulder * w, yc)} L${P(x0, yc)} Z`;
 }
 function mkFlare(CW, CH) {
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");

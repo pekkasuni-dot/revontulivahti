@@ -2554,6 +2554,34 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       let a0 = bs, a1 = bs;
       while(a0 > 0 && starts[a0 - 1].s === starts[a0].s - step && fr(a0 - 1) >= A.clearFrac) a0--;
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;
+      /* Hyvä aika -alue (Pekka 22.12.2026, välilehti Hyvä aika): alueen solmut, jotka kelpaavat KOKO hyvän ajan (a0..a1) jokaisella
+         jaksolla -> pienempi mutta varma ydin, johon voi ajaa, vaikka saapuminen venyisi. Sama leveysraja kuin alueella; ei paloja -> null.
+         Luku = mallien mediaanipilvisyyden keskiarvo ytimen solmuissa koko hyvän ajan tunteina. */
+      let good = null;
+      if(a1 > a0){
+        const gw = new Float32Array(N * N).fill(-1);
+        let gOnes = 0;
+        for(const idx of pc){ let y = 1; for(let s = a0; s <= a1; s++) if(!ok[idx * ns + s]){ y = 0; break; } gw[idx] = y; gOnes += y; }
+        if(gOnes === pc.length) good = {same: true, polys: [geo], km2: Math.round(km2)};
+        else if(gOnes){
+          const gd = guideEdt(gw, N, N), gp = [];
+          let gk = 0;
+          for(const gpoly of guidePolys(guideContours(gw, N, N, 0.5))){
+            const k2 = polyKm2(gpoly);
+            if(k2 < minKm2) continue;
+            const gcs = cellsIn(gpoly, gw);
+            if(Math.max(0, ...gcs.map(idx => (gd[idx] - 0.5) * cell)) < A.minWidthKm / 2) continue;
+            gp.push(gpoly.map(r => { const g = ll(r); g.push(g[0]); return g; })); gk += k2;
+          }
+          if(gp.length) good = {polys: gp, km2: Math.round(gk)};
+        }
+        if(good){
+          const gset = good.same ? pc : pc.filter(idx => gw[idx] === 1);
+          let gs = 0, gc = 0;
+          for(const idx of gset) for(let h = starts[a0].j0; h <= starts[a1].j1; h++){ const x = med[idx * T + h]; if(!Number.isNaN(x)){ gs += x; gc++; } }
+          good.cloud = gc ? gs / gc : null;
+        }
+      }
       /* Vyöhykkeet (Pekka 22.12.2026): alueen sisällä osat, joissa mallien mediaanipilvisyys on koko parhaan jakson ajan enintään
          zoneFrac × raja. Vyöhyke vain, jos siihen mahtuu minWidthKm-ympyrä (kuten alueeseen); pieni alue jää yhdeksi luokaksi. Jos koko
          alue mahtuu tiukempaan luokkaan, alueen luokka (lim) laskee eikä sisälle piirretä päällekkäistä viivaa. Luvut = vyöhykkeen yläraja. */
@@ -2601,7 +2629,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       let lab = tp;
       if(outer){ let bd = -1; for(const idx of pc) if(outer[idx] !== 1 && dep.get(idx) > bd){ bd = dep.get(idx); lab = toLL(idx % N, Math.floor(idx / N)); } }
       areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
-        km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, driveMin: Math.round(dMin), driveEst: dEst,
+        km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, good, driveMin: Math.round(dMin), driveEst: dEst,
         target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }
     return areas;

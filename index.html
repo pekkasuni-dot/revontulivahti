@@ -2673,7 +2673,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.619';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.620';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11481,15 +11481,7 @@ function guideSelect(i, o = {}){
     map.easeTo({center: [c.lon, c.lat], offset: [pad.left + (W - pad.left - pad.right) / 2 - W / 2, pad.top + (H - pad.top - pad.bottom) / 2 - H / 2],
       duration: fbReduceMotion() ? 0 : 500});
   }
-  if(r.mode === 'areas'){ guideAreaRoute(i); guideAreasDraw(); guideAreaTimeline(r.places[i]); }   // päätös 165: reitti valittuun alueeseen
-}
-// Pekka 22.12.2026: alueen valinta siirtää pääaikajanan alueen parhaan jakson tuntiin, jotta pilvitaso näyttää saman ajan kuin alue.
-function guideAreaTimeline(c){
-  const b = c && c.area && c.area.best;
-  if(!b) return;
-  const h = Math.round(((+b.from + +b.to) / 2 - Math.floor(Date.now() / 3600e3) * 3600e3) / 3600e3);
-  const max = +$('timeSlider').max, hh = Math.max(0, Math.min(max, h));
-  if(hh !== state.hour) setHour(hh);
+  if(r.mode === 'areas'){ guideAreaRoute(i); guideAreasDraw(); }   // päätös 165: reitti valittuun alueeseen
 }
 function guideStep(d){ if(!guideHasList()) return; const n = guide.sel + d; if(n < 0 || n >= guide.res.places.length) return; guideSelect(n); haptic.selection(); }
 

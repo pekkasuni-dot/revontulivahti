@@ -3601,6 +3601,16 @@ const STATES = {
     if(ord.some((x, k) => k && x < ord[k - 1])) fail('mallirivien järjestys ' + JSON.stringify(ord));
     console.log('johdonmukaisuus', JSON.stringify(cons));
     if(cons.med !== cons.want || cons.dup) fail('johdonmukaisuus ' + JSON.stringify(cons));
+    // Pekka 22.12.2026: numeroympyrä painuu kuten X (kasvaa), muualta rivistä painettaessa ei efektiä
+    const nb = await page.evaluate(() => { const n = document.querySelector('#guideReport .gd-rowh .gd-num.gd-cls-one'), r = n.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, rx: r.right + 60}; });
+    await page.mouse.move(nb.x, nb.y); await page.mouse.down(); await page.waitForTimeout(250);
+    const np = await page.evaluate(() => { const n = document.querySelector('#guideReport .gd-rowh .gd-num.gd-cls-one'); return {press: n.classList.contains('gb-press'), w: n.getBoundingClientRect().width}; });
+    await page.mouse.up(); await page.waitForTimeout(700);
+    await page.mouse.move(nb.rx, nb.y); await page.mouse.down(); await page.waitForTimeout(150);
+    const nr = await page.evaluate(() => document.querySelector('#guideReport .gd-rowh .gd-num.gd-cls-one').classList.contains('gb-press'));
+    await page.mouse.up(); await page.waitForTimeout(300);
+    console.log('numeronappi', JSON.stringify({w0: nb.w, ...np, row: nr}));
+    if(!np.press || np.w < nb.w * 1.2 || nr) fail('numeronappi ' + JSON.stringify({w0: nb.w, ...np, row: nr}));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
       const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));

@@ -915,21 +915,29 @@
   .gd-card.none .gd-big b{color:var(--ink)}
   .gd-big span{font-size:13px;line-height:1.3;color:var(--dim)}
   .gd-dir-alt h4{color:var(--info)}
-  .gd-cls-one{--mk:#00c8ff;--mk-ink:var(--night)}   /* sähkönsininen kuten alueet (GUIDE_AREA_STYLE), Pekka 18.12.2026 valitsi A; ennen --accent-dim + valkoinen */
+  .gd-cls-one{--mk:rgba(36,84,140,.9);--mk-ink:#fff}   /* B3 kohotettu lasi (Pekka 22.12.2026, korvasi sähkönsinisen #00c8ff): täyttö + X-napin valoreuna + sisähehku + varjo */
+  .gd-num.gd-cls-one{box-sizing:border-box;border:1.5px solid transparent;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box;
+    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35)}
+  /* Raportin numeroympyrä = rivin avausnappi (Pekka 22.12.2026): painettaessa sama lasiefekti kuin X (kasvu, sininen sävy, sormea seuraava
+     kiilto, installPress -> .gb-press). Rivin muu osa avaa/sulkee ilman efektiä. */
+  .gd-rowh .gd-num.gd-cls-one{transition:transform var(--press-out) var(--press-out-ease);-webkit-tap-highlight-color:transparent}
+  .gd-rowh .gd-num.gd-cls-one.gb-press{transform:scale(var(--press-scale));transition:transform var(--press-in) var(--press-in-ease);
+    background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),var(--press-glint),transparent 62%) padding-box,linear-gradient(var(--press-tint),var(--press-tint)) padding-box,
+      linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box}
+  @media (prefers-reduced-motion:reduce){.gd-rowh .gd-num.gd-cls-one{transition:none}}
   .gd-alt{--mk:#5CB8FF;--mk-ink:var(--night)}
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
   .gd-mk.gd-pre{opacity:0 !important;pointer-events:none}
   /* Nuppineula (Pekka 8.12.2026, korvasi ympyrän): kärki = paikan tarkka sijainti (Marker anchor bottom). --d = pään halkaisija. */
   .gd-mk{--d:28px;width:calc(var(--d) + 2px);height:calc(var(--d) * 1.24 + 1px);padding:0;border:0;background:none;color:var(--mk-ink);
-    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;opacity:.85;-webkit-tap-highlight-color:transparent;
-    filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+    font:700 13px var(--font-sans);font-variant-numeric:tabular-nums;cursor:pointer;-webkit-tap-highlight-color:transparent}   /* valitsematon ei himmeä (Pekka 22.12.) */
   .gd-mk::before{content:"";position:absolute;left:1px;top:1px;width:var(--d);height:var(--d);box-sizing:border-box;border-radius:50% 50% 50% 0;
-    transform:rotate(-45deg);background:var(--mk);border:2px solid var(--night)}
+    transform:rotate(-45deg);border:1.5px solid transparent;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box;
+    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35),0 0 10px rgba(92,184,255,.35)}
   .gd-mk span{position:relative;display:block;height:calc(var(--d) + 2px);line-height:calc(var(--d) + 2px);text-align:center}
   .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
-  .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
-  .gd-mk.sel::before{border-color:#F4F7FF}
+  .gd-mk.sel{--d:36px;font-size:16px;z-index:1}
   /* Vyöhykeluvut (Pekka 22.12.2026): pienenevät kauempaa (--zs), päällekkäiset piiloon, pompahdus kuten kamerakuvakkeet (easeOutBack 420 ms,
      piiloon 180 ms). Marker asettaa transformin uloimmalle elementille, joten skaalaus sisemmällä .gd-zlab. */
   .gd-zl{pointer-events:none}
@@ -941,9 +949,9 @@
   .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .3s cubic-bezier(.36,0,.66,-.56),opacity .3s ease-in}
   @media (prefers-reduced-motion:reduce){.gd-zlab,.gd-zl.gd-zoff .gd-zlab{transition:opacity .15s;transform:scale(var(--zs,1))}}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
-  .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
-  .gd-mk.gd-ctr::before{border-radius:50%;transform:none}
-  .gd-mk.gd-ctr.sel{--d:30px;font-size:14px;opacity:1}
+  .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px}
+  .gd-mk.gd-ctr::before{border-radius:50%;transform:none;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box}
+  .gd-mk.gd-ctr.sel{--d:30px;font-size:14px}
   .gd-mk .gd-own{position:absolute;right:-7px;top:-7px;filter:drop-shadow(0 0 1.5px #000)}
   .gd-origin{width:22px;height:22px;pointer-events:none}
   .gd-origin i{display:block;width:14px;height:14px;margin:4px;transform:rotate(45deg);background:var(--night);border:3px solid #F4F7FF;box-shadow:0 2px 6px rgba(0,0,0,.5);box-sizing:border-box;border-radius:2px}
@@ -2735,7 +2743,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.634';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.635';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4098,7 +4106,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-area-line', 'guide-zone-line', 'guide-aroute-shadow', 'guide-aroute-casing', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-aroute-shadow', 'guide-area-casing', 'guide-aroute-casing', 'guide-area-line', 'guide-zone-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -11722,6 +11730,7 @@ $('guideReport').addEventListener('click', e => {
   if(e.target.closest('.gd-card-h') && document.querySelector('#guideReport .gd-min')){ guideCardMinSet(!guide.cardMin); haptic.selection(); return; }   // otsikkorivi tai nuoli
   const b = e.target.closest('button[data-act]'), it = e.target.closest('.gd-item');
   if(!b || !it || !guide.res) return;
+  if(e.target.closest('.gd-num.gd-cls-one')) haptic.impact();   // numeroympyrä kuten X (22.12.2026)
   const list = it.dataset.list, i = +it.dataset.i, c = guide.res[list][i];
   if(!c) return;
   if(b.dataset.act === 'nav') return openDirections(c.lat, c.lon, guidePlaceName(c));
@@ -11759,7 +11768,7 @@ const GUIDE_MODE_KEY = 'rv-guide-mode';
    erottuu vain reunasta (2,5 px, peittävä; muut 1,5 px, 70 %), reitti routeW px zoomeilla routeZ + tumma reunus casing + varjo. */
 const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: '#00c8ff', lineW: 1.5, lineWSel: 2.5, lineOpSel: 1,
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
-  lineOp: 0.7, route: '#00c8ff',
+  lineOp: 0.7, route: '#00c8ff', casingW: 2.5,   // alueen reunan tumma reunus kuten reitissä (Pekka 22.12.2026, mallikuva A)
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
   zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5,
   zoneHlFill: 0.16, zoneHlW: 3,   // kohdan lipun vyöhyke korostettuna (Pekka 22.12.2026): täyttöön lisää, reunaviiva paksumpi
@@ -11937,7 +11946,7 @@ function guideAreasHTML(r){
         + '<div class="gd-det"' + (open ? '' : ' hidden') + '>' + (open ? guideAreaDetailHTML(c) : '') + '</div></div>';
     });
   }
-  return h + '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + '<br>' + escHtml(t(!r.iso ? 'guide.area.noteEst' : r.est ? 'guide.area.noteIso' : 'guide.area.noteRoute')) + '</p>'
+  return h + '<p class="gd-note">' + escHtml(t('guide.startLabel') + ': ' + guideStartText(r.origin)) + (!r.iso ? '<br>' + escHtml(t('guide.area.noteEst')) : '') + '</p>'   // ajoaikalause pois (Pekka 22.12.2026), vain varapolun varoitus jää
     + '<p class="gd-note">' + escHtml(t('guide.area.stats', {n: r.models, c: fmtNum(r.cellKm, 1), s: fmtNum(guide.ms / 1000, 1)})) + '</p>'
     + (DEV_TOOLS && r.routeErr && r.routeErr.length ? '<p class="gd-note">Reittivirhe (Dev): ' + escHtml(r.routeErr.join('; ')) + '</p>' : '');   // testinäkymä, ei käännetä
 }
@@ -12086,20 +12095,25 @@ function guideAreasLayers(){
   const zi = ['coalesce', ['get', 'z'], 1];
   map.addLayer({id: 'guide-zone-fill', type: 'fill', source: 'guide-areas', filter: k('zone'),
     paint: {'fill-color': S.fill, 'fill-opacity': guideZoneZoomOp(['*', a, ['+', ['case', ['==', zi, 1], S.zoneFill[0], S.zoneFill[1]], ['case', ['==', ['get', 'hl'], 1], S.zoneHlFill, 0]]])}});
-  map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
-    paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
-      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
-  map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
-    paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
-      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   /* Reitti (Pekka 21.12.2026, mallikuva): ohut sininen viiva tummalla reunuksella ja pehmeällä varjolla, leveys zoomin mukaan
      (kaukaa ohut, lähellä leveämpi, kuten kartan tiet). Linnuntie ohuempana ja himmeämpänä. */
   const lin = ['==', ['get', 'road'], 0], wz = (k0, k1) => ['interpolate', ['linear'], ['zoom'], S.routeZ[0], ['case', lin, k0 * 0.7, k0], S.routeZ[1], ['case', lin, k1 * 0.7, k1]];
   const rl = {'line-cap': 'round', 'line-join': 'round'}, W = S.routeW;
   map.addLayer({id: 'guide-aroute-shadow', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
     paint: {'line-color': '#000', 'line-opacity': ['case', lin, 0.2, 0.45], 'line-blur': 3, 'line-width': wz(W[0] + 4, W[1] + 5), 'line-translate': [0, 1]}});
+  /* Alueen reuna ja reitti yhtenä (Pekka 22.12.2026): ensin kaikki tummat reunukset (alue + reitti), sitten siniset viivat, joten reitin
+     reunus liittyy alueen reunukseen eikä piirry sinisen reunaviivan päälle. Reunukset peittäviä, jotta liitoskohta ei tummu. */
+  map.addLayer({id: 'guide-area-casing', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
+    paint: {'line-color': S.casing, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
+      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel + S.casingW, S.lineW + S.casingW]}});
   map.addLayer({id: 'guide-aroute-casing', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
-    paint: {'line-color': S.casing, 'line-opacity': ['case', lin, 0.35, 0.65], 'line-width': wz(W[0] + 2, W[1] + 2)}});
+    paint: {'line-color': S.casing, 'line-opacity': ['case', lin, 0.35, 1], 'line-width': wz(W[0] + 2, W[1] + 2)}});
+  map.addLayer({id: 'guide-area-line', type: 'line', source: 'guide-areas', filter: k('area'), layout: {'line-join': 'round'},
+    paint: {'line-color': S.line, 'line-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.lineOpSel, S.lineOp]],
+      'line-width': ['case', ['==', ['get', 'sel'], 1], S.lineWSel, S.lineW]}});
+  map.addLayer({id: 'guide-zone-line', type: 'line', source: 'guide-areas', filter: k('zone'), layout: {'line-join': 'round'},
+    paint: {'line-color': ['case', ['==', zi, 1], S.zoneLine[0], S.zoneLine[1]], 'line-opacity': guideZoneZoomOp(['*', a, ['case', ['==', zi, 1], S.zoneLineOp[0], S.zoneLineOp[1]]]),
+      'line-width': ['case', ['==', ['get', 'hl'], 1], S.zoneHlW, S.zoneLineW]}});
   map.addLayer({id: 'guide-aroute', type: 'line', source: 'guide-areas', filter: k('route'), layout: rl,
     paint: {'line-color': S.route, 'line-opacity': ['case', lin, 0.6, 1], 'line-width': wz(W[0], W[1])}});
   reorderAllLayers();
@@ -13660,7 +13674,7 @@ function gbLensStart(el){
 }
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
-  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
+  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb, .gd-rowh .gd-num.gd-cls-one',   // 22.12.2026: raportin numeroympyrä painuu kuten X (vain ympyrästä, ei muualta rivistä)   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
   onPress: el => { if(el.matches(GBTN.lensSel) && !document.documentElement.classList.contains('glass')) gbLensStart(el); },   // lasinapeilla oma linssi (lib/aurora-glass.js)
   onRelease: () => { gbLens = null; },
 });

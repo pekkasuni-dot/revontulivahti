@@ -207,7 +207,11 @@ function bindSeg(seg) {
     const c = document.createElement("div"); c.className = "lg-seglens";
     c.style.cssText = `position:absolute;top:${(H - CH) / 2}px;width:${CW}px;height:${CH}px;pointer-events:none;z-index:3;opacity:0`;
     const filtered = document.createElement("div");
-    filtered.style.cssText = "position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 13%,#0B1630)";
+    filtered.style.cssText = "position:absolute;inset:0;overflow:hidden";
+    // Linssin sisältö (tausta + tekstit) moottorin suotimen ULKOPUOLELLA (22.12. klo 23.32 iPhone: suotimen alla teksti katosi
+    // ja linssiin jäi tumma suorakulmio; moottori ei taita segmentissä mitään, strength 0, joten suodinta ei tarvita sisällölle).
+    const inner = document.createElement("div");
+    inner.style.cssText = "position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 13%,#0B1630)";
     const copyWrap = document.createElement("div");
     copyWrap.style.cssText = `position:absolute;top:${(CH - H) / 2}px;width:${W}px;height:${H}px`;
     // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
@@ -221,12 +225,12 @@ function bindSeg(seg) {
       copy.appendChild(s);
     }
     copyWrap.appendChild(copy);
-    const mkWrap = (cw) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;inset:0"; d.appendChild(cw); filtered.appendChild(d); return d; };
+    const mkWrap = (cw) => { const d = document.createElement("div"); d.style.cssText = "position:absolute;inset:0"; d.appendChild(cw); inner.appendChild(d); return d; };
     const mid = mkWrap(copyWrap), edL = mkWrap(copyWrap.cloneNode(true)), edR = mkWrap(copyWrap.cloneNode(true));
     const lrim = document.createElement("div"), disp = document.createElement("div"), defs = document.createElement("div"), shadow = document.createElement("div");
     shadow.style.cssText = "position:absolute;pointer-events:none";
     const DISP = "position:absolute;pointer-events:none;padding:2px;box-sizing:border-box;background:conic-gradient(from 200deg,#ff5a7a,#ffd36b,#7dffb0,#5cc8ff,#b48cff,#ff5a7a);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);filter:blur(1px);";
-    c.append(filtered, defs, shadow, lrim, disp);
+    c.append(inner, filtered, defs, shadow, lrim, disp);
     // Linssi koko näytön kerrokseen segmentin kohdalle (kuten säädin ja pikapalkki): 22.12. iPhone-video: ikkunan sisällä
     // (siirretty/skaalattu esivanhempi) linssi näytti tyhjän pillerin ilman tekstejä ja reunavalo siirtyi sivuun.
     const host = document.createElement("div"); host.className = "lg-seghost"; host.setAttribute("aria-hidden", "true");

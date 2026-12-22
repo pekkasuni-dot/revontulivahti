@@ -226,7 +226,7 @@ function bindSeg(seg) {
     host.style.cssText = `position:fixed;left:${sr.left}px;top:${sr.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
     host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
     let engine = null;
-    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, strength: 16 / CW, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
+    try { engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow }, { ...OPT, chromaticAberration: 0, strength: 16 / CW, width: Math.round(sw), height: Math.round(ph) }); engine.setPosition(0.5, 0.5); } catch (err) { host.remove(); seg._lgHost = null; return; }
     const ind = seg.querySelector(".seg-ind");
     let x = leftOf(sel), k = 0, stopK = null, target = sel, alive = true, lx0 = x, lt0 = performance.now(), vel = 0;
     const place = () => {
@@ -291,11 +291,18 @@ function bindSeg(seg) {
 // Applen liukusäädin (Pekan video 22.12., päätös: "Molemmat Applen mukaan"): nuppi painettaessa soikea linssi
 // (~1,5 : 1), linssin läpi täyttö samanpaksuisena ja päättyy todelliseen kohtaan, täyttämätön ura häviää linssin alla
 // (vain tausta), voimakkaampi taittuma reunoilla (täyttö taipuu reunaan).
-const LENS_W = 2.3, LENS_H = 1.55, RNG_STR = 16;
+// 22.12. ilta (Pekka, vierekkäiskuvat): täyttö linssissä kasvaa arvon mukana (0 % vähän, 100 % lähes koko linssi,
+// kuten ennen v1.613), pää pyöreä (ura oikeasti 6 px korkea, ei skaalattu -> ei suippoa kärkeä), ohut syaani reuna,
+// ei värihajontaa.
+const LENS_W = 2.3, LENS_H = 1.55, RNG_STR = 16, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1 };
+const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
-  band.t.style.transform = `scale(1, ${(6 / bandH).toFixed(3)})`;
+  Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
+  band.f.style.borderRadius = "3px";
   band.t.style.background = `rgba(42,58,94,${Math.max(0, 1 - 1.4 * k).toFixed(3)})`;
 }
+// täytön pää linssissä: arvo p (0..1) liu'uttaa päätä linssin vasemmasta reunasta oikeaan (pyöreä pää mahtuu)
+const lensFill = (cx, w, p) => cx + (p - 0.5) * Math.max(0, w - 14);
 let rangeKill = null;
 function bgCss(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor, m = c.match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; }
@@ -331,12 +338,13 @@ function bindRange(el) {
     shadow.style.cssText = "position:absolute;pointer-events:none";
     const rim = document.createElement("div");
     rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
-    container.append(filtered, rim, defs, shadow);
+    const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
+    container.append(filtered, rim, edge, defs, shadow);
     const puck = document.createElement("div");
     puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
     host.append(container, puck); document.body.appendChild(host);
     let engine;
-    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: RNG_STR / CW, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
+    try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: RNG_STR / CW, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
     catch (err) { host.remove(); window.__lgErr = String(err && err.stack || err); return; }
     let cx = 0, w = tw, h = th, k = 0, stopP = null, alive = true;
     let x = Math.max(0, Math.min(travel, ((Number(el.value) - mn) / ((mx - mn) || 1)) * travel)), idx = Math.round(x / sp);
@@ -345,7 +353,7 @@ function bindRange(el) {
       container.style.transform = `translateX(${ox}px)`; bandWrap.style.left = `${pad - ox}px`;
       const l = CW / 2 - w / 2;
       container.style.clipPath = `inset(${t}px ${CW - l - w}px ${CH - t - h}px ${l}px round ${h / 2}px)`;
-      Object.assign(rim.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${h / 2}px` });
+      for (const q of [rim, edge]) Object.assign(q.style, { left: `${l}px`, top: `${t}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${h / 2}px` });
     };
     // kuperan reunan heijastus: täyttö linssin reunassa näkyy terävänä vihreänä suikaleena
     const setRim = (fl, fr) => {
@@ -361,7 +369,7 @@ function bindRange(el) {
       puck.style.transform = `translateX(${x}px)`;
       vis.f.style.width = `${tw / 2 + x}px`;
       cx = tw / 2 + x; clip();
-      const br = cx;   // Apple: täyttö loppuu linssin keskelle (todellinen arvo)
+      const br = lensFill(cx, w, Math.max(0, Math.min(1, x / travel)));
       band.f.style.left = "0"; band.f.style.width = `${Math.max(0, br)}px`; band.f.style.opacity = br > 0.5 ? "1" : "0";
       setRim(0, Math.max(0, br));
       engine.refresh();
@@ -428,11 +436,12 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   shadow.style.cssText = "position:absolute;pointer-events:none";
   const rim = document.createElement("div");
   rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
-  container.append(filtered, rim, defs, shadow);
+  const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
+  container.append(filtered, rim, edge, defs, shadow);
   const puck = document.createElement("div");
   puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
   host.append(container, puck);
-  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, strength: RNG_STR / CW, width: tw, height: th });
+  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: RNG_STR / CW, width: tw, height: th });
   engine.setPosition(0.5, 0.5);
   const g = { engine, vis, band, bandH, puck, container, rim, W, H, pad, cx: 0, w: tw, h: th, upd: null,
     clip() {
@@ -440,7 +449,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
       container.style.transform = `translateX(${ox}px)`; bandWrap.style.left = `${g.pad - ox}px`;
       const l = CW / 2 - g.w / 2;
       container.style.clipPath = `inset(${t}px ${CW - l - g.w}px ${CH - t - g.h}px ${l}px round ${g.h / 2}px)`;
-      Object.assign(rim.style, { left: `${l}px`, top: `${t}px`, width: `${g.w}px`, height: `${g.h}px`, borderRadius: `${g.h / 2}px` });
+      for (const q of [rim, edge]) Object.assign(q.style, { left: `${l}px`, top: `${t}px`, width: `${g.w}px`, height: `${g.h}px`, borderRadius: `${g.h / 2}px` });
     },
     pos() { engine.refresh(); } };
   return g;
@@ -491,7 +500,7 @@ function bindDual(zone) {
         g.puck.style.transformOrigin = i === 0 ? "0% 50%" : "100% 50%";
         g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
-        const bl = c0, br = c1;   // Apple: täyttö todellisiin kohtiin
+        const bl = lensFill(c0, g.w, Math.max(0, Math.min(1, xs[0] / travel))), br = lensFill(c1, g.w, Math.max(0, Math.min(1, xs[1] / travel)));
         g.band.f.style.left = `${bl}px`; g.band.f.style.width = `${Math.max(0, br - bl)}px`;
         g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br); g.pos();
       });

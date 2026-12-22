@@ -706,7 +706,7 @@
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   html.v11 .seg{position:relative}
   /* LASINAPIT (testi), 22.12.2026 (Pekka): Kehittäjä > Lasinapit (testi) -> html.glass + lib/aurora-glass.js. Levossa huurrettu
-     maitolasi, painettaessa linssi (aurora-glass.js lisää .lg-lens / .lg-seglens ja luokan .lg-pressed). Mitat Applen videoista. Painallus myös napin vierestä (NEAR 14 px) ja varmistus clickistä. Reittiohjeiden sovellusvalinta lasikapseleina. Säätimen ja segmentin linssi Applen videon mitoin. */
+     maitolasi, painettaessa linssi (aurora-glass.js lisää .lg-lens / .lg-seglens ja luokan .lg-pressed). Mitat Applen videoista. Painallus myös napin vierestä (NEAR 14 px) ja varmistus clickistä. Reittiohjeiden sovellusvalinta lasikapseleina. Säätimen ja segmentin linssi Applen videon mitoin, täyttö linssissä arvon mukaan. */
   html.glass [data-lg]:not(.rv-cam-live){isolation:isolate;overflow:visible}
   html.glass .rv-cam-live[data-lg]{isolation:isolate}
   /* 22.12. Pekka: napautuksen jälkeen napin tausta palasi CSS-siirtymällä (0,5 s läpinäkyvä välähdys) -> lasinapeilla ei siirtymiä */
@@ -2722,7 +2722,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.613';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.614';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

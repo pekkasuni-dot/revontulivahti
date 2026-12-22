@@ -2390,6 +2390,8 @@ const STATES = {
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
     await page.screenshot({path: page.__shot('asetukset')});
     // segmentti: paina 12 h, linssi näkyy, vapautus vaihtaa valinnan
+    // LG_APPLE_TXT=1: samat tekstit kuin Applen videossa (vertailukuva, Pekka 22.12.)
+    if(process.env.LG_APPLE_TXT) await page.evaluate(() => { const b = document.querySelectorAll('#clockSeg button'); b[0].textContent = 'For You'; b[1].textContent = 'Library'; for(const x of b) Object.assign(x.style, {width: '96px', minWidth: '96px', flex: '0 0 96px'}); window.dispatchEvent(new Event('resize')); });
     const seg = '#clockSeg button:not([aria-checked="true"])';
     const want = await page.evaluate(s => document.querySelector(s).textContent, seg);
     const sb = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, seg);
@@ -2403,7 +2405,7 @@ const STATES = {
     await page.mouse.up();
     await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
     const now = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
-    if(now !== want) fail('segmentin valinta ' + now + ' != ' + want);
+    if(now !== want && !process.env.LG_APPLE_TXT) fail('segmentin valinta ' + now + ' != ' + want);
     if(await page.evaluate(() => !!document.querySelector('.lg-seglens'))) fail('segmentin linssi jäi');
     await page.screenshot({path: page.__shot('segmentti-vapautettu')});
     // Kosketus kuten iPhonella (22.12. Pekka: valinta ei vaihtunut napautuksesta): valinta vaihtuu tasan kerran.
@@ -2489,6 +2491,13 @@ const STATES = {
     if(rg){
       await page.waitForTimeout(300);
       const rb = await page.evaluate(() => { const e = $('guideCloud'), r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2, e.value]; });
+      // LG_RNG_SERIES=1: linssi eri arvoilla (täyttö linssissä kasvaa arvon mukana)
+      if(process.env.LG_RNG_SERIES) for(const v of [0, 20, 45, 70, 90]){
+        const pb = await page.evaluate(v => { const e = $('guideCloud'); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); const r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2]; }, v);
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: pb[0], y: pb[1]}]}); await page.waitForTimeout(250);
+        await page.screenshot({path: page.__shot('saadin-arvo-' + v)});
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(500);
+      }
       await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
       await page.screenshot({path: page.__shot('saadin-painettu')});
       if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));

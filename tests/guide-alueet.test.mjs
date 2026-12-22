@@ -323,3 +323,21 @@ test('Aika-jakso koko alueella (22.12.2026): jakso jatkuu vain, kun raja täytty
   const b = r2.areas.find(x => km(x.center.lat, x.center.lon) < 30);
   assert.ok(b && (b.clear.to - b.clear.from) / 60e3 >= 180, 'jakso 2');
 });
+
+test('huomisyö (Pekka 23.12.2026): sama kellonaikaväli vuorokautta myöhemmin, myös keskiyön jälkeen', () => {
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m).getTime();
+  const n0 = new Date(2026, 11, 23, 0, 30);   // ke klo 0.30: tämä yö = ti 22.12. 17–05 (kesken)
+  const t0 = A.guideWindow([17, 29], n0, ROV.lat, ROV.lon), t1 = A.guideWindow([17, 29], n0, ROV.lat, ROV.lon, 1);
+  assert.equal(t0.from.getTime(), n0.getTime()); assert.equal(t0.to.getTime(), at(23, 5));
+  assert.equal(t1.from.getTime(), at(23, 17)); assert.equal(t1.to.getTime(), at(24, 5)); assert.equal(t1.hours.length, 12);
+  // ilta 17–22 klo 0.30: tämän illan ikkuna on ohi -> tämä yö = ke 23.12., huomisyö = to 24.12.
+  assert.equal(A.guideWindow([17, 22], n0, ROV.lat, ROV.lon).from.getTime(), at(23, 17));
+  assert.equal(A.guideWindow([17, 22], n0, ROV.lat, ROV.lon, 1).from.getTime(), at(24, 17));
+  // päivällä klo 12: tämä yö alkaa 17, huomisyö seuraavana iltana kokonaisena
+  const n1 = new Date(2026, 11, 22, 12, 0);
+  assert.equal(A.guideWindow([17, 29], n1, ROV.lat, ROV.lon, 1).from.getTime(), at(23, 17));
+  // analyysi: tulos kertoo päivän, otsikon pimeä jakso huomisyöltä
+  const r = A.guideAreasAnalyze(ROV, opts({day: 1}), n0, src(() => 10));
+  assert.equal(r.day, 1); assert.equal(r.win.from.getTime(), at(23, 17));
+  assert.ok(r.head.dark && r.head.dark.from && r.head.dark.from.getTime() > at(23, 12));
+});

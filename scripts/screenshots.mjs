@@ -3405,6 +3405,12 @@ const STATES = {
       setPoint(c.lat, c.lng); r.zFlag = z(state.marker && state.marker.getElement()); clearPoint(); return r; });
     console.log('yksi lippu', JSON.stringify(one));
     if(!one.had || !one.ok || one.marker || !one.pt || !(one.zPt > one.mk) || !(one.zFlag > one.mk)) fail('yksi lippu ' + JSON.stringify(one));
+    // Pekka 23.12.2026: yövalinta Tänä yönä | Huomisyönä, päivä näkyy valinnoissa ja huomisyön aikaikkunassa
+    const ny = await page.evaluate(() => { const seg = $('guideNightSeg'), bs = [...seg.querySelectorAll('button')], v0 = $('guideWinVal').textContent;
+      bs[1].click(); const r = {n: bs.length, day: guide.o.day, checked: bs[1].getAttribute('aria-checked'), v0, v1: $('guideWinVal').textContent, lab: bs.map(b => b.textContent)};
+      [...seg.querySelectorAll('button')][0].click(); r.back = guide.o.day; return r; });
+    console.log('yövalinta', JSON.stringify(ny));
+    if(ny.n !== 2 || ny.day !== 1 || ny.checked !== 'true' || ny.back !== 0 || ny.v1 === ny.v0 || !ny.v1.endsWith(ny.v0) || !ny.lab.every(x => /\d/.test(x)) || ny.lab[0].slice(-7) === ny.lab[1].slice(-7)) fail('yövalinta ' + JSON.stringify(ny));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
       const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));

@@ -1,0 +1,139 @@
+name: Päivitä pilvidata (mallien mediaani)
+
+# Päätös 179 (22.12.2026, Pekka): viiden mallin mediaani pilvitasona (CLOUD_MODELS.median, aluksi vain Dev).
+# Ei hae säädataa: lukee JULKAISTUT mallit gh-pagesilta (scripts/fetch-clouds-median.py) ja laskee mediaanin
+# yhteiseen ruudukkoon 58–70,5° N, 4–35° E. Pääajastin (workers/ajastin) tunnin välein xx.45 (IL xx.25 + julkaisu);
+# --check ohittaa, jos yhdenkään mallin ajo ei ole vaihtunut julkaistun mediaanin jälkeen.
+on:
+  schedule:
+    # VARAJASTUS: ajaa vain, jos ajastin ei ole käynnistänyt työnkulkua 90 min sisällä (vahti).
+    - cron: '45 */6 * * *'   # varalla 6 h
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Laske ja julkaise, vaikka lähdeajot olisivat samat'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pilvidata-median
+  cancel-in-progress: false
+
+jobs:
+  vahti:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.v.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions/ajastin-vahti
+          persist-credentials: false
+      - id: v
+        uses: ./.github/actions/ajastin-vahti
+        with:
+          max-age-min: '90'
+
+  fetch:
+    needs: vahti
+    if: ${{ !cancelled() && needs.vahti.outputs.run != 'false' }}   # vahti ohitettu (ei schedule) tai epäonnistui -> ajetaan
+    runs-on: ubuntu-latest
+    # Aikaraja (KATSELMOINTI): jumittunut haku ei pysäytä päivityksiä tunneiksi.
+    timeout-minutes: 30
+    outputs:
+      data: ${{ steps.out.outputs.data }}
+    steps:
+      # Vain hakuun tarvittavat tiedostot (vaihe 3: ennen koko main ~10 Mt joka ajolla).
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # haku ei tarvitse tokenia (KATSELMOINTI 3.1)
+          sparse-checkout: |
+            scripts
+            requirements.txt
+          sparse-checkout-cone-mode: false
+          filter: blob:none   # vain sparse-tiedostojen sisältö (ilman tätä koko main ~10 Mt)
+
+      # Onko jonkin mallin ajo vaihtunut? Vain stdlib, ENNEN riippuvuuksia. false = lähdeajot samat kuin julkaistussa
+      # mediaanissa -> loput ohitetaan. Epävarma -> true. Käsiajo force -> ohitetaan.
+      - name: Uusi lähdeajo? (fetch-clouds-median.py --check)
+        id: check
+        if: ${{ !inputs.force }}
+        env:
+          FORCE: '0'
+        run: python3 scripts/fetch-clouds-median.py --check
+
+      # numpy + Pillow lukituista riippuvuuksista; pip-lataukset välimuistista (actions/setup-python cache).
+      - uses: actions/setup-python@v5
+        if: ${{ steps.check.outputs.new != 'false' }}
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Asenna Python-riippuvuudet
+        if: ${{ steps.check.outputs.new != 'false' }}
+        run: pip install --require-hashes -r requirements.txt   # lukitut versiot + tiivisteet (requirements.in)
+
+      - name: Laske mediaani
+        id: fetch
+        if: ${{ steps.check.outputs.new != 'false' }}
+        env:
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: python3 scripts/fetch-clouds-median.py
+
+      - name: Tallenna data artifactiksi (julkaistaan alla)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: clouds-median
+          path: |
+            data/clouds-median-meta.json
+            data/clouds-median-step*.json
+          retention-days: 1   # vain fetch -> publish -siirto saman ajon sisällä (2026-11-04)
+          if-no-files-found: ignore   # samat lähdeajot -> ei tiedostoja, ei julkaisua
+
+      # Publish käynnistyy VAIN, jos haku tuotti dataa (vaihe 3, 3.5). Ennen publish-job käynnistyi aina.
+      - name: Tuottiko haku dataa?
+        id: out
+        if: ${{ !cancelled() }}
+        run: |
+          if ls data/*.json >/dev/null 2>&1; then echo "data=true" >> "$GITHUB_OUTPUT"; else echo "data=false" >> "$GITHUB_OUTPUT"; echo "Ei uutta dataa - ei julkaisua."; fi
+
+  publish:
+    needs: fetch
+    # Julkaisu VAIN mainista (2026-10-23) ja vain, jos haku tuotti dataa (vaihe 3).
+    # concurrency-ryhmää gh-pages-publish ei enää käytetä (vaihe 3, 3.1): publish-pages julkaisee lease-ehdolla ja
+    # uusii itse, jos toinen julkaisu ehti väliin -> jonossa odottavia julkaisuja ei peruuteta hiljaa.
+    if: ${{ !cancelled() && needs.fetch.outputs.data == 'true' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      # Vain julkaisutoiminto; gh-pages ja main haetaan publish-pagesissa ilman tiedostosisältöä (blob:none).
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/actions
+          filter: blob:none
+          # Päätös 101 (29.11.2026): julkaisuskripti AINA mainin uusimmasta, ei ajon omasta commitista (ennen yhdistämistä
+          # alkanut ajo palautti vanhalla publish.sh:lla sovelluksen Pagesin juureen).
+          ref: main
+      - uses: actions/download-artifact@v4
+        with:
+          name: clouds-median
+          path: fetched
+      - uses: ./.github/actions/publish-pages
+        with:
+          # Varajakelu Cloudflare R2:een (päätös 106): virhe näkyy lokissa, ei kaada julkaisua.
+          r2-access-key-id: ${{ secrets.R2_ACCESS_KEY_ID }}
+          r2-secret-access-key: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          r2-endpoint: ${{ secrets.R2_ENDPOINT }}
+          label: 'Pilvidata mallien mediaani'
+          data-source-dir: fetched

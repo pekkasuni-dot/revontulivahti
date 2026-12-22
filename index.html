@@ -2674,7 +2674,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.621';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.622';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11935,7 +11935,8 @@ function guideAreaDetailHTML(c){
     if(mvs.length){
       const hid = open ? '' : ' hidden';
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
-      mvs.forEach((v, i) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
+      // Pekka 22.12.2026: mallit pienimmästä pilvisyydestä suurimpaan (selkein ylimpänä), puuttuvat viimeisinä
+      mvs.map((v, i) => ({v, i})).sort((x, y) => (x.v == null) - (y.v == null) || x.v - y.v || x.i - y.i).forEach(({v, i}) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
         + e(v == null ? NO_DATA() : t('guide.area.pct', {p: Math.round(v)})) + '</td></tr>'));
       // Pekka 22.12.2026: raportin luku = mallien mediaani kohdittain, sitten alueen keskiarvo; ei aina sama kuin yllä olevien mediaani
       if(a.cloud != null) R.push('<tr class="gd-models gd-msub gd-mmed"' + hid + '><th>' + e(t('guide.area.mvMed')) + '</th><td>' + e(t('guide.area.pct', {p: Math.round(a.cloud)})) + '</td></tr>');

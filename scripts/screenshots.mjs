@@ -3379,6 +3379,8 @@ const STATES = {
       const mm = d.querySelector('.gd-mmed td'), h0 = Math.floor(Date.now() / 3600e3) * 3600e3, mid = (+a.best.from + +a.best.to) / 2;
       const same = +a.clear.from === +a.best.from && +a.clear.to === +a.best.to, sub = (d.querySelector('.gd-sub') || {}).textContent || '';
       return {med: mm ? mm.textContent : null, want: a.cloud == null ? null : t('guide.area.pct', {p: Math.round(a.cloud)}), same, dup: same && sub.includes(fmtClock(a.best.from))}; });
+    const ord = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not(.gd-mmed) td')].map(x => parseFloat(x.textContent)).filter(Number.isFinite));
+    if(ord.some((x, k) => k && x < ord[k - 1])) fail('mallirivien järjestys ' + JSON.stringify(ord));
     console.log('johdonmukaisuus', JSON.stringify(cons));
     if(cons.med !== cons.want || cons.dup) fail('johdonmukaisuus ' + JSON.stringify(cons));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)

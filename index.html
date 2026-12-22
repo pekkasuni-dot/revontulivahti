@@ -718,6 +718,8 @@
   html.glass .lg-pressed{background:none !important;border-color:transparent !important;box-shadow:none !important}
   html.glass .lg-pressed::before,html.glass .lg-pressed::after{opacity:0}
   html.glass .lg-pressed > svg{position:relative;z-index:1}
+  html.glass :is(#guideRun,#guidePickOk,.gd-navb).gb-press{transform:none !important}   /* lasikapseli kasvaa linssinä (aurora-glass.js), ei CSS-skaalaa */
+  html.glass .lg-pressed > span{position:relative;z-index:1}
   html.glass .pl-dlg-btns button{border-radius:999px;padding:0 20px}
   html.glass #placeDlgCancel{border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 0 1px rgba(255,255,255,.12)}
   html.glass .rv-cam-live-cta svg{width:48px;height:48px;padding:9px;border:0;background:rgba(255,255,255,.12);
@@ -2708,7 +2710,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.607';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.608';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

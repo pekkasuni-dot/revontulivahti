@@ -2356,6 +2356,8 @@ const STATES = {
     const hold = async (sel, name) => {
       const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, sel);
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
+      const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
+      if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
       let lb = await lensBox();
       for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
       await page.screenshot({path: page.__shot(name)});
@@ -2377,11 +2379,11 @@ const STATES = {
     const want = await page.evaluate(s => document.querySelector(s).textContent, seg);
     const sb = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, seg);
     await page.mouse.move(sb[0], sb[1]); await page.mouse.down(); await page.waitForTimeout(300);
-    if(!await page.evaluate(() => !!document.querySelector('#clockSeg .lg-seglens'))) fail('segmentin linssi puuttuu');
-    if(process.env.LG_DBG) console.log(await page.evaluate(() => { const g = $('clockSeg'), c = g.querySelector('.lg-seglens'); return [JSON.stringify(g.getBoundingClientRect()), g.style.transform, c.style.cssText, JSON.stringify(c.getBoundingClientRect()), g.clientLeft, getComputedStyle(g).position]; }));
+    if(!await page.evaluate(() => !!document.querySelector('.lg-seghost .lg-seglens'))) fail('segmentin linssi puuttuu');
+    if(process.env.LG_DBG) console.log(await page.evaluate(() => { const g = $('clockSeg'), c = document.querySelector('.lg-seglens'); return [JSON.stringify(g.getBoundingClientRect()), g.style.transform, c.style.cssText, JSON.stringify(c.getBoundingClientRect()), g.clientLeft, getComputedStyle(g).position]; }));
     await page.screenshot({path: page.__shot('segmentti-painettu')});
     // linssin tekstit: yksi kopio jokaista valintaa kohti (22.12. iPhone: kloonatut napit eivät näkyneet linssin läpi)
-    const segCopy = await page.evaluate(() => { const c = document.querySelector('#clockSeg .lg-seglens'); return c ? [c.querySelectorAll('span').length, [...c.querySelectorAll('span')].map(e => e.textContent).join('|'), c.querySelectorAll('button').length] : null; });
+    const segCopy = await page.evaluate(() => { const c = document.querySelector('.lg-seghost .lg-seglens'); return c ? [c.querySelectorAll('span').length, [...c.querySelectorAll('span')].map(e => e.textContent).join('|'), c.querySelectorAll('button').length] : null; });
     if(!segCopy || segCopy[0] !== 2 || segCopy[2] !== 0) fail('segmentin linssin teksti ' + JSON.stringify(segCopy));
     await page.mouse.up();
     await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
@@ -2486,6 +2488,11 @@ const STATES = {
       if(dv[0] !== du[2] + 2 || dv[1] !== du[3]) fail('kaksoissäädin arvot ' + JSON.stringify([du, dv]));
       if(dv[2] || dv[3]) fail('kaksoissäätimen lasi jäi');
       await page.screenshot({path: page.__shot('kaksoissaadin-vapautettu')});
+      // Analysoi lasikapselina (22.12. Pekka)
+      await page.evaluate(() => $('guideRun').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);
+      if(await page.evaluate(() => $('guideRun').dataset.lg !== 'sec')) fail('Analysoi ei lasinappi');
+      r = await hold('#guideRun', 'analysoi-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Analysoi ' + JSON.stringify(r));
       await page.evaluate(() => { try { guideCloseSheet(); } catch(e){} }); await page.waitForTimeout(300);
     } else console.log('lasinapit: Guide ei auki, säädintä ei testattu');
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);

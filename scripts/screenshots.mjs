@@ -2376,6 +2376,13 @@ const STATES = {
       await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
       await page.mouse.up();
       await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi')); }
+    // click ilman omaa painallusta (iOS:n kosketus kauempana napista) näyttää efektin silti
+    { const ok = await page.evaluate(async () => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click();
+        await new Promise(r => setTimeout(r, 60)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });
+      if(!ok) fail('pelkkä click: ei efektiä');
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('click: linssi jäi'));
+      await page.evaluate(() => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click(); });
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('click 2: linssi jäi')); await page.waitForTimeout(300); }
     // alivalikko (Kamerat > Kaikki kamerat, Omat paikat > lista) lasitilassa
     await page.click('#camerasBtn'); await page.waitForTimeout(1500);
     await page.screenshot({path: page.__shot('alivalikko-kamerat')});

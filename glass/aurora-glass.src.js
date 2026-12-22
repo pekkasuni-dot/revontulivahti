@@ -121,6 +121,7 @@ function bindPress(el, kind, cfg) {
   let L = null, k = 0, stop = null;
   const down = (e) => {
     if (e.button > 0) return;
+    el._lgT = performance.now();
     const r = el.getBoundingClientRect();
     const W0 = cfg.w ? cfg.w(el) : r.width, H0 = cfg.h ? cfg.h(el) : r.height;
     if (L) { stop && stop(); L.destroy(); L = null; }
@@ -156,6 +157,13 @@ addEventListener("pointerdown", (e) => {
   const el = best; el._lgDown(e);
   const end = (ev) => { if (ev.pointerId !== e.pointerId) return; removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); el._lgUp(); };
   addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
+}, true);
+// Varmistus: jos nappi sai clickin ilman omaa painallusta (kosketus kauempana kuin NEAR), efekti näytetään clickistä.
+addEventListener("click", (e) => {
+  if (!document.documentElement.classList.contains("glass") || !e.target.closest) return;
+  const el = e.target.closest('[data-lg="fab"],[data-lg="x"]');
+  if (!el || !el._lgDown || (el._lgT && performance.now() - el._lgT < 800)) return;
+  el._lgDown({ button: 0, clientX: e.clientX, clientY: e.clientY }); setTimeout(() => el._lgUp && el._lgUp(), 130);
 }, true);
 
 // Segmentti (.seg + .seg-ind): painettaessa valinta muuttuu linssiksi, joka liukuu napautettuun kohtaan;

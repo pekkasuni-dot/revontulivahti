@@ -607,7 +607,8 @@ function bindDual(zone) {
     gs.forEach((g) => (g.upd = place));
     // arvo selaimen säätimeen ja sovelluksen omat input-käsittelijät (teksti, täyttö, naksahdus)
     const emit = (a, type) => { const v = String(mn + idx[a]); if (type === "input" && ins[a].value === v) return; ins[a].value = v; ins[a].dispatchEvent(new Event(type, { bubbles: true })); };
-    const gap = (a) => gs[a].w / 2 + tw / 2;
+    // vähimmäisväli yksi askel: kapealla säätimellä (askel < vedin) vetimet saavat limittyä, jotta 1 h ikkuna onnistuu (Pekka 22.12.)
+    const sep = Math.min(tw, sp), gap = (a) => Math.min(gs[a].w / 2 + tw / 2, sp);
     let act = 0, s0 = 0, hit = false, pend = false, grabbed = false;
     const drive = (raw) => {
       const a = act, o = 1 - a, lim = a === 0 ? xs[o] - gap(a) : xs[o] + gap(a);
@@ -621,7 +622,7 @@ function bindDual(zone) {
           const ex = Math.abs(raw - lim);
           touch = ex; t = a === 0 ? lim + rubber(ex, 4) : lim - rubber(ex, 4);
           hit = true;
-          const fit = a === 0 ? Math.min(i, Math.floor((xs[o] - tw) / sp + 1e-6)) : Math.max(i, Math.ceil((xs[o] + tw) / sp - 1e-6));
+          const fit = a === 0 ? Math.min(i, Math.floor((xs[o] - sep) / sp + 1e-6)) : Math.max(i, Math.ceil((xs[o] + sep) / sp - 1e-6));
           idx[a] = Math.max(0, Math.min(n, fit));
         } else { idx[a] = i; hit = false; }
       }
@@ -648,7 +649,7 @@ function bindDual(zone) {
       if (!grabbed) { finish(); return; }
       const a = act, o = 1 - a;
       let i = idx[a];
-      while (a === 0 ? i * sp > xs[o] - tw : i * sp < xs[o] + tw) i += a === 0 ? -1 : 1;
+      while (a === 0 ? i * sp > xs[o] - sep + 1e-6 : i * sp < xs[o] + sep - 1e-6) i += a === 0 ? -1 : 1;
       idx[a] = Math.max(0, Math.min(n, i));
       emit(a, "input"); emit(a, "change");
       // sovellus voi rajata arvon: lopuksi selaimen säätimen todellinen arvo

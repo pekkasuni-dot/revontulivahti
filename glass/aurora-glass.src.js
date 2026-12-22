@@ -188,7 +188,7 @@ export { blockClick };
 // linssi enimmillään pilleri + 0,35 x pilleriin korkeus leveyteen ja 1,45 x korkeus, tekstit 1,17 x, reunakaista 6,5 % puolileveydestä):
 // kasvu 200 ms paikallaan (ease-in-out), liike vasta irrotuksessa ~480 ms / segmentti (ease-in-out), kutistus 170 ms alkaa 55 %:ssa liikettä,
 // perillä jousto 0,93 (~80 ms) -> 1,02 (~0,29 s) -> 1.
-const SEG = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.065, growMs: 200, moveMs: 480, moveMin: 260, shrinkAt: 0.55, shrinkMs: 170, bounceA: 0.125, bz: 6.5, bw: 15, bounceMs: 600 };
+const SEG = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.09, moveDelay: 60, fadeK: 6, shadow: "0 6px 18px rgba(0,0,0,.32),0 2px 5px rgba(0,0,0,.18)", growMs: 200, moveMs: 480, moveMin: 260, shrinkAt: 0.55, shrinkMs: 170, bounceA: 0.125, bz: 6.5, bw: 15, bounceMs: 600 };
 // (HISTORIA) Vertailusivun mkSeg sellaisenaan (Pekka 22.12.: täsmälleen samat arvot): linssi = valinta + 18 px leveämpi ja palkkia
 // 3 px korkeampi, liike jousella 700/52 (myös veto), kasvu 80 ms, kutistus 150 ms (napautus 170 ms viiveellä, veto 30 ms),
 // palkki kasvaa (+12 / +2 px), tekstit kirkastuvat, linssin tekstit suurenevat 8 %, liikkeessä värihajonta reunassa.
@@ -211,13 +211,16 @@ function bindSeg(seg) {
     // Linssin sisältö (tausta + tekstit) moottorin suotimen ULKOPUOLELLA (22.12. klo 23.32 iPhone: suotimen alla teksti katosi
     // ja linssiin jäi tumma suorakulmio; moottori ei taita segmentissä mitään, strength 0, joten suodinta ei tarvita sisällölle).
     const inner = document.createElement("div");
-    inner.style.cssText = "position:absolute;inset:0;overflow:hidden;background:color-mix(in srgb,#F4F7FF 13%,#0B1630)";
+    inner.style.cssText = "position:absolute;inset:0;overflow:hidden";
     const copyWrap = document.createElement("div");
     copyWrap.style.cssText = `position:absolute;top:${(CH - H) / 2}px;width:${W}px;height:${H}px`;
     // Linssin teksti kuten vertailusivulla (mkLabels): pelkät tekstit valkoisina, ei kloonattuja nappeja
     // (22.12. iPhone: kloonattujen nappien teksti ei näkynyt linssin läpi, vain sotkua alareunassa).
     const copy = document.createElement("div");
     copy.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+    // Kirkas lasi kuten Applella (22.12. vertailukuva): linssin läpi näkyy ura (suurennettuna), uran ulkopuolella paneeli.
+    { const tr = document.createElement("div"), tb = getComputedStyle(seg).backgroundColor;
+      tr.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;border-radius:${H / 2}px;background:color-mix(in srgb,#F4F7FF 4%,${tb})`; copy.appendChild(tr); }
     for (const b of bs) {
       const br = b.getBoundingClientRect(), cs = getComputedStyle(b), s = document.createElement("span");
       s.style.cssText = `position:absolute;left:${br.left - sr.left}px;top:${br.top - sr.top}px;width:${br.width}px;height:${br.height}px;display:flex;align-items:center;justify-content:center;gap:${cs.columnGap === "normal" ? "0px" : cs.columnGap};font-family:${cs.fontFamily};font-size:${cs.fontSize};letter-spacing:${cs.letterSpacing};font-weight:600;color:#F4F7FF;white-space:nowrap;line-height:1`;
@@ -235,7 +238,9 @@ function bindSeg(seg) {
     // (siirretty/skaalattu esivanhempi) linssi näytti tyhjän pillerin ilman tekstejä ja reunavalo siirtyi sivuun.
     const host = document.createElement("div"); host.className = "lg-seghost"; host.setAttribute("aria-hidden", "true");
     host.style.cssText = `position:fixed;left:${sr.left}px;top:${sr.top}px;width:${W}px;height:${H}px;pointer-events:none;z-index:2147483000`;
-    host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
+    // varjo linssin alla (clip-path leikkaisi sen linssin sisällä)
+    const lsh = document.createElement("div"); lsh.style.cssText = `position:absolute;pointer-events:none;box-shadow:${SEG.shadow};opacity:0`;
+    host.appendChild(lsh); host.appendChild(c); document.body.appendChild(host); seg._lgHost = host;
     // Ei lasimoottoria segmentissä (22.12. klo 23.37 iPhone: moottorin suodin piirsi linssin alareunaan vaakaviivan, eikä se taita
     // segmentissä mitään, strength 0). Reuna = oma lrim, sisältö = inner.
     const engine = { setOptions() {}, refresh() {}, destroy() {} };
@@ -250,7 +255,7 @@ function bindSeg(seg) {
       if (!alive) return;
       const pw = widthAt(x);
       // vihreä pilleri seuraa linssiä ja joustaa perillä (sc)
-      if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * 1.6)); ind.style.transition = "none"; ind.style.width = `${pw}px`; ind.style.transformOrigin = "50% 50%"; ind.style.transform = `translateX(${x - bl}px) scale(${sc})`; }
+      if (ind) { ind.style.opacity = String(Math.max(0, 1 - k * SEG.fadeK)); ind.style.transition = "none"; ind.style.width = `${pw}px`; ind.style.transformOrigin = "50% 50%"; ind.style.transform = `translateX(${x - bl}px) scale(${sc})`; }
       const w = pw + LW * k, h = ph + LH * k, cx = x + pw / 2, cy = CH / 2;
       const ox = cx - CW / 2; c.style.left = `${ox}px`;
       const l = (CW - w) / 2, t = (CH - h) / 2, a = w / 2, e = Math.min(a * SEG.edge, a), M = 1 + SEG.mag * k;
@@ -258,9 +263,10 @@ function bindSeg(seg) {
       const box = `left:${l}px;top:${t}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;`;
       lrim.style.cssText = rimCss(k, false) + ";" + box;
       // tekstit kirkastuvat (valitun tumma teksti häviää vihreän pilleriin mukana)
-      const base = `color-mix(in srgb,#A3AFCB ${Math.round(100 - 70 * Math.max(0, k))}%,#F4F7FF)`, q = Math.round(100 * Math.max(0, 1 - k * 1.6));
+      const base = `color-mix(in srgb,#A3AFCB ${Math.round(100 - 70 * Math.max(0, k))}%,#F4F7FF)`, q = Math.round(100 * Math.max(0, 1 - k * SEG.fadeK));
       for (const b of opts()) b.style.transition = "none", b.style.color = b.getAttribute("aria-checked") === "true" ? `color-mix(in srgb,#070E20 ${q}%,${base})` : base;
-      c.style.opacity = String(Math.min(1, k * 2));
+      c.style.opacity = String(Math.min(1, k * SEG.fadeK));
+      lsh.style.opacity = String(Math.min(1, k * SEG.fadeK)); Object.assign(lsh.style, { left: `${ox + l}px`, top: `${(H - CH) / 2 + t}px`, width: `${w}px`, height: `${h}px`, borderRadius: `${h / 2}px` });
       // keskellä suurennus M (Apple 1,17), reunoilla ohut kaista, johon linssin reunan ja suurennetun alueen väli puristuu
       // (Applella reunalla puristuneet tekstinpalat: sisällä "Lib", reunassa kapea "r", ulkona "rary")
       const sxe = e / Math.max(0.001, a - (a - e) / M);
@@ -284,8 +290,12 @@ function bindSeg(seg) {
     const grow = () => { stopK && stopK(); const f = k; stopK = tween(reduce() ? 1 : SEG.growMs, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { k = f + (1 - f) * u; place(); }, () => { grown = true; if (!held) settle(); }); };
     // liike kohteeseen: kesto etäisyyden mukaan (Apple: yksi segmentti ~0,48 s), ease-in-out; kutistus alkaa 55 %:ssa
     let moveTo = null;
+    // Apple: linssi lähtee liikkeelle ~60 ms irrotuksen jälkeen (vertailukuva 22.12.)
+    let delayed = false;
     const settle = () => {
-      if (!alive || !grown) return; spr.stop();
+      if (!alive || !grown) return;
+      if (!delayed && !reduce()) { delayed = true; setTimeout(settle, SEG.moveDelay); return; }
+      spr.stop();
       const ti = bs.indexOf(target), to = ti >= 0 ? lefts[ti] : x, from = x, dist = Math.abs(to - from), unit = Math.max(1, Math.abs((lefts[1] ?? lefts[0] + 1) - lefts[0]));
       if (dist < 0.5) { x = to; place(); shrink(); return; }
       const dur = reduce() ? 1 : SEG.moveMin + (SEG.moveMs - SEG.moveMin) * Math.min(1, dist / unit);

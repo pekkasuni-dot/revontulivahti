@@ -861,7 +861,14 @@
   .gd-dir-alt h4{color:var(--info)}
   .gd-cls-one{--mk:rgba(36,84,140,.9);--mk-ink:#fff}   /* B3 kohotettu lasi (Pekka 22.12.2026, korvasi sähkönsinisen #00c8ff): täyttö + X-napin valoreuna + sisähehku + varjo */
   .gd-num.gd-cls-one{box-sizing:border-box;border:1.5px solid transparent;background:linear-gradient(var(--mk),var(--mk)) padding-box,linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box;
-    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35)}   /* sähkönsininen kuten alueet (GUIDE_AREA_STYLE), Pekka 18.12.2026 valitsi A; ennen --accent-dim + valkoinen */
+    box-shadow:0 0 0 .75px rgba(0,0,0,.5),inset 0 0 8px rgba(255,255,255,.14),0 3px 8px rgba(0,0,0,.35)}
+  /* Raportin numeroympyrä = rivin avausnappi (Pekka 22.12.2026): painettaessa sama lasiefekti kuin X (kasvu, sininen sävy, sormea seuraava
+     kiilto, installPress -> .gb-press). Rivin muu osa avaa/sulkee ilman efektiä. */
+  .gd-rowh .gd-num.gd-cls-one{transition:transform var(--press-out) var(--press-out-ease);-webkit-tap-highlight-color:transparent}
+  .gd-rowh .gd-num.gd-cls-one.gb-press{transform:scale(var(--press-scale));transition:transform var(--press-in) var(--press-in-ease);
+    background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),var(--press-glint),transparent 62%) padding-box,linear-gradient(var(--press-tint),var(--press-tint)) padding-box,
+      linear-gradient(135deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 32%,rgba(255,255,255,.14) 68%,rgba(255,255,255,.5)) border-box}
+  @media (prefers-reduced-motion:reduce){.gd-rowh .gd-num.gd-cls-one{transition:none}}
   .gd-alt{--mk:#5CB8FF;--mk-ink:var(--night)}
   .gd-num.gd-alt{background:var(--mk);color:var(--mk-ink)}
   .gd-mk{transition:opacity .22s ease-out}
@@ -2675,7 +2682,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.625';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.626';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11643,6 +11650,7 @@ $('guideReport').addEventListener('click', e => {
   if(e.target.closest('.gd-card-h') && document.querySelector('#guideReport .gd-min')){ guideCardMinSet(!guide.cardMin); haptic.selection(); return; }   // otsikkorivi tai nuoli
   const b = e.target.closest('button[data-act]'), it = e.target.closest('.gd-item');
   if(!b || !it || !guide.res) return;
+  if(e.target.closest('.gd-num.gd-cls-one')) haptic.impact();   // numeroympyrä kuten X (22.12.2026)
   const list = it.dataset.list, i = +it.dataset.i, c = guide.res[list][i];
   if(!c) return;
   if(b.dataset.act === 'nav') return openDirections(c.lat, c.lon, guidePlaceName(c));
@@ -13586,7 +13594,7 @@ function gbLensStart(el){
 }
 // Painettu tila .gb-press ja kiilto: suni-ui (SuniUI.installPress, .gbtn ja .gbtn-sm). Linssi vain pikapalkissa.
 const gbPress = SuniUI.installPress({
-  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb',   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
+  sel: '.gbtn, .gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb, .gd-rowh .gd-num.gd-cls-one',   // 22.12.2026: raportin numeroympyrä painuu kuten X (vain ympyrästä, ei muualta rivistä)   // 17.12.2026: Analysoi painuu kuten X (versio 1.1)
   onPress: el => { if(el.matches(GBTN.lensSel)) gbLensStart(el); },
   onRelease: () => { gbLens = null; },
 });

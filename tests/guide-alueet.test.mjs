@@ -295,4 +295,15 @@ test('vyöhykkeet: ≤ puolet ja ≤ neljäsosa rajasta, vain jos 10 km:n ympyr�
   const d = r3.areas.find(x => km(x.center.lat, x.center.lon) < 30);
   assert.equal(d.lim, 25);
   assert.equal(d.zones.length, 0);
+  // kaksi erillistä ≤ 25 % -palaa samassa alueessa -> kaksi polygonia, luku kumpaankin omalle palalleen (Pekka 22.12.)
+  const c1 = {lat: 66.5, lon: 26.0}, c2 = {lat: 66.5, lon: 26.8};
+  const two = (lat, lon) => { const d1 = A.distKm(lat, lon, c1.lat, c1.lon), d2 = A.distKm(lat, lon, c2.lat, c2.lon);
+    return Math.min(d1, d2) < 13 ? 10 : km(lat, lon) < 50 ? 40 : 100; };
+  const r4 = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW, src(two));
+  const e = r4.areas.find(x => km(x.center.lat, x.center.lon) < 40);
+  assert.ok(e, 'alue');
+  const z = e.zones.find(q => q.lim === 25);
+  assert.ok(z && z.polys.length === 2 && z.labs.length === 2, JSON.stringify(e.zones.map(q => [q.lim, q.polys.length])));
+  const near = z.labs.map(l => A.distKm(l.lat, l.lon, c1.lat, c1.lon) < 15 ? 1 : A.distKm(l.lat, l.lon, c2.lat, c2.lon) < 15 ? 2 : 0).sort();
+  assert.deepEqual(near, [1, 2]);
 });

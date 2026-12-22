@@ -3431,6 +3431,15 @@ const STATES = {
     });
     if(zn.zones.join() !== '45,22' || zn.feat < 2 || zn.labs.length !== 3 || zn.rows.length < 3) fail('vyöhykkeet ' + JSON.stringify(zn));
     await shot('vyohykkeet');
+    // Kauempaa (Pekka 22.12.): luvut pienempinä, päällekkäiset piiloon, ei koskaan kahta näkyvää päällekkäin
+    const zo = await page.evaluate(async () => {
+      map.jumpTo({zoom: map.getZoom() - 1.6}); await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync(); await new Promise(ok => setTimeout(ok, 600));
+      const vis = [...document.querySelectorAll('.gd-zl:not(.gd-zoff) .gd-zlab')].map(e => e.getBoundingClientRect());
+      let over = 0; vis.forEach((a, i) => vis.slice(i + 1).forEach(b => { if(a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) over++; }));
+      return {vis: vis.length, over, zs: +getComputedStyle(document.querySelector('.gd-zl')).getPropertyValue('--zs')};
+    });
+    if(zo.over || zo.zs >= 1) fail('luvut kauempaa ' + JSON.stringify(zo));
+    await shot('vyohykkeet-kaukaa');
   },
   // Liukunapit (17.12.2026, versio 1.1): Info-ikkunan sijaintivalinta liukuu, Guiden segmentit yhtä kapeita kuin Info,
   // pilleri kohotettu kuten X, Analysoi lasinappina joka painuu kuten X, liukusäätimen täyttö. liukunapit-pois = rv-v11 '0' (1.0:n ilme).

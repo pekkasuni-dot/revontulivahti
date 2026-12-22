@@ -857,9 +857,14 @@
   .gd-mk::after{content:"";position:absolute;inset:-8px -8px -4px;border-radius:50%}
   .gd-mk.sel{--d:36px;font-size:16px;opacity:1;z-index:1}
   .gd-mk.sel::before{border-color:#F4F7FF}
-  .gd-zlab{padding:3px 8px;border-radius:999px;background:rgba(11,22,48,.78);color:#F4F7FF;font:600 11px var(--font-sans);
-    font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;transition:opacity .2s}
-  .gd-zlab.gd-zoff{opacity:0}
+  /* Vyöhykeluvut (Pekka 22.12.2026): pienenevät kauempaa (--zs), päällekkäiset piiloon, pompahdus kuten kamerakuvakkeet (easeOutBack 420 ms,
+     piiloon 180 ms). Marker asettaa transformin uloimmalle elementille, joten skaalaus sisemmällä .gd-zlab. */
+  .gd-zl{pointer-events:none}
+  .gd-zlab{display:block;padding:3px 8px;border-radius:999px;background:rgba(11,22,48,.78);color:#F4F7FF;font:600 11px var(--font-sans);
+    font-variant-numeric:tabular-nums;white-space:nowrap;pointer-events:none;transform:scale(var(--zs,1));
+    transition:transform .42s cubic-bezier(.34,1.56,.64,1),opacity .12s}
+  .gd-zl.gd-zoff .gd-zlab{transform:scale(0);opacity:0;transition:transform .18s ease-in,opacity .18s ease-in}
+  @media (prefers-reduced-motion:reduce){.gd-zlab,.gd-zl.gd-zoff .gd-zlab{transition:opacity .15s;transform:scale(var(--zs,1))}}
   /* Valitsemattoman alueen numero (Pekka 21.12.2026): pieni himmeä kiekko alueen sisällä, ei neulaa. */
   .gd-mk.gd-ctr{--d:22px;height:calc(var(--d) + 2px);font-size:11px;opacity:.7}
   .gd-mk.gd-ctr::before{border-radius:50%;transform:none}
@@ -2650,7 +2655,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.601';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.602';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11042,20 +11047,35 @@ function guideZoneLabelsDraw(){
   const a = c.area, items = [{p: a.lim != null ? a.lim : r.cloudMax, at: a.labelAt || a.center, polys: [a.poly]}].concat(...a.zones.map(z => z.labs ? z.polys.map((pl, i) => ({p: z.lim, at: z.labs[i], polys: [pl]})) : [{p: z.lim, at: z.at, polys: z.polys}]));   // luku jokaiseen palaan (Pekka 22.12.)
   for(const it of items){
     if(!it.at) continue;
-    const el = document.createElement('div');
-    el.className = 'gd-zlab'; el.textContent = '≤ ' + it.p + ' %';
+    const el = document.createElement('div'), in_ = document.createElement('span');
+    el.className = 'gd-zl gd-zoff'; in_.className = 'gd-zlab'; in_.textContent = '≤ ' + it.p + ' %'; el.appendChild(in_);
     const m = new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat([it.at.lon, it.at.lat]).addTo(map);
-    m.rvPolys = it.polys; guide.zoneMks.push(m);
+    m.rvPolys = it.polys; m.rvP = it.p; guide.zoneMks.push(m);
   }
-  guideZoneLabelsSync();
+  requestAnimationFrame(guideZoneLabelsSync);   // seuraavassa ruudussa -> pompahdus näkyy
   if(!guide.zoneZoomOn){ guide.zoneZoomOn = true; map.on('zoomend', guideZoneLabelsSync); }
 }
 function guideZoneLabelsSync(){
-  const min = GUIDE_AREA_STYLE.zoneLabMinPx;
-  for(const m of guide.zoneMks || []){
+  if(!map) return;
+  const S = GUIDE_AREA_STYLE, min = S.zoneLabMinPx, z = map.getZoom();
+  const zs = S.zoneLabScale[0] + (S.zoneLabScale[1] - S.zoneLabScale[0]) * Math.min(1, Math.max(0, (z - S.zoneLabZ[0]) / (S.zoneLabZ[1] - S.zoneLabZ[0])));
+  // Tiukin raja ensin: päällekkäin osuessa selkein vyöhyke jää näkyviin, väljempi piiloon (Pekka 22.12.)
+  const cr = map.getContainer().getBoundingClientRect(), g = S.zoneLabGap;
+  // Alueiden numerot (neula / kiekko) varaavat paikkansa ensin: luku ei mene numeron alle
+  const shown = (guide.markers || []).map(m => m.getElement().getBoundingClientRect()).filter(r => r.width)
+    .map(r => [r.left - cr.left - g, r.top - cr.top - g, r.right - cr.left + g, r.bottom - cr.top + g]);
+  const mks = (guide.zoneMks || []).slice().sort((a, b) => a.rvP - b.rvP);
+  for(const m of mks){
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for(const p of m.rvPolys) for(const q of p[0]){ const pt = map.project(q); x0 = Math.min(x0, pt.x); x1 = Math.max(x1, pt.x); y0 = Math.min(y0, pt.y); y1 = Math.max(y1, pt.y); }
-    m.getElement().classList.toggle('gd-zoff', !(x1 - x0 >= min && y1 - y0 >= min * 0.6));
+    const el = m.getElement(), in_ = el.firstChild, c = map.project(m.getLngLat());
+    el.style.setProperty('--zs', zs.toFixed(3));
+    const hw = in_.offsetWidth * zs / 2 + S.zoneLabGap, hh = in_.offsetHeight * zs / 2 + S.zoneLabGap;
+    const box = [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
+    let ok = x1 - x0 >= min * zs && y1 - y0 >= min * 0.6 * zs;
+    if(ok && shown.some(b => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) ok = false;
+    if(ok) shown.push(box);
+    el.classList.toggle('gd-zoff', !ok);
   }
 }
 /* Pilvianalyysin numerot (Pekka 21.12.2026): valitun alueen numero neulana reitin päätepisteessä alueen reunalla; muiden alueiden numero
@@ -11576,7 +11596,8 @@ const GUIDE_AREA_STYLE = {fill: '#00c8ff', fillOp: 0.14, fillOpSel: 0.14, line: 
   routeW: [2, 4], routeZ: [6, 12], casing: '#0B1630',   // sähkönsininen kuten näkyvyysanalyysi VIEW_STYLE (Pekka 18.12.2026; ennen --info #5CB8FF, 15.12. vihreä sekoittui revontulitasoon)
   lineOp: 0.7, route: '#00c8ff',
   // Vyöhykkeet (Pekka 22.12.2026, mallikuva pilvianalyysi/vyohykkeet-mallikuva.png): täyttö vahvistuu ja reunaviiva vaalenee sisäänpäin
-  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5, zoneLabMinPx: 56};   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
+  zoneFill: [0.12, 0.18], zoneLine: ['#96E6FF', '#DCF5FF'], zoneLineOp: [0.85, 0.92], zoneLineW: 1.5, zoneLabMinPx: 56,
+  zoneLabScale: [0.8, 1], zoneLabZ: [5, 8], zoneLabGap: 3};   // vyöhykeluku 80 % zoomissa <= 5, täysi zoomista 8; väli päällekkäisyystarkistuksessa px   // reitti samalla sinisellä, täysin peittävänä (Pekka 15.12.2026; Paikat-tila ennallaan vihreä)
 /* Päätös 172 (18.12.2026, Pekka): Pilvianalyysi = Alueet-tila. Paikat-tila (päätökset 153, 158, 159) poistettu käytöstä eikä sitä voi
    valita (Kehittäjä-kytkin Paikat | Alueet poistettu). Koodi jää toistaiseksi ja poistetaan erikseen; vain vanhat kuvaustilat
    asettavat window.RV_GUIDE_PLACES (ei tallennusta). Vanha valinta rv-guide-mode poistetaan. */

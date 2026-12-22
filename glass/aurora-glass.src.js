@@ -301,7 +301,7 @@ function bindSeg(seg) {
 // janan keskikohdasta), sirpin paksuus säteen suunnassa 0,35 janan paksuutta janan reunalla -> 0,1 kärjessä, ja se haalistuu
 // kärkeä kohti; alapuolen sirppi lyhyempi mutta samanvärinen (Pekka 22.12.). Janan yläreunassa sirppi liittyy janaan kaarevana olkana (0,17 linssin leveydestä); reunat pehmeät (blur).
 const FLARE = { t0: 0.5, t1: 0.2, tk: 0.6, upMax: 80, dnMax: 62, dnA: 1, shoulder: 0.17, tipA: 0.7, blur: 0.45, trackA: 0.8 };
-const LENS_PW = 42, LENS_PH = 27, RNG_STR = 22, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
+const LENS_PW = 42, LENS_PH = 27, RNG_OPT = { chromaticAberration: 0, edgeWidth: 1, curvature: 0, depth: 6, splay: 0.8 };
 const RIM_EDGE = "inset 0 0 0 1px rgba(150,220,255,.55)";
 function bandK(band, bandH, k) {
   Object.assign(band.t.style, { transform: "none", height: "6px", top: "calc(50% - 3px)", borderRadius: "3px" });
@@ -352,6 +352,44 @@ function mkFlare(CW, CH) {
 // täytön pää linssissä (Pekka 22.12.: vihreä lisääntyy kohti 100 % ja vähenee kohti 0 %): 0 % = sirpin olan kohta,
 // 100 % = 6 px keskikohdan yli
 const lensFill = (cx, w, p) => cx - w / 2 + FLARE.shoulder * w + p * (w / 2 + 6 - FLARE.shoulder * w);
+// Linssin muodon muutos liikkeessä (Pekka 22.12., Applen sivun video): liikkuva linssi pyöristyy (kapenee ja korkenee nopeuden
+// mukaan), suunnan vaihto litistää sen hetkeksi enemmän (vaimennettu jousi ylittää). m 0 = levossa, 1 = täysi nopeus.
+const MORPH = { vMax: 450, sx: 0.28, sy: 0.14, K: 320, c: 19, kick: 7, flipMin: 120, min: -0.3, max: 1.45 };
+function mkMorph(onChange) {
+  let m = 0, mv = 0, vs = 0, sgn = 0, lx = null, lt = 0, ft = 0, raf = 0, live = true;
+  const step = (t) => {
+    raf = 0; if (!live) return;
+    const dt = Math.min(0.032, ft ? (t - ft) / 1000 : 0.016); ft = t;
+    vs *= Math.exp(-dt / 0.07);
+    const tgt = Math.min(1, Math.abs(vs) / MORPH.vMax), n = Math.max(1, Math.ceil(dt / 0.002)), h = dt / n;
+    for (let i = 0; i < n; i++) { mv += (MORPH.K * (tgt - m) - MORPH.c * mv) * h; m += mv * h; }
+    m = Math.max(MORPH.min, Math.min(MORPH.max, m));
+    onChange();
+    if (Math.abs(m) > 0.003 || Math.abs(mv) > 0.02 || Math.abs(vs) > 4) raf = requestAnimationFrame(step); else { m = 0; mv = 0; vs = 0; ft = 0; onChange(); }
+  };
+  return {
+    get m() { return reduce() ? 0 : m; },
+    feed(x) {
+      const t = performance.now();
+      if (lx === null) { lx = x; lt = t; return; }
+      if (Math.abs(x - lx) < 0.01) return;
+      const v = ((x - lx) / Math.max(4, t - lt)) * 1000; lx = x; lt = t;
+      vs = 0.55 * vs + 0.45 * v;
+      const sg = Math.abs(vs) > MORPH.flipMin ? Math.sign(vs) : 0;
+      if (sg && sgn && sg !== sgn) mv += MORPH.kick;
+      if (sg) sgn = sg;
+      if (!raf && live && !reduce()) { ft = 0; raf = requestAnimationFrame(step); }
+    },
+    stop() { live = false; raf && cancelAnimationFrame(raf); raf = 0; },
+  };
+}
+// näkyvään uraan reikä linssin kohdalle: linssissä näkyy todellinen tausta (ei arvattua väriä), ura vain linssin omana kopiona
+function trackHole(t, holes, a) {
+  if (!holes.length || a <= 0) { t.style.webkitMaskImage = t.style.maskImage = ""; return; }
+  const c = `rgba(0,0,0,${(1 - Math.min(1, a)).toFixed(3)})`, st = [];
+  for (const [l, r] of holes.sort((p, q) => p[0] - q[0])) st.push(`#000 ${l.toFixed(1)}px`, `${c} ${l.toFixed(1)}px`, `${c} ${r.toFixed(1)}px`, `#000 ${r.toFixed(1)}px`);
+  t.style.webkitMaskImage = t.style.maskImage = `linear-gradient(90deg,#000 0,${st.join(",")},#000 100%)`;
+}
 let rangeKill = null;
 function bgCss(el) {
   for (let n = el.parentElement; n; n = n.parentElement) { const c = getComputedStyle(n).backgroundColor, m = c.match(/[\d.]+/g); if (m && (m.length < 4 || Number(m[3]) > 0.5)) return c; }
@@ -379,7 +417,7 @@ function bindRange(el) {
     const container = document.createElement("div");
     container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
     const filtered = document.createElement("div");
-    filtered.style.cssText = `position:absolute;inset:0;background:${bgCss(el)};overflow:hidden`;
+    filtered.style.cssText = "position:absolute;inset:0;overflow:hidden";
     const bandWrap = document.createElement("div");
     bandWrap.style.cssText = `position:absolute;left:${pad}px;top:${pad}px;width:${W}px;height:${H}px`;
     const band = mkTrack(bandH); band.f.style.borderRadius = `${bandH / 2}px`; bandWrap.appendChild(band.t); filtered.appendChild(bandWrap);
@@ -396,7 +434,8 @@ function bindRange(el) {
     let engine;
     try { engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: 0, width: tw, height: th }); engine.setPosition(0.5, 0.5); }
     catch (err) { host.remove(); window.__lgErr = String(err && err.stack || err); return; }
-    let cx = 0, w = tw, h = th, k = 0, stopP = null, alive = true;
+    let cx = 0, w = tw, h = th, bw = tw, bh = th, k = 0, stopP = null, alive = true;
+    const morph = mkMorph(() => place());
     let x = Math.max(0, Math.min(travel, ((Number(el.value) - mn) / ((mx - mn) || 1)) * travel)), idx = Math.round(x / sp);
     const clip = () => {
       const t = pad + (H - h) / 2, ox = cx - CW / 2 + pad;
@@ -409,7 +448,10 @@ function bindRange(el) {
       if (!alive) return;
       puck.style.transform = `translateX(${x}px)`;
       vis.f.style.width = `${tw / 2 + x}px`;
+      morph.feed(x); const mm = morph.m * k;
+      w = bw * (1 - MORPH.sx * mm); h = bh * (1 + MORPH.sy * mm);
       cx = tw / 2 + x; clip();
+      trackHole(vis.t, [[cx - w / 2 + 1, cx + w / 2 - 1]], Math.min(1, k * 2));
       const br = lensFill(cx, w, Math.max(0, Math.min(1, x / travel)));
       band.f.style.left = "0"; band.f.style.width = `${Math.max(0, br)}px`; band.f.style.opacity = br > 0.5 ? "1" : "0";
       // levenemä vain, kun täyttö tulee linssiin vasemmalta (linssin reuna uran alun oikealla puolella)
@@ -419,7 +461,7 @@ function bindRange(el) {
     };
     const sp2 = mkSpring(() => x, (v) => { x = v; place(); }, 1100, 64);
     const finish = () => {
-      if (!alive) return; alive = false; sp2.stop(); stopP && stopP();
+      if (!alive) return; alive = false; sp2.stop(); morph.stop(); stopP && stopP();
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       try { engine.destroy(); } catch (err) {} host.remove(); el.classList.remove("lg-act"); if (rangeKill === finish) rangeKill = null;
     };
@@ -427,8 +469,8 @@ function bindRange(el) {
       const from = k, to = on ? 1 : 0; stopP && stopP();
       stopP = tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (ee) => {
         k = from + (to - from) * ee;
-        w = Math.round(tw + (LENS_PW - tw) * k); h = Math.round(th + (LENS_PH - th) * k);
-        engine.setOptions({ width: w, height: h }); place();
+        bw = Math.round(tw + (LENS_PW - tw) * k); bh = Math.round(th + (LENS_PH - th) * k);
+        engine.setOptions({ width: bw, height: bh }); place();
         puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
         container.style.opacity = String(Math.min(1, k * 2));
         bandK(band, bandH, k);
@@ -471,7 +513,7 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   const container = document.createElement("div");
   container.style.cssText = `position:absolute;left:${-pad}px;top:${-pad}px;width:${CW}px;height:${CH}px;pointer-events:none;opacity:0`;
   const filtered = document.createElement("div");
-  filtered.style.cssText = `position:absolute;inset:0;background:${bg};overflow:hidden`;
+  filtered.style.cssText = "position:absolute;inset:0;overflow:hidden";
   const bandWrap = document.createElement("div");
   bandWrap.style.cssText = `position:absolute;left:${pad}px;top:${pad}px;width:${W}px;height:${H}px`;
   const band = mkTrack(bandH); band.f.style.borderRadius = `${bandH / 2}px`; bandWrap.appendChild(band.t); filtered.appendChild(bandWrap);
@@ -480,13 +522,18 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
   const rim = document.createElement("div");
   rim.style.cssText = "position:absolute;pointer-events:none;-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)";
   const edge = document.createElement("div"); edge.style.cssText = `position:absolute;pointer-events:none;box-shadow:${RIM_EDGE}`;
-  container.append(filtered, rim, edge, defs, shadow);
+  // sirpit: vasen (täyttö tulee linssiin vasemmalta) ja peilattu oikea (täyttö jatkuu linssistä oikealle)
+  const flL = mkFlare(CW, CH), flR = mkFlare(CW, CH);
+  flR.svg.style.transformOrigin = `${CW / 2}px 50%`; flR.svg.style.transform = "scaleX(-1)";
+  container.append(filtered, flL.svg, flR.svg, rim, edge, defs, shadow);
   const puck = document.createElement("div");
   puck.style.cssText = `position:absolute;top:${(H - th) / 2}px;left:0;width:${tw}px;height:${th}px;border-radius:${th / 2}px;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35),0 4px 10px rgba(0,0,0,.25);will-change:transform,opacity`;
   host.append(container, puck);
-  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: RNG_STR / CW, width: tw, height: th });
+  // ei moottorin taittumaa (kuten yksikahvainen säädin): iPhonella moottori skaalasi voimakkuuden linssin lävistäjällä ja
+  // linssiin tuli tummia läiskiä (Pekka 22.12.)
+  const engine = new LiquidGlassEngine({ container, filtered, defsHost: defs, shadow }, { ...OPT, ...RNG_OPT, strength: 0, width: tw, height: th });
   engine.setPosition(0.5, 0.5);
-  const g = { engine, vis, band, bandH, puck, container, rim, W, H, pad, cx: 0, w: tw, h: th, upd: null,
+  const g = { engine, vis, band, bandH, puck, container, rim, flL, flR, CW, CH, W, H, pad, cx: 0, w: tw, h: th, bw: tw, bh: th, upd: null,
     clip() {
       const t = g.pad + (g.H - g.h) / 2, ox = g.cx - CW / 2 + g.pad;
       container.style.transform = `translateX(${ox}px)`; bandWrap.style.left = `${g.pad - ox}px`;
@@ -497,20 +544,20 @@ function buildMove(host, W, H, tw, th, trackH, pad, bandH, bg, visible) {
     pos() { engine.refresh(); } };
   return g;
 }
-function setRimG(g, fl, fr) {
-  const L = g.cx - g.w / 2, R = g.cx + g.w / 2, z = g.w * 0.3;
-  const ov = (a, b) => Math.max(0, Math.min(fr, b) - Math.max(fl, a));
-  const s = (o) => (o > 0.2 ? 0.7 + 0.3 * Math.min(1, o / (g.w * 0.12)) : 0);
-  const a = fr > fl ? s(ov(L, L + z)) : 0, b = fr > fl ? s(ov(R - z, R)) : 0;
-  const c = (v) => `rgba(61,242,160,${v.toFixed(3)})`;
-  g.rim.style.boxShadow = `inset 2.5px 0 0 -1px ${c(a)}, inset -2.5px 0 0 -1px ${c(b)}`;
+// sirpit kaksikahvaisessa: samat kuin yksikahvaisen säätimen sirppi (ennen vihreä reunaviiva, joka teki nuolenkärjen
+// ja oudon muodon, Pekka 22.12.)
+function setRimG(g, fl, fr, k) {
+  const L = g.cx - g.w / 2, R = g.cx + g.w / 2, l = g.CW / 2 - g.w / 2, sh = FLARE.shoulder * g.w;
+  const aL = fr > fl && fl < L && fr - L > sh ? k * Math.max(0, Math.min(1, (L - fl) / 6)) : 0;
+  const aR = fr > fl && fr > R && R - fl > sh ? k * Math.max(0, Math.min(1, (fr - R) / 6)) : 0;
+  g.flL.set(l, g.w, g.h, g.CH / 2, 6, aL); g.flR.set(l, g.w, g.h, g.CH / 2, 6, aR);
 }
 function pressAnimG(g, tw, th, on, cur, done) {
   const from = cur.k, to = on ? 1 : 0;
   return tween(reduce() ? 1 : on ? 80 : 150, EASE_OUT, (e) => {
     const k = from + (to - from) * e; cur.k = k;
-    g.w = Math.round(tw + (LENS_PW - tw) * k); g.h = Math.round(th + (LENS_PH - th) * k);
-    g.engine.setOptions({ width: g.w, height: g.h }); g.clip(); g.pos(); g.upd && g.upd();
+    g.w = g.bw = Math.round(tw + (LENS_PW - tw) * k); g.h = g.bh = Math.round(th + (LENS_PH - th) * k);
+    g.engine.setOptions({ width: g.bw, height: g.bh }); g.clip(); g.pos(); g.upd && g.upd();
     g.puck.style.opacity = String(Math.max(0, 1 - k * 1.4));
     g.container.style.opacity = String(Math.min(1, k * 2));
     bandK(g.band, g.bandH, k);
@@ -535,18 +582,22 @@ function bindDual(zone) {
     const val = (i) => Math.round(Number(ins[i].value) - mn);
     const idx = [val(0), val(1)], xs = idx.map((i) => i * sp), ks = [{ k: 0 }, { k: 0 }], stops = [null, null], squash = [0, 0];
     let alive = true;
+    const morphs = [0, 1].map(() => mkMorph(() => place()));
     const place = () => {
       if (!alive) return;
       const c0 = tw / 2 + Math.max(0, xs[0]), c1 = tw / 2 + Math.min(travel, xs[1]);
       gs.forEach((g, i) => {
+        morphs[i].feed(xs[i]); const mm = morphs[i].m * ks[i].k;
+        g.w = g.bw * (1 - MORPH.sx * mm); g.h = g.bh * (1 + MORPH.sy * mm);
         const q = squash[i];
         g.puck.style.transformOrigin = i === 0 ? "0% 50%" : "100% 50%";
         g.puck.style.transform = `translateX(${xs[i]}px) scale(${1 - q}, ${1 + q * 0.6})`;
         g.vis.f.style.left = `${c0}px`; g.vis.f.style.width = `${Math.max(0, c1 - c0)}px`;
         const bl = lensFill(c0, g.w, Math.max(0, Math.min(1, xs[0] / travel))), br = lensFill(c1, g.w, Math.max(0, Math.min(1, xs[1] / travel)));
         g.band.f.style.left = `${bl}px`; g.band.f.style.width = `${Math.max(0, br - bl)}px`;
-        g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br); g.pos();
+        g.cx = tw / 2 + xs[i]; g.clip(); setRimG(g, bl, br, ks[i].k); g.pos();
       });
+      trackHole(gs[0].vis.t, gs.map((g, i) => [g.cx - g.w / 2 + 1, g.cx + g.w / 2 - 1, ks[i].k]).filter((q) => q[2] > 0).map((q) => [q[0], q[1]]), Math.min(1, 2 * Math.max(ks[0].k, ks[1].k)));
     };
     const springs = [0, 1].map((i) => mkSpring(() => xs[i], (v) => { xs[i] = v; place(); }, 1100, 64));
     const sq = [0, 1].map((i) => mkSpring(() => squash[i], (v) => { squash[i] = v; place(); }, 900, 26));
@@ -577,7 +628,7 @@ function bindDual(zone) {
     };
     const grab = (a) => { act = a; s0 = xs[a]; grabbed = true; stops[a] && stops[a](); stops[a] = pressAnimG(gs[a], tw, th, true, ks[a]); };
     const finish = () => {
-      if (!alive) return; alive = false; springs.forEach((s) => s.stop()); sq.forEach((s) => s.stop()); stops.forEach((s) => s && s());
+      if (!alive) return; alive = false; springs.forEach((s) => s.stop()); sq.forEach((s) => s.stop()); morphs.forEach((s) => s.stop()); stops.forEach((s) => s && s());
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       gs.forEach((g) => { try { g.engine.destroy(); } catch (err) {} }); host.remove(); zone.classList.remove("lg-act"); if (dualKill === finish) dualKill = null;
     };

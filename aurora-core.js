@@ -2202,7 +2202,7 @@ const GUIDE_AREA = {
   isoStepMin: 15, isoMaxMin: 60,           // isokronin välit; reitityspalvelun (ORS) isokronin yläraja 60 min
   smooth: 2,                               // Chaikin-pehmennyskierrokset
   maxAreas: 8,
-  clearFrac: 0.5,                          // Selkeää-aika: jakso lasketaan mukaan, kun vähintään puolet alueen solmuista kelpaa
+  clearFrac: 1,                            // Aika-jakso: jakso mukaan, kun raja täyttyy koko alueella (parhaana tuntina kelpaavat solmut; Pekka 22.12.2026, ennen 0,5)
   dotMax: 2500,                            // hilapisteitä enintään (harvennus; skannaus käyttää 18.12.2026 alkaen pilviaukkoja gaps)
   gapMax: 400,                             // skannauksen pilviaukkoja enintään
   zoneFrac: [0.5, 0.25],                  // vyöhykkeet (Pekka 22.12.2026): ≤ puolet ja ≤ neljäsosa käyttäjän pilvisyysrajasta, kumpikin vähintään minWidthKm-ympyrän kokoinen
@@ -2549,8 +2549,10 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
       }
       const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
-      // Selkeää (Pekka 18.12.2026): parhaan jakson ympärillä peräkkäiset jaksot, joilla vähintään puolet alueen solmuista kelpaa -> koko selkeä aika.
-      const fr = s => { let c = 0; for(const idx of pc) if(ok[idx * ns + s]) c++; return c / pc.length; }, step = ns > 1 ? starts[1].s - starts[0].s : 0;
+      // Aika (Pekka 22.12.2026, ennen "yli puolella alueesta"): parhaan jakson ympärillä peräkkäiset jaksot, joilla raja täyttyy koko
+      // kartalla näkyvällä alueella = solmut, jotka kelpaavat parhaana tuntina (clearFrac 1 = kaikki niistä).
+      const pb = pc.filter(idx => ok[idx * ns + bs]), pq = pb.length ? pb : pc;
+      const fr = s => { let c = 0; for(const idx of pq) if(ok[idx * ns + s]) c++; return c / pq.length; }, step = ns > 1 ? starts[1].s - starts[0].s : 0;
       let a0 = bs, a1 = bs;
       while(a0 > 0 && starts[a0 - 1].s === starts[a0].s - step && fr(a0 - 1) >= A.clearFrac) a0--;
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;

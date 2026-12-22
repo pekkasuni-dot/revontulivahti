@@ -2708,7 +2708,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.606';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.607';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7247,7 +7247,7 @@ $('glassSwitch').addEventListener('click', () => { try{ localStorage.setItem(GLA
 if(GLASS.on()){
   document.documentElement.classList.add('glass');
   const sc = document.createElement('script');
-  sc.src = new URL('lib/aurora-glass.js', document.baseURI).href;
+  sc.src = new URL('lib/aurora-glass.js?v=' + APP_VERSION, document.baseURI).href;   // uusi versio ohittaa välimuistin
   sc.onload = () => { try{ AuroraGlass.init({getMap: () => map, getHaptic: () => haptic}); }catch(e){ console.warn('Lasinapit:', e); } };
   sc.onerror = () => { document.documentElement.classList.remove('glass'); console.warn('Lasinapit: lib/aurora-glass.js ei latautunut'); };
   document.head.appendChild(sc);

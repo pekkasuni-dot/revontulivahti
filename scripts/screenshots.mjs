@@ -2690,6 +2690,10 @@ const STATES = {
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };
     const st = () => page.evaluate(() => ({info: state.infoOpen, chart: !!swc.key, gl: gl.open, sub: $('info').classList.contains('sub-open')}));
     await page.evaluate(() => openSwChart('bz')); await page.waitForTimeout(700);
+    const segH = await page.evaluate(() => [Math.round($('scRange').getBoundingClientRect().height), Math.round($('infoLocSeg').getBoundingClientRect().height), document.documentElement.classList.contains('v111')]);
+    console.log('  ikkuna-kaavio: 12 h | 24 h ' + segH[0] + ' px, Oma sijainti | Valittu piste ' + segH[1] + ' px, v111 ' + segH[2]);
+    if(segH[2] && (segH[0] !== 32 || segH[1] !== 32)) fail('segmentit ' + segH.slice(0, 2) + ' px (V111: 32 px)');
+    if(!segH[2] && (segH[0] !== 36 || segH[1] !== 36)) fail('segmentit ilman V111:tä ' + segH.slice(0, 2) + ' px (36 px)');
     await checkClose(page, '#info', '#scClose');
     await page.screenshot({path: page.__shot ? page.__shot('kaavio') : undefined}).catch(() => {});
     await page.click('#scInfo'); await page.waitForTimeout(700);
@@ -3291,6 +3295,7 @@ const STATES = {
     await page.waitForTimeout(600);
   },
   // Päätös 165 (15.12.2026): Guiden Alueet-tila (Kehittäjä > Guide-analyysi: Alueet). Isokroni ja reitti simuloituina.
+  'segmentit-32': page => STATES['ikkuna-kaavio'](page),   // 23.12.2026: segmentit 32 px (?v111)
   'guide-edistys': page => STATES['guide-alueet'](page),   // 23.12.2026: Pilvianalyysin edistyspalkki (?v111)
   'guide-alueet': async page => {
     const fail = m => { throw new Error('guide-alueet: ' + m); };
@@ -3968,6 +3973,9 @@ const STATES = {
         reset: !!body.querySelector('[data-alert="__sensReset"]:not([hidden])'), sens: {...alerts.sens}, topics: alerts.topics.slice().sort()};
     });
     let u = await ui();
+    const segH = await page.evaluate(() => [...document.querySelectorAll('#alertsBody .al-sens-seg')].map(g => Math.round(g.getBoundingClientRect().height)));
+    console.log('  herkkyys-valitsin: segmentin korkeus ' + segH.join(', ') + ' px');
+    if(segH.some(h => h !== 32)) fail('segmentin korkeus ' + segH + ' (Apple 32 px, päätös 176 (b))');
     if(u.sliders) fail('liukusäätimiä yhä ' + u.sliders);
     if(u.labels[0] !== 'Herkkyys' || u.labels[1] !== 'Paikat') fail('järjestys ' + JSON.stringify(u.labels));
     if(u.btns.some(b => b !== 'Herkkä|Normaali|Varma')) fail('valinnat ' + JSON.stringify(u.btns));
@@ -5013,7 +5021,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

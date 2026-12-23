@@ -721,6 +721,10 @@
     -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   html.v11 .seg{position:relative}
   html.v11 .seg button{z-index:1;transition:color .25s}
+  /* Versio 1.1.1 (23.12.2026, Pekka): segmentit Applen korkeuteen 32 px (ennen 36 = 30 + 2 x 2 + reunus).
+     Napautusalue pysyy 44 px:ssä (::after -9 px). Kuvakevalitsin #placeDlgIcons ennallaan. */
+  html.v111 .seg button,html.v111 .gd-seg button{min-height:26px}
+  html.v111 .seg button::after{inset:-9px 0}
   html.v11 :is(#guideRun,#guidePickOk,.gd-navb){position:relative;display:flex;min-height:44px;border-radius:22px;border:0;color:var(--ink);font-weight:600;
     background:var(--gb-glint,none),var(--gb-tint,none),var(--gbtn-fill);box-shadow:var(--gbtn-edge),var(--gbtn-glow),var(--gbtn-shadow);
     -webkit-tap-highlight-color:transparent;transition:transform var(--press-out) var(--press-out-ease),color .2s,opacity .2s}
@@ -820,6 +824,12 @@
   .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > td{border-bottom-right-radius:10px}
   .gd-atab tr.gd-mhead > *{font-size:11.5px;color:var(--dim)}
   .gd-atab tr.gd-msub td{color:var(--dim)}
+  /* Versio 1.1.1 (23.12.2026, Pekka): säämallilaatikko kuten Applen Content Area: kulmat 14 px, hieman vaaleampi pohja, ei varjoa. */
+  html.v111 .gd-atab tr.gd-models > *{background:color-mix(in srgb,var(--pal-text) 8%,transparent)}
+  html.v111 .gd-atab tr.gd-mhead > th{border-top-left-radius:14px}
+  html.v111 .gd-atab tr.gd-mhead > td{border-top-right-radius:14px}
+  html.v111 .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > th{border-bottom-left-radius:14px}
+  html.v111 .gd-atab tr.gd-msub:has(+ tr:not(.gd-models)) > td{border-bottom-right-radius:14px}
   .gd-atab + .gd-navb{width:calc(100% + 38px);margin:14px 0 0 -38px}
   .gd-line svg{vertical-align:-2px;margin-right:4px;color:var(--aurora)}
   .gd-det[hidden]{display:none}
@@ -2694,7 +2704,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.629';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.630';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

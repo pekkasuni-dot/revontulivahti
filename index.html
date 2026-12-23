@@ -2860,7 +2860,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.660';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.661';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12272,7 +12272,7 @@ function guideAreaDetailHTML(c){
     const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
     // Yksi lupaus (Pekka 23.12.2026): yksi aika (koko suositeltu aika a.clear), alarivillä alueen pilvisin kohta koko ajalta
     row('guide.area.t.when', e(fmtClock(a.clear.from) + '–' + fmtClock(a.clear.to))
-      + sub(a.peak == null ? NO_DATA() : t(a.filled ? 'guide.area.whenMost' : 'guide.area.whenAll', {p: Math.round(a.peak), w: fmtDist(AuroraCore.GUIDE_AREA.hole.widthKm)})), btn);
+      + sub(a.peak == null ? NO_DATA() : t(a.filled ? 'guide.area.whenMost' : 'guide.area.whenAll', {p: Math.round(a.peak)})), btn);
     if(mvs.length){
       const hid = open ? '' : ' hidden';
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');

@@ -2644,6 +2644,7 @@ const STATES = {
     }
     // säämallin pilleri (infoikkuna): huurrelasi, linssi kasvaa
     await page.evaluate(() => { closeMenu(); }); await page.waitForTimeout(500);
+    await page.addStyleTag({content: '#dbgPanel{display:none!important}'});   // säätöpaneeli ulottuu alapalkin päälle (aikajanan tyylivalikko logon alla)
     await page.click('#infoBar'); await page.waitForTimeout(900);
     if(!await page.evaluate(() => { const e = [...document.querySelectorAll('#info .nt-pill')].find(e => e.offsetParent); if(e) e.setAttribute('data-lgtest', '1'); return !!e; }))
       console.log('lasinapit: säämallin pilleri piilossa, ei testattu');

@@ -2860,7 +2860,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.659';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.660';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12512,13 +12512,15 @@ function guidePtFlag(lat, lon, c){
   const r = guide.res, a = c && c.area, g = r && r.grid;
   if(!a || !g || !a.hmax) return;
   const e = escHtml, P = GUIDE_PT;
-  let title = t('guide.area.name', {n: c.num}) + ' · ' + t('guide.area.upTo', {p: a.peak == null ? '–' : Math.round(a.peak)}), hm = a.hmax, lim = r.cloudMax;
+  // Pekka 24.12.2026: lyhyt otsikko ("≤ 47 %") -> kapea lippu; katkoviiva ja akselin luku AINA käyttäjän oma raja, myös vyöhykkeellä
+  const lim = r.cloudMax;
+  let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + (a.peak == null ? '–' : Math.round(a.peak)) + ' %', hm = a.hmax;
   const zs = a.zones || [];
   for(let k = zs.length - 1; k >= 0; k--){
     const z = zs[k];
     if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){
       title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²';
-      if(z.hmax){ hm = z.hmax; lim = z.lim; }
+      if(z.hmax) hm = z.hmax;
       guide.ptHl = {i: guide.res.places.indexOf(c), z: k + 1};   // vyöhyke korostuu kartalla lipun ajan
       break;
     }

@@ -4041,9 +4041,10 @@ const STATES = {
     const pf = await page.evaluate(async () => { const c = guide.res.places[guide.sel], z = c.area.zones[c.area.zones.length - 1], at = z.labs ? z.labs[0] : c.area.center;
       const p = map.project([at.lon, at.lat]); map.fire('click', {point: p, lngLat: map.unproject(p), originalEvent: {}}); await new Promise(ok => setTimeout(ok, 300));
       const el = document.querySelector('.gd-ptf .cf-flag'); if(!el) return {none: true};
-      const b = el.getBoundingClientRect(); return {w: Math.round(b.width), bars: el.querySelectorAll('rect').length, title: el.querySelector('.gd-pt-head span').textContent}; });
+      const b = el.getBoundingClientRect(); return {w: Math.round(b.width), bars: el.querySelectorAll('rect').length, title: el.querySelector('.gd-pt-head span').textContent, lim: el.querySelector('.gd-pt-ax.on').textContent, own: String(guide.res.cloudMax)}; });
     console.log('kohdan lippu', JSON.stringify(pf));
-    if(pf.none || !pf.bars || pf.w > 260) fail('kohdan lippu ' + JSON.stringify(pf));
+    // Pekka 24.12.2026: kapea lippu, ja raja on käyttäjän oma raja myös vyöhykkeen lipussa
+    if(pf.none || !pf.bars || pf.w > 185 || pf.lim !== pf.own) fail('kohdan lippu ' + JSON.stringify(pf));
     await shot('kohta');
     await page.evaluate(() => guidePtFlagClear());
     const vg = await page.evaluate(async () => { const c = guide.res.places[guide.sel], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');

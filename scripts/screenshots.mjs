@@ -3295,7 +3295,20 @@ const STATES = {
     await page.waitForTimeout(600);
   },
   // Päätös 165 (15.12.2026): Guiden Alueet-tila (Kehittäjä > Guide-analyysi: Alueet). Isokroni ja reitti simuloituina.
-  'segmentit-32': page => STATES['ikkuna-kaavio'](page),   // 23.12.2026: segmentit 32 px (?v111)
+  'segmentit-32': page => STATES['ikkuna-kaavio'](page),
+  // 23.12.2026: Applen 8-säteinen latausmerkki tasonapissa ja näkyvyysanalyysin paneelissa (?v111). Tila pakotetaan luokilla.
+  'latausmerkki': async page => {
+    const fail = m => { throw new Error('latausmerkki: ' + m); };
+    const r = await page.evaluate(() => {
+      $('cloudsBtn').classList.add('net-loading');
+      const vp = $('viewPanel'); vp.hidden = false; vp.classList.add('busy'); $('vpText').textContent = t('view.loading') || '…';
+      const a = getComputedStyle($('cloudsBtn'), '::after'), b = getComputedStyle($('vpSpin'));
+      return {mask: (a.maskImage || a.webkitMaskImage || '').slice(0, 20), w: a.width, anim: a.animationTimingFunction, vp: (b.maskImage || b.webkitMaskImage || '').slice(0, 20), vpd: b.display};
+    });
+    if(!/svg/.test(r.mask) || r.w !== '22px' || !/steps\(8/.test(r.anim)) fail('tasonappi ' + JSON.stringify(r));
+    if(!/svg/.test(r.vp) || r.vpd !== 'block') fail('paneeli ' + JSON.stringify(r));
+    await page.waitForTimeout(300);
+  },   // 23.12.2026: segmentit 32 px (?v111)
   'guide-edistys': page => STATES['guide-alueet'](page),   // 23.12.2026: Pilvianalyysin edistyspalkki (?v111)
   'guide-alueet': async page => {
     const fail = m => { throw new Error('guide-alueet: ' + m); };
@@ -5021,7 +5034,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

@@ -2367,7 +2367,7 @@ const STATES = {
     if(off.on || off.filter || off.rim === 'conic') fail('pois päältä oleva nappi muuttui ' + JSON.stringify(off));
     await page.click('#cloudsBtn'); await page.waitForTimeout(1500);
     for(const q of ['#cloudsBtn', '#placesBtn']){ const v = await look(q);
-      if(!v.on || v.border !== '1px' || v.rim !== 'conic' || !/lgOnGrad/.test(v.stroke) || !v.filter || v.w !== off.w) fail(q + ' ' + JSON.stringify(v)); }
+      if(!v.on || v.border !== '1px' || v.rim !== 'conic' || !/lgOnGrad/.test(v.stroke) || v.filter || v.w !== off.w) fail(q + ' ' + JSON.stringify(v)); }
     await page.evaluate(() => { document.querySelector('#locateBtn').classList.add('on'); });
     await page.screenshot({path: page.__shot('levossa')});
     const r = await page.evaluate(() => { const q = document.querySelector('#placesBtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
@@ -2644,6 +2644,7 @@ const STATES = {
     }
     // säämallin pilleri (infoikkuna): huurrelasi, linssi kasvaa
     await page.evaluate(() => { closeMenu(); }); await page.waitForTimeout(500);
+    await page.addStyleTag({content: '#dbgPanel{display:none!important}'});   // säätöpaneeli ulottuu alapalkin päälle (aikajanan tyylivalikko logon alla)
     await page.click('#infoBar'); await page.waitForTimeout(900);
     if(!await page.evaluate(() => { const e = [...document.querySelectorAll('#info .nt-pill')].find(e => e.offsetParent); if(e) e.setAttribute('data-lgtest', '1'); return !!e; }))
       console.log('lasinapit: säämallin pilleri piilossa, ei testattu');

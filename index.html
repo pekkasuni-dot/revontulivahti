@@ -756,17 +756,18 @@
   html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 2px 6px rgba(0,0,0,.3)}
   html.glass .gbtn-sm::after{inset:2px}
   /* VALOVANNE (24.12.2026, päätös 181, Pekan valinta A): päällä oleva pikanappi lasitilassa. Valo kulkee lasin reunassa, kirkkain
-     lasin omien heijastusten kohdalla (ylävasen, alaoikea), ja vuotaa napin sisään; kuvake liukuvärinä #lgOnGrad + hehku. Ilman lasia
-     .fab.on ennallaan. Painalluksen linssi piirtää saman (aurora-glass.js, onRim). */
-  html.glass{--on-core:#8FFACC;--on-rim:conic-gradient(from 315deg,#F2FFF9 0,#7DF9C4 34deg,#2BC283 85deg,#27B47A 120deg,#8DFACB 165deg,#DDFFF0 182deg,#7DF9C4 208deg,#27B47A 262deg,#2BC283 300deg,#8DFACB 338deg,#F2FFF9 360deg);
-    --on-inner:inset 0 0 2.5px rgba(170,255,220,.8),inset 0 0 7px rgba(61,242,160,.6),inset 0 0 13px rgba(61,242,160,.28);
-    --on-ico:drop-shadow(0 0 1.5px rgba(61,242,160,.75)) drop-shadow(0 0 5px rgba(61,242,160,.55))}
+     lasin omien heijastusten kohdalla (ylävasen, alaoikea), ja vuotaa ohuesti napin sisään; kuvake terävänä liukuvärinä #lgOnGrad. Ilman lasia
+     .fab.on ennallaan. Painalluksen linssi piirtää saman (aurora-glass.js, onRim). Selkeytys 24.12.2026 (Pekka: "ei niin utuisilta"):
+     vaihtoehto "Selkein": tumma keskusta, ohuempi vanne, ei hehkua kuvakkeessa eikä napin ulkopuolella. */
+  html.glass{--on-core:#8FFACC;--on-rim:conic-gradient(from 315deg,#F2FFF9 0,#6FF5BB 40deg,#3DE79A 90deg,#3DE79A 130deg,#BDFFE0 180deg,#6FF5BB 220deg,#3DE79A 270deg,#6FF5BB 325deg,#F2FFF9 360deg);
+    --on-inner:inset 0 0 3px rgba(61,242,160,.55),inset 0 0 7px rgba(61,242,160,.2);
+    --on-ico:none}
   html.glass :is(.fab.on,.menu-opt.active){border:1px solid transparent;color:var(--on-core);
-    background:radial-gradient(circle,var(--gbtn-fill-map) 42%,#15363f 74%,#1c6a58 100%) border-box;
-    box-shadow:0 0 0 .75px rgba(0,0,0,.55),0 0 7px rgba(61,242,160,.38),0 3px 8px rgba(0,0,0,.3)}
+    background:radial-gradient(circle,var(--gbtn-fill-map) 58%,#153240 82%,#195246 100%) border-box;
+    box-shadow:0 0 0 .75px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.3)}
   html.glass :is(.fab.on,.menu-opt.active)::before{inset:-1px;padding:0;background:var(--on-rim);
-    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.05px),#000 calc(100% - 1.45px));-webkit-mask-composite:source-over;
-    mask:radial-gradient(farthest-side,transparent calc(100% - 2.05px),#000 calc(100% - 1.45px));mask-composite:add}
+    -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px));-webkit-mask-composite:source-over;
+    mask:radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px));mask-composite:add}
   html.glass :is(.fab.on,.menu-opt.active):not(.net-loading)::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:var(--on-inner)}
   html.glass :is(.fab.on,.menu-opt.active) > svg{filter:var(--on-ico)}
   html.glass :is(:is(.fab.on,.menu-opt.active) > svg,.lg-ico-on svg):not(.gd-radar){stroke:url(#lgOnGrad) #8FFACC}
@@ -2083,7 +2084,7 @@
 </head>
 <body>
 <!-- Valovanteen kuvakkeen liukuväri (html.glass, päätös 181). EI display:none: WebKit ei silloin piirrä liukuväriä. -->
-<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><linearGradient id="lgOnGrad" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="18" y2="22"><stop offset="0" stop-color="#F0FFF8"/><stop offset=".45" stop-color="#8FFACC"/><stop offset="1" stop-color="#3DF2A0"/></linearGradient></defs></svg>
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true"><defs><linearGradient id="lgOnGrad" gradientUnits="userSpaceOnUse" x1="4" y1="2" x2="18" y2="22"><stop offset="0" stop-color="#E6FFF4"/><stop offset=".5" stop-color="#9BFCD2"/><stop offset="1" stop-color="#5CF5B1"/></linearGradient></defs></svg>
 <div id="map" role="application" aria-label="Revontulikartta" data-i18n-aria="map.aria"></div>
 
 <header id="logoBtn">
@@ -2881,7 +2882,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.661';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.662';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

@@ -3827,6 +3827,77 @@ const STATES = {
     const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity, h: m.offsetHeight}; });
     console.log('  avaus jälkeen:', JSON.stringify(o), 'korkeus ennen', h0, o.open && o.vis === 'visible' && o.op === '1' && o.h === h0 ? 'OK' : 'VIRHE');
   },
+  // Lasi-aikajana (päätös 182, 24.12.2026): valikko logon alla, rullaus valitsee tunnin, muut elementit eivät liiku, paluu alkuperäiseen.
+  'aikajana-lasi': async page => {
+    const fail = m => { throw new Error('aikajana-lasi: ' + m); };
+    const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
+    const ev = (f, a) => page.evaluate(f, a);
+    await ev(() => { if(!state.cloudsOn) toggleClouds(); });
+    await page.waitForTimeout(1500);
+    const menu = await ev(() => { const r = $('tlStyle').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect(); return {hidden: $('tlStyle').hidden, below: r.top >= h.bottom, x: Math.abs(r.left - h.left)}; });
+    if(menu.hidden || !menu.below || menu.x > 1) fail('valikko ' + JSON.stringify(menu));
+    await page.click('#tlStyleBtn'); await shot('valikko');
+    await page.click('#tlStyleList [data-id="glass"]');
+    await page.waitForFunction(() => tlGlass && tlGlass.info().gl && tlGlass.info().N > 20, null, {timeout: 20000});
+    await page.waitForTimeout(600);
+    const geo = () => ev(() => Object.fromEntries(['timeLbl', 'modelSrcBtn', 'infoBar', 'locateBtn'].map(id => { const r = $(id).getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top)]]; })));
+    const g0 = await geo(), i0 = await ev(() => tlGlass.info());
+    if(i0.bad) fail('lasin piirto kaatui');
+    const box = await ev(() => { const s = tlGlass.el.sc.getBoundingClientRect(), b = $('infoBar').getBoundingClientRect(), l = $('timeLbl').getBoundingClientRect(), m = $('modelSrcBtn').getBoundingClientRect(); return {h: s.height, gapBar: b.top - s.bottom, gap: m.left - l.right, x: s.left, w: s.width, y: s.top + s.height / 2}; });
+    if(box.h < 44 || box.gapBar < 0 || box.gap < 8) fail('tila ' + JSON.stringify(box));
+    await shot('levossa');
+    // Kosketusveto vasemmalle -> aika eteenpäin, jana kasvaa
+    const c = await page.context().newCDPSession(page), x0 = box.x + box.w * .85;
+    await c.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: x0, y: box.y}]});
+    for(let i = 1; i <= 12; i++){ await c.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x0 - box.w * .6 * i / 12, y: box.y}]}); await page.waitForTimeout(30); }
+    await page.waitForTimeout(300); await c.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    await page.waitForTimeout(1200);
+    const s1 = await ev(() => ({h: state.hour, sl: +$('timeSlider').value, ...tlGlass.info(), t: $('timeTxt').textContent}));
+    if(s1.h < 6 || s1.h !== s1.sl || Math.abs(s1.scroll / s1.PX - s1.h) > .1) fail('rullaus ' + JSON.stringify(s1));
+    if(s1.k < .95) fail('jana ei kasvanut ' + s1.k);
+    const g1 = await geo(); if(JSON.stringify(g1) !== JSON.stringify(g0)) fail('elementti liikkui ' + JSON.stringify([g0, g1]));
+    const gap1 = await ev(() => $('modelSrcBtn').getBoundingClientRect().left - $('timeLbl').getBoundingClientRect().right); if(gap1 < 8) fail('kupla ja malli päällekkäin ' + gap1);
+    await shot('rullattu');
+    await page.waitForTimeout(3600); if(await ev(() => tlGlass.info().k) > .01) fail('jana ei pienentynyt');
+    await page.click('#timeLbl'); await page.waitForTimeout(1500);
+    const s2 = await ev(() => ({h: state.hour, s: tlGlass.info().scroll})); if(s2.h !== 0 || s2.s > 1) fail('paluu nykyhetkeen ' + JSON.stringify(s2));
+    // Piiloon ja takaisin: vieritys samassa kohdassa
+    await ev(() => setHour(9)); await page.waitForTimeout(1200);
+    await ev(() => toggleClouds()); await page.waitForTimeout(400); await ev(() => toggleClouds()); await page.waitForTimeout(900);
+    const s3 = await ev(() => { const i = tlGlass.info(); return i.scroll / i.PX; }); if(Math.abs(s3 - 9) > .1) fail('kohta katosi ' + s3);
+    await shot('yhdeksan');
+    // Satelliittitila piilottaa janan; paluun jälkeen sama kohta
+    await ev(() => { document.body.classList.add('sat-mode'); }); await page.waitForTimeout(300);
+    if(await ev(() => { const e = $('timeline'); return innerWidth < 700 && e.getBoundingClientRect().height && getComputedStyle(e).visibility !== 'hidden'; })) fail('jana näkyy satelliittitilassa');
+    await ev(() => { document.body.classList.remove('sat-mode'); }); await page.waitForTimeout(500);
+    const sSat = await ev(() => { const i = tlGlass.info(); return i.scroll / i.PX; }); if(Math.abs(sSat - 9) > .1) fail('satelliitin jälkeen ' + sSat);
+    // Säämallivalikko aukeaa lasipainikkeesta
+    await page.click('#modelSrcBtn'); await page.waitForTimeout(400); if(await ev(() => $('modelQuick').hidden || !$('modelQuick').getBoundingClientRect().height)) fail('säämallivalikko ei aukea');
+    await shot('malli'); await ev(() => setModelQuickOpen(false));
+    // Mahtuminen: kaikki kielet, 24 h ja 12 h, kaikki mallit, pisin ajankohta
+    const lang0 = await ev(() => LANG), fit = await ev(async () => {
+      const out = [], m0 = $('modelSrc').textContent; setHour(23);
+      for(const l of Object.keys(I18N)) for(const c of ['24', '12']){ setUnit('clock', c); setLanguage(l); for(const id of Object.keys(CLOUD_MODELS)){
+        $('modelSrc').textContent = modelSrcLabel(CLOUD_MODELS[id]); const g = $('modelSrcBtn').getBoundingClientRect().left - $('timeLbl').getBoundingClientRect().right; out.push([Math.round(g), l, c, id]); } }
+      return out.sort((a, b) => a[0] - b[0]).slice(0, 4);
+    });
+    console.log('  aikajana-lasi pienimmät välit', JSON.stringify(fit)); if(fit[0][0] < 6) fail('ei mahdu ' + JSON.stringify(fit));
+    await ev(l => { setUnit('clock', '12'); setLanguage('en'); }, 0); await page.waitForTimeout(300);
+    await ev(() => tlGlass.el.sc.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', bubbles: true}))); await page.waitForTimeout(900); await shot('en-12h');
+    await ev(l => { setUnit('clock', '24'); setLanguage(l); setHour(9); }, lang0); await page.waitForTimeout(1200);
+    // Tuulihiukkaset samassa kontekstissa ja WebGL-kontekstin palautus: lasi piirtyy yhä, ei GL-virheitä
+    await ev(() => setWindOn(true)); await page.waitForTimeout(1200);
+    const glErr = await ev(() => new Promise(ok => { map.once('render', () => ok(map.painter.context.gl.getError())); map.triggerRepaint(); })); if(glErr) fail('GL-virhe ' + glErr);
+    await ev(() => { const x = map.painter.context.gl.getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); });
+    await page.waitForTimeout(4000); await shot('konteksti');
+    const cx = await ev(() => tlGlass.info()); if(cx.bad || !cx.gl) fail('konteksti ' + JSON.stringify(cx));
+    await ev(() => setWindOn(false));
+    // Alkuperäinen takaisin samalla ajalla
+    await page.click('#tlStyleBtn'); await page.click('#tlStyleList [data-id="orig"]'); await page.waitForTimeout(500);
+    const s4 = await ev(() => ({g: !!tlGlass, cls: document.documentElement.className, el: !!document.querySelector('.tlg'), v: +$('timeSlider').value, o: getComputedStyle($('timeSlider')).opacity, d: $('tlDays').children.length}));
+    if(s4.g || /tlglass/.test(s4.cls) || s4.el || s4.v !== 9 || s4.o !== '1' || !s4.d) fail('alkuperäinen ' + JSON.stringify(s4));
+    await page.click('#tlStyleBtn'); await page.click('#tlStyleList [data-id="glass"]'); await page.waitForTimeout(1200);
+  },
   'latausmerkki': async page => {
     const fail = m => { throw new Error('latausmerkki: ' + m); };
     const r = await page.evaluate(() => {
@@ -5573,7 +5644,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -6018,7 +6089,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'nakyvyys', 'ikkunat-111'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'nakyvyys', 'ikkunat-111', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

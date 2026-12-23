@@ -3793,11 +3793,19 @@ const STATES = {
     await page.evaluate(() => { const orig = guideLoadGrids; window.guideLoadGrids = guideLoadGrids = async () => { await new Promise(ok => setTimeout(ok, 1500)); return orig(); }; });
     await page.click('#guideRun'); await page.waitForTimeout(500);
     const pre = await page.evaluate(() => { const f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
-      const el = document.getElementById('guideSweep'), w = el ? el.getBoundingClientRect().width : 0, seg = $('guideStartSeg').getBoundingClientRect().height;
+      const el = document.getElementById('guideSweep'), w = el ? el.firstChild.getBoundingClientRect().width : 0, seg = $('guideStartSeg').getBoundingClientRect().height;
       if(seg > 0 || !$('guideStatus').textContent) return {startShown: seg, status: $('guideStatus').textContent};   // Pekka 18.12.: lähtöpaikka ei saa vilahtaa
       return {busy: guide.busy, anim: !!guideAnim, css: !!(el && el.classList.contains('on') && w > 50), sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.length}; });
     // 18.12.2026 (Pekka: tökkäys): laskennan aikana säde on CSS-animaatio (#guideSweep), ei karttataso
     if(!pre.busy || !pre.anim || !pre.css || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));
+    // 24.12.2026 (Pekka: säde pyöri väärässä paikassa): säteen keskipiste lähtöpaikassa myös kartan siirron ja zoomauksen jälkeen; animaatio vain
+    // pyörittää vakiokokoista kiekkoa (ei siirtoa eikä koon muutosta animaation aikana)
+    const sw = await page.evaluate(() => { const z = map.getZoom(), c = map.getCenter(), el = document.getElementById('guideSweep'), i = el.firstChild, o = guideOrigin(), out = [];
+      for(const dz of [0.8, -0.9, 0]){ map.jumpTo({center: [c.lng + dz, c.lat + dz / 2], zoom: z + dz});
+        const q = i.getBoundingClientRect(), m = map.project([o.lon, o.lat]), k = map.getCanvas().getBoundingClientRect(); out.push(Math.hypot(q.left + q.width / 2 - k.left - m.x, q.top + q.height / 2 - k.top - m.y)); }
+      const kf = i.getAnimations()[0].effect.getKeyframes().map(x => x.transform).join(' ');
+      return {off: Math.max(...out), kf, w: getComputedStyle(i).width}; });
+    if(!(sw.off < 1.5) || /translate|%/.test(sw.kf) || sw.w !== '800px') fail('säteen paikka ' + JSON.stringify(sw));
     // 23.12.2026 (Pekka, 4B): edistyspalkki laskennan aikana vain V111:llä (guide-edistys = sama tila ?v111:llä)
     const pg = await page.evaluate(() => { const e = $('guideProg'), b = $('guideProgBar');
       return {on: V111.on(), shown: !!e && !e.hidden && e.getBoundingClientRect().height > 0, f: b ? b.style.transform : ''}; });

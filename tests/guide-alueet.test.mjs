@@ -347,3 +347,26 @@ test('huomisyö (Pekka 23.12.2026): sama kellonaikaväli vuorokautta myöhemmin,
   assert.equal(r.day, 1); assert.equal(r.win.from.getTime(), at(23, 17));
   assert.ok(r.head.dark && r.head.dark.from && r.head.dark.from.getTime() > at(23, 12));
 });
+
+test('pienet pilvisemmät reiät täytetään (24.12.2026): vain piirto ja pinta-ala, iso reikä jää, luvut ennallaan', () => {
+  const km = (lat, lon, la, lo) => Math.hypot((lat - la) * 111.2, (lon - lo) * 111.2 * Math.cos(la * Math.PI / 180));
+  // selkeä alue pohjoisessa: pieni reikä (säde 3 km) ja iso reikä (säde 9 km)
+  const c = (lat, lon) => lat < 66.62 || km(lat, lon, 66.72, 25.2) < 3 || km(lat, lon, 66.79, 25.9) < 9 ? 95 : 10;
+  const run = fillHoles => A.guideAreasAnalyze(ROV, opts({fillHoles}), NOW2, src(c)).areas[0];
+  const a = run(false), b = run(true);
+  assert.equal(a.poly.length - 1, 2); assert.equal(a.filled, 0);
+  assert.equal(b.poly.length - 1, 1); assert.equal(b.filled, 1);
+  assert.ok(b.km2 > a.km2 && b.km2 < a.km2 + 80);
+  assert.deepEqual([b.peak, b.cloud], [a.peak, a.cloud]);
+  assert.ok(!A.guideGeoInPoly(66.79, 25.9, b.poly) && A.guideGeoInPoly(66.72, 25.2, b.poly));
+});
+
+test('enemmistö (24.12.2026): kun malli puuttuu kohdasta, yli puolet muista malleista täyttää rajan', () => {
+  assert.deepEqual([[10, 20, 30, 40, 50], [10, 20, 30, 40, null], [10, 20, 30, null, null], [10, 20, null, null, null], [10, null, null, null, null], [null]].map(A.guideMedianMaj), [30, 30, 20, 20, 10, null]);
+  // yksi malli loppuu 66,7° N:iin; pohjoisessa 2/4 mallia selkeä -> ei aluetta, 3/4 -> alue ja mallien vähimmäismäärä 4
+  const c = k => (lat, lon, at, m) => lat <= 66.7 ? 95 : m === 4 ? null : m < k ? 10 : 95;
+  const run = (k, majority) => A.guideAreasAnalyze(ROV, opts({majority}), NOW2, src(c(k))).areas;
+  assert.ok(run(2, false).length >= 1);
+  assert.equal(run(2, true).length, 0);
+  assert.equal(run(3, true)[0].nMin, 4);
+});

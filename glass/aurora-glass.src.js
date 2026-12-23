@@ -107,11 +107,13 @@ function lens(el, kind, W0, H0, opts) {
     if (opts.append) el.append(c); else el.prepend(c);
   }
   const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
-    { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: W0, height: H0, edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
+    { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: Math.round(W0 * GX), height: Math.round(H0 * GY), edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
+  let lastSt = -1;
   // Kulman säde: kapseli (h/2) tai napin oma säde skaalattuna (tasovalikon ruudukkopillerit 56 px / 22 px)
   const RAD = (h) => opts.r ? Math.min(h / 2, opts.r * h / H0) : h / 2;
   let gx = 0.5, gy = 0.35;
+  if (opts.r) engine.setOptions({ radius: RAD(H0 * GY) });
   const set = (k) => {
     const kp = Math.max(0, k);
     src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
@@ -124,7 +126,11 @@ function lens(el, kind, W0, H0, opts) {
     rim.style.cssText = rimCss(k, kind === "pri") + ";" + box + (on ? "display:none" : "");
     if (icon) { icon.style.color = getComputedStyle(el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
-    engine.setOptions({ width: Math.round(w), height: Math.round(h), radius: opts.r ? RAD(h) : "auto", strength: (kind === "play" ? 7 : pill ? 8 * kp : 4 + 10 * kp) / Math.max(CW, CH) }); engine.refresh();
+    // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
+    // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi
+    // valinnan. Kartta rakennetaan nyt KERRAN täyteen kokoon (alla), ruudulla muuttuu vain voimakkuus (nopea polku).
+    const st = Math.round(((kind === "play" ? 7 : pill ? 8 * kp : 4 + 10 * kp) / Math.max(CW, CH)) * 1e4) / 1e4;
+    if (st !== lastSt) { lastSt = st; engine.setOptions({ strength: st }); }
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
   return { set, glint(x, y) { gx = x; gy = y; }, destroy() { stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };

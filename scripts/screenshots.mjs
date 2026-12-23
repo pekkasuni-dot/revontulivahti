@@ -3971,7 +3971,10 @@ const STATES = {
     await page.waitForTimeout(1300);
     if(await page.evaluate(() => !$('guideProg').hidden)) fail('edistyspalkki jäi näkyviin tuloksen jälkeen');
     const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
-      return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, edge: f.filter(x => x.properties.kind === 'edge').length, parts: GUIDE_AREA_ANIM.sweepParts, gaps: guide.res.gaps.length}; });
+      return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, edge: f.filter(x => x.properties.kind === 'edge').length, parts: (V111.on() ? GUIDE_RADAR : GUIDE_AREA_ANIM).sweepParts, gaps: guide.res.gaps.length,
+        v111: V111.on(), disc: f.filter(x => x.properties.kind === 'disc').length, ring: f.filter(x => x.properties.kind === 'ring').length, ga: f.filter(x => x.properties.kind === 'gap').map(x => x.properties.a)}; });
+    // Tutkamainen skannaus (24.12.2026) vain V111:llä: tummennus + renkaat, aukot himmenevät säteen jälkeen
+    if(an.disc !== (an.v111 ? 1 : 0) || an.ring !== (an.v111 ? 1 : 0) || (an.v111 && !(Math.max(...an.ga) - Math.min(...an.ga) > 0.05))) fail('tutkaskannaus ' + JSON.stringify(an));
     if(!an.anim || !an.gap || an.dot || an.sweep !== an.parts || an.edge !== 1 || !an.gaps) fail('skannaus ' + JSON.stringify(an));
     if(await page.evaluate(() => document.getElementById('guideSweep').classList.contains('on'))) fail('CSS-säde jäi näkyviin tuloksen jälkeen');
     await shot('skannaus');
@@ -3982,7 +3985,7 @@ const STATES = {
         fill: f.filter(x => x.properties.kind === 'area').length, isoF: f.filter(x => x.properties.kind === 'iso').length,
         over: $('guideBody').scrollWidth > $('guideBody').clientWidth + 1, store: localStorage.getItem('rv-guide-last')}; });
     if(r.mode !== 'areas' || !r.n || !r.iso || r.rows !== r.n || r.mk !== r.n || r.fill !== r.n || r.isoF || r.over) fail('tulos ' + JSON.stringify(r));
-    if(await page.evaluate(() => map.getSource('guide-areas')._data.features.some(x => ['gap', 'sweep', 'edge'].includes(x.properties.kind)))) fail('skannauksen aukot jäivät');
+    if(await page.evaluate(() => map.getSource('guide-areas')._data.features.some(x => ['gap', 'sweep', 'edge', 'disc', 'ring'].includes(x.properties.kind)))) fail('skannauksen aukot jäivät');
     if(isoQ[0] !== '15,30,45,60') fail('isokronin välit ' + isoQ[0]);
     if(!(await page.evaluate(() => !!guide.land && typeof guideLandFn(guideOrigin()) === 'function'))) fail('maa-aluetta (kuntarajat) ei ladattu');
     // KOKEILU 15.12.2026: mallien mediaanipilvisyys ja yksimielisyys jokaisella alueella; tuntinauhaa ei ole (hylätty)

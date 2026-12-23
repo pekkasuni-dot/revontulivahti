@@ -151,7 +151,12 @@ test('paras aika = pienin alueen mediaanipilvisyys, kellonajasta riippumatta; al
   const r = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 40 : 50)));
   assert.ok(r.areas.length >= 1);
   assert.equal(r.areas[0].best.from.getTime(), new Date(2026, 11, 10, 22, 30).getTime());   // 22.30–23.30 = tuntiarvo 23 (aikaisin 10 %:n jaksoista)
-  assert.equal(r.areas[0].cloud, 10);
+  // Pekka 23.12.2026 (yksi lupaus): luvut koko suositellulta ajalta (tässä koko ilta kelpaa) -> enintään 50, keskimäärin 10–50
+  const a0 = r.areas[0], inClear = a0.hmax.slice(a0.clearH[0], a0.clearH[1] + 1);
+  assert.equal(a0.peak, 50);
+  assert.equal(Math.max(...inClear), a0.peak);
+  assert.ok(a0.cloud > 10 && a0.cloud < 50, 'keskimäärin ' + a0.cloud);
+  assert.equal(a0.clear.from.getTime() <= a0.best.from.getTime() && a0.clear.to.getTime() >= a0.best.to.getTime(), true);
   // 11 % klo 21–22 ja 10 % klo 23–00: ero alle 2 -> aikaisempi (kuu huomioiden; testipäivänä sama kuun tila)
   const r2 = A.guideAreasAnalyze(ROV, opts(), NOW2, src(c(h => h === 23 || h === 0 ? 10 : h === 21 || h === 22 ? 11 : 50)));
   assert.ok(r2.areas[0].best.from.getTime() < r.areas[0].best.from.getTime());

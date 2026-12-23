@@ -2211,6 +2211,7 @@ const GUIDE_AREA = {
   clearFrac: 1,                            // Aika-jakso: jakso mukaan, kun raja täyttyy koko alueella (parhaana tuntina kelpaavat solmut; Pekka 22.12.2026, ennen 0,5)
   dotMax: 2500,                            // hilapisteitä enintään (harvennus; skannaus käyttää 18.12.2026 alkaen pilviaukkoja gaps)
   gapMax: 400,                             // skannauksen pilviaukkoja enintään
+  hole: {widthKm: 10, maxKm2: 300},       // 24.12.2026 (Pekka, V111): pilvisempi reikä täytetään, jos siihen ei mahdu widthKm-ympyrää (sama mitta kuin alueen vähimmäisleveys) ja se on enintään maxKm2
   zoneFrac: [0.5, 0.25],                  // vyöhykkeet (Pekka 22.12.2026): ≤ puolet ja ≤ neljäsosa käyttäjän pilvisyysrajasta, kumpikin vähintään minWidthKm-ympyrän kokoinen
   bestTiePct: 2,                           // Alueet: alueen mediaanipilvisyys enintään 2 %-yks. huonompi = tasapeli (Pekka 15.12.2026, OLETUS)
   // Reitin kohde tieltä (18.12.2026, Pekka): kokeilupisteitä enintään cands (väli sepKm), tie kelpaa alueella tai enintään edgeKm reunasta (OLETUS)
@@ -2345,6 +2346,13 @@ function guideEdt(v, nx, ny){
 function guideMedianLow(vals){
   const a = vals.filter(x => x != null && Number.isFinite(x)).sort((x, y) => x - y);
   return a.length ? a[Math.ceil(a.length / 2) - 1] : null;
+}
+/* Enemmistö (24.12.2026, V111): mallien alueet loppuvat eri kohdissa (ICON-EU 70,5° N, IL 72,6° N, HARMONIE 73,5° N). Kun kohdasta puuttuu
+   malleja, alempi mediaani (4 mallia: 2/4) olisi löysempi kuin täydellä mallijoukolla (3/5) ja alue jatkuisi rajan yli liian helposti.
+   Vajaalla joukolla otetaan siksi ylempi mediaani: yli puolet saaduista malleista täyttää rajan (4 -> 3, 3 -> 2, 2 -> 2). */
+function guideMedianMaj(vals){
+  const a = vals.filter(x => x != null && Number.isFinite(x)).sort((x, y) => x - y);
+  return !a.length ? null : a[a.length < vals.length ? Math.floor(a.length / 2) : Math.ceil(a.length / 2) - 1];
 }
 /* Skannausanimaation pisteet (päätös 172 jatko, 18.12.2026): ajoajan sisällä olevat hilasolmut harvennettuina (enintään ~dotMax),
    {dots: [{lon, lat, b: suunta 0–360° lähtöpaikasta, clear: 1 = selkeä jollain jaksolla}], dotKm: pisteväli km}. */
@@ -2515,7 +2523,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     for(let h = 0; h < T; h++){
       const c = cs[h];
       if(!c) continue;
-      const m = guideMedianLow(c.mv);
+      const m = o.majority ? guideMedianMaj(c.mv) : guideMedianLow(c.mv);
       if(m == null) continue;
       med[idx * T + h] = m; cnt[idx * T + h] = c.mv.filter(x => x != null).length;
     }
@@ -2541,11 +2549,29 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   };
   const landC = new Int8Array(N * N).fill(-1);
   const isLand = idx => { if(landC[idx] < 0){ const p = toLL(idx % N, Math.floor(idx / N)); landC[idx] = src.land(p.lat, p.lon) ? 1 : 0; } return landC[idx] === 1; };
+  /* Pienet pilvisemmät reiät pois (24.12.2026, Pekka): vain piirrettävä monikulmio ja pinta-ala; reiän solmut eivät kuulu alueen lukuihin.
+     Palauttaa täytettyjen reikien määrän (raportti kertoo niistä). */
+  const fillHoles = (polys, grid) => {
+    const n = new Map();
+    if(!o.fillHoles || !polys.some(p => p.length > 1)) return n;
+    const inv = new Float32Array(N * N);
+    for(let q = 0; q < N * N; q++) inv[q] = grid[q] > 0.5 ? 0 : 1;
+    const hd = guideEdt(inv, N, N);
+    for(const p of polys) for(let k = p.length - 1; k > 0; k--){
+      const h = p[k];
+      if(-guideRingArea(h) * cell * cell > A.hole.maxKm2) continue;
+      const deep = Math.max(0, ...cellsIn([h], inv).map(q => (hd[q] - 0.5) * cell));
+      if(deep >= A.hole.widthKm / 2) continue;
+      p.splice(k, 1); n.set(p, (n.get(p) || 0) + 1);
+    }
+    return n;
+  };
   // Alueet ruudukosta w jaksolle S (1 = kelpaa, 0 = ei, -1 = ei ehdi tai komponentin ulkopuolella).
   const areasFrom = (w, S, bs) => {
     const areas = [];
     const dist = guideEdt(w, N, N);
-    for(const poly of guidePolys(guideContours(w, N, N, 0.5))){
+    const wPolys = guidePolys(guideContours(w, N, N, 0.5)), filled = fillHoles(wPolys, w);
+    for(const poly of wPolys){
       const km2 = polyKm2(poly);
       if(km2 < minKm2) continue;
       const pc = cellsIn(poly, w);
@@ -2578,9 +2604,9 @@ function guideAreasAnalyze(origin, o, now, src, iso){
          malleittain alueen keskiarvo samalta ajalta. hmax = alueen pilvisin kohta tunneittain lipun kaavioon. */
       const hJ0 = starts[a0].j0, hJ1 = starts[a1].j1;
       const sum = new Array(n).fill(0), cM = new Array(n).fill(0);
-      let mSum = 0, mCnt = 0, peak = -Infinity;
+      let mSum = 0, mCnt = 0, peak = -Infinity, nMin = n;
       for(const idx of pc) for(let h = hJ0; h <= hJ1; h++){
-        const q = idx * T + h; if(!Number.isNaN(med[q])){ mSum += med[q]; mCnt++; if(med[q] > peak) peak = med[q]; }
+        const q = idx * T + h; if(!Number.isNaN(med[q])){ mSum += med[q]; mCnt++; if(med[q] > peak) peak = med[q]; if(cnt[q] < nMin) nMin = cnt[q]; }
         const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
       }
       const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
@@ -2629,7 +2655,9 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         if(!ones) break;
         const zd = guideEdt(z, N, N), zp = [], zcs = [];
         let zk = 0, zat = null, zbest = -1;
-        for(const zpoly of guidePolys(guideContours(z, N, N, 0.5))){
+        const zPolys = guidePolys(guideContours(z, N, N, 0.5));
+        fillHoles(zPolys, z);
+        for(const zpoly of zPolys){
           const k2 = polyKm2(zpoly);
           if(k2 < minKm2) continue;
           const zc = cellsIn(zpoly, z);
@@ -2659,7 +2687,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       // Alueen oman luvun paikka: syvin solmu ensimmäisen vyöhykkeen ulkopuolella (ei vyöhykkeitä -> alueen sisäpiste).
       let lab = tp;
       if(outer){ let bd = -1; for(const idx of pc) if(outer[idx] !== 1 && dep.get(idx) > bd){ bd = dep.get(idx); lab = toLL(idx % N, Math.floor(idx / N)); } }
-      areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, peak: mCnt ? peak : null, hmax: hmaxOf(pc), clearH: [hJ0, hJ1], agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
+      areas.push({lv: 'full', filled: filled.get(poly) || 0, nMin, here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, peak: mCnt ? peak : null, hmax: hmaxOf(pc), clearH: [hJ0, hJ1], agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, good, driveMin: Math.round(dMin), driveEst: dEst,
         target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }
@@ -3255,7 +3283,7 @@ root.AuroraCore = {
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreaPointClouds,
+  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideMedianMaj, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreaPointClouds,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

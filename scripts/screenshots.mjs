@@ -3655,13 +3655,21 @@ const STATES = {
       const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n])); const dt = profile.timeDeltas; const cnt = new Map(); for(const id of profile.samples) cnt.set(id, (cnt.get(id) || 0) + 1);
       for(const [id, c] of cnt){ const n = byId.get(id); const k = n.callFrame.functionName + ' ' + n.callFrame.url.split('/').pop() + ':' + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + c * 0.2); }
       console.log([...self].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => '   ' + v.toFixed(1) + ' ms ' + k).join('\n')); await acts['tasovalikko auki'][1](); }
+    // LG_IDLE=1 (Pekka 23.12.: kuluttaako lasi laitetta levossa?): 10 s koskematta suorittimen aika, tyylilaskennat ja
+    // ruutujen määrä; lopuksi muisti ja DOM-solmut kaikkien toimintojen jälkeen (vuototarkistus)
+    const idle = async (label) => { await cdp.send('Performance.enable'); await page.evaluate(() => window.gc && window.gc()); const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+      await page.evaluate(() => { window.__raf = 0; const f = () => { window.__raf++; if(window.__raf < 1e6) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const a = await m(); await page.waitForTimeout(10000); const b = await m(); const raf = await page.evaluate(() => { const n = window.__raf; window.__raf = 1e6; return n; });
+      console.log('  levossa 10 s (' + label + '): suoritin ' + Math.round(1000 * (b.TaskDuration - a.TaskDuration)) + ' ms, skriptit ' + Math.round(1000 * (b.ScriptDuration - a.ScriptDuration)) + ' ms, tyylit ' + (b.RecalcStyleCount - a.RecalcStyleCount) + ', asettelut ' + (b.LayoutCount - a.LayoutCount) + ', muisti ' + (b.JSHeapUsedSize / 1048576).toFixed(1) + ' Mt, DOM-solmuja ' + b.Nodes + ', kuvaruutuja ' + raf); };
     const on = await page.evaluate(() => document.documentElement.classList.contains('glass'));
     console.log('lasi-mittaus: lasi ' + (on ? 'PÄÄLLÄ' : 'pois') + ', CPU x' + cpu);
+    if(process.env.LG_IDLE) await idle('alussa');
     for(const [name, [run, undo]] of Object.entries(acts)){
       const rs = []; for(let i = 0; i < 5; i++){ rs.push(await run()); await undo(); }
       const med = k => rs.map(r => r[k]).sort((a, b) => a - b)[2];
       console.log('  ' + name + ': pisin ruutu ' + med('max') + ' ms, yli 25 ms ruutuja ' + med('slow') + ', pitkät tehtävät ' + med('lt') + ' ms (mediaani 5 ajosta)' + (process.env.LG_FIRST ? ' | 1. ajo ' + JSON.stringify(rs[0]) : ''));
     }
+    if(process.env.LG_IDLE) await idle('20 avauksen jälkeen');
   },
   'latausmerkit': async page => {
     const fail = m => { throw new Error('latausmerkit: ' + m); };

@@ -54,6 +54,7 @@ const PAGES_URL = 'https://pekkasuni-dot.github.io/revontulivahti/';
 // eleviiva 16, iPad 24/20. Selaimen välilehdessä arvot ovat yleensä pienemmät.
 const SIZES = [
   {id: 'pieni-puhelin', w: 360,  h: 640,  mobile: true,  insets: {top: 24, bottom: 0,  left: 0, right: 0}},
+  {id: 'iphone-mini',   w: 375,  h: 812,  mobile: true,  insets: {top: 50, bottom: 34, left: 0, right: 0}},   // Pekan puhelin (13 mini)
   {id: 'iphone',        w: 390,  h: 844,  mobile: true,  insets: {top: 47, bottom: 34, left: 0, right: 0}},
   {id: 'iso-iphone',    w: 430,  h: 932,  mobile: true,  insets: {top: 59, bottom: 34, left: 0, right: 0}},
   {id: 'android',       w: 412,  h: 915,  mobile: true,  insets: {top: 24, bottom: 16, left: 0, right: 0}},
@@ -2054,7 +2055,7 @@ const STATES = {
     if(await ev(() => view.angle !== 3 || view.dist !== 1000)) fail('työkalu ei auennut oletuksilla');
     // Huono paikka (päätös 152): alue piirretään huomautuksen lisäksi.
     if(!await ev(() => map.getSource('view')._data.features.some(f => f.properties.k === 'fill'))) fail('huonossa paikassa alue puuttuu');
-    const tip = await ev(() => { const b = $('viewTip').getBoundingClientRect(), p = $('viewPanel').getBoundingClientRect(); return {hidden: $('viewTip').hidden, x: b.left, r: b.right, b: b.bottom, pt: p.top, btn: !!$('vtMove'), n: $('viewTip').children.length}; });
+    const tip = await ev(() => { const b = $('viewTip').getBoundingClientRect(), p = $('viewPanel').getBoundingClientRect(); return {hidden: $('viewTip').hidden, x: b.left, r: b.right, b: b.bottom, pt: p.top, btn: !!$('vtMove'), n: $('viewTip').querySelectorAll(V111.on() ? '.vt-h' : 'p').length}; });
     if(tip.hidden || tip.btn || tip.n !== 1) fail('huomautus puuttuu tai väärä ' + JSON.stringify(tip));
     if(tip.x < 0 || tip.r > page.__size.w || tip.b > tip.pt) fail('huomautus ei mahdu paneelin yläpuolelle');
     await page.screenshot({path: page.__shot('huomautus')});
@@ -3014,6 +3015,60 @@ const STATES = {
     if(q.asked !== 1 || q.mode !== 'near' || q.first !== 'kilpisjarvi') throw new Error('ruudukko-lahin: sijainnin kysely ' + JSON.stringify(q));
     console.log('ruudukko-lahin: sijainnin kysely OK ' + JSON.stringify(q)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
+  // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
+  'ikkunat-111': async page => {
+    const fail = m => { throw new Error('ikkunat-111 ' + LANG + ': ' + m); }, ev = (f, a) => page.evaluate(f, a);
+    const phone = page.__size.w < 700, shot = n => page.screenshot({path: page.__shot(n)});
+    await kokeiluCams(page);
+    const wide = async sel => { const g = await ev(s => { const r = document.querySelector(s).getBoundingClientRect(), c = getComputedStyle(document.querySelector(s)); return {l: r.left, r: innerWidth - r.right, b: innerHeight - r.bottom, rad: parseFloat(c.borderTopLeftRadius)}; }, sel);
+      if(phone && (Math.abs(g.l) > .5 || Math.abs(g.r) > .5 || Math.abs(g.b) > 1 || Math.abs(g.rad - 28) > .5)) fail('ei täysleveä ' + sel + ' ' + JSON.stringify(g)); };
+    // Tasovalikko: nimi ei kytke, kytkin kytkee
+    await openLayers(page);
+    for(const [act, key] of [['aurora', 'auroraOn'], ['clouds', 'cloudsOn'], ['windToggle', 'windOn'], ['cameras', 'camerasOn']]){
+      const g = page.locator('#lmBody .lm-group', {has: page.locator('.lm-swbtn[data-act="' + act + '"]')});
+      const on = () => g.locator('.lm-swbtn').getAttribute('aria-checked');
+      const a = await on(); await g.locator('.lm-grow').click(); await page.waitForTimeout(500);
+      if(await on() !== a) fail('otsikko kytki tason ' + key);
+      const b = await g.locator('.lm-swbtn').boundingBox(); if(b.width < 44 || b.height < 44) fail('kytkimen alue alle 44 px');
+      await g.locator('.lm-swbtn').click(); await page.waitForTimeout(900); if(await on() === a) fail('kytkin ei toimi ' + key);
+      await g.locator('.lm-swbtn').click(); await page.waitForTimeout(900);
+    }
+    await shot('tasot'); await page.click('#lmClose'); await page.waitForTimeout(500);
+    await ev(() => { state.ownLoc = {lat: 64.40, lon: 24.10}; renderInfo(); });
+    await page.click('#infoBar'); await page.waitForTimeout(800);
+    for(const [tab, n] of [['#tabBtnNow', 'nyt'], ['#tabBtnNight', 'yo'], ['#tabBtn7d', 'viikko']]){
+      await page.click(tab); await page.waitForTimeout(900);
+      const m = await ev(() => { const b = document.querySelector('.is-body'), q = s => document.querySelector(s).getBoundingClientRect(), x = q('#infoClose'), c = q('#infoCoords'), s = q('#infoLocSeg');
+        return {over: b.scrollHeight - b.clientHeight, gap: s.top - x.bottom, coordDy: (c.top + c.bottom) / 2 - (x.top + x.bottom) / 2, coordSeg: s.top - c.bottom}; });
+      console.log('ikkunat-111 ' + LANG + ' ' + page.__size.w + ' ' + n + ' ' + JSON.stringify(m));
+      if(page.__size.id === 'iphone-mini' && m.over > 0) fail(n + ' ei mahdu, yli ' + m.over + ' px');
+      if(phone && (m.gap < 7.5 || m.coordSeg < 4 || m.coordSeg > 8)) fail('otsikkorivin välit ' + JSON.stringify(m));
+      await shot(n);
+    }
+    const hint = await ev(() => { showLocHint(); const e = $('infoCoords'); return [e.scrollWidth, e.clientWidth]; });
+    if(phone && hint[0] > hint[1]) fail('vihje ei mahdu ' + hint);
+    if(phone){ await page.click('#tabBtnNow'); await ev(() => $('info').classList.remove('full')); await page.waitForTimeout(600); await wide('#info'); await shot('info-puoli'); }
+    await page.click('#infoClose'); await page.waitForTimeout(500);
+    await ev(() => openCameraCard('levi')); await page.waitForTimeout(900); await wide('#cameraCard'); await shot('kamera');
+    await page.click('#cameraCardClose'); await page.waitForTimeout(500);
+    await ev(() => { setProTestMode('free'); openProSheet('cloudLayers'); }); await page.waitForTimeout(700); await wide('#proSheet'); await shot('pro');
+    await ev(() => { document.querySelector('#proSheet .sheet-close').click(); setProTestMode('guide'); }); await page.waitForTimeout(500);
+    // Näkyvyystyökalu: huono paikka + ehdotus samassa kortissa (pahin tapaus)
+    const P = {lat: 66.52, lon: 25.80};
+    VIEW_FX.origin = await ev(p => { const f = AuroraCore.viewFrame(p.lat, p.lon); return {e: f.e, n: f.n}; }, P); VIEW_FX.scene = 'siirto';
+    await ev(p => openViewTool(p.lat, p.lon), P); await page.waitForFunction(() => view.res && !view.sweep, null, {timeout: 20000}); await page.waitForTimeout(800);
+    await ev(() => { view.res.fixed.ok = false; view.dist0 = view.dist; const v = AuroraCore.viewReach; AuroraCore.viewReach = () => [0]; viewTip(); AuroraCore.viewReach = v; });
+    await page.waitForTimeout(300); await wide('#viewPanel');
+    const v = await ev(() => { const q = s => document.querySelector(s).getBoundingClientRect(), a = q('#viewTip'), b = q('#vtMove'), h = q('.vt-mh'); return {l: a.left, r: innerWidth - a.right, bh: b.height, dy: (b.top + b.bottom) / 2 - (q('.vt-mt').top + q('.vt-mt').bottom) / 2, ov: h.right > b.left, lines: h.height / 20}; });
+    if(v.l < 8 || v.r < 8 || v.bh < 44 || v.ov || Math.abs(v.dy) > 1) fail('huomautuskortti ' + JSON.stringify(v));
+    await shot('siirto');
+    if(process.env.LG_GLASS){ if(!await ev(() => $('vtMove').dataset.lg)) fail('Siirrä ei ole lasinappi');
+      const b = await page.locator('#vtMove').boundingBox(); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(300); await shot('siirto-painettu'); await page.mouse.up();
+    } else await page.click('#vtMove');
+    await page.waitForFunction(l => view.lon !== l, P.lon, {timeout: 5000}); await page.waitForTimeout(1500);
+    if(await ev(() => document.querySelectorAll('.lg-lens').length)) fail('linssi jäi näkyviin');
+    console.log('ikkunat-111 ' + LANG + ': OK ' + JSON.stringify(v));
+  },
   'ikkuna-kaavio': async page => { await glassMap(page); await openSheet(page, 'info', true);
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };
     const st = () => page.evaluate(() => ({info: state.infoOpen, chart: !!swc.key, gl: gl.open, sub: $('info').classList.contains('sub-open')}));
@@ -5488,7 +5543,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -5933,7 +5988,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'nakyvyys'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'nakyvyys', 'ikkunat-111'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

@@ -1819,6 +1819,8 @@
     border:var(--glass-border);box-shadow:var(--glass-shadow);
     transform:translateX(calc(100% + 14px));transition:transform .24s ease,visibility 0s linear .24s}
   .layer-menu.open{visibility:visible;transform:none;transition:transform .24s ease}
+  /* Esilämmitys (V111, 23.12.2026, lmWarmUp): ruudulla kolme ruutua lähes näkymättömänä -> WebKit piirtää sisällön ja lasin kerran */
+  .layer-menu.lm-warm,body.lm-sheet .layer-menu.lm-warm{visibility:visible;transform:none;transition:none;opacity:.01;pointer-events:none}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .layer-menu{background:var(--glass-bg-solid)} }
   /* Alaikkunana (2026-10-28, body.lm-sheet, puhelinleveys): alhaalta nouseva, korkeus puolikas (--lm-half) tai
      koko näyttö (.full), veto kahvasta / otsikkoriviltä (lmSheetDrag*), alas = sulje. Lasi samoista muuttujista. */
@@ -2730,7 +2732,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.634';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.636';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -16702,8 +16704,38 @@ function fadeInHillshade(){
   tm = setTimeout(reveal, 20000);                     // varmistus: hidas/estetty lähde ei jätä varjostusta piiloon
 }
 
+/* Tasovalikon esilämmitys (V111, Pekan videot 23.12.2026): tasovalikko nousi ensimmäisellä avauksella epätasaisesti
+   (myös lasinapit pois päältä), toinen avaus sujuva. Valikko on piilossa (visibility:hidden) ensimmäiseen avaukseen asti,
+   joten iPhone piirtää sen sisällön, kuvat ja sumennetun lasin ensimmäistä kertaa kesken nousun. Piirretään valikko
+   kerran joutoaikana lähes näkymättömänä (.lm-warm, 3 ruutua), kun kartta on valmis. */
+function lmWarmUp(tries){
+  tries = tries || 0;
+  if(!V111.on() || lmWarmUp.done) return;
+  const m = $('layerMenu');
+  if(!m || !map || !map.loaded() || !LM_READY){ if(tries < 20) setTimeout(() => lmWarmUp(tries + 1), 1500); return; }
+  if(state.openMenu === 'layerMenu' || !lmSheetActive()) return;
+  lmWarmUp.done = true;
+  setLmView('lmMain');
+  m.classList.add('full', 'lm-warm');   // .full jää päälle: valikko avautuu aina täyteen korkeuteen (openMenu), ja korkeuden vaihto avauksessa piirsi koko valikon uudelleen (mitattu 23.12.) m.setAttribute('aria-hidden', 'true');
+  let n = 0;
+  const step = () => {
+    if(++n < 3 && state.openMenu !== 'layerMenu') return requestAnimationFrame(step);
+    // pois ilman siirtymää: muuten valikko liukuisi näkyvänä alas (transform- ja visibility-siirtymä)
+    const opening = state.openMenu === 'layerMenu';
+    if(!opening){ m.style.transition = 'none'; m.style.visibility = 'hidden'; }
+    m.classList.remove('lm-warm'); m.removeAttribute('aria-hidden');
+    if(!opening){ void m.offsetHeight; requestAnimationFrame(() => { m.style.transition = ''; m.style.visibility = ''; }); }
+  };
+  requestAnimationFrame(step);
+}
+function lmWarmUpLater(){
+  const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
+  setTimeout(() => idle(() => lmWarmUp(), {timeout: 3000}), 2500);
+}
+
 /* ── käynnistys ──────────────────────────────────────────────── */
 (async ()=>{
+  lmWarmUpLater();
   LM_READY = true;
   rcInit();   // maksut (päätös 68): vasta kun valikot ja kartan tila ovat valmiita (proStateChanged piirtää ne)
   populateWindLevelPanel();   // tasovalikko, pilvinappi ja korkeusvalitsin (2026-10-24)

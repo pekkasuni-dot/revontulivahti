@@ -2983,6 +2983,10 @@ const STATES = {
     const fail = m => { throw new Error('ikkuna-kaavio: ' + m); };
     const st = () => page.evaluate(() => ({info: state.infoOpen, chart: !!swc.key, gl: gl.open, sub: $('info').classList.contains('sub-open')}));
     await page.evaluate(() => openSwChart('bz')); await page.waitForTimeout(700);
+    const segH = await page.evaluate(() => [Math.round($('scRange').getBoundingClientRect().height), Math.round($('infoLocSeg').getBoundingClientRect().height), document.documentElement.classList.contains('v111')]);
+    console.log('  ikkuna-kaavio: 12 h | 24 h ' + segH[0] + ' px, Oma sijainti | Valittu piste ' + segH[1] + ' px, v111 ' + segH[2]);
+    if(segH[2] && (segH[0] !== 32 || segH[1] !== 32)) fail('segmentit ' + segH.slice(0, 2) + ' px (V111: 32 px)');
+    if(!segH[2] && (segH[0] !== 36 || segH[1] !== 36)) fail('segmentit ilman V111:tä ' + segH.slice(0, 2) + ' px (36 px)');
     await checkClose(page, '#info', '#scClose');
     await page.screenshot({path: page.__shot ? page.__shot('kaavio') : undefined}).catch(() => {});
     await page.click('#scInfo'); await page.waitForTimeout(700);
@@ -3584,6 +3588,21 @@ const STATES = {
     await page.waitForTimeout(600);
   },
   // Päätös 165 (15.12.2026): Guiden Alueet-tila (Kehittäjä > Guide-analyysi: Alueet). Isokroni ja reitti simuloituina.
+  'segmentit-32': page => STATES['ikkuna-kaavio'](page),
+  // 23.12.2026: Applen 8-säteinen latausmerkki tasonapissa ja näkyvyysanalyysin paneelissa (?v111). Tila pakotetaan luokilla.
+  'latausmerkki': async page => {
+    const fail = m => { throw new Error('latausmerkki: ' + m); };
+    const r = await page.evaluate(() => {
+      $('cloudsBtn').classList.add('net-loading');
+      const vp = $('viewPanel'); vp.hidden = false; vp.classList.add('busy'); $('vpText').textContent = t('view.loading') || '…';
+      const a = getComputedStyle($('cloudsBtn'), '::after'), b = getComputedStyle($('vpSpin'));
+      return {mask: (a.maskImage || a.webkitMaskImage || '').slice(0, 20), w: a.width, anim: a.animationTimingFunction, vp: (b.maskImage || b.webkitMaskImage || '').slice(0, 20), vpd: b.display};
+    });
+    if(!/svg/.test(r.mask) || r.w !== '22px' || !/steps\(8/.test(r.anim)) fail('tasonappi ' + JSON.stringify(r));
+    if(!/svg/.test(r.vp) || r.vpd !== 'block') fail('paneeli ' + JSON.stringify(r));
+    await page.waitForTimeout(300);
+  },   // 23.12.2026: segmentit 32 px (?v111)
+  'guide-edistys': page => STATES['guide-alueet'](page),   // 23.12.2026: Pilvianalyysin edistyspalkki (?v111)
   'guide-alueet': async page => {
     const fail = m => { throw new Error('guide-alueet: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
@@ -3626,9 +3645,14 @@ const STATES = {
       return {busy: guide.busy, anim: !!guideAnim, css: !!(el && el.classList.contains('on') && w > 50), sweep: f.filter(x => x.properties.kind === 'sweep').length, other: f.length}; });
     // 18.12.2026 (Pekka: tökkäys): laskennan aikana säde on CSS-animaatio (#guideSweep), ei karttataso
     if(!pre.busy || !pre.anim || !pre.css || pre.other) fail('skannaus laskennan aikana ' + JSON.stringify(pre));
+    // 23.12.2026 (Pekka, 4B): edistyspalkki laskennan aikana vain V111:llä (guide-edistys = sama tila ?v111:llä)
+    const pg = await page.evaluate(() => { const e = $('guideProg'), b = $('guideProgBar');
+      return {on: V111.on(), shown: !!e && !e.hidden && e.getBoundingClientRect().height > 0, f: b ? b.style.transform : ''}; });
+    if(pg.on !== pg.shown || (pg.on && !/scaleX\(0\.[0-9]/.test(pg.f))) fail('edistyspalkki ' + JSON.stringify(pg));
     await shot('skannaus-laskenta');
     await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
     await page.waitForTimeout(1300);
+    if(await page.evaluate(() => !$('guideProg').hidden)) fail('edistyspalkki jäi näkyviin tuloksen jälkeen');
     const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
       return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, gaps: guide.res.gaps.length}; });
     if(!an.anim || !an.gap || an.dot || an.sweep !== 1 || !an.gaps) fail('skannaus ' + JSON.stringify(an));
@@ -4255,6 +4279,9 @@ const STATES = {
         reset: !!body.querySelector('[data-alert="__sensReset"]:not([hidden])'), sens: {...alerts.sens}, topics: alerts.topics.slice().sort()};
     });
     let u = await ui();
+    const segH = await page.evaluate(() => [...document.querySelectorAll('#alertsBody .al-sens-seg')].map(g => Math.round(g.getBoundingClientRect().height)));
+    console.log('  herkkyys-valitsin: segmentin korkeus ' + segH.join(', ') + ' px');
+    if(segH.some(h => h !== 32)) fail('segmentin korkeus ' + segH + ' (Apple 32 px, päätös 176 (b))');
     if(u.sliders) fail('liukusäätimiä yhä ' + u.sliders);
     if(u.labels[0] !== 'Herkkyys' || u.labels[1] !== 'Paikat') fail('järjestys ' + JSON.stringify(u.labels));
     if(u.btns.some(b => b !== 'Herkkä|Normaali|Varma')) fail('valinnat ' + JSON.stringify(u.btns));
@@ -5300,7 +5327,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['herkkyys-valitsin', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -5745,11 +5772,11 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'nakyvyys'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'nakyvyys'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).
-    const guideTier = state.startsWith('liukunapit') || state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet';
+    const guideTier = state.startsWith('liukunapit') || state === 'guide' || state === 'guide-nopeus' || state === 'guide-alueet' || state === 'guide-edistys';
     // Päätös 172: Paikat-tila pois käytöstä; vanhat Paikat-tilan kuvaustilat ajetaan testilipulla, kunnes koodi poistetaan.
     if(state === 'guide' || state === 'guide-nopeus' || state === 'guide-reitti') await ctx.addInitScript(() => { window.RV_GUIDE_PLACES = true; });
     if(asDev) await ctx.addInitScript(([keepFree, guideTier]) => { try{

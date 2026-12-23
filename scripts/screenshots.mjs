@@ -2367,7 +2367,7 @@ const STATES = {
     if(off.on || off.filter || off.rim === 'conic') fail('pois päältä oleva nappi muuttui ' + JSON.stringify(off));
     await page.click('#cloudsBtn'); await page.waitForTimeout(1500);
     for(const q of ['#cloudsBtn', '#placesBtn']){ const v = await look(q);
-      if(!v.on || v.border !== '1px' || v.rim !== 'conic' || !/lgOnGrad/.test(v.stroke) || !v.filter || v.w !== off.w) fail(q + ' ' + JSON.stringify(v)); }
+      if(!v.on || v.border !== '1px' || v.rim !== 'conic' || !/lgOnGrad/.test(v.stroke) || v.filter || v.w !== off.w) fail(q + ' ' + JSON.stringify(v)); }
     await page.evaluate(() => { document.querySelector('#locateBtn').classList.add('on'); });
     await page.screenshot({path: page.__shot('levossa')});
     const r = await page.evaluate(() => { const q = document.querySelector('#placesBtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });

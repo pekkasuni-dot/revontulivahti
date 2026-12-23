@@ -45,6 +45,40 @@ function segRimCss(k) {
 
 let G = {};
 
+// Vain napin alue kartan WebGL-kankaalta, ILMAN pysäytystä (23.12. Pekka: tasovalikko tökkäsi noustessa). drawImage(kangas)
+// ja tavallinen readPixels odottavat GPU:n valmistumista -> mitattu 150–230 ms jumi ☰:n painalluksessa (linssi kopioi kartan).
+// WebGL2: readPixels puskuriin (PBO) + aita, tulos luetaan vasta kun GPU on valmis (seuraavissa ruuduissa). Ei WebGL2:ta -> false
+// (kutsuja käyttää vanhaa tapaa).
+let crTmp = null;
+function copyRegionAsync(mc, x, y, w, h, done) {
+  try {
+    const gl = mc.getContext("webgl2"); if (!gl || !gl.fenceSync) return false;
+    const X = Math.max(0, Math.round(x)), Y = Math.max(0, Math.round(y)), W = Math.min(mc.width, Math.round(x + w)) - X, H = Math.min(mc.height, Math.round(y + h)) - Y;
+    if (W <= 0 || H <= 0) return false;
+    const prev = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING), buf = gl.createBuffer();
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.bufferData(gl.PIXEL_PACK_BUFFER, W * H * 4, gl.STREAM_READ);
+    gl.readPixels(X, mc.height - Y - H, W, H, gl.RGBA, gl.UNSIGNED_BYTE, 0);
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, prev);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
+    let n = 0;
+    const poll = () => {
+      const st = gl.clientWaitSync(fence, 0, 0);
+      if (st === gl.TIMEOUT_EXPIRED && ++n < 60) return requestAnimationFrame(poll);
+      gl.deleteSync(fence);
+      if (st === gl.WAIT_FAILED || st === gl.TIMEOUT_EXPIRED) { gl.deleteBuffer(buf); return; }
+      const px = new Uint8Array(W * H * 4), p0 = gl.getParameter(gl.PIXEL_PACK_BUFFER_BINDING);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, p0); gl.deleteBuffer(buf);
+      const row = W * 4, out = new Uint8ClampedArray(px.length);
+      for (let r = 0; r < H; r++) out.set(px.subarray((H - 1 - r) * row, (H - r) * row), r * row);   // WebGL alhaalta ylös
+      crTmp = crTmp || document.createElement("canvas"); crTmp.width = W; crTmp.height = H;
+      crTmp.getContext("2d").putImageData(new ImageData(out, W, H), 0, 0);
+      done(crTmp, X - x, Y - y, W, H);
+    };
+    requestAnimationFrame(poll);
+    return true;
+  } catch (e) { return false; }
+}
+
 // Kartan kopio napin alta (pikapalkki): luetaan MapLibren render-tapahtumassa (ei preserveDrawingBuffer).
 function mapSource(cv, el, CW, CH, onDraw) {
   const map = G.getMap ? G.getMap() : null; if (!map || !map.getCanvas) return () => {};
@@ -52,13 +86,18 @@ function mapSource(cv, el, CW, CH, onDraw) {
     try {
       const mc = map.getCanvas(), r = el.getBoundingClientRect(), mr = mc.getBoundingClientRect();
       const sx = mc.width / mr.width, cx = r.left + r.width / 2 - mr.left, cy = r.top + r.height / 2 - mr.top;
-      const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, cv.width, cv.height);
-      ctx.drawImage(mc, (cx - CW / 2) * sx, (cy - CH / 2) * sx, CW * sx, CH * sx, 0, 0, cv.width, cv.height);
-      onDraw && onDraw();
+      const ctx = cv.getContext("2d"), x0 = (cx - CW / 2) * sx, y0 = (cy - CH / 2) * sx, w0 = CW * sx, h0 = CH * sx;
+      const ok = copyRegionAsync(mc, x0, y0, w0, h0, (img, dx, dy, W, H) => { if (!alive) return; const k = cv.width / w0; ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(img, dx * k, dy * k, W * k, H * k); onDraw && onDraw(); });
+      if (!ok) { ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(mc, x0, y0, w0, h0, 0, 0, cv.width, cv.height); onDraw && onDraw(); }
+      // Kopio KERRAN painallusta kohti (Pekka 23.12.: tasovalikko tökkäsi noustessa). Jokainen drawImage WebGL-kankaalta
+      // pysäyttää pääsäikeen GPU:n lukuun, ja kartta piirtää joka ruudulla (tuulihiukkaset, ikkunan liuku) -> mitattu
+      // ☰:n painalluksesta 170–230 ms jumi tasovalikon avauksessa. Napin alla oleva kartta ei ehdi muuttua sekunnissa.
+      map.off("render", draw);
     } catch (e) {}
   };
+  let alive = true;
   map.on("render", draw); map.triggerRepaint();
-  return () => map.off("render", draw);
+  return () => { alive = false; map.off("render", draw); };
 }
 
 // Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
@@ -210,6 +249,8 @@ const SEG_WEB = { lw: 0.35, lh: 0.45, mag: 0.17, edge: 0.09, moveDelay: 60, fade
 // ja ~15 % korkeampi kuin pilleri, EI suurennusta, sisus uran sävyinen (kirkas), reunassa teksti puristuu ja saa värihajonnan,
 // liikkeessä linssi venyy ~15 %, liike alkaa heti ja on perillä ~220 ms:ssa, perillä pillerin leveys joustaa ~0,5 s.
 const SEG_PHONE = { lw: 0.24, lh: 0.15, mag: 0, edge: 0.1, sq: 0.34, chroma: true, stretch: 0.15, moveDelay: 0, fadeK: 6, shadow: "none", growMs: 80, moveMs: 220, moveMin: 160, shrinkAt: 0.8, shrinkMs: 110, bounceA: 0.06, bz: 7, bw: 16, bounceMs: 500 };
+// ei käytössä oleva valinta: linssi käy osan matkasta (reach) ja palaa (Pekka 23.12.)
+const SEG_DIS = { reach: 0.4, outMs: 170, backMs: 320 };
 // valinta: oletus puhelimen säädin; vanha verkkosivun versio localStorage lg-seg = "web" (testisivu ?seg=web)
 const SEG = (() => { try { if (/[?&]seg=web/.test(location.search) || localStorage.getItem("lg-seg") === "web") return SEG_WEB; } catch (e) {} return SEG_PHONE; })();
 // (HISTORIA) Vertailusivun mkSeg sellaisenaan (Pekka 22.12.: täsmälleen samat arvot): linssi = valinta + 18 px leveämpi ja palkkia
@@ -322,7 +363,18 @@ function bindSeg(seg) {
       if (!alive || !grown) return;
       if (!delayed && !reduce()) { delayed = true; setTimeout(settle, SEG.moveDelay); return; }
       spr.stop();
-      const ti = bs.indexOf(target), to = ti >= 0 ? lefts[ti] : x, from = x, dist = Math.abs(to - from), unit = Math.max(1, Math.abs((lefts[1] ?? lefts[0] + 1) - lefts[0]));
+      const ti = bs.indexOf(target), from = x, unit = Math.max(1, Math.abs((lefts[1] ?? lefts[0] + 1) - lefts[0]));
+      // Ei käytössä oleva valinta (esim. Valittu piste ilman pistettä; Pekka 23.12.: linssi meni perille asti = kankea):
+      // linssi käy vain ~40 % matkasta ja palaa jousena nykyiseen valintaan.
+      if (target && target !== sel && target.getAttribute("aria-disabled") === "true" && ti >= 0) {
+        const back = lefts[bs.indexOf(sel)], peak = back + (lefts[ti] - back) * SEG_DIS.reach;
+        const goBack = () => { const f2 = x; stopMv = tween(reduce() ? 1 : SEG_DIS.backMs, (u) => 1 - Math.pow(1 - u, 3), (u) => { st = 0; x = f2 + (back - f2) * u; place(); if (u >= 0.6) shrink(); }, () => { stopMv = null; x = back; place(); if (k <= 0.001) bounce(); else shrink(); }); };
+        stopMv && stopMv(); target = sel;
+        if (Math.abs(from - back) >= Math.abs(peak - back) || reduce()) { goBack(); return; }
+        stopMv = tween(SEG_DIS.outMs, (u) => Math.sin(u * Math.PI / 2), (u) => { x = from + (peak - from) * u; place(); }, goBack);
+        return;
+      }
+      const to = ti >= 0 ? lefts[ti] : x, dist = Math.abs(to - from);
       if (dist < 0.5) { x = to; place(); shrink(); return; }
       const dur = reduce() ? 1 : SEG.moveMin + (SEG.moveMs - SEG.moveMin) * Math.min(1, dist / unit);
       moveTo = to; stopMv && stopMv();

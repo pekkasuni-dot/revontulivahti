@@ -2419,6 +2419,19 @@ const STATES = {
     if(now !== want && !process.env.LG_APPLE_TXT) fail('segmentin valinta ' + now + ' != ' + want);
     if(await page.evaluate(() => !!document.querySelector('.lg-seglens'))) fail('segmentin linssi jäi');
     await page.screenshot({path: page.__shot('segmentti-vapautettu')});
+    // Ei käytössä oleva valinta (Valittu piste ilman pistettä, Pekka 23.12.): linssi käy enintään puolet matkasta ja palaa.
+    { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      await page.evaluate(() => { if(typeof clearPoint === 'function') clearPoint(); setInfoOpen(true); }); await page.waitForTimeout(700);
+      const g = await page.evaluate(() => { const o = $('locOwnBtn').getBoundingClientRect(), p = $('locPointBtn').getBoundingClientRect(); return {o: o.left + o.width / 2, p: p.left + p.width / 2, y: p.top + p.height / 2, dis: $('locPointBtn').getAttribute('aria-disabled')}; });
+      if(g.dis !== 'true') fail('Valittu piste ei himmeä testissä');
+      await page.evaluate(() => { window.__segx = []; const f = () => { const c = document.querySelector('.lg-seglens'); if(c){ const r = c.getBoundingClientRect(); window.__segx.push(r.left + r.width / 2); } if(window.__segx.length < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await page.mouse.move(g.p, g.y); await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(1600);
+      const xs = await page.evaluate(() => window.__segx); const mx = Math.max(...xs), f = (mx - g.o) / (g.p - g.o);
+      if(!xs.length) fail('Info-segmentin linssi puuttui'); else if(f > 0.55) fail('linssi meni ei käytössä olevaan valintaan ' + Math.round(f * 100) + ' %');
+      else console.log('  ei käytössä oleva valinta: linssi kävi ' + Math.round(f * 100) + ' % matkasta');
+      if(await page.evaluate(() => $('locOwnBtn').getAttribute('aria-checked')) !== 'true') fail('valinta vaihtui ei käytössä olevaan');
+      await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(400);
+      await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400); }
     // Kosketus kuten iPhonella (22.12. Pekka: valinta ei vaihtunut napautuksesta): valinta vaihtuu tasan kerran.
     const cdp = await page.context().newCDPSession(page);
     const touchTap = async (x, y, holdMs = 120, dx = 0) => {
@@ -3592,6 +3605,40 @@ const STATES = {
   // 23.12.2026: Applen 8-säteinen latausmerkki tasonapissa ja näkyvyysanalyysin paneelissa (?v111). Tila pakotetaan luokilla.
   // 23.12.2026 (1.1.1, Pekka): latausmerkki napin sisällä tekstin edessä kyltin tilalla. Nappi ei levene eikä teksti
   // siirry; merkki mahtuu napin sisään (reunaväli 4 px) kaikilla korkeuksilla ja km / jalat. Kyltti vasta 5 s jälkeen.
+  // Lasinappien hinta (Pekka 23.12.: tasovalikko tökkää noustessa). Aja kahdesti: ilman ja LG_GLASS=1 (+ LG_CPU=4 = hidas puhelin).
+  // Mittaa ruutuvälit napautuksesta 900 ms eteenpäin: pisin ruutu, yli 25 ms ruudut ja pääsäikeen pitkät tehtävät.
+  'lasi-mittaus': async page => {
+    const cdp = await page.context().newCDPSession(page); const cpu = +(process.env.LG_CPU || 1); if(cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', {rate: cpu});
+    await page.waitForTimeout(1500);
+    const rec = () => page.evaluate(() => { window.__fr = []; window.__lt = 0; let last = performance.now(); const t0 = last;
+      try{ if(!window.__ltObs){ window.__ltObs = new PerformanceObserver(l => { for(const e of l.getEntries()) window.__lt += e.duration; }); window.__ltObs.observe({entryTypes: ['longtask']}); } }catch(e){}
+      const f = (t) => { window.__fr.push(t - last); last = t; if(t - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    const res = () => page.evaluate(() => { const fr = window.__fr.slice(1); return {max: Math.round(Math.max(...fr)), slow: fr.filter(x => x > 25).length, lt: Math.round(window.__lt), n: fr.length}; });
+    const tap = async (sel) => { const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); await page.mouse.move(b[0], b[1]); await rec(); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await page.waitForTimeout(1000); return res(); };
+    const acts = {
+      'tasovalikko auki': [async () => tap('#menuBtn'), async () => { await page.evaluate(() => closeMenu()); await page.waitForTimeout(600); }],
+      'infoikkuna auki': [async () => tap('#infoBar'), async () => { await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(600); }],
+      'asetukset': [async () => { await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700); return tap('#lmBody [data-act="settings"]'); }, async () => { await page.evaluate(() => closeMenu()); await page.waitForTimeout(600); }],
+      'pilvinappi': [async () => tap('#cloudsBtn'), async () => { await page.evaluate(() => { if(state.cloudsOn) toggleClouds(); }); await page.waitForTimeout(600); }],
+    };
+    if(process.env.LG_REP){ for(let i = 0; i < 3; i++){ await rec(); await page.evaluate(() => map.triggerRepaint()); await page.waitForTimeout(1000); console.log('  pelkkä kartan uudelleenpiirto:', JSON.stringify(await res())); } }
+    if(process.env.LG_CHK){ const b = await page.evaluate(() => { const r = $('menuBtn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(400);
+      console.log('  ☰-linssi:', JSON.stringify(await page.evaluate(() => { const c = document.querySelector('.lg-fablayer .lg-lens'), cv = c && c.querySelector('canvas'); if(!cv) return null; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0, sum = 0; for(let i = 3; i < d.length; i += 4){ if(d[i] > 0) n++; sum += d[i - 1] + d[i - 2] + d[i - 3]; } return {op: c.style.opacity, filled: Math.round(100 * n / (d.length / 4)), avg: Math.round(sum / (d.length / 4) / 3)}; })));
+      await page.mouse.up(); await page.waitForTimeout(800); await page.evaluate(() => closeMenu()); await page.waitForTimeout(500); }
+    if(process.env.LG_DI){ await page.evaluate(() => { const mc = map.getCanvas(); window.__gl2 = !!mc.getContext('webgl2'); const o = CanvasRenderingContext2D.prototype.drawImage; window.__di = []; CanvasRenderingContext2D.prototype.drawImage = function(...a){ const t = performance.now(); const r = o.apply(this, a); window.__di.push([Math.round(t), Math.round(performance.now() - t), a[0].tagName + ' ' + a[0].width + 'x' + a[0].height]); return r; }; });
+      const t0 = await page.evaluate(() => performance.now()); const r = await acts['tasovalikko auki'][0](); console.log('  gl2', await page.evaluate(() => window.__gl2), 'drawImage:', JSON.stringify(await page.evaluate(t0 => window.__di.filter(d => d[0] > t0).map(d => [d[0] - Math.round(t0), d[1], d[2]]), t0)), JSON.stringify(r)); await acts['tasovalikko auki'][1](); }
+    if(process.env.LG_PROF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 200}); await cdp.send('Profiler.start'); await acts['tasovalikko auki'][0](); const {profile} = await cdp.send('Profiler.stop');
+      const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n])); const dt = profile.timeDeltas; const cnt = new Map(); for(const id of profile.samples) cnt.set(id, (cnt.get(id) || 0) + 1);
+      for(const [id, c] of cnt){ const n = byId.get(id); const k = n.callFrame.functionName + ' ' + n.callFrame.url.split('/').pop() + ':' + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + c * 0.2); }
+      console.log([...self].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => '   ' + v.toFixed(1) + ' ms ' + k).join('\n')); await acts['tasovalikko auki'][1](); }
+    const on = await page.evaluate(() => document.documentElement.classList.contains('glass'));
+    console.log('lasi-mittaus: lasi ' + (on ? 'PÄÄLLÄ' : 'pois') + ', CPU x' + cpu);
+    for(const [name, [run, undo]] of Object.entries(acts)){
+      const rs = []; for(let i = 0; i < 5; i++){ rs.push(await run()); await undo(); }
+      const med = k => rs.map(r => r[k]).sort((a, b) => a - b)[2];
+      console.log('  ' + name + ': pisin ruutu ' + med('max') + ' ms, yli 25 ms ruutuja ' + med('slow') + ', pitkät tehtävät ' + med('lt') + ' ms (mediaani 5 ajosta)');
+    }
+  },
   'latausmerkit': async page => {
     const fail = m => { throw new Error('latausmerkit: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };

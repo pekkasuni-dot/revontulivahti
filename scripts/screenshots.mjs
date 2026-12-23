@@ -3609,7 +3609,9 @@ const STATES = {
   // Mittaa ruutuvälit napautuksesta 900 ms eteenpäin: pisin ruutu, yli 25 ms ruudut ja pääsäikeen pitkät tehtävät.
   'lasi-mittaus': async page => {
     const cdp = await page.context().newCDPSession(page); const cpu = +(process.env.LG_CPU || 1); if(cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', {rate: cpu});
-    await page.waitForTimeout(1500);
+    if(process.env.LG_WARM) await page.evaluate(() => { window.__warm = []; new MutationObserver(ms => { for(const m of ms){ for(const n of m.addedNodes) if(n.classList && n.classList.contains('lg-fablayer')) window.__warm.push(['+', Math.round(performance.now())]); for(const n of m.removedNodes) if(n.classList && n.classList.contains('lg-fablayer')) window.__warm.push(['-', Math.round(performance.now())]); } }).observe(document.body, {childList: true, subtree: true}); window.__warm.push(['start', Math.round(performance.now())]); });
+    await page.waitForTimeout(+(process.env.LG_WAIT || 1500));
+    if(process.env.LG_WARM) console.log('  esilämmitys:', JSON.stringify(await page.evaluate(() => window.__warm)));
     const rec = () => page.evaluate(() => { window.__fr = []; window.__lt = 0; let last = performance.now(); const t0 = last;
       try{ if(!window.__ltObs){ window.__ltObs = new PerformanceObserver(l => { for(const e of l.getEntries()) window.__lt += e.duration; }); window.__ltObs.observe({entryTypes: ['longtask']}); } }catch(e){}
       const f = (t) => { window.__fr.push(t - last); last = t; if(t - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
@@ -3636,7 +3638,7 @@ const STATES = {
     for(const [name, [run, undo]] of Object.entries(acts)){
       const rs = []; for(let i = 0; i < 5; i++){ rs.push(await run()); await undo(); }
       const med = k => rs.map(r => r[k]).sort((a, b) => a - b)[2];
-      console.log('  ' + name + ': pisin ruutu ' + med('max') + ' ms, yli 25 ms ruutuja ' + med('slow') + ', pitkät tehtävät ' + med('lt') + ' ms (mediaani 5 ajosta)');
+      console.log('  ' + name + ': pisin ruutu ' + med('max') + ' ms, yli 25 ms ruutuja ' + med('slow') + ', pitkät tehtävät ' + med('lt') + ' ms (mediaani 5 ajosta)' + (process.env.LG_FIRST ? ' | 1. ajo ' + JSON.stringify(rs[0]) : ''));
     }
   },
   'latausmerkit': async page => {

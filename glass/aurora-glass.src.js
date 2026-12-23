@@ -100,6 +100,7 @@ function mapSource(cv, el, CW, CH, onDraw) {
   return () => { alive = false; map.off("render", draw); };
 }
 
+let iconSeq = 0;   // linssin kuvakekopioiden omat tunnukset
 // Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
 function lens(el, kind, W0, H0, opts) {
   const pill = kind === "pri" || kind === "sec";
@@ -129,7 +130,10 @@ function lens(el, kind, W0, H0, opts) {
   if (opts.icon || opts.iconEl) { iconSrc = opts.iconEl || el.querySelector(":scope > svg"); if (iconSrc) {
     icon = document.createElement("div");
     icon.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))";
-    const sv = iconSrc.cloneNode(true); sv.removeAttribute("id"); const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
+    const sv = iconSrc.cloneNode(true); sv.removeAttribute("id"); 
+    // Kopion sisäiset tunnukset (liukuvärit, rajaukset) omiksi: sama id kahdesti ja kopion poisto voi rikkoa napin oman kuvakkeen (24.12.)
+    if (sv.querySelector("[id]")) { const n = "lgc" + (++iconSeq) + "-"; sv.innerHTML = sv.innerHTML.replace(/ id="/g, ` id="${n}`).replace(/url\((&quot;|")?#/g, (m) => m + n); }
+    const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
     if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; sv.style.flex = "none"; }
     icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit

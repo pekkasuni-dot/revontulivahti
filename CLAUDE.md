@@ -2275,8 +2275,7 @@ rutiinikaytossa).
   (`.sc-box`), `#proSheet`, `#placeDlg`, `#modelQuick` yhä `--sheet-r` 22 px, ruksi kulman kanssa samankeskinen
   (`.panel-head` kumoaa sisämarginaalin; testit `ruksi-kaavio`, `ruksi-selitys`). **Sääkuvakkeet (2026-10-31, omat piirrokset):**
   `cloudLayerIcon(l, size, cls)`: Pilvet (2026-10-31, käyttäjän mallikuva, KORVASI 30.10. yhden pilven) = kaksi pilveä
-  samasta `CLOUD_PATH`:sta: iso takana vasemmalla (scale .8), pieni edessä oikealla (scale .6), ison viiva katkeaa maskilla
-  (maski `<g>`-ryhmässä: muuten maskin koordinaatit tulkittaisiin skaalatun polun omassa koordinaatistossa), viivanpaksuus
+  samasta `CLOUD_PATH`:sta: iso takana vasemmalla (scale .8), pieni edessä oikealla (scale .6), ison näkyvä osa omana polkunaan `CLOUD_BACK_PATH` (EI SVG-maskia: iPhonella maski lakkasi toimimasta, 24.12.2026), viivanpaksuus
   jaettu skaalalla; VAIN Pilvet-valinnalle - Pilvet ja sumu -ryhmän otsikko (tasovalikko, Tietoa tasoista) = yksi pilvi `cloudLayerIcon('group')` (käyttäjän päätös 2026-10-31); L/M/H = yksi pilvi + kirjain (2026-10-31: kirjaimen perusviiva y 14,7 -> pystysuunnassa pilven sisäalueen keskellä, mitattu pikseleistä); Sumu (2026-10-31) = viisi tasoa, 1/3/5 lyhyempiä keskellä, 2 ja 4
   leveämpiä ja katkeavat, mittasuhde mallin mukaan (korkeus/leveys ~0,78, viivaväli 3,15); SAMA kuvake tasovalikossa, pikapalkissa ja lipussa
   (`updateFlag`: 16 px, viiva 2; kerrokset lipussa yhtenä pilvenä ilman kirjainta, `cloudRow.dataset.icoKey`). **Kaavion selitteet** näkyvyys/revontulet/pilvisyys kaistan

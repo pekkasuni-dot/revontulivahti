@@ -2826,7 +2826,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.656';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.657';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7532,12 +7532,14 @@ const CLOUD_LAYER_LETTER = {total:'', low:'L', mid:'M', high:'H'};
 // Satelliitti (2026-10-30): Pilvet ja sumu -ryhmän 6. valinta (Pro, features satelliteClouds), ks. SAT.
 const CLOUD_OPTIONS = ['total', 'low', 'mid', 'high', 'fog', 'sat'];
 // Pilvet ja sumu -ryhmän kuvakkeet (2026-10-31, omat piirrokset, sama viiva ja väri kuin muissa kuvakkeissa):
-// Pilvet = kaksi päällekkäistä pilveä (takimmainen pienempi ja hieman ylempänä, etummainen peittää sen maskilla),
+// Pilvet = kaksi päällekkäistä pilveä (takimmainen pienempi ja hieman ylempänä, takimmaisen viiva katkeaa etummaisen kohdalta),
 // Alapilvet/Keskipilvet/Yläpilvet = yksi pilvi + kirjain, Sumu = porrastetut vaakaviivat (eri pituuksia, vuorotellen
 // sisennetty), Satelliitti = Lucide "satellite" (ISC). SAMA kuvake tasovalikossa, pikapalkissa (#cloudsBtn) ja
-// lipussa (updateFlag: size 16, cls 'cf-icon'). Maskin tunnus on kopiokohtainen (useita kuvakkeita sivulla).
-let cloudIconSeq = 0;
+// lipussa (updateFlag: size 16, cls 'cf-icon').
 const CLOUD_PATH = 'M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6.5 6.5 0 0 0 5.6 9.1 5 5 0 0 0 6.5 19z';
+// Takimmaisen pilven näkyvä osa: CLOUD_PATH ilman etummaisen pilven alle jäävää osaa. EI SVG-maskia (24.12.2026): iPhonella
+// maski lakkasi toimimasta, ja takimmainen pilvi näkyi etummaisen läpi.
+const CLOUD_BACK_PATH = 'M15.41 5.14A6.5 6.5 0 0 0 5.6 9.1 5 5 0 0 0 6.5 19h3';
 function cloudLayerIcon(l, size, cls){
   size = size || 20; cls = cls || 'cl-ico';
   const sw = size <= 16 ? 2 : 1.8;
@@ -7549,20 +7551,16 @@ function cloudLayerIcon(l, size, cls){
   // Mittasuhde mallin mukaan (korkeus/leveys ~0,78, viivojen keskikohdat): väli 3,15, keskitetty y 12:een.
   if(l === 'fog') return open + '<path d="M6.5 5.7h11M3.9 8.85h7.6M16.5 8.85h3.6M6.5 12h11M3.9 15.15h3.6M12.5 15.15h7.6M6.5 18.3h11"/></svg>';
   // Pilvet (2026-10-31, käyttäjän mallikuva, oma piirros): kaksi pilveä samasta CLOUD_PATH-muodosta. Iso pilvi
-  // takana vasemmalla, pieni edessä oikealla; ison pilven viiva katkeaa pienen kohdalta (maski, pieni rako).
+  // takana vasemmalla, pieni edessä oikealla; ison pilven viiva katkeaa pienen kohdalta (pieni rako).
   // Viivanpaksuus sama kuin muissa kuvakkeissa (non-scaling-stroke). L/M/H ennallaan (yksi pilvi + kirjain).
   // Pilvet ja sumu -ryhmän otsikko (tasovalikko, Tietoa tasoista): yksi pilvi, siirretty pystysuunnassa keskelle.
   // Kahden pilven kuvake VAIN Pilvet-valinnalle (käyttäjän päätös 2026-10-31).
   if(l === 'group') return open + '<path d="' + CLOUD_PATH + '" transform="translate(0 1.4)"/></svg>';
   if(l === 'total'){
     // Muunnos skaalaa myös viivan -> paksuus jaetaan skaalalla, jotta viiva on sama kuin muissa kuvakkeissa.
-    const id = 'ci' + (++cloudIconSeq), r = n => +n.toFixed(2);
+    const r = n => +n.toFixed(2);
     const B = {t: 'translate(0 4.3) scale(.8)', k: .8}, F = {t: 'translate(9.3 8.1) scale(.6)', k: .6};
-    return open + '<defs><mask id="' + id + '" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#fff"/>'
-      + '<path d="' + CLOUD_PATH + '" transform="' + F.t + '" fill="#000" stroke="#000" stroke-width="' + r(sw * 2.6 / F.k) + '"/>'
-      + '</mask></defs>'
-      // Maski ryhmään: muuten maskin koordinaatit tulkittaisiin ison pilven omassa (skaalatussa) koordinaatistossa.
-      + '<g mask="url(#' + id + ')"><path d="' + CLOUD_PATH + '" transform="' + B.t + '" stroke-width="' + r(sw / B.k) + '"/></g>'
+    return open + '<path d="' + CLOUD_BACK_PATH + '" transform="' + B.t + '" stroke-width="' + r(sw / B.k) + '"/>'
       + '<path d="' + CLOUD_PATH + '" transform="' + F.t + '" stroke-width="' + r(sw / F.k) + '"/></svg>';
   }
   const ch = CLOUD_LAYER_LETTER[l] || '';

@@ -126,10 +126,11 @@ function lens(el, kind, W0, H0, opts) {
   // Ikoni linssin päällä kuten vertailusivun mkGlassBtn (lab): napin oma ikoni piiloon painalluksen ajaksi, kopio linssin
   // keskelle; väri luetaan napista joka ruudulla -> päälle/pois-tila näkyy heti irrotuksessa (22.12. video: ikoni katosi linssin alle)
   let icon = null, iconSrc = null;
-  if (opts.icon) { iconSrc = el.querySelector(":scope > svg"); if (iconSrc) {
+  if (opts.icon || opts.iconEl) { iconSrc = opts.iconEl || el.querySelector(":scope > svg"); if (iconSrc) {
     icon = document.createElement("div");
     icon.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))";
     const sv = iconSrc.cloneNode(true); sv.removeAttribute("id"); const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
+    if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; sv.style.flex = "none"; }
     icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
   // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
@@ -137,9 +138,11 @@ function lens(el, kind, W0, H0, opts) {
   if (opts.layer) {
     const r = el.getBoundingClientRect();
     layer = document.createElement("div"); layer.className = "lg-fablayer";
-    layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:29";
+    layer.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${opts.layerZ || 29}`;
+    // Vieritettävän alueen sisällä (Kaikki kamerat): kerros rajataan alueen kohdalle, ettei linssi nouse otsikkorivin päälle
+    if (opts.clip) { const q = opts.clip.getBoundingClientRect(); layer.style.clipPath = `inset(${q.top}px ${innerWidth - q.right}px ${innerHeight - q.bottom}px ${q.left}px)`; }
     if (opts.warm) layer.style.opacity = "0.01";
-    c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + r.height / 2 + "px"; c.style.zIndex = "0";
+    c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + (opts.cy != null ? opts.cy : r.height / 2) + "px"; c.style.zIndex = "0";
     layer.append(c); document.body.append(layer);
   } else {
     // 22.12. Pekka: Peruuta-napin linssi ikkunan keskellä -> napilla ei ollut omaa sijoitusta (static), linssi asettui ikkunaan
@@ -164,7 +167,7 @@ function lens(el, kind, W0, H0, opts) {
     const on = kind === "fab" && el.classList.contains("on");
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "inset 0 0 0 2px rgba(61,242,160,.95), " : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     rim.style.cssText = rimCss(k, kind === "pri") + ";" + box + (on ? "display:none" : "");
-    if (icon) { icon.style.color = getComputedStyle(el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
+    if (icon) { icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
     // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi
@@ -857,7 +860,9 @@ function scan(root) {
   root.querySelectorAll(".rv-cam-live").forEach((tile) => {
     if (tile.dataset.lg) return; const cta = tile.querySelector(".rv-cam-live-cta svg"); if (!cta) return; tile.dataset.lg = "play";
     bindPress(tile, "play", { w: () => 48, h: () => 48,
-      opts: (el) => { const s = cta.getBoundingClientRect(), r = el.getBoundingClientRect(); return { img: el.querySelector("img"), scrim: "rgba(7,14,32,.6)", cy: s.top - r.top + s.height / 2, label: cta, z: 0, append: true }; } });
+      // 23.12. Pekka (kuva): iPhonella osassa ruudukon napeista linssissä siirtynyt neliö, kuten aiemmin pikapalkissa ->
+      // linssi koko näytön kerrokseen (layer) ruudukon vierityksen ulkopuolelle, kolmio kopiona linssin päälle (iconEl)
+      opts: (el) => { const s = cta.getBoundingClientRect(), r = el.getBoundingClientRect(); return { img: el.querySelector("img"), scrim: "rgba(7,14,32,.6)", cy: s.top - r.top + s.height / 2, iconEl: cta, layer: true, layerZ: 41, clip: el.closest(".rv-modal-body") }; } });
   });
 }
 

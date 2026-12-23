@@ -2622,6 +2622,28 @@ const STATES = {
       if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('säämallin pilleri ' + JSON.stringify(r));
     }
   },
+  // Kaikki kamerat, toistonapin lasi (23.12. Pekka: osassa napeista linssissä siirtynyt neliö): linssi koko näytön
+  // kerroksessa ruudukon ulkopuolella, keskellä kolmiota myös vierityksen jälkeen, rajattu vieritysalueeseen.
+  'lasi-kamera-play': async page => {
+    const fail = m => { throw new Error('lasi-kamera-play: ' + m); };
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    const n = await page.evaluate(() => document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]').length);
+    if(!n) { console.log('lasi-kamera-play: ei videokameraa ruudukossa, ei testattu'); return; }
+    await page.evaluate(() => [...document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]')].pop().scrollIntoView({block: 'center'})); await page.waitForTimeout(300);
+    const pt = await page.evaluate(() => { const t = [...document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]')].pop(); const r = t.querySelector('.rv-cam-live-cta svg').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(pt[0], pt[1]); await page.mouse.down(); await page.waitForTimeout(250);
+    const r = await page.evaluate(pt => { const L = [...document.querySelectorAll('.lg-fablayer .lg-lens')].pop(); if(!L || !document.querySelector('.rv-cam-live.lg-pressed')) return {inTile: !!document.querySelector('.rv-cam-live .lg-lens'), err: window.__lgErr, hit: document.elementFromPoint(pt[0], pt[1]) ? document.elementFromPoint(pt[0], pt[1]).className : null};
+      const a = L.getBoundingClientRect(), b = document.querySelector('#cameraGrid').closest('.rv-modal-body').getBoundingClientRect();
+      return {cx: a.left + a.width / 2, cy: a.top + a.height / 2, clip: L.parentElement.style.clipPath, bt: b.top, z: getComputedStyle(L.parentElement).zIndex}; }, pt);
+    await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
+    await page.mouse.up(); await page.waitForTimeout(500);
+    if(r.cx == null) fail('linssi ei koko näytön kerroksessa ' + JSON.stringify(r));
+    if(Math.abs(r.cx - pt[0]) > 1 || Math.abs(r.cy - pt[1]) > 1) fail('linssi ei kolmion kohdalla ' + JSON.stringify({r, pt}));
+    if(!/inset/.test(r.clip) || +r.z <= 40) fail('kerros ' + JSON.stringify(r));
+    await page.waitForTimeout(400);
+    if(await page.evaluate(() => !!document.querySelector('.rv-cam-live.lg-pressed') || [...document.querySelectorAll('.lg-fablayer')].some(l => l.style.zIndex === '41'))) fail('kerros jäi');
+    console.log('lasi-kamera-play: OK ' + JSON.stringify(r));
+  },
   'paikka-kuvake-seg': async page => {
     const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };
     await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });

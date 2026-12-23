@@ -2732,7 +2732,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.635';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.636';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12017,7 +12017,8 @@ function guideAreasHTML(r){
     r.places.forEach((c, i) => {
       const a = c.area, key = 'places:' + i, open = guide.openRow === key;
       // Pekka 23.12.: ajoaika vain avatun alueen taulukossa, ei listan rivillä
-      const line = t('guide.area.row', {a: fmtClock(a.best.from), b: fmtClock(a.best.to), p: a.cloud == null ? '–' : Math.round(a.cloud)});
+      // Pekka 23.12.: yksi aika kaikkialla (koko suositeltu aika) + alueen pilvisin kohta (enintään)
+      const line = t('guide.area.row', {a: fmtClock(a.clear.from), b: fmtClock(a.clear.to), p: a.peak == null ? '–' : Math.round(a.peak)});
       h += '<div class="gd-item" data-list="places" data-i="' + i + '"><button type="button" class="gd-rowh" data-act="toggle" aria-expanded="' + open + '">'
         + '<span class="gd-num gd-cls-one">' + c.num + '</span><span class="gd-rmain"><span class="gd-name"><span>' + escHtml(guidePlaceName(c)) + '</span></span>'
         + '<span class="gd-line">' + escHtml(line) + '</span></span>'
@@ -12095,11 +12096,9 @@ function guideAreaDetailHTML(c){
   if(tab === 'best'){
     // Paras aika + pilvisyys (mallien mediaani, alueen keskiarvo) ja yksimielisyys samalla rivillä; nuoli avaa mallit (Pekka 22.12.)
     const btn = mvs.length ? '<button type="button" class="gd-ico gd-mtog" data-act="models" aria-expanded="' + !!open + '" aria-label="' + e(t('guide.t.modelsShow')) + '">' + GUIDE_ICO.chev + '</button>' : '';
-    // Yksi aikarivi (Pekka 22.12.): koko jakso, jolla raja täyttyy (a.clear), alarivillä paras tunti ja sen pilvisyys
-    const bt = fmtClock(a.best.from) + '–' + fmtClock(a.best.to);
-    const cl = GUIDE_AREA_TABS || !a.clear || (+a.clear.from === +a.best.from && +a.clear.to === +a.best.to) ? null : a.clear;   // Date-oliot: vertaa aikoja (22.12.: sama aika näkyi kahdesti)
-    row(cl ? 'guide.area.t.when' : 'guide.area.t.time', e(cl ? fmtClock(cl.from) + '–' + fmtClock(cl.to) : bt)
-      + sub(a.cloud == null ? NO_DATA() : t(cl ? 'guide.area.whenSub' : 'guide.area.bestSub', {t: bt, c: Math.round(a.cloud)})), btn);
+    // Yksi lupaus (Pekka 23.12.2026): yksi aika (koko suositeltu aika a.clear), alarivillä alueen pilvisin kohta koko ajalta
+    row('guide.area.t.when', e(fmtClock(a.clear.from) + '–' + fmtClock(a.clear.to))
+      + sub(a.peak == null ? NO_DATA() : t('guide.area.whenAll', {p: Math.round(a.peak)})), btn);
     if(mvs.length){
       const hid = open ? '' : ' hidden';
       R.push('<tr class="gd-models gd-mhead"' + hid + '><th>' + e(t('settings.model')) + '</th><td>' + e(t('guide.area.mvAvg')) + '</td></tr>');
@@ -12107,7 +12106,9 @@ function guideAreaDetailHTML(c){
       mvs.map((v, i) => ({v, i})).sort((x, y) => (x.v == null) - (y.v == null) || x.v - y.v || x.i - y.i).forEach(({v, i}) => R.push('<tr class="gd-models gd-msub"' + hid + '><th>' + e(modelShort(CLOUD_MODELS[ids[i]]) || '?') + '</th><td>'
         + e(v == null ? NO_DATA() : t('guide.area.pct', {p: Math.round(v)})) + '</td></tr>'));
       // Pekka 22.12.2026: raportin luku = mallien mediaani kohdittain, sitten alueen keskiarvo; ei aina sama kuin yllä olevien mediaani -> rivin nimi "Yhdistetty ennuste" (Pekka 23.12., ei "mediaani")
-      if(a.cloud != null) R.push('<tr class="gd-models gd-msub gd-mmed"' + hid + '><th>' + e(t('guide.area.mvMed')) + '</th><td>' + e(t('guide.area.pct', {p: Math.round(a.cloud)})) + '</td></tr>');
+      // Pekka 23.12.: enintään (pilvisin kohta) + alarivillä keskimäärin, molemmat koko suositellulta ajalta
+      if(a.peak != null) R.push('<tr class="gd-models gd-msub gd-mmed"' + hid + '><th>' + e(t('guide.area.mvMed')) + '</th><td>' + e(t('guide.area.upTo', {p: Math.round(a.peak)}))
+        + (a.cloud != null ? sub(t('guide.area.avgSub', {p: Math.round(a.cloud)})) : '') + '</td></tr>');
     }
     // Pinta-alat yhden otsikon alle (Pekka 22.12.): ≤ raja (koko alue), ≤ ½, ≤ ¼
     R.push('<tr class="gd-shead"><th colspan="2">' + e(t('guide.area.t.area')) + '</th></tr>');
@@ -12332,30 +12333,35 @@ function guidePtFlagClear(){
 }
 function guidePtFlag(lat, lon, c){
   guidePtFlagClear();
-  const r = guide.res, a = c && c.area, vals = r && AuroraCore.guideAreaPointClouds(r.grid, lat, lon);
-  if(!a || !vals || !vals.length) return;
-  const lim = a.lim != null ? a.lim : r.cloudMax, e = escHtml, P = GUIDE_PT;
-  let title = t('guide.area.name', {n: c.num}) + ' · ≤ ' + lim + ' %';
+  // Pekka 23.12.2026 (yksi lupaus): kaavio = alueen (tai napautetun vyöhykkeen) pilvisin kohta tunneittain, ei napautettu piste.
+  // Sähkönsininen = suositeltu aika (a.clearH), tummansininen = rajan alla muuna aikana, harmaa = yli rajan.
+  const r = guide.res, a = c && c.area, g = r && r.grid;
+  if(!a || !g || !a.hmax) return;
+  const e = escHtml, P = GUIDE_PT;
+  let title = t('guide.area.name', {n: c.num}) + ' · ' + t('guide.area.upTo', {p: a.peak == null ? '–' : Math.round(a.peak)}), hm = a.hmax, lim = r.cloudMax;
   const zs = a.zones || [];
   for(let k = zs.length - 1; k >= 0; k--){
     const z = zs[k];
     if((z.polys || []).some(p => AuroraCore.guideGeoInPoly(lat, lon, p))){
       title = '≤ ' + z.lim + ' % · ' + fmtNum(z.km2, 0) + ' km²';
+      if(z.hmax){ hm = z.hmax; lim = z.lim; }
       guide.ptHl = {i: guide.res.places.indexOf(c), z: k + 1};   // vyöhyke korostuu kartalla lipun ajan
       break;
     }
   }
+  const vals = [];
+  for(let h = 0; h < g.T - 1; h++) if(g.hours[h + 1] > g.t0) vals.push({t: g.hours[h], v: hm[h], h});
+  if(!vals.length) return;
   if(guide.ptHl) guideAreasDraw();
-  const n = vals.length, X = P.axisW, H = P.h, ly = H - r.cloudMax / 100 * H;
-  const bf = a.best.from.getTime(), bt = a.best.to.getTime();
+  const n = vals.length, X = P.axisW, H = P.h, ly = H - lim / 100 * H, [cj0, cj1] = a.clearH || [-1, -2];
   const chart = (bw, bwid = P.barW) => {
     const W = X + n * bw;
     let svg = '';
-    // asteikko vasemmalla: 100, oma raja (katkoviiva), 0
-    for(const [v, y] of [[100, 0], [r.cloudMax, ly], [0, H]]) if(v === r.cloudMax || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === r.cloudMax ? ' on' : '') + '">' + v + '</text>';
+    // asteikko vasemmalla: 100, raja (katkoviiva), 0
+    for(const [v, y] of [[100, 0], [lim, ly], [0, H]]) if(v === lim || Math.abs(y - ly) >= 11) svg += '<text x="' + (X - 5) + '" y="' + (y + 3) + '" class="gd-pt-ax' + (v === lim ? ' on' : '') + '">' + v + '</text>';
     svg += '<line x1="' + X + '" x2="' + W + '" y1="' + ly + '" y2="' + ly + '" class="gd-pt-lim"/>';
     vals.forEach((x, i) => {
-      const cx = X + i * bw + bw / 2, best = x.t >= bf && x.t < bt, ok = x.v != null && x.v <= r.cloudMax;
+      const cx = X + i * bw + bw / 2, ok = x.v != null && x.v <= lim, best = ok && x.h >= cj0 && x.h <= cj1;
       if(x.v != null){
         const h = Math.max(2, x.v / 100 * H), col = best ? '#00c8ff' : ok ? 'rgba(0,200,255,.55)' : 'rgba(244,247,255,.22)';
         svg += '<rect x="' + (cx - bwid / 2) + '" y="' + (H - h) + '" width="' + bwid + '" height="' + h + '" rx="1" fill="' + col + '"><title>' + Math.round(x.v) + ' %</title></rect>';

@@ -3476,7 +3476,7 @@ const STATES = {
     const cons = await page.evaluate(() => { const c = guide.res.places[guide.sel], a = c.area, d = document.querySelector('#guideReport .gd-det:not([hidden])');
       const mm = d.querySelector('.gd-mmed td'), h0 = Math.floor(Date.now() / 3600e3) * 3600e3, mid = (+a.best.from + +a.best.to) / 2;
       const same = +a.clear.from === +a.best.from && +a.clear.to === +a.best.to, sub = (d.querySelector('.gd-sub') || {}).textContent || '';
-      return {med: mm ? mm.textContent : null, want: a.cloud == null ? null : t('guide.area.pct', {p: Math.round(a.cloud)}), same, dup: same && sub.includes(fmtClock(a.best.from))}; });
+      return {med: mm ? mm.textContent : null, want: a.peak == null ? null : t('guide.area.upTo', {p: Math.round(a.peak)}) + (a.cloud == null ? '' : t('guide.area.avgSub', {p: Math.round(a.cloud)})), same, dup: same && sub.includes(fmtClock(a.best.from))}; });
     const ord = await page.evaluate(() => [...document.querySelectorAll('#guideReport .gd-det:not([hidden]) .gd-msub:not(.gd-mmed) td')].map(x => parseFloat(x.textContent)).filter(Number.isFinite));
     if(ord.some((x, k) => k && x < ord[k - 1])) fail('mallirivien järjestys ' + JSON.stringify(ord));
     console.log('johdonmukaisuus', JSON.stringify(cons));
@@ -3520,7 +3520,7 @@ const STATES = {
       const nb = d.parentElement.querySelector('.gd-navb'), cs = getComputedStyle(nb);
       return {clear: ths.includes(t('guide.t.clear')), cloud: tr ? tr.querySelector('td').textContent : null, tog: !!(tr && tr.querySelector('.gd-mtog')),
         est: t('guide.area.driveEst', {t: 'X'}), nbH: Math.round(nb.getBoundingClientRect().height), nbBorder: cs.borderTopWidth, v11: document.documentElement.classList.contains('v11')}; });
-    if(row1.clear || !row1.tog || !/[ \u00a0]% · /.test(row1.cloud || '') || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
+    if(row1.clear || !row1.tog || !/[ \u00a0]%/.test(row1.cloud || '')   /* 23.12.: alarivi "koko alue enintään p % koko ajan" */ || /^n\.|approx/.test(row1.est)) fail('pilvisyysrivi ' + JSON.stringify(row1));
     if(row1.v11 && (row1.nbH !== 44 || row1.nbBorder !== '0px')) fail('Navigate-lasinappi ' + JSON.stringify(row1));
     // Alueen napautus kartalla valitsee alueen (Pekka 15.12.2026): napautetaan valitsemattoman alueen kohtaa ohi numeromerkin
     const tap = await page.evaluate(() => { const r = guide.res, i = r.places.length > 1 ? 1 : 0, ring = r.places[i].area.poly[0];

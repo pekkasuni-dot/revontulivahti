@@ -2566,15 +2566,6 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       const ll = r => guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; });
       const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
       if(dEst) est = true;
-      // Luku = mediaanipilvisyyden keskiarvo alueen solmuissa jakson tunteina; malleittain alueen keskiarvo (lisätieto, PR 380).
-      // Mallit samaa mieltä = jokaisen mallin alueen keskiarvo enintään rajan (mallit, joilla ei arvoja alueella, eivät vaikuta).
-      const sum = new Array(n).fill(0), cM = new Array(n).fill(0);
-      let mSum = 0, mCnt = 0;
-      for(const idx of pc) for(let h = S.j0; h <= S.j1; h++){
-        const q = idx * T + h; if(!Number.isNaN(med[q])){ mSum += med[q]; mCnt++; }
-        const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
-      }
-      const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
       // Aika (Pekka 22.12.2026, ennen "yli puolella alueesta"): parhaan jakson ympärillä peräkkäiset jaksot, joilla raja täyttyy koko
       // kartalla näkyvällä alueella = solmut, jotka kelpaavat parhaana tuntina (clearFrac 1 = kaikki niistä).
       const pb = pc.filter(idx => ok[idx * ns + bs]), pq = pb.length ? pb : pc;
@@ -2582,6 +2573,18 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       let a0 = bs, a1 = bs;
       while(a0 > 0 && starts[a0 - 1].s === starts[a0].s - step && fr(a0 - 1) >= A.clearFrac) a0--;
       while(a1 < ns - 1 && starts[a1 + 1].s === starts[a1].s + step && fr(a1 + 1) >= A.clearFrac) a1++;
+      /* Yksi lupaus (Pekka 23.12.2026): kaikki alueen luvut koskevat koko suositeltua aikaa a0..a1 (tunnit hJ0..hJ1), ei pelkkää parasta
+         jaksoa. peak = alueen pilvisin kohta (mallien mediaani) koko ajalta = "enintään"; cloud = keskiarvo samoista = "keskimäärin";
+         malleittain alueen keskiarvo samalta ajalta. hmax = alueen pilvisin kohta tunneittain lipun kaavioon. */
+      const hJ0 = starts[a0].j0, hJ1 = starts[a1].j1;
+      const sum = new Array(n).fill(0), cM = new Array(n).fill(0);
+      let mSum = 0, mCnt = 0, peak = -Infinity;
+      for(const idx of pc) for(let h = hJ0; h <= hJ1; h++){
+        const q = idx * T + h; if(!Number.isNaN(med[q])){ mSum += med[q]; mCnt++; if(med[q] > peak) peak = med[q]; }
+        const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
+      }
+      const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
+      const hmaxOf = cs => { const o = []; for(let h = 0; h < T; h++){ let m = null; for(const idx of cs){ const x = med[idx * T + h]; if(!Number.isNaN(x) && (m == null || x > m)) m = x; } o.push(m); } return o; };
       /* Hyvä aika -alue (Pekka 22.12.2026, välilehti Hyvä aika): alueen solmut, jotka kelpaavat KOKO hyvän ajan (a0..a1) jokaisella
          jaksolla -> pienempi mutta varma ydin, johon voi ajaa, vaikka saapuminen venyisi. Sama leveysraja kuin alueella; ei paloja -> null.
          Luku = mallien mediaanipilvisyyden keskiarvo ytimen solmuissa koko hyvän ajan tunteina. */
@@ -2610,10 +2613,10 @@ function guideAreasAnalyze(origin, o, now, src, iso){
           good.cloud = gc ? gs / gc : null;
         }
       }
-      /* Vyöhykkeet (Pekka 22.12.2026): alueen sisällä osat, joissa mallien mediaanipilvisyys on koko parhaan jakson ajan enintään
+      /* Vyöhykkeet (Pekka 22.12.2026): alueen sisällä osat, joissa mallien mediaanipilvisyys on koko suositellun ajan (hJ0..hJ1, Pekka 23.12.; ennen paras jakso) enintään
          zoneFrac × raja. Vyöhyke vain, jos siihen mahtuu minWidthKm-ympyrä (kuten alueeseen); pieni alue jää yhdeksi luokaksi. Jos koko
          alue mahtuu tiukempaan luokkaan, alueen luokka (lim) laskee eikä sisälle piirretä päällekkäistä viivaa. Luvut = vyöhykkeen yläraja. */
-      const pmax = new Map(pc.map(idx => { let m = -Infinity; for(let h = S.j0; h <= S.j1; h++){ const x = med[idx * T + h]; m = Math.max(m, Number.isNaN(x) ? Infinity : x); } return [idx, m]; }));
+      const pmax = new Map(pc.map(idx => { let m = -Infinity; for(let h = hJ0; h <= hJ1; h++){ const x = med[idx * T + h]; m = Math.max(m, Number.isNaN(x) ? Infinity : x); } return [idx, m]; }));
       let lim = cloudMax, outer = null;
       const zones = [], zg = [], zdd = [];
       for(const f of A.zoneFrac){
@@ -2639,7 +2642,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         if(!zp.length) break;
         if(!outer) outer = z;
         zg.push(z); zdd.push(zd);
-        zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat, cells: zcs});
+        zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat, cells: zcs, hmax: hmaxOf(zcs.flat())});
       }
       // Luvun paikka: vyöhykkeen syvin kohta seuraavan (tiukemman) vyöhykkeen ulkopuolella, jotta luvut eivät osu päällekkäin.
       zones.forEach((zo, k) => {
@@ -2656,7 +2659,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       // Alueen oman luvun paikka: syvin solmu ensimmäisen vyöhykkeen ulkopuolella (ei vyöhykkeitä -> alueen sisäpiste).
       let lab = tp;
       if(outer){ let bd = -1; for(const idx of pc) if(outer[idx] !== 1 && dep.get(idx) > bd){ bd = dep.get(idx); lab = toLL(idx % N, Math.floor(idx / N)); } }
-      areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
+      areas.push({lv: 'full', here: guideInPoly(half, half, poly), n, lim, zones, labelAt: {lat: +lab.lat.toFixed(5), lon: +lab.lon.toFixed(5)}, cloud: mCnt ? mSum / mCnt : null, peak: mCnt ? peak : null, hmax: hmaxOf(pc), clearH: [hJ0, hJ1], agree: vals.length >= 2 && vals.every(x => x <= cloudMax), mv,
         km2: Math.round(km2), poly: geo, best: {from: new Date(S.s), to: new Date(S.e)}, clear: {from: new Date(starts[a0].s), to: new Date(starts[a1].e)}, good, driveMin: Math.round(dMin), driveEst: dEst,
         target: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, center: {lat: +tp.lat.toFixed(5), lon: +tp.lon.toFixed(5)}, moon: {up: moonPos(new Date(S.s), tp.lat, tp.lon).alt > NIGHT_CFG.moonHorizon, events: ev}});
     }

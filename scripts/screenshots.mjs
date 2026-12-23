@@ -3352,6 +3352,23 @@ const STATES = {
     await page.evaluate(() => { $('satTxt').innerHTML = spinHTML('in') + escHtml(t('sat.loading')); });
     if(!await page.evaluate(() => !!$('satTxt').querySelector('.spin8'))) fail('satelliitti');
   },
+  // Tasovalikon esilämmitys (V111, 23.12.2026): valikko piirretään kerran lähes näkymättömänä joutoaikana -> 1. avaus ei tökkää
+  'tasovalikko-esilammitys': async page => {
+    await page.evaluate(() => { window.__lmw = []; const m = document.getElementById('layerMenu'); let seen = false;
+      const f = () => { const w = m.classList.contains('lm-warm'), cs = getComputedStyle(m); if(w) seen = true;
+        if(w || seen) window.__lmw.push([Math.round(performance.now()), w, cs.visibility, cs.opacity, Math.round(m.getBoundingClientRect().top)]);
+        if(window.__lmw.length < 12) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    await page.waitForTimeout(7000);
+    const r = await page.evaluate(() => ({done: !!lmWarmUp.done, log: window.__lmw, open: state.openMenu, cls: document.getElementById('layerMenu').className, aria: document.getElementById('layerMenu').getAttribute('aria-hidden')}));
+    console.log('  esilämmitys:', JSON.stringify(r));
+    // lämmityksen aikana lähes näkymätön, sen jälkeen piilossa (ei näkyvää alasliukumaa)
+    const after = r.log.filter(x => !x[1]);
+    const ok = r.done && r.log.some(x => x[1] && x[2] === 'visible' && +x[3] < .05) && after.length && after.every(x => x[2] === 'hidden') && !/lm-warm|\bfull\b/.test(r.cls) && r.aria === null && r.open !== 'layerMenu';
+    console.log('  esilämmitys ' + (ok ? 'OK' : 'VIRHE'));
+    await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700);
+    const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity}; });
+    console.log('  avaus jälkeen:', JSON.stringify(o), o.open && o.vis === 'visible' && o.op === '1' ? 'OK' : 'VIRHE');
+  },
   'latausmerkki': async page => {
     const fail = m => { throw new Error('latausmerkki: ' + m); };
     const r = await page.evaluate(() => {
@@ -5089,7 +5106,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

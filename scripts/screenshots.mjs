@@ -2111,6 +2111,17 @@ const STATES = {
       if(/taso|aerial|lippu|tietoja/.test(left)) fail('Guide-ominaisuus jäi näkyviin Pro-tilassa: ' + left); }
     await ev(() => setProTestMode('guide')); await page.waitForTimeout(600);
     await open('avoin');
+    if(process.env.LG_GLASS){   // lasisäädin (23.12. Pekka): painettaessa linssi ja täyttö kuten Pilvianalyysissä
+      await page.waitForTimeout(800);
+      const r = await ev(() => { const b = $('vpAngle').getBoundingClientRect(); return {x: b.left + b.width * (+$('vpAngle').value / 12), y: b.top + b.height / 2, lg: $('vpAngle').dataset.lgrg}; });
+      if(!r.lg) fail('näkyvyystyökalun säädin ei ole lasisäädin');
+      await page.mouse.move(r.x, r.y); await page.mouse.down(); await page.waitForTimeout(350);
+      await page.mouse.move(r.x + 60, r.y, {steps: 8}); await page.waitForTimeout(300);
+      if(!await ev(() => !!document.querySelector('.lg-rng'))) fail('lasisäätimen linssi puuttuu');
+      await page.screenshot({path: page.__shot('lasisaadin')});
+      await page.mouse.up(); await page.waitForTimeout(700);
+      console.log('nakyvyys: lasisäädin ' + await ev(() => $('vpAngle').value + ' ' + $('vpAngleVal').textContent));
+    }
     console.log('nakyvyys: OK ' + JSON.stringify({worker: g.worker, perf: g.perf}));
   },
   // Kauppaversio: ei Guide-kytkintä, ei näkyvyystyökalua eikä ilmakuvaa, vaikka vanha valinta olisi tallessa; ei pyyntöjä MML-Workerille.
@@ -2343,6 +2354,296 @@ const STATES = {
     await page.click('#placeDlgIcons [data-icon="fire"]'); await page.fill('#placeDlgInput', 'Nuotiopaikka');
   },
   // Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena (?v111), pilleri liukuu valittuun kuvakkeeseen.
+  // Lasinapit (testi), 22.12.2026 (Pekka): Kehittäjä > Lasinapit (testi) -> html.glass + lib/aurora-glass.js. Tarkistaa, että
+  // painettu nappi kasvaa linssiksi (kiekko +16 px, kapseli +15 px leveyttä) ja palaa, segmentin linssi liukuu ja valinta vaihtuu.
+  lasinapit: async page => {
+    const fail = m => { throw new Error('lasinapit: ' + m); };
+    page.setDefaultTimeout(8000);
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    const lensBox = () => page.evaluate(() => { const c = document.querySelector('.lg-lens'); if(!c) return null;
+      const m = /inset\(([^r]*)round/.exec(c.style.clipPath || ''); if(!m) return null;
+      const v = m[1].trim().split(/\s+/).map(parseFloat), t = v[0], rt = v.length > 1 ? v[1] : v[0], r = c.getBoundingClientRect();
+      return {w: Math.round(r.width - 2 * rt), h: Math.round(r.height - 2 * t)}; });
+    const hold = async (sel, name) => {
+      const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, sel);
+      await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
+      const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
+      if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
+      let lb = await lensBox();
+      for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
+      await page.screenshot({path: page.__shot(name)});
+      await page.mouse.up();
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail(name + ': linssi jäi'));
+      return {b, lb};
+    };
+    await page.screenshot({path: page.__shot('kartta')});
+    let r = await hold('#cloudsBtn', 'pikapalkki-painettu');
+    if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
+    // napin vierestä (8 px ohi reunan) alkava painallus näyttää saman efektin (iOS ohjaa clickin napille)
+    { const bb = await page.evaluate(() => { const r = document.querySelector('#cloudsBtn').getBoundingClientRect(); return [r.left - 8, r.top + r.height / 2]; });
+      await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForTimeout(200);
+      const ok = await page.evaluate(() => !!document.querySelector('.lg-lens') && document.querySelector('#cloudsBtn').classList.contains('lg-pressed'));
+      if(!ok) fail('pikanapin vierestä painettu: ei efektiä');
+      await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
+      await page.mouse.up();
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi')); }
+    // click ilman omaa painallusta (iOS:n kosketus kauempana napista) näyttää efektin silti
+    { const ok = await page.evaluate(async () => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click();
+        await new Promise(r => setTimeout(r, 60)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });
+      if(!ok) fail('pelkkä click: ei efektiä');
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('click: linssi jäi'));
+      await page.evaluate(() => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click(); });
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('click 2: linssi jäi')); await page.waitForTimeout(300); }
+    // alivalikko (Kamerat > Kaikki kamerat, Omat paikat > lista) lasitilassa
+    await page.click('#camerasBtn'); await page.waitForTimeout(1500);
+    await page.screenshot({path: page.__shot('alivalikko-kamerat')});
+    await page.click('#camerasBtn'); await page.waitForTimeout(400);
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
+    await page.screenshot({path: page.__shot('asetukset')});
+    // segmentti: paina 12 h, linssi näkyy, vapautus vaihtaa valinnan
+    // LG_APPLE_TXT=1: samat tekstit kuin Applen videossa (vertailukuva, Pekka 22.12.)
+    if(process.env.LG_APPLE_TXT) await page.evaluate(() => { const b = document.querySelectorAll('#clockSeg button'); b[0].textContent = 'For You'; b[1].textContent = 'Library'; for(const x of b) Object.assign(x.style, {width: '96px', minWidth: '96px', flex: '0 0 96px'}); window.dispatchEvent(new Event('resize')); });
+    const seg = '#clockSeg button:not([aria-checked="true"])';
+    const want = await page.evaluate(s => document.querySelector(s).textContent, seg);
+    const sb = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, seg);
+    await page.mouse.move(sb[0], sb[1]); await page.mouse.down(); await page.waitForTimeout(300);
+    if(!await page.evaluate(() => !!document.querySelector('.lg-seghost .lg-seglens'))) fail('segmentin linssi puuttuu');
+    if(process.env.LG_DBG) console.log(await page.evaluate(() => { const g = $('clockSeg'), c = document.querySelector('.lg-seglens'); return [JSON.stringify(g.getBoundingClientRect()), g.style.transform, c.style.cssText, JSON.stringify(c.getBoundingClientRect()), g.clientLeft, getComputedStyle(g).position]; }));
+    await page.screenshot({path: page.__shot('segmentti-painettu')});
+    // linssin tekstit: yksi kopio jokaista valintaa kohti (22.12. iPhone: kloonatut napit eivät näkyneet linssin läpi)
+    const segCopy = await page.evaluate(() => { const c = document.querySelector('.lg-seghost .lg-seglens'); return c ? [c.querySelectorAll('span').length, [...c.querySelectorAll('span')].map(e => e.textContent).join('|'), c.querySelectorAll('button').length] : null; });
+    if(!segCopy || !segCopy[0] || segCopy[0] % 2 || segCopy[2] !== 0) fail('segmentin linssin teksti ' + JSON.stringify(segCopy));
+    await page.mouse.up();
+    await page.waitForFunction(() => !document.querySelector('.lg-seglens'), null, {timeout: 4000}).catch(() => {});
+    const now = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
+    if(now !== want && !process.env.LG_APPLE_TXT) fail('segmentin valinta ' + now + ' != ' + want);
+    if(await page.evaluate(() => !!document.querySelector('.lg-seglens'))) fail('segmentin linssi jäi');
+    await page.screenshot({path: page.__shot('segmentti-vapautettu')});
+    // Ei käytössä oleva valinta (Valittu piste ilman pistettä, Pekka 23.12.): linssi käy enintään puolet matkasta ja palaa.
+    { await page.keyboard.press('Escape'); await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+      await page.evaluate(() => { if(typeof clearPoint === 'function') clearPoint(); setInfoOpen(true); }); await page.waitForTimeout(700);
+      const g = await page.evaluate(() => { const o = $('locOwnBtn').getBoundingClientRect(), p = $('locPointBtn').getBoundingClientRect(); return {o: o.left + o.width / 2, p: p.left + p.width / 2, y: p.top + p.height / 2, dis: $('locPointBtn').getAttribute('aria-disabled')}; });
+      if(g.dis !== 'true') fail('Valittu piste ei himmeä testissä');
+      await page.evaluate(() => { window.__segx = []; const f = () => { const c = document.querySelector('.lg-seglens'); if(c){ const r = c.getBoundingClientRect(); window.__segx.push(r.left + r.width / 2); } if(window.__segx.length < 400) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await page.mouse.move(g.p, g.y); await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(1600);
+      const xs = await page.evaluate(() => window.__segx); const mx = Math.max(...xs), f = (mx - g.o) / (g.p - g.o);
+      if(!xs.length) fail('Info-segmentin linssi puuttui'); else if(f > 0.55) fail('linssi meni ei käytössä olevaan valintaan ' + Math.round(f * 100) + ' %');
+      else console.log('  ei käytössä oleva valinta: linssi kävi ' + Math.round(f * 100) + ' % matkasta');
+      if(await page.evaluate(() => $('locOwnBtn').getAttribute('aria-checked')) !== 'true') fail('valinta vaihtui ei käytössä olevaan');
+      await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(400);
+      await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400); }
+    // Kosketus kuten iPhonella (22.12. Pekka: valinta ei vaihtunut napautuksesta): valinta vaihtuu tasan kerran.
+    const cdp = await page.context().newCDPSession(page);
+    const touchTap = async (x, y, holdMs = 120, dx = 0) => {
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x, y}]}); await page.waitForTimeout(holdMs);
+      if(dx){ for(let i = 1; i <= 8; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: x + dx * i / 8, y}]}); await page.waitForTimeout(16); } }
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
+    };
+    for(const round of [1, 2]){
+      const tb = await page.evaluate(() => { const b = document.querySelector('#clockSeg button:not([aria-checked="true"])'), r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, b.textContent]; });
+      await touchTap(tb[0], tb[1]); await page.waitForTimeout(500);
+      const got = await page.evaluate(() => document.querySelector('#clockSeg [aria-checked="true"]').textContent);
+      if(got !== tb[2]) fail('kosketus segmentti kierros ' + round + ': ' + got + ' != ' + tb[2]);
+    }
+    // Kytkin: napautus vaihtaa tasan kerran, lasi näkyy painettaessa, CSS palaa
+    await page.evaluate(() => setLmView('lmMain')); await page.waitForTimeout(400);
+    if(process.env.LG_DBG) console.log(await page.evaluate(() => [...document.querySelectorAll('#lmMain [role="switch"]')].map(e => e.outerHTML.slice(0, 120))));
+    const swSel = '#lmMain [role="switch"]:has(.sw-track)';
+    const swInfo = () => page.evaluate(s => { const e = document.querySelector(s), r = e.querySelector('.sw-track').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.getAttribute('aria-checked'), r.width, r.height]; }, swSel);
+    let si = await swInfo();
+    if(Math.round(si[3]) !== 63 || Math.round(si[4]) !== 28) fail('kytkimen koko ' + si[3] + 'x' + si[4]);
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: si[0], y: si[1]}]}); await page.waitForTimeout(200);
+    const cv = await page.evaluate(() => { const c = document.querySelector('.lg-glcv'); return c && c.style.display === 'block' && !!document.querySelector('.lg-act'); });
+    await page.screenshot({path: page.__shot('kytkin-painettu')});
+    // Irrotuksen jälkeen lasin pitää näkyä animaation loppuun (22.12.: sovellus piirsi kytkimen uudelleen -> lasi katosi heti)
+    await page.evaluate(() => { const t0 = performance.now(), tr = document.querySelector('.lg-act .sw-track'); window.__swVis = null; window.__swDisc = null;
+      const f = () => { const c = document.querySelector('.lg-glcv'), dt = performance.now() - t0;
+        if(window.__swDisc == null && tr && !tr.isConnected) window.__swDisc = Math.round(dt);
+        if(!c || c.style.display !== 'block'){ window.__swVis = Math.round(dt); return; } if(dt < 3000) requestAnimationFrame(f); };
+      window.__swGo = () => requestAnimationFrame(f); });
+    await page.evaluate(() => window.__swGo());
+    await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(150);
+    await page.screenshot({path: page.__shot('kytkin-liuku')});
+    await page.waitForTimeout(700);
+    if(!cv) fail('kytkimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+    const vis = await page.evaluate(() => [window.__swVis, window.__swDisc]);
+    console.log('lasinapit: kytkimen lasi näkyi irrotuksen jälkeen ' + vis[0] + ' ms, ura irrotettiin DOMista ' + vis[1] + ' ms');
+    if(vis[0] != null && vis[0] < 250) fail('kytkimen lasi katosi liian aikaisin (' + vis[0] + ' ms)');
+    let si2 = await swInfo();
+    if(si2[2] === si[2]) fail('kytkin ei vaihtunut napautuksesta');
+    if(await page.evaluate(() => !!document.querySelector('.lg-act') || document.querySelector('.lg-glcv').style.display !== 'none')) fail('kytkimen lasi jäi');
+    // veto samaan suuntaan kuin nykyinen tila ei vaihda; veto vastakkaiseen vaihtaa
+    await touchTap(si2[0], si2[1], 80, si2[2] === 'true' ? 30 : -30); await page.waitForTimeout(800);
+    if((await swInfo())[2] !== si2[2]) fail('veto samaan suuntaan vaihtoi');
+    await touchTap(si2[0], si2[1], 80, si2[2] === 'true' ? -30 : 30); await page.waitForTimeout(800);
+    if((await swInfo())[2] === si2[2]) fail('veto ei vaihtanut');
+    await touchTap(si2[0], si2[1]); await page.waitForTimeout(800);   // takaisin alkuperäiseen
+    // Kamerat: sovellus vaihtaa tilan vasta latauksen jälkeen (22.12. Pekka: kytkin ei toiminut oikein). Lasi ei saa palata
+    // vanhaan tilaan eikä CSS-nuppi hypätä takaisin: tilan pitää olla uusi heti, kun lasi poistuu.
+    await page.evaluate(() => { const o = window.ensureCamerasLoaded; window.ensureCamerasLoaded = () => new Promise(r => setTimeout(() => r(o()), 700)); });
+    const camSel = '#lmMain .lm-swbtn[data-act="cameras"]';
+    const ci = await page.evaluate(s => { const e = document.querySelector(s); if(!e) return null; e.scrollIntoView({block: 'center'}); const r = e.querySelector('.sw-track').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.getAttribute('aria-checked')]; }, camSel);
+    if(ci && ci[2] === 'false'){
+      await page.evaluate(() => { window.__camLog = []; const t0 = performance.now();
+        const f = () => { const e = document.querySelector('#lmMain .lm-swbtn[data-act="cameras"]'), c = document.querySelector('.lg-glcv');
+          const vis = !!(c && c.style.display === 'block'); window.__camLog.push([Math.round(performance.now() - t0), vis, e && e.getAttribute('aria-checked')]);
+          if(performance.now() - t0 < 2500) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      await touchTap(ci[0], ci[1]); await page.waitForTimeout(2600);
+      const log = await page.evaluate(() => window.__camLog);
+      const off = log.findIndex(l => !l[1] && l[0] > 50), atOff = off >= 0 ? log[off] : null;
+      console.log('lasinapit: kamerakytkin lasi poistui ' + (atOff ? atOff[0] + ' ms, tila ' + atOff[2] : 'ei'));
+      if(!atOff || atOff[2] !== 'true') fail('kamerakytkin: lasi poistui ennen sovelluksen tilaa ' + JSON.stringify(atOff));
+      await touchTap(ci[0], ci[1]); await page.waitForTimeout(900);
+    } else console.log('lasinapit: kamerakytkintä ei testattu ' + JSON.stringify(ci));
+    await page.click('#lmClose').catch(() => {}); await page.waitForTimeout(300);
+    // Reittiohjeiden valintaikkuna (22.12. Pekka): Peruuta-linssi napin kohdalla (ei ikkunan keskellä), valinnat lasikapseleina
+    await page.evaluate(() => openPlaceDlg({title: 'T', text: 'x', choices: [['apple', 'Apple Maps'], ['google', 'Google Maps']]}, () => {})); await page.waitForTimeout(400);
+    for(const sel of ['#placeDlgCancel', '#placeDlgChoices > button']){
+      const bb = await page.evaluate(s2 => { const e = document.querySelector(s2), r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, e.dataset.lg || '']; }, sel);
+      if(bb[2] !== 'sec') fail(sel + ': ei lasikapseli ' + bb[2]);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: bb[0], y: bb[1]}]}); await page.waitForTimeout(150);
+      if(process.env.LG_SHOT) await page.waitForTimeout(150), await page.screenshot({path: process.env.LG_SHOT + '-' + (sel.includes('Cancel') ? 'peruuta' : 'valinta') + '.png'});
+      const lc = await page.evaluate(s2 => { const l = document.querySelector(s2 + ' > .lg-lens'); if(!l) return null; const r = l.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchCancel', touchPoints: []}); await page.waitForTimeout(450);
+      if(!lc || Math.abs(lc[0] - bb[0]) > 2 || Math.abs(lc[1] - bb[1]) > 2) fail(sel + ': linssi väärässä kohdassa ' + JSON.stringify([bb, lc]));
+    }
+    console.log('lasinapit: reittiohjeiden ikkuna ok');
+    await page.evaluate(() => closePlaceDlg()); await page.waitForTimeout(300);
+    // Liukusäädin (Guiden pilvisyysraja): lasi painettaessa, arvo ennallaan napautuksesta, lasi poistuu
+    await page.evaluate(() => { try { setProTestMode('guide'); guideOpen(); } catch(e){} }); await page.waitForTimeout(900);
+    const rg = await page.evaluate(() => { const e = $('guideCloud'); if(!e) return null; e.scrollIntoView({block: 'center'}); const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2, e.value] : null; });
+    if(rg){
+      await page.waitForTimeout(300);
+      const rb = await page.evaluate(() => { const e = $('guideCloud'), r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2, e.value]; });
+      // LG_RNG_SERIES=1: linssi eri arvoilla (täyttö linssissä kasvaa arvon mukana)
+      if(process.env.LG_RNG_SERIES) for(const v of [0, 20, 45, 70, 90]){
+        const pb = await page.evaluate(v => { const e = $('guideCloud'); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); const r = e.getBoundingClientRect(), p = (e.value - e.min) / (e.max - e.min); return [r.left + 11 + p * (r.width - 22), r.top + r.height / 2]; }, v);
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: pb[0], y: pb[1]}]}); await page.waitForTimeout(250);
+        await page.screenshot({path: page.__shot('saadin-arvo-' + v)});
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(500);
+      }
+      // LG_RNG_SWEEP=1: yksi painallus, sormi pykälä kerrallaan 0 -> 90 %, kuva säätimestä joka pykälästä (linssin mittojen tarkistus)
+      if(process.env.LG_RNG_SWEEP){
+        const g = await page.evaluate(() => { const e = $('guideCloud'); e.value = 0; e.dispatchEvent(new Event('input', {bubbles: true})); const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height, +e.min, +e.max, +e.step || 1]; });
+        const px = v => g[0] + 11 + (v - g[4]) / (g[5] - g[4]) * (g[2] - 22), py = g[1] + g[3] / 2;
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: px(0), y: py}]}); await page.waitForTimeout(300);
+        for(let v = 0; v <= g[5]; v += +(process.env.LG_RNG_SWEEP_STEP || g[6])){
+          await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: px(v), y: py}]}); await page.waitForTimeout(350);
+          await page.screenshot({path: page.__shot('pyyhkaisy-' + String(v).padStart(2, '0')), clip: {x: g[0] - 20, y: py - 30, width: g[2] + 40, height: 60}});
+          console.log('pyyhkaisy', v, JSON.stringify(await page.evaluate(([ox, oy]) => { const h = document.querySelector('.lg-rng'); if(!h) return null; const e = [...h.querySelectorAll('div')].find(d => d.style.boxShadow.includes('150, 220, 255')); const r = e.getBoundingClientRect(); return [r.left - ox, r.top - oy, r.width, r.height]; }, [g[0] - 20, py - 30])));
+        }
+        await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
+      }
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: rb[0], y: rb[1]}]}); await page.waitForTimeout(200);
+      await page.screenshot({path: page.__shot('saadin-painettu')});
+      if(process.env.LG_DBG) console.log('rg', rb, await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); return [$('guideCloud').dataset.lgrg, !!document.querySelector('.lg-glcv'), e && (e.id || e.className), window.__lgErr]; }, rb));
+      const rcv = await page.evaluate(() => !!document.querySelector('.lg-rng') && $('guideCloud').classList.contains('lg-act'));
+      await page.screenshot({path: page.__shot('saadin-painettu')});
+      // veto: linssi seuraa sormea (Pekka 22.12.)
+      for(let i = 1; i <= 6; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: rb[0] - i * 7, y: rb[1]}]}); await page.waitForTimeout(40); }
+      await page.waitForTimeout(150);
+      await page.screenshot({path: page.__shot('saadin-veto')});
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(800);
+      if(!rcv) fail('säätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+      if(await page.evaluate(() => $('guideCloud').classList.contains('lg-act') || !!document.querySelector('.lg-rng'))) fail('säätimen lasi jäi');
+      await page.screenshot({path: page.__shot('saadin-vapautettu')});
+      // Kaksikahvainen säädin (aikaikkuna): vertailusivun lasi, veto siirtää alkukahvaa pykälittäin
+      const du = await page.evaluate(() => { const z = $('guideWinRange'); z.scrollIntoView({block: 'center'}); const r = z.getBoundingClientRect(), a = $('guideWinA'), b = $('guideWinB');
+        const span = a.max - a.min, x = r.left + 11 + (a.value - a.min) / span * (r.width - 22); return [x, r.top + 22, +a.value, +b.value, (r.width - 22) / span]; });
+      await page.waitForTimeout(200);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: du[0], y: du[1]}]}); await page.waitForTimeout(200);
+      const dvis = await page.evaluate(() => !!document.querySelector('.lg-rng') && $('guideWinRange').classList.contains('lg-act'));
+      for(let i = 1; i <= 8; i++){ await cdp.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: du[0] + i * du[4] * 2 / 8, y: du[1]}]}); await page.waitForTimeout(30); }
+      await page.waitForTimeout(200);
+      await page.screenshot({path: page.__shot('kaksoissaadin-veto')});
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(900);
+      const dv = await page.evaluate(() => [+$('guideWinA').value, +$('guideWinB').value, !!document.querySelector('.lg-rng'), $('guideWinRange').classList.contains('lg-act')]);
+      if(!dvis) fail('kaksoissäätimen lasi ei näkynyt ' + await page.evaluate(() => window.__lgErr));
+      if(dv[0] !== du[2] + 2 || dv[1] !== du[3]) fail('kaksoissäädin arvot ' + JSON.stringify([du, dv]));
+      if(dv[2] || dv[3]) fail('kaksoissäätimen lasi jäi');
+      await page.screenshot({path: page.__shot('kaksoissaadin-vapautettu')});
+      // Analysoi lasikapselina (22.12. Pekka)
+      await page.evaluate(() => $('guideRun').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);
+      if(await page.evaluate(() => $('guideRun').dataset.lg !== 'sec')) fail('Analysoi ei lasinappi');
+      r = await hold('#guideRun', 'analysoi-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Analysoi ' + JSON.stringify(r));
+      await page.evaluate(() => { try { guideCloseSheet(); } catch(e){} }); await page.waitForTimeout(300);
+    } else console.log('lasinapit: Guide ei auki, säädintä ei testattu');
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(400);
+    await page.click('#devNavRow'); await page.waitForTimeout(400); await page.waitForTimeout(400);
+    const sw = await page.evaluate(() => [$('glassSwitch').hidden, $('glassSwitch').getAttribute('aria-checked')]);
+    if(sw[0] || sw[1] !== 'true') fail('kytkin ' + JSON.stringify(sw));
+    await page.evaluate(() => $('glassSwitch').scrollIntoView({block: 'center'})); await page.waitForTimeout(200);
+    await page.screenshot({path: page.__shot('kehittaja')});
+    r = await hold('#lmHead .panel-head[data-view="devView"] .lm-back', 'takaisin-painettu');
+    if(!r.lb || Math.abs(r.lb.w - 56) > 2) fail('takaisin ' + JSON.stringify(r));   // 40 px kiekko + 16
+    r = await hold('#lmClose', 'x-painettu');
+    if(!r.lb || Math.abs(r.lb.w - 56) > 2) fail('X ' + JSON.stringify(r));
+    await page.evaluate(() => { closeMenu(); localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); openPlaceSave(66.5, 25.7); });
+    await page.waitForTimeout(500);
+    await page.screenshot({path: page.__shot('tallenna')});
+    r = await hold('#placeDlgOk', 'tallenna-painettu');
+    if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Tallenna ' + JSON.stringify(r));
+    // Opastus ja Pro-ikkuna lasikapseleina (23.12. Pekka)
+    await page.evaluate(() => { closePlaceDlg && closePlaceDlg(); }).catch(() => {});
+    for(const [sel, k] of [['#introSheetSkip', 'sec'], ['#introSheetShow', 'pri']]){
+      await page.evaluate(() => openIntroSheet()); await page.waitForTimeout(1500);
+      if(await page.evaluate(s => document.querySelector(s).dataset.lg, sel) !== k) fail(sel + ' ei lasinappi');
+      r = await hold(sel, 'opastus-' + k + '-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(sel + ' ' + JSON.stringify(r));
+    }
+    await page.waitForTimeout(400); await page.evaluate(() => { if(!$('introTour').hidden) $('introSkip').click(); }); await page.waitForTimeout(400);
+    await page.evaluate(() => openProSheet('cloudLayers')); await page.waitForTimeout(600);
+    if(await page.evaluate(() => !$('proSheetTry').offsetParent)) console.log('lasinapit: Pro-ikkunan nappi piilossa, ei testattu');
+    else {
+      if(await page.evaluate(() => $('proSheetTry').dataset.lg) !== 'pri') fail('Pro-nappi ei lasinappi');
+      r = await hold('#proSheetTry', 'pro-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('Pro ' + JSON.stringify(r));
+    }
+    // Tasovalikon pillerit (23.12. Pekka, B): valittu vihreä lasi, muut huurrelasi; linssi kasvaa +15 px napin omalla kulmasäteellä
+    await page.evaluate(() => { try{ closeProSheet(); }catch(e){} document.querySelectorAll('#proSheet').forEach(e => e.hidden = true); });
+    await page.waitForTimeout(400); await page.evaluate(() => $('menuBtn').click()); await page.waitForTimeout(900);
+    await page.screenshot({path: page.__shot('tasot')});
+    const pillBg = await page.evaluate(() => { const e = document.querySelector('#lmMain .lm-pill.sel'); return e && getComputedStyle(e).backgroundImage; });
+    if(!pillBg || !/gradient/.test(pillBg)) fail('valittu pilleri ei lasia ' + pillBg);
+    for(const [sel, name] of [['#lmMain .lm-pills.grid .lm-pill:not(.sel):not(.dim)', 'pilleri-painettu'], ['#lmMain .lm-pill.sel', 'pilleri-valittu-painettu']]){
+      if(!await page.evaluate(s => !!document.querySelector(s)?.dataset.lg, sel)){ fail(name + ': ei lasinappi'); }
+      r = await hold(sel, name);
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(name + ' ' + JSON.stringify(r));
+      await page.waitForTimeout(500);
+    }
+    // säämallin pilleri (infoikkuna): huurrelasi, linssi kasvaa
+    await page.evaluate(() => { closeMenu(); }); await page.waitForTimeout(500);
+    await page.click('#infoBar'); await page.waitForTimeout(900);
+    if(!await page.evaluate(() => { const e = [...document.querySelectorAll('#info .nt-pill')].find(e => e.offsetParent); if(e) e.setAttribute('data-lgtest', '1'); return !!e; }))
+      console.log('lasinapit: säämallin pilleri piilossa, ei testattu');
+    else {
+      r = await hold('[data-lgtest]', 'saamalli-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail('säämallin pilleri ' + JSON.stringify(r));
+    }
+  },
+  // Kaikki kamerat, toistonapin lasi (23.12. Pekka: osassa napeista linssissä siirtynyt neliö): linssi koko näytön
+  // kerroksessa ruudukon ulkopuolella, keskellä kolmiota myös vierityksen jälkeen, rajattu vieritysalueeseen.
+  'lasi-kamera-play': async page => {
+    const fail = m => { throw new Error('lasi-kamera-play: ' + m); };
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    const n = await page.evaluate(() => document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]').length);
+    if(!n) { console.log('lasi-kamera-play: ei videokameraa ruudukossa, ei testattu'); return; }
+    await page.evaluate(() => [...document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]')].pop().scrollIntoView({block: 'center'})); await page.waitForTimeout(300);
+    const pt = await page.evaluate(() => { const t = [...document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]')].pop(); const r = t.querySelector('.rv-cam-live-cta svg').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+    await page.mouse.move(pt[0], pt[1]); await page.mouse.down(); await page.waitForTimeout(250);
+    const r = await page.evaluate(pt => { const L = [...document.querySelectorAll('.lg-fablayer .lg-lens')].pop(); if(!L || !document.querySelector('.rv-cam-live.lg-pressed')) return {inTile: !!document.querySelector('.rv-cam-live .lg-lens'), err: window.__lgErr, hit: document.elementFromPoint(pt[0], pt[1]) ? document.elementFromPoint(pt[0], pt[1]).className : null};
+      const a = L.getBoundingClientRect(), b = document.querySelector('#cameraGrid').closest('.rv-modal-body').getBoundingClientRect();
+      return {cx: a.left + a.width / 2, cy: a.top + a.height / 2, clip: L.parentElement.style.clipPath, bt: b.top, z: getComputedStyle(L.parentElement).zIndex}; }, pt);
+    await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
+    await page.mouse.up(); await page.waitForTimeout(500);
+    if(r.cx == null) fail('linssi ei koko näytön kerroksessa ' + JSON.stringify(r));
+    if(Math.abs(r.cx - pt[0]) > 1 || Math.abs(r.cy - pt[1]) > 1) fail('linssi ei kolmion kohdalla ' + JSON.stringify({r, pt}));
+    if(!/inset/.test(r.clip) || +r.z <= 40) fail('kerros ' + JSON.stringify(r));
+    await page.waitForTimeout(400);
+    if(await page.evaluate(() => !!document.querySelector('.rv-cam-live.lg-pressed') || [...document.querySelectorAll('.lg-fablayer')].some(l => l.style.zIndex === '41'))) fail('kerros jäi');
+    console.log('lasi-kamera-play: OK ' + JSON.stringify(r));
+  },
   'paikka-kuvake-seg': async page => {
     const fail = m => { throw new Error('paikka-kuvake-seg: ' + m); };
     await page.evaluate(() => { localStorage.removeItem('rv-places'); map.jumpTo({center: [25.7, 66.5], zoom: 7}); });
@@ -2534,6 +2835,33 @@ const STATES = {
   'lasi-tasot-koko': async page => { await glassMap(page); await page.click('#menuBtn'); await page.waitForTimeout(900); },
   // Ikkunauudistus (2026-10-30, päätökset 8 ja 26): kolme ikkunatyyppiä puolikkaana ja täytenä; jokaisessa
   // tarkistetaan geometria (sheetGeom) ja X (checkClose: sama paikka, ei osu sisältöön).
+  // Pillerit lasina: vertailukuva (23.12. Pekka), ei muuta sovellusta. Nykyinen / A lasipinta + vihreä reuna / B valittu vihreä lasi.
+  'pillerit-malli': async page => {
+    await glassMap(page); await openSheet(page, 'tasot', true);
+    await page.evaluate(() => { if(!state.windOn) document.querySelector('#lmMain [data-act="wind"]')?.click(); }).catch(() => {});
+    await page.waitForTimeout(500);
+    const V = {
+      A: `.lm-pill{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06))!important;border-color:transparent!important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.25)!important;-webkit-backdrop-filter:blur(8px) brightness(1.1);backdrop-filter:blur(8px) brightness(1.1)}
+          .lm-pill.sel{box-shadow:inset 0 0 0 2px #3DF2A0,inset 0 3px 0 rgba(255,255,255,.18),0 2px 6px rgba(0,0,0,.25)!important;background:linear-gradient(180deg,rgba(61,242,160,.20),rgba(61,242,160,.07))!important}`,
+      B: `.lm-pill{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06))!important;border-color:transparent!important;
+            box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.10),0 2px 6px rgba(0,0,0,.25)!important}
+          .lm-pill.sel{background:linear-gradient(180deg,#6af7b8,#3DF2A0 45%,#2fd88c)!important;color:#0B1630!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px rgba(61,242,160,.35)!important}
+          .lm-pill.sel svg{color:#0B1630}`,
+    };
+    const clip = await page.evaluate(() => { const a = document.querySelector('#lmMain .lm-pills.grid'), b = [...document.querySelectorAll('#lmMain .lm-pills')].pop();
+      const r1 = a.getBoundingClientRect(), r2 = b.getBoundingClientRect(); return {x: 0, y: Math.round(r1.top - 70), width: innerWidth, height: Math.round(r2.bottom - r1.top + 86)}; });
+    await page.screenshot({path: page.__shot('nyt'), clip});
+    for(const k of ['A', 'B']){
+      const h = await page.addStyleTag({content: V[k]});
+      await page.screenshot({path: page.__shot(k), clip});
+      // painettu: linssi kasvaa (kuten Ohita/Tallenna), simuloitu pillerin kasvulla
+      await page.evaluate(() => { const e = document.querySelectorAll('#lmMain .lm-pills.grid .lm-pill')[1]; e.style.transform = 'scale(1.07)'; e.style.zIndex = 2;
+        e.style.filter = 'brightness(1.25)'; });
+      await page.screenshot({path: page.__shot(k + '-painettu'), clip});
+      await page.evaluate(h => { h.remove(); const e = document.querySelectorAll('#lmMain .lm-pills.grid .lm-pill')[1]; e.style.transform = e.style.zIndex = e.style.filter = ''; }, h);
+    }
+  },
   'ikkuna-tasot-koko':  async page => { await glassMap(page); await openSheet(page, 'tasot', true); },
   'ikkuna-nyt-puoli':   async page => { await glassMap(page); await openSheet(page, 'info', false); },
   'ikkuna-nyt-koko':    async page => { await glassMap(page); await openSheet(page, 'info', true); },
@@ -3299,6 +3627,50 @@ const STATES = {
   // 23.12.2026: Applen 8-säteinen latausmerkki tasonapissa ja näkyvyysanalyysin paneelissa (?v111). Tila pakotetaan luokilla.
   // 23.12.2026 (1.1.1, Pekka): latausmerkki napin sisällä tekstin edessä kyltin tilalla. Nappi ei levene eikä teksti
   // siirry; merkki mahtuu napin sisään (reunaväli 4 px) kaikilla korkeuksilla ja km / jalat. Kyltti vasta 5 s jälkeen.
+  // Lasinappien hinta (Pekka 23.12.: tasovalikko tökkää noustessa). Aja kahdesti: ilman ja LG_GLASS=1 (+ LG_CPU=4 = hidas puhelin).
+  // Mittaa ruutuvälit napautuksesta 900 ms eteenpäin: pisin ruutu, yli 25 ms ruudut ja pääsäikeen pitkät tehtävät.
+  'lasi-mittaus': async page => {
+    const cdp = await page.context().newCDPSession(page); const cpu = +(process.env.LG_CPU || 1); if(cpu > 1) await cdp.send('Emulation.setCPUThrottlingRate', {rate: cpu});
+    if(process.env.LG_WARM) await page.evaluate(() => { window.__warm = []; new MutationObserver(ms => { for(const m of ms){ for(const n of m.addedNodes) if(n.classList && n.classList.contains('lg-fablayer')) window.__warm.push(['+', Math.round(performance.now())]); for(const n of m.removedNodes) if(n.classList && n.classList.contains('lg-fablayer')) window.__warm.push(['-', Math.round(performance.now())]); } }).observe(document.body, {childList: true, subtree: true}); window.__warm.push(['start', Math.round(performance.now())]); });
+    await page.waitForTimeout(+(process.env.LG_WAIT || 1500));
+    if(process.env.LG_WARM) console.log('  esilämmitys:', JSON.stringify(await page.evaluate(() => window.__warm)));
+    const rec = () => page.evaluate(() => { window.__fr = []; window.__lt = 0; let last = performance.now(); const t0 = last;
+      try{ if(!window.__ltObs){ window.__ltObs = new PerformanceObserver(l => { for(const e of l.getEntries()) window.__lt += e.duration; }); window.__ltObs.observe({entryTypes: ['longtask']}); } }catch(e){}
+      const f = (t) => { window.__fr.push(t - last); last = t; if(t - t0 < 900) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    const res = () => page.evaluate(() => { const fr = window.__fr.slice(1); return {max: Math.round(Math.max(...fr)), slow: fr.filter(x => x > 25).length, lt: Math.round(window.__lt), n: fr.length}; });
+    const tap = async (sel) => { const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); await page.mouse.move(b[0], b[1]); await rec(); await page.mouse.down(); await page.waitForTimeout(60); await page.mouse.up(); await page.waitForTimeout(1000); return res(); };
+    const acts = {
+      'tasovalikko auki': [async () => tap('#menuBtn'), async () => { await page.evaluate(() => closeMenu()); await page.waitForTimeout(600); }],
+      'infoikkuna auki': [async () => tap('#infoBar'), async () => { await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(600); }],
+      'asetukset': [async () => { await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700); return tap('#lmBody [data-act="settings"]'); }, async () => { await page.evaluate(() => closeMenu()); await page.waitForTimeout(600); }],
+      'pilvinappi': [async () => tap('#cloudsBtn'), async () => { await page.evaluate(() => { if(state.cloudsOn) toggleClouds(); }); await page.waitForTimeout(600); }],
+    };
+    if(process.env.LG_REP){ for(let i = 0; i < 3; i++){ await rec(); await page.evaluate(() => map.triggerRepaint()); await page.waitForTimeout(1000); console.log('  pelkkä kartan uudelleenpiirto:', JSON.stringify(await res())); } }
+    if(process.env.LG_CHK){ const b = await page.evaluate(() => { const r = $('menuBtn').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(400);
+      console.log('  ☰-linssi:', JSON.stringify(await page.evaluate(() => { const c = document.querySelector('.lg-fablayer .lg-lens'), cv = c && c.querySelector('canvas'); if(!cv) return null; const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0, sum = 0; for(let i = 3; i < d.length; i += 4){ if(d[i] > 0) n++; sum += d[i - 1] + d[i - 2] + d[i - 3]; } return {op: c.style.opacity, filled: Math.round(100 * n / (d.length / 4)), avg: Math.round(sum / (d.length / 4) / 3)}; })));
+      await page.mouse.up(); await page.waitForTimeout(800); await page.evaluate(() => closeMenu()); await page.waitForTimeout(500); }
+    if(process.env.LG_DI){ await page.evaluate(() => { const mc = map.getCanvas(); window.__gl2 = !!mc.getContext('webgl2'); const o = CanvasRenderingContext2D.prototype.drawImage; window.__di = []; CanvasRenderingContext2D.prototype.drawImage = function(...a){ const t = performance.now(); const r = o.apply(this, a); window.__di.push([Math.round(t), Math.round(performance.now() - t), a[0].tagName + ' ' + a[0].width + 'x' + a[0].height]); return r; }; });
+      const t0 = await page.evaluate(() => performance.now()); const r = await acts['tasovalikko auki'][0](); console.log('  gl2', await page.evaluate(() => window.__gl2), 'drawImage:', JSON.stringify(await page.evaluate(t0 => window.__di.filter(d => d[0] > t0).map(d => [d[0] - Math.round(t0), d[1], d[2]]), t0)), JSON.stringify(r)); await acts['tasovalikko auki'][1](); }
+    if(process.env.LG_PROF){ await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', {interval: 200}); await cdp.send('Profiler.start'); await acts['tasovalikko auki'][0](); const {profile} = await cdp.send('Profiler.stop');
+      const self = new Map(), byId = new Map(profile.nodes.map(n => [n.id, n])); const dt = profile.timeDeltas; const cnt = new Map(); for(const id of profile.samples) cnt.set(id, (cnt.get(id) || 0) + 1);
+      for(const [id, c] of cnt){ const n = byId.get(id); const k = n.callFrame.functionName + ' ' + n.callFrame.url.split('/').pop() + ':' + n.callFrame.lineNumber; self.set(k, (self.get(k) || 0) + c * 0.2); }
+      console.log([...self].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => '   ' + v.toFixed(1) + ' ms ' + k).join('\n')); await acts['tasovalikko auki'][1](); }
+    // LG_IDLE=1 (Pekka 23.12.: kuluttaako lasi laitetta levossa?): 10 s koskematta suorittimen aika, tyylilaskennat ja
+    // ruutujen määrä; lopuksi muisti ja DOM-solmut kaikkien toimintojen jälkeen (vuototarkistus)
+    const idle = async (label) => { await cdp.send('Performance.enable'); await page.evaluate(() => window.gc && window.gc()); const m = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map(x => [x.name, x.value]));
+      await page.evaluate(() => { window.__raf = 0; const f = () => { window.__raf++; if(window.__raf < 1e6) requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const a = await m(); await page.waitForTimeout(10000); const b = await m(); const raf = await page.evaluate(() => { const n = window.__raf; window.__raf = 1e6; return n; });
+      console.log('  levossa 10 s (' + label + '): suoritin ' + Math.round(1000 * (b.TaskDuration - a.TaskDuration)) + ' ms, skriptit ' + Math.round(1000 * (b.ScriptDuration - a.ScriptDuration)) + ' ms, tyylit ' + (b.RecalcStyleCount - a.RecalcStyleCount) + ', asettelut ' + (b.LayoutCount - a.LayoutCount) + ', muisti ' + (b.JSHeapUsedSize / 1048576).toFixed(1) + ' Mt, DOM-solmuja ' + b.Nodes + ', kuvaruutuja ' + raf); };
+    const on = await page.evaluate(() => document.documentElement.classList.contains('glass'));
+    console.log('lasi-mittaus: lasi ' + (on ? 'PÄÄLLÄ' : 'pois') + ', CPU x' + cpu);
+    if(process.env.LG_IDLE) await idle('alussa');
+    for(const [name, [run, undo]] of Object.entries(acts)){
+      const rs = []; for(let i = 0; i < 5; i++){ rs.push(await run()); await undo(); }
+      const med = k => rs.map(r => r[k]).sort((a, b) => a - b)[2];
+      console.log('  ' + name + ': pisin ruutu ' + med('max') + ' ms, yli 25 ms ruutuja ' + med('slow') + ', pitkät tehtävät ' + med('lt') + ' ms (mediaani 5 ajosta)' + (process.env.LG_FIRST ? ' | 1. ajo ' + JSON.stringify(rs[0]) : ''));
+    }
+    if(process.env.LG_IDLE) await idle('20 avauksen jälkeen');
+  },
   'latausmerkit': async page => {
     const fail = m => { throw new Error('latausmerkit: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
@@ -5330,6 +5702,10 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
+    if(state === 'lasinapit' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+      try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
+      try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
+    });
     if(state === 'kehittaja') await ctx.addInitScript(() => {
       // Dev-latain simuloituna: 5 esikatseluhaaraa, valittuna claude/esim-c; Haptics kirjaa kutsut.
       window.__hap = [];

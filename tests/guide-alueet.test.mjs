@@ -330,6 +330,7 @@ test('huomisyö (Pekka 23.12.2026): sama kellonaikaväli vuorokautta myöhemmin,
   const t0 = A.guideWindow([17, 29], n0, ROV.lat, ROV.lon), t1 = A.guideWindow([17, 29], n0, ROV.lat, ROV.lon, 1);
   assert.equal(t0.from.getTime(), n0.getTime()); assert.equal(t0.to.getTime(), at(23, 5));
   assert.equal(t1.from.getTime(), at(23, 17)); assert.equal(t1.to.getTime(), at(24, 5)); assert.equal(t1.hours.length, 12);
+  assert.equal(t0.start.getTime(), at(22, 17)); assert.equal(t1.start.getTime(), at(23, 17));   // yön päivä raportin yläriville
   // ilta 17–22 klo 0.30: tämän illan ikkuna on ohi -> tämä yö = ke 23.12., huomisyö = to 24.12.
   assert.equal(A.guideWindow([17, 22], n0, ROV.lat, ROV.lon).from.getTime(), at(23, 17));
   assert.equal(A.guideWindow([17, 22], n0, ROV.lat, ROV.lon, 1).from.getTime(), at(24, 17));

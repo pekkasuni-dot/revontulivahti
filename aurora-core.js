@@ -1753,7 +1753,7 @@ function guideWindowRange(kind){
 // day 1 = huomisyö (Pekka 23.12.2026): sama kellonaikaväli vuorokautta myöhemmin kuin "tämä yö" (= ensimmäinen, joka ei ole vielä päättynyt).
 function guideWindow(kind, now, lat, lon, day){
   const H = 3600e3, t0 = now.getTime(), dd = day === 1 ? 1 : 0;
-  let from, to;
+  let from, to, nom = null;
   if(kind === 'dark'){
     const p = darkPeriod(lat, lon, now);
     if(p.none) return null;
@@ -1768,6 +1768,7 @@ function guideWindow(kind, now, lat, lon, day){
       if(b > t0){
         if(dd){ from = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d + 1, w[0]).getTime(); to = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d + 1, w[1]).getTime(); }
         else{ from = Math.max(a, t0); to = b; }
+        nom = dd ? from : a;   // ikkunan nimellinen alku (yön päivä: klo 0.30 kesken oleva yö alkoi eilen)
         break;
       }
     }
@@ -1775,7 +1776,7 @@ function guideWindow(kind, now, lat, lon, day){
   const hours = [];
   for(let t = Math.floor(from / H) * H; t < to; t += H) hours.push(new Date(t));
   if(!hours.length) return null;
-  return {kind, from: new Date(from), to: new Date(to), hours, extra: new Date(hours[hours.length - 1].getTime() + H)};
+  return {kind, from: new Date(from), to: new Date(to), start: new Date(nom != null ? nom : from), hours, extra: new Date(hours[hours.length - 1].getTime() + H)};
 }
 // Piste suunnassa bearing (astetta pohjoisesta) etäisyydellä km (isoympyrä, sama säde kuin distKm).
 function guideDest(lat, lon, bearing, km){

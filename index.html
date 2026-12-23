@@ -190,6 +190,22 @@
   html.v111 .fab.net-loading::after,html.v111 .menu-opt.net-loading::after{inset:0;margin:auto;width:22px;height:22px;border:0;border-radius:0;z-index:2;
     background:var(--ink);-webkit-mask:var(--spin8) center/contain no-repeat;mask:var(--spin8) center/contain no-repeat;animation:rv-spin .8s steps(8) infinite}
   @media (prefers-reduced-motion:reduce){ html.v111 .fab.net-loading::after,html.v111 .menu-opt.net-loading::after{animation:none} }
+  /* Versio 1.1.1 (23.12.2026, Pekka): latausmerkki napin sisällä tekstin edessä (Applen HIG, napin lataustila)
+     kyltin tilalla. .spin8 = sama 8-säteinen merkki. Nappi EI levene (ldMark lukitsee leveyden): rivin pillerissä merkki +
+     teksti keskitetään yhdessä, ruudukossa merkki kuvakkeen paikalla; jos ei mahdu reunaväleineen -> merkki tekstin tilalla. */
+  .spin8{display:inline-block;flex:none;width:14px;height:14px;background:currentColor;
+    -webkit-mask:var(--spin8) center/contain no-repeat;mask:var(--spin8) center/contain no-repeat;animation:rv-spin .8s steps(8) infinite}
+  @media (prefers-reduced-motion:reduce){ .spin8{animation:none} }
+  .spin8.in{margin-right:6px;vertical-align:-2px}
+  .lm-pill.ld > span:first-of-type{position:relative}
+  .lm-pill.ld > span:first-of-type{white-space:nowrap}
+  .lm-pill.ld > span:first-of-type > .spin8{margin-right:5px;vertical-align:-2px}
+  .lm-pill.ld.ld-narrow > span:first-of-type{color:transparent}
+  .lm-pill.ld.ld-narrow > span:first-of-type > .spin8{position:absolute;left:50%;top:50%;margin:-7px 0 0 -7px;color:var(--accent)}
+  .lm-pills.grid .lm-pill.ld > svg{display:none}
+  .lm-pills.grid .lm-pill > .spin8{width:20px;height:20px}
+  #modelSrcBtn{position:relative}
+  #modelSrcBtn > .spin8{position:absolute;right:calc(100% + 4px);top:50%;margin-top:-6px;width:12px;height:12px}
   /* Valikkonappi ☰ (2026-10-24): avaa tasovalikon (#layerMenu), oikea yläkulma. */
   #menuBtn{
     position:fixed;right:14px;z-index:21;top:var(--btn-top);
@@ -2789,7 +2805,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.647';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.648';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5166,6 +5182,51 @@ const NET_BTNS = {
   clouds:  () => state.cloudsOn ? ['cloudsBtn'] : [],
 };   // revontulet ja tuuli: ei pikanappia (2026-10-28), latausmerkki vain pilvinapissa
 let netSpinTimer = null;
+// Versio 1.1.1 (23.12.2026): latausmerkki valitussa tuuli- / pilvipillerissä ja säämallin napissa (ldSync), kyltti
+// vasta LD_NOTE_MS jälkeen (noteSlow) tai virheestä. Vanha polku (V111 pois): kyltti heti kuten ennen.
+const LD_NOTE_MS = 5000, LD_EDGE_PX = 8;
+let ldModel = false, noteSlowTimer = null;
+function noteSlow(msg){
+  clearTimeout(noteSlowTimer); noteSlowTimer = null;
+  if(!V111.on()) return note(msg);
+  if(msg) noteSlowTimer = setTimeout(() => { noteSlowTimer = null; note(msg); }, LD_NOTE_MS);
+  else note('');
+}
+const spinHTML = cls => V111.on() ? '<i class="spin8' + (cls ? ' ' + cls : '') + '" aria-hidden="true"></i>' : '';
+function ldMark(btn, on){
+  if(!btn) return;
+  if(on === btn.classList.contains('ld')) return;
+  // Rivin pillerit lukitaan nykyiseen leveyteensä latauksen ajaksi (flex jakaisi tilan sisällön mukaan -> nappi levenisi).
+  const row = btn.parentElement, pills = row ? [...row.children] : [];
+  if(on) pills.forEach(p => { if(!p.style.flex) p.style.flex = '0 0 ' + p.getBoundingClientRect().width + 'px'; });
+  btn.classList.toggle('ld', on);
+  if(!on && !pills.some(p => p.classList.contains('ld'))) pills.forEach(p => { p.style.flex = ''; });
+  btn.classList.remove('ld-narrow');
+  btn.querySelectorAll(':scope > .spin8, :scope > span > .spin8').forEach(e => e.remove());
+  if(!on) return;
+  const sp = document.createElement('i'); sp.className = 'spin8'; sp.setAttribute('aria-hidden', 'true');
+  if(btn.parentElement && btn.parentElement.classList.contains('grid')){ const ico = btn.querySelector(':scope > svg'); btn.insertBefore(sp, ico || btn.firstChild); return; }
+  const lab = btn.querySelector(':scope > span'); if(!lab) return;
+  lab.prepend(sp);
+  // Mahtuvatko merkki ja teksti napin sisään (reunaväli LD_EDGE_PX)? Muuten merkki tekstin tilalle.
+  const b = btn.getBoundingClientRect(), r = sp.getBoundingClientRect(), l = lab.getBoundingClientRect();
+  if(b.width && (r.left < b.left + LD_EDGE_PX || Math.max(l.right, l.left + lab.scrollWidth) > b.right - LD_EDGE_PX)) btn.classList.add('ld-narrow');
+}
+function ldSync(){
+  const v = V111.on(), menu = $('lmBody');
+  if(menu){
+    const wind = v && state.windOn && netSrc('wind').loading > 0;
+    const cloud = v && state.cloudsOn && (state.cloudLayer === 'sat' ? satActive() && !satImg.frame && !satImg.err : netSrc('clouds').loading > 0);
+    menu.querySelectorAll('.lm-pill[data-act="wind"]').forEach(b => ldMark(b, wind && b.classList.contains('sel')));
+    menu.querySelectorAll('.lm-pill[data-act="cloud"]').forEach(b => ldMark(b, cloud && b.classList.contains('sel')));
+  }
+  const mb = $('modelSrcBtn');
+  if(mb){
+    let sp = mb.querySelector(':scope > .spin8');
+    if(v && ldModel && !sp){ sp = document.createElement('i'); sp.className = 'spin8'; sp.setAttribute('aria-hidden', 'true'); mb.prepend(sp); }
+    else if(!(v && ldModel) && sp) sp.remove();
+  }
+}
 function renderNetStatus(){
   if(netSpinTimer) return;
   netSpinTimer = setTimeout(() => {
@@ -5175,6 +5236,7 @@ function renderNetStatus(){
     for(const b of ['cloudsBtn']){
       const el = $(b); if(el) el.classList.toggle('net-loading', on.has(b));
     }
+    ldSync();
   }, NET.spinnerDelayMs);
 }
 // "Ei yhteyttä, näytetään klo 20.15 tiedot": lähteet, joiden uusin haku
@@ -6886,7 +6948,7 @@ function renderProProducts(){
     + '<span class="pp-price">' + escHtml(price) + '<span class="pp-per">' + escHtml(t('pro.prod.' + p.period + '.per')) + '</span></span>'
     + '</button>'; }).join('');
   if(!shown.length && Features.paywallOn()){
-    box.innerHTML = '<p class="ps-load">' + escHtml(t(RC.offLoading ? 'pro.pricesLoading' : 'pro.pricesFailed')) + '</p>'
+    box.innerHTML = '<p class="ps-load">' + (RC.offLoading ? spinHTML('in') : '') + escHtml(t(RC.offLoading ? 'pro.pricesLoading' : 'pro.pricesFailed')) + '</p>'
       + (RC.offLoading ? '' : '<button type="button" class="btn ps-retry" id="psRetry">' + escHtml(t('pro.retry')) + '</button>');
   }
   // Automaattisen uusinnan ehdot (Apple 3.1.2 / Google Play): kaupan mukaan.
@@ -7153,7 +7215,7 @@ function renderProView(fresh){
   const prods = ids => {
     const list = Features.PRODUCTS.filter(p => ids.includes(p.id) && proPriceText(p));
     if(list.length) return '<div class="ps-prods">' + list.map(proProductBtn).join('') + '</div>';
-    return '<p class="pv-note">' + escHtml(t(RC.offLoading || !Features.paywallOn() ? 'pro.pricesLoading' : 'pro.pricesFailed')) + '</p>'
+    return '<p class="pv-note">' + (RC.offLoading || !Features.paywallOn() ? spinHTML('in') : '') + escHtml(t(RC.offLoading || !Features.paywallOn() ? 'pro.pricesLoading' : 'pro.pricesFailed')) + '</p>'
       + (RC.offLoading || !Features.paywallOn() ? '' : '<button type="button" class="btn ps-retry" id="pvRetry">' + escHtml(t('pro.retry')) + '</button>');
   };
   if(!st.pro){
@@ -7418,10 +7480,10 @@ function setWindLevel(lvl, opt = {}){
   if(!changed) return;
   populateWindLevelPanel();
   updateFlag();   // lippu näyttää valitun korkeuden
-  note(t('wind.loading', {level: t('wind.' + lvl + '.name', {h: windLevelHeight(lvl)})}));
+  noteSlow(t('wind.loading', {level: t('wind.' + lvl + '.name', {h: windLevelHeight(lvl)})}));
   const seq = ++windLoadSeq;
-  loadWindGrid().then(()=>{ if(seq===windLoadSeq){ note(''); windRedraw(); } })
-    .catch(e=>{ console.warn(e); if(seq===windLoadSeq) netErr('wind', t('wind.failed')); });
+  loadWindGrid().then(()=>{ if(seq===windLoadSeq){ noteSlow(''); windRedraw(); } })
+    .catch(e=>{ console.warn(e); if(seq===windLoadSeq){ clearTimeout(noteSlowTimer); netErr('wind', t('wind.failed')); } });
 }
 
 // Pilvikerrokset (2026-10-24): kokonaispilvisyys / matalat / keskikorkeat /
@@ -7732,7 +7794,8 @@ function renderSatChip(){
     const ago = Math.max(0, Math.round((Date.now() - f.time) / 60e3));
     txt = t('sat.chip', {time: fmtClock(f.time), ago: fmtAgo(ago)});
   } else txt = t(satImg.err ? 'sat.error' : 'sat.loading');
-  $('satTxt').textContent = txt;
+  $('satTxt').innerHTML = (!f && !satImg.err ? spinHTML('in') : '') + escHtml(txt);
+  ldSync();
   chip.classList.toggle('old', !!f && (Date.now() - f.time) / 60e3 > SAT.oldMin);
 }
 function fmtAgo(min){ return min < 60 ? t('sat.agoMin', {n: min}) : t('sat.agoH', {h: Math.floor(min/60), m: min % 60}); }
@@ -7867,6 +7930,7 @@ function renderLayerMenu(){
   }
   h += '<div class="lm-foot">' + LM_LINKS().map(l => lmRow({kind:'link', act:l.id, ico:lmIcon(l.icon), label:l.label})).join('') + '</div>';
   body.innerHTML = h;
+  ldSync();   // 1.1.1: latausmerkki säilyy valikon uudelleenpiirrossa
 }
 $('lmBody').addEventListener('click', async e => {
   const el = e.target.closest('[data-act]'); if(!el || el.getAttribute('aria-disabled') === 'true') return;
@@ -13508,7 +13572,7 @@ function openPlaceSave(lat, lon){
     if(r.error) return;
     if(savePlaces(r.places)) note(t('places.saved', {name: r.place.name}));
   });
-  $('placeDlgHint').textContent = t('places.searching');
+  $('placeDlgHint').innerHTML = spinHTML('in') + escHtml(t('places.searching'));
   // Päätös 59: paikannimi ja kunta rinnakkain, ehdotus kerralla "Paikka, Kunta" (kunnan haku ei
   // koskaan hylkää: epäonnistuminen = pelkkä paikannimi).
   Promise.all([lookupPlaceName(lat, lon), lookupKunta(lat, lon)]).then(([nm, kunta]) => {
@@ -13982,13 +14046,16 @@ async function switchCloudModel(id, opt = {}){
   populateCloudLayerPanel();   // malli ilman kerroksia (ECMWF) -> takaisin kokonaispilvisyyteen
   renderModelRun();
   const seq = ++cloudModelLoadSeq;
-  note(t('clouds.loading', {model: modelLabel(CLOUD_MODELS[id])}));
+  noteSlow(t('clouds.loading', {model: modelLabel(CLOUD_MODELS[id])}));
+  ldModel = true; ldSync();
   try{
     await loadCloudGrid();
     if(seq !== cloudModelLoadSeq) return;   // käyttäjä vaihtoi jo toiseen malliin kesken haun
-    note('');
+    ldModel = false; ldSync();
+    noteSlow('');
   }catch(e){
     if(seq !== cloudModelLoadSeq) return;
+    ldModel = false; ldSync(); clearTimeout(noteSlowTimer);
     console.warn(e);
     netErr('clouds', t('clouds.failed', {model: modelLabel(CLOUD_MODELS[id])}));
   }
@@ -14139,7 +14206,8 @@ function renderNow(){
   }
   // OVATION vanhentunut tai sen haku epäonnistunut -> "Ei dataa" (ei "Ladataan…" loputtomiin, kohta 4.5).
   const ovMissing = !aOk && (!!state.ovation || !!(NET_SRC.ovation && NET_SRC.ovation.fails.size));
-  $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
+  if(!outside && !vk && !ovMissing && V111.on()) $('nowVerdict').innerHTML = spinHTML('in') + escHtml(t('night.loading'));
+  else $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
   $('nowVerdict').classList.toggle('warn', outside);
   // Pekka 16.12.2026 (V11): laatikossa NOAA:n oma nowcast-% (sama kuin kartan väri, merkintä "NOAA nowcast");
   // kalibroitu arvo vain isossa Mahdollisuus-luvussa. Kp-arviossa (a.est) ennallaan.
@@ -14559,7 +14627,7 @@ function renderNight_v10(){
   sum.innerHTML = n.best
     ? nightBestHeadHTML(n)
     : nightOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)   // "Ei dataa" + pilleri + vihjerivi
-    : head('<p class="nt-best">' + escHtml(t(n.loading ? 'night.loading' : 'night.none')) + '</p>');
+    : head('<p class="nt-best">' + (n.loading ? spinHTML('in') : '') + escHtml(t(n.loading ? 'night.loading' : 'night.none')) + '</p>');
   body.innerHTML = nightChartHTML(n);
   bindNightChart(n);
   facts.innerHTML = nightFactsHTML(n);
@@ -14587,7 +14655,7 @@ function renderNight(){
     ? nightBestHeadHTML(n)
     : nightOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)   // "Ei dataa" + pilleri + vihjerivi
     // PR #341 jatko: yön arvo 0 -> sama "Ei hyviä hetkiä" kuin 1–14 (night.none poistettu); ei arvoja lainkaan -> "Ei dataa".
-    : head('<p class="nt-best">' + escHtml(n.loading ? t('night.loading') : n.hours.some(h => h.chance != null) ? t('night.noGood') : NO_DATA()) + '</p>');
+    : head('<p class="nt-best">' + (n.loading ? spinHTML('in') : '') + escHtml(n.loading ? t('night.loading') : n.hours.some(h => h.chance != null) ? t('night.noGood') : NO_DATA()) + '</p>');
   body.innerHTML = nightChartHTML(n);
   bindNightChart(n);
   facts.innerHTML = nightFactsHTML(n);
@@ -15319,7 +15387,7 @@ function renderWeek_v10(){
     ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
       + escHtml(best.best.good ? t('week.bestSub', {p: best.max + ' %', times: nightBestTimes(best.best, true)}) : t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
-    : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none.v10')) + '</p>');
+    : head('<p class="nt-best">' + (loading ? spinHTML('in') : '') + escHtml(t(loading ? 'night.loading' : 'week.none.v10')) + '</p>');
   let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis.v10'))
     + '</span><span>' + escHtml(t('week.col.clouds')) + '</span><span>' + escHtml(t('week.col.kp')) + '</span><span>' + escHtml(t('week.col.moon')) + '</span></div>';
   nights.forEach((n, k) => {
@@ -15360,7 +15428,7 @@ function renderWeek(){
     ? head('<p class="nt-best' + (best.best.good ? ' hi' : '') + '">' + escHtml(t('week.best', {date: weekBestDate(best.date)})) + '</p>') + '<p class="wk-bestsub">'
       + escHtml(t('night.best', {times: nightBestTimes(best.best, true)})) + '</p>'   // päätös 122: ei %:ia, ulkoasu ennallaan
     : cloudOutsideArea(sub.lat, sub.lon) ? cloudOutsideSumHTML(sub.lat, sub.lon)
-    : head('<p class="nt-best">' + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>') + '<p class="wk-bestsub">\u00a0</p>';
+    : head('<p class="nt-best">' + (loading ? spinHTML('in') : '') + escHtml(t(loading ? 'night.loading' : 'week.none')) + '</p>') + '<p class="wk-bestsub">\u00a0</p>';
   // Pekka 16.12.2026: tila "Paras aika" -riville AINA varattuna (#weekSum.fix: myös kun paras aika puuttuu tai otsikko rivittyy) -> lista ei hypi.
   let html = '<div class="wk-head" aria-hidden="true"><span>' + escHtml(t('week.col.night')) + '</span><span>' + escHtml(t('week.col.vis.v10'))
     + '</span><span>' + escHtml(t('week.col.clouds')) + '</span><span>' + escHtml(t('week.col.kp')) + '</span><span>' + escHtml(t('week.col.moon')) + '</span></div>';
@@ -15387,7 +15455,7 @@ function renderNightDetail_v10(){
     ? ndHead('<p class="nt-best">' + escHtml(n.max == null ? NO_DATA() : t('week.approxMax', {p: '~' + n.max + ' %'})) + '</p>')
     : n.best ? nightBestHeadHTML(n)
     : cloudOutsideArea(infoSubject().lat, infoSubject().lon) ? cloudOutsideSumHTML(infoSubject().lat, infoSubject().lon)
-    : ndHead('<p class="nt-best">' + escHtml(t(n.loading ? 'night.loading' : 'night.noGood')) + '</p>');
+    : ndHead('<p class="nt-best">' + (n.loading ? spinHTML('in') : '') + escHtml(t(n.loading ? 'night.loading' : 'night.noGood')) + '</p>');
   // Mallijaksorivi ("Pilvet: ECMWF 20.10–07.43") poistettu 2026-11-11 (käyttäjän päätös); malli näkyy pilleristä.
   $('ndBody').innerHTML = nightChartHTML(n, ND_IDS);
   bindNightChart(n, ND_IDS);
@@ -15406,7 +15474,7 @@ function renderNightDetail(){
     ? ndHead('<p class="nt-best">' + escHtml(n.max == null ? NO_DATA() : (x => x.charAt(0).toLocaleUpperCase(langLocale()) + x.slice(1))(t('week.upTo', {v: t('week.cls.' + weekClass(n.max))})) + ' (' + t('week.approx') + ')') + '</p>')
     : n.best ? nightBestHeadHTML(n)
     : cloudOutsideArea(infoSubject().lat, infoSubject().lon) ? cloudOutsideSumHTML(infoSubject().lat, infoSubject().lon)
-    : ndHead('<p class="nt-best">' + escHtml(t(n.loading ? 'night.loading' : 'night.noGood')) + '</p>');
+    : ndHead('<p class="nt-best">' + (n.loading ? spinHTML('in') : '') + escHtml(t(n.loading ? 'night.loading' : 'night.noGood')) + '</p>');
   // Mallijaksorivi ("Pilvet: ECMWF 20.10–07.43") poistettu 2026-11-11 (käyttäjän päätös); malli näkyy pilleristä.
   $('ndBody').innerHTML = nightChartHTML(n, ND_IDS);
   bindNightChart(n, ND_IDS);

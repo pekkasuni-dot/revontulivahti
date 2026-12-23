@@ -3590,6 +3590,61 @@ const STATES = {
   // Päätös 165 (15.12.2026): Guiden Alueet-tila (Kehittäjä > Guide-analyysi: Alueet). Isokroni ja reitti simuloituina.
   'segmentit-32': page => STATES['ikkuna-kaavio'](page),
   // 23.12.2026: Applen 8-säteinen latausmerkki tasonapissa ja näkyvyysanalyysin paneelissa (?v111). Tila pakotetaan luokilla.
+  // 23.12.2026 (1.1.1, Pekka): latausmerkki napin sisällä tekstin edessä kyltin tilalla. Nappi ei levene eikä teksti
+  // siirry; merkki mahtuu napin sisään (reunaväli 4 px) kaikilla korkeuksilla ja km / jalat. Kyltti vasta 5 s jälkeen.
+  'latausmerkit': async page => {
+    const fail = m => { throw new Error('latausmerkit: ' + m); };
+    const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
+    await openSheet(page, 'tasot', true);
+    for(const dist of ['km', 'mi']){
+      const r = await page.evaluate(async dist => {
+        setUnit('dist', dist); setWindOn(true); if(!state.cloudsOn) toggleClouds(); await new Promise(r => setTimeout(r, 1500)); renderLayerMenu();
+        const out = [];
+        const geo = b => { const r = b.getBoundingClientRect(), l = b.querySelector(':scope > span'); return {w: r.width, x: r.left, tx: l ? l.getBoundingClientRect().left : 0}; };
+        for(const act of ['wind', 'cloud']){
+          const vals = [...$('lmBody').querySelectorAll('.lm-pill[data-act="' + act + '"]')].filter(b => !b.classList.contains('dim')).map(b => b.dataset.v);
+          for(const v of vals){
+            if(act === 'wind') state.windLevel = v; else state.cloudLayer = v;
+            renderLayerMenu();
+            const b0 = $('lmBody').querySelector('.lm-pill[data-act="' + act + '"][data-v="' + v + '"]'), g0 = geo(b0);
+            const s = netSrc(act === 'wind' ? 'wind' : 'clouds'); s.loading = 1;
+            if(act === 'cloud' && v === 'sat'){ satImg.frame = null; satImg.err = null; }
+            ldSync();
+            const b = $('lmBody').querySelector('.lm-pill[data-act="' + act + '"][data-v="' + v + '"]'), g = geo(b), sp = b.querySelector('.spin8');
+            const pr = b.getBoundingClientRect(), r = sp && sp.getBoundingClientRect(), lb = b.querySelector(':scope > span').getBoundingClientRect();
+            out.push({act, v, has: !!sp, dw: Math.abs(g.w - g0.w), dtx: Math.abs(g.tx - g0.tx), narrow: b.classList.contains('ld-narrow'),
+              txtL: lb.left - pr.left, txtR: pr.right - lb.right, inL: r ? r.left - pr.left : null, inR: r ? pr.right - r.right : null, inT: r ? r.top - pr.top : null, inB: r ? pr.bottom - r.bottom : null});
+            s.loading = 0; if(act === 'cloud' && v === 'sat') satImg.err = 'testi'; ldSync(); satImg.err = null;
+            if(b.querySelector('.spin8') || b.classList.contains('ld')) out.push({act, v, stuck: true});
+          }
+        }
+        return out;
+      }, dist);
+      for(const x of r){
+        if(x.stuck) fail('merkki jäi ' + JSON.stringify(x));
+        if(!x.has) fail('ei merkkiä ' + JSON.stringify(x));
+        if(x.dw > 0.5) fail('nappi leveni ' + JSON.stringify(x));
+        if(x.act === 'wind' && Math.min(x.txtL, x.txtR) < 4) fail('teksti napin reunalla ' + JSON.stringify(x));
+        if(Math.min(x.inL, x.inR, x.inT, x.inB) < 4) fail('merkki napin reunalla ' + JSON.stringify(x));
+      }
+      console.log('latausmerkit ' + dist + ': ' + r.length + ' nappia OK' + (r.some(x => x.narrow) ? ', tekstin tilalla: ' + r.filter(x => x.narrow).map(x => x.v).join(' ') : ''));
+    }
+    // Kuva: tuuli 1,5 km latautuu.
+    await page.evaluate(() => { setUnit('dist', 'km'); state.windLevel = '850'; state.cloudLayer = 'low'; renderLayerMenu(); netSrc('wind').loading = 1; netSrc('clouds').loading = 1; ldSync(); });
+    await page.waitForTimeout(200); await shot('tasot');
+    await page.evaluate(() => { netSrc('wind').loading = 0; netSrc('clouds').loading = 0; ldSync(); });
+    // Kyltti ei tule heti (noteSlow), säämallin napissa merkki.
+    const m = await page.evaluate(() => { closeMenu(); state.cloudLayer = 'total'; populateCloudLayerPanel(); renderClouds(); if(typeof satSync === 'function') satSync(); noteSlow('Testikyltti'); ldModel = true; ldSync(); const sp = $('modelSrcBtn').querySelector('.spin8');
+      const r = sp && sp.getBoundingClientRect(); return {msg: !$('msg').hidden, sp: !!sp, x: r ? r.left : -1, w: innerWidth}; });
+    if(m.msg) fail('kyltti tuli heti');
+    if(!m.sp || m.x < 0 || m.x > m.w) fail('säämallin merkki ' + JSON.stringify(m));
+    await page.waitForTimeout(200); await shot('saamalli');
+    const m2 = await page.evaluate(async () => { await new Promise(r => setTimeout(r, LD_NOTE_MS + 200)); const v = !$('msg').hidden; noteSlow(''); ldModel = false; ldSync(); return v; });
+    if(!m2) fail('kyltti ei tullut 5 s jälkeen');
+    // Tekstit: satelliitti, paikannimi.
+    await page.evaluate(() => { $('satTxt').innerHTML = spinHTML('in') + escHtml(t('sat.loading')); });
+    if(!await page.evaluate(() => !!$('satTxt').querySelector('.spin8'))) fail('satelliitti');
+  },
   'latausmerkki': async page => {
     const fail = m => { throw new Error('latausmerkki: ' + m); };
     const r = await page.evaluate(() => {
@@ -5327,7 +5382,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'paikka-kuvake-seg', 'kamera-pisara']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

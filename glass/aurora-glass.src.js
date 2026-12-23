@@ -138,6 +138,7 @@ function lens(el, kind, W0, H0, opts) {
     const r = el.getBoundingClientRect();
     layer = document.createElement("div"); layer.className = "lg-fablayer";
     layer.style.cssText = "position:fixed;inset:0;pointer-events:none;z-index:29";
+    if (opts.warm) layer.style.opacity = "0.01";
     c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + r.height / 2 + "px"; c.style.zIndex = "0";
     layer.append(c); document.body.append(layer);
   } else {
@@ -860,10 +861,27 @@ function scan(root) {
   });
 }
 
+// Esilämmitys (Pekka 23.12. video: tasovalikko tökkäsi VAIN ensimmäisellä avauksella, toinen avaus sujuva). Ensimmäinen
+// linssi rakentaa taittumasuotimen (canvas -> data-URL -> feImage), WebGL2-lukupuskurin ja kankaat ensimmäistä kertaa,
+// ja se osui ☰:n painallukseen samaan aikaan kuin ikkunan nousu. Rakennetaan yksi näkymätön linssi ☰:n kohdalle kerran
+// joutoaikana, kun kartta on valmis -> ensimmäinen oikea painallus on yhtä kevyt kuin toinen.
+function warmUp(tries = 0) {
+  const go = () => {
+    const el = document.getElementById("menuBtn"), map = G.getMap ? G.getMap() : null;
+    if (!el || !map || !map.loaded || !map.loaded() || !el.getBoundingClientRect().width) { if (tries < 20) setTimeout(() => warmUp(tries + 1), 1500); return; }
+    let L = null; try { const r = el.getBoundingClientRect(); L = lens(el, "fab", r.width, r.height, { map: true, layer: true, warm: true }); } catch (e) { return; }
+    let n = 0; const f = () => { try { L.set(n / 6); } catch (e) {} if (++n <= 6) requestAnimationFrame(f); else setTimeout(() => { try { L.destroy(); } catch (e) {} }, 300); };
+    requestAnimationFrame(f);
+  };
+  const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1));
+  setTimeout(() => idle(go, { timeout: 3000 }), tries ? 0 : 2000);
+}
+
 export function init(opts) {
   G = { ...G, ...(opts || {}) };
   document.documentElement.classList.add("glass");
   scan(document);
+  warmUp();
   new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) scan(n.parentElement || n); })
     .observe(document.body, { childList: true, subtree: true });
 }

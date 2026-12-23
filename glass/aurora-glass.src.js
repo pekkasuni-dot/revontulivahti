@@ -100,6 +100,7 @@ function mapSource(cv, el, CW, CH, onDraw) {
   return () => { alive = false; map.off("render", draw); };
 }
 
+let iconSeq = 0;   // linssin kuvakekopioiden omat tunnukset
 // Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
 function lens(el, kind, W0, H0, opts) {
   const pill = kind === "pri" || kind === "sec";
@@ -129,7 +130,10 @@ function lens(el, kind, W0, H0, opts) {
   if (opts.icon || opts.iconEl) { iconSrc = opts.iconEl || el.querySelector(":scope > svg"); if (iconSrc) {
     icon = document.createElement("div");
     icon.style.cssText = "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))";
-    const sv = iconSrc.cloneNode(true); sv.removeAttribute("id"); const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
+    const sv = iconSrc.cloneNode(true); sv.removeAttribute("id"); 
+    // Kopion sisäiset tunnukset (liukuvärit, rajaukset) omiksi: sama id kahdesti ja kopion poisto voi rikkoa napin oman kuvakkeen (24.12.)
+    if (sv.querySelector("[id]")) { const n = "lgc" + (++iconSeq) + "-"; sv.innerHTML = sv.innerHTML.replace(/ id="/g, ` id="${n}`).replace(/url\((&quot;|")?#/g, (m) => m + n); }
+    const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
     if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; sv.style.flex = "none"; }
     icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
@@ -164,10 +168,11 @@ function lens(el, kind, W0, H0, opts) {
     c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
     const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : kind === "fab" ? `rgba(16,28,54,${(0.56 - 0.45 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
-    const on = kind === "fab" && el.classList.contains("on");
-    tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "inset 0 0 0 2px rgba(61,242,160,.95), " : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
-    rim.style.cssText = rimCss(k, kind === "pri") + ";" + box + (on ? "display:none" : "");
-    if (icon) { icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
+    const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
+    tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner),0 0 7px rgba(61,242,160,.38)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
+    const onMask = "radial-gradient(farthest-side,transparent calc(100% - 2.05px),#000 calc(100% - 1.45px))";
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : rimCss(k, kind === "pri") + ";" + box;
+    if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
     // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi

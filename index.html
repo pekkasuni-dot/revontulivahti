@@ -693,7 +693,9 @@
   #guideSweep{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;z-index:1;display:none;transform-origin:0 0}
   #guideSweep.on{display:block}
   #guideSweep i{position:absolute;left:-400px;top:-400px;width:800px;height:800px;border-radius:50%;will-change:transform;
-    background:conic-gradient(from -40deg, color-mix(in srgb, #B79CFF 22%, transparent) 0 40deg, transparent 40deg);animation:gdSweep 2s linear infinite}
+    background:conic-gradient(from -80deg, rgba(7,14,32,0) 0deg, rgba(7,14,32,.72) 80deg, transparent 80deg);animation:gdSweep 2s linear infinite}
+  /* Etureuna: valkoinen 2 px viiva tummalla reunuksella (24.12.2026, Pekka: violetti säde ei erottunut revontulitasolta); --k kumoaa kehyksen skaalauksen */
+  #guideSweep i::after{content:"";position:absolute;left:50%;top:0;width:2px;height:50%;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px #070E20;transform:scaleX(var(--k,1))}
   @keyframes gdSweep{from{transform:rotate(0deg)} to{transform:rotate(360deg)}}
   /* Analysoi painettu (18.12.2026, Pekka: lähtöpaikan valinta vilahti pienennetyssä ikkunassa): laskennan ajan lomakkeesta näkyy vain tilarivi */
   #guideForm.gd-busy > :not(#guideStatus,#guideProg){display:none}
@@ -1194,6 +1196,21 @@
     line-height:12px;color:var(--on-map);white-space:nowrap;
     text-shadow:1px 0 0 var(--tl-halo),-1px 0 0 var(--tl-halo),0 1px 0 var(--tl-halo),0 -1px 0 var(--tl-halo),0 0 3px rgba(0,0,0,.55)}
   .tl-day.left{margin-left:-5px;transform:translateX(-100%)}
+  /* Aikajanan tyylin valinta logon alla (päätös 182, 24.12.2026, VAIN Dev-testi, poistetaan ennen 1.1.1:n julkaisua): tlStyleInit. */
+  #tlStyle{position:fixed;z-index:20;left:14px;top:calc(var(--btn-top) + var(--btn) + 8px)}
+  #tlStyle.open{z-index:31}   /* OSM-maininnan ja muiden kartan tekstien päälle */
+  #tlStyle[hidden],body.view-on #tlStyle{display:none}
+  #tlStyleBtn{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;
+    border:var(--glass-border);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+    color:var(--ink);font:600 12px/1 var(--font-body);cursor:pointer;white-space:nowrap}
+  #tlStyleBtn::after{content:'';position:absolute;inset:-7px -6px}
+  #tlStyleBtn svg{transition:transform .15s}
+  #tlStyleBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
+  #tlStyleList{position:absolute;left:0;top:36px;min-width:190px;padding:4px 6px;border-radius:var(--sheet-r);
+    background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:var(--glass-border);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+  #tlStyleList[hidden]{display:none}
+  html.tl-sel #osmIntro{margin-top:38px}
+  html.tl-sel #dbgPanel{margin-top:40px}
   #tlRow{bottom:var(--row-bottom);height:var(--src-h);display:flex;align-items:center;justify-content:space-between;
     gap:12px;pointer-events:none;font-size:11px;letter-spacing:.02em;color:var(--on-map);white-space:nowrap;
     text-shadow:1.2px 0 0 var(--tl-halo),-1.2px 0 0 var(--tl-halo),0 1.2px 0 var(--tl-halo),0 -1.2px 0 var(--tl-halo),
@@ -2552,6 +2569,12 @@
 <!-- AIKAJANA (2026-10, korvaa alapaneelin): läpinäkyvä, vain liukusäädin
      ja ajankohta. Näkyy kun pilvi- tai tuulitaso on päällä (body.tl-off
      muuten). Ajankohdan napautus palauttaa nykyhetkeen. -->
+<!-- Aikajanan tyylin valinta (päätös 182, vain Dev-testi, kääntämätön testiteksti; poistetaan ennen 1.1.1:n julkaisua). -->
+<div id="tlStyle" hidden>
+  <button id="tlStyleBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="tlStyleList"><span id="tlStyleTxt"></span>
+    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div id="tlStyleList" class="opt-list" role="listbox" aria-label="Aikajana" hidden></div>
+</div>
 <div id="timeline">
   <div id="tlDays" aria-hidden="true"></div>
   <input type="range" id="timeSlider" min="0" max="24" step="1" value="0"
@@ -2860,7 +2883,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.661';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.662';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4223,7 +4246,7 @@ const VIEW_ANIM = {sweepMs: 1200, fadeMs: 300};
 const VIEW_FT = {m: 0.3048, min: 1500, max: 5000, step: 250, def: 3000, ring: 500, move: 100, eye: 5.6};
 const VIEW_RING_M = 200;
 // Järjestys reorderAllLayersissa (14.12.2026, Pekka): reittinauha pilvien päälle nostettujen teiden yläpuolelle, paikannimien alle.
-const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-fill', 'guide-zone-fill', 'guide-aroute-shadow', 'guide-area-casing', 'guide-aroute-casing', 'guide-area-line', 'guide-zone-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
+const GUIDE_PLAN_LAYERS = ['guide-area-sweep', 'guide-area-gap', 'guide-area-edge-casing', 'guide-area-edge', 'guide-area-fill', 'guide-zone-fill', 'guide-aroute-shadow', 'guide-area-casing', 'guide-aroute-casing', 'guide-area-line', 'guide-zone-line', 'guide-aroute', 'guide-dim', 'guide-sweep', 'guide-dot', 'guide-transit', 'guide-branch', 'guide-walk', 'guide-view-glow', 'guide-view', 'guide-echo'];
 const VIEW_LAYERS = ['view-fill', 'view-ring', 'view-sep', 'view-line', 'view-sweep', 'view-pt', 'view-ring-lab', 'view-lab'];
 const VIEW_ICO = s => '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';   // silmä kaikkialla (Pekka 14.12.2026)
 const view = {on: false, lat: 0, lon: 0, angle: VIEW.angle.def, dist: VIEW.dist.def, ft: false, res: null, seq: 0, worker: null, wseq: 0, wait: new Map(), broken: false,
@@ -9939,7 +9962,9 @@ function targetTime(){
 // liikautuksella, mutta piirtää vain kun tasatunti, aikajanan pituus, kieli tai leveys muuttuu (avain).
 // Ajat puhelimen aikavyöhykkeellä kuten #timeTxt. EI koske haptiikkaan.
 let tlDaysKey = '';
+var tlGlass = null;   // lib/timeline-glass.js, kun Lasi on valittu (tlStyleSet)
 function renderTimelineDays(){
+  if(tlGlass) tlGlass.sync();   // Lasi-aikajana (päätös 182) samaan aikaan
   const box = $('tlDays'), slider = $('timeSlider');
   if(!box || !slider) return;
   const base = Math.floor(Date.now()/3600e3)*3600e3, max = +slider.max || 0, w = slider.offsetWidth;
@@ -12341,9 +12366,11 @@ function guideAreasLayers(){
   map.addSource('guide-areas', {type: 'geojson', data: empty});
   // Skannaus (päätös 172 jatko, 18.12.2026): pyyhkäisysektori ja säteen paljastamat todelliset pilviaukot, vain animaation aikana.
   // Aukot paloina sektorin mukaan -> ei reunaviivaa eikä reunanpehmennystä (palojen saumat eivät näy).
-  map.addLayer({id: 'guide-area-sweep', type: 'fill', source: 'guide-areas', filter: k('sweep'), paint: {'fill-color': GUIDE_AREA_ANIM.sweep, 'fill-opacity': 0.22}});
+  map.addLayer({id: 'guide-area-sweep', type: 'fill', source: 'guide-areas', filter: k('sweep'), paint: {'fill-color': GUIDE_AREA_ANIM.sweep, 'fill-opacity': a, 'fill-antialias': false}});
   map.addLayer({id: 'guide-area-gap', type: 'fill', source: 'guide-areas', filter: k('gap'),
     paint: {'fill-color': GUIDE_AREA_ANIM.gap, 'fill-opacity': ['*', a, GUIDE_AREA_ANIM.gapOp], 'fill-antialias': false}});
+  for(const [id, color, w] of [['guide-area-edge-casing', GUIDE_AREA_ANIM.sweep, 4], ['guide-area-edge', GUIDE_AREA_ANIM.edge, 2]])
+    map.addLayer({id, type: 'line', source: 'guide-areas', filter: k('edge'), paint: {'line-color': color, 'line-width': w}});
   map.addLayer({id: 'guide-area-fill', type: 'fill', source: 'guide-areas', filter: k('area'),
     paint: {'fill-color': S.fill, 'fill-opacity': ['*', a, ['case', ['==', ['get', 'sel'], 1], S.fillOpSel, S.fillOp]]}});
   const zi = ['coalesce', ['get', 'z'], 1];
@@ -12381,7 +12408,11 @@ function guideAreasDraw(st){
   const r = guide.res, on = guide.open && guide.mode === 'results' && r && r.kind === 'ok' && r.mode === 'areas';
   if(!map.getSource('guide-areas')){ if(!on && !st) return; guideAreasLayers(); }
   const f = [], F = (geometry, properties) => ({type: 'Feature', geometry, properties}), fill = st ? st.fill : 1;
-  if(st && st.sweep){ const b = st.ang % 360; f.push(F(guideRingPoly(st.o.lat, st.o.lon, 0, st.km, b - GUIDE_AREA_ANIM.sweepDeg, b + 0.5), {kind: 'sweep'})); }
+  if(st && st.sweep){   // taaksepäin häipyvä säde kapeina sektoreina + etureuna, sama ilme kuin CSS-säteellä (#guideSweep)
+    const A = GUIDE_AREA_ANIM, b = st.ang % 360, w = A.sweepDeg / A.sweepParts, e = AuroraCore.guideDest(st.o.lat, st.o.lon, b, st.km);
+    for(let k = 0; k < A.sweepParts; k++) f.push(F(guideRingPoly(st.o.lat, st.o.lon, 0, st.km, b - A.sweepDeg + k * w, b - A.sweepDeg + (k + 1) * w), {kind: 'sweep', a: A.sweepOp * (k + 0.5) / A.sweepParts}));
+    f.push(F({type: 'LineString', coordinates: [[st.o.lon, st.o.lat], [e.lon, e.lat]]}, {kind: 'edge'}));
+  }
   if(on){
     // Pilviaukot paljastuvat säteen takana (sektori a0 -> a0 + span); täysi kierros -> kaikki sellaisinaan.
     if(st && st.gap > 0 && st.span > 0 && r.gaps && r.gaps.length){
@@ -12413,7 +12444,7 @@ function guideAreasDraw(st){
    säde paljastaa seuraavan kierroksen aikana todelliset pilviaukot (r.gaps: mallien mediaanipilvisyys enintään ylärajan jollain jaksolla,
    ajoajan sisällä) korostettuina; sitten aukot häipyvät, ehdotetut alueet tulevat näkyviin, reitti piirtyy alueeseen 1 ja merkit ilmestyvät.
    Napautus ohittaa (vasta kun tulos on valmis), vähennetty liike -> ei skannausta. Tasaisin välein olleet hilapisteet poistettu (Pekka 18.12.). */
-const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 40, fillMs: 600, ribbonMs: 900, sweep: '#B79CFF', gap: '#00c8ff', gapOp: 0.55};
+const GUIDE_AREA_ANIM = {revMs: 2000, sweepDeg: 80, sweepParts: 40, fillMs: 600, ribbonMs: 900, sweep: '#070E20', sweepOp: 0.72, edge: '#fff', gap: '#00c8ff', gapOp: 0.55};
 /* Tutkasäde laskennan ajaksi CSS-animaationa (18.12.2026, Pekka: säde tökki). Karttatasona säde piirtyy pääsäikeessä, jonka pilvilaskenta varaa
    puhelimella satoja millisekunteja; CSS-animaation pyörittää grafiikkasäie, joten säde pyörii tasaisesti (myös vanhoilla puhelimilla). Elementti
    seuraa karttaa (move). Kun tulos on valmis, säde siirtyy samasta kulmasta karttatasolle (paljastuskierros). Palauttaa {ms(), stop()} tai null. */
@@ -12427,6 +12458,7 @@ function guideSweepCss(o, km, revMs){
   const place = () => {
     const c = map.project([o.lon, o.lat]), n = map.project([edge.lon, edge.lat]), d = 2 * Math.hypot(n.x - c.x, n.y - c.y);
     el.style.transform = 'translate(' + c.x + 'px,' + c.y + 'px) scale(' + d / 800 + ')';   // 800 = sisemmän kiekon koko (CSS)
+    el.style.setProperty('--k', 800 / Math.max(1, d));   // etureunan viiva pysyy 2 px:n levyisenä
   };
   place(); map.on('move', place);
   el.firstChild.style.animationDuration = revMs + 'ms';
@@ -14029,6 +14061,53 @@ $('timeSlider').addEventListener('input', e=>{
   renderClouds();
   if(state.windOn) windRedraw();
 });
+
+/* ── Aikajanan tyyli (päätös 182, 24.12.2026, Pekka): Alkuperäinen | Lasi ─────────────────────────
+   Valikko logon alla VAIN Dev-testiin (V111 + DEV_BUILD + DEV_TOOLS), oletus Alkuperäinen, muistetaan rv-tl-style. Lasi =
+   lib/timeline-glass.js laiskasti; vaihto heti ilman uudelleenlatausta. Ennen 1.1.1:n julkaisua valikko poistetaan ja
+   jäljelle jää Pekan valitsema tyyli. Kauppaversio ei lataa tiedostoa. */
+const TL_STYLES = [['orig', 'Alkuperäinen'], ['glass', 'Lasi']], TL_STYLE_KEY = 'rv-tl-style';
+let tlStyle = 'orig', tlGlassLib = null;
+const tlStyleOn = () => V111.on() && DEV_BUILD && DEV_TOOLS;
+function tlStyleRender(){
+  $('tlStyleTxt').textContent = 'Aikajana: ' + TL_STYLES.find(x => x[0] === tlStyle)[1];
+  $('tlStyleList').innerHTML = TL_STYLES.map(([id, name]) => '<button type="button" class="opt-item" role="option" data-id="' + id + '" aria-selected="' + (id === tlStyle) + '">' + name
+    + '<svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>').join('');
+}
+function tlStyleOpen(open){ $('tlStyleList').hidden = !open; $('tlStyle').classList.toggle('open', open); $('tlStyleBtn').setAttribute('aria-expanded', String(open)); }
+function tlGlassLoad(){
+  return tlGlassLib || (tlGlassLib = new Promise((ok, no) => {
+    const sc = document.createElement('script');
+    sc.src = new URL('lib/timeline-glass.js?v=' + APP_VERSION, document.baseURI).href;
+    sc.onload = ok; sc.onerror = () => { tlGlassLib = null; no(new Error('lib/timeline-glass.js ei latautunut')); };
+    document.head.appendChild(sc);
+  }));
+}
+async function tlStyleSet(id, save){
+  tlStyle = TL_STYLES.some(x => x[0] === id) ? id : 'orig';
+  if(save) try{ localStorage.setItem(TL_STYLE_KEY, tlStyle); }catch(e){}
+  tlStyleRender();
+  if(tlStyle === 'glass'){
+    try{ await tlGlassLoad(); }catch(e){ console.warn(e); note('Lasi-aikajana ei latautunut', true); return tlStyleSet('orig'); }
+    if(tlStyle !== 'glass' || tlGlass) return;   // vaihdettiin latauksen aikana
+    tlGlass = TimelineGlass.start({getMap: () => map, hour: () => state.hour, lang: () => LANG, clock: () => UNITS.clock,
+      hourText: d => UNITS.clock === '12' ? nightClockShort(d) : String(d.getHours()).padStart(2, '0'),
+      day: (d, long) => fmtDate(d, long ? {weekday: 'short', day: 'numeric', month: 'numeric'} : {weekday: 'short', day: 'numeric'})});
+  }else if(tlGlass){
+    tlGlass.stop(); tlGlass = null; tlDaysKey = ''; renderTimelineDays();
+  }
+  placeLocate();   // tekstirivin korkeus muuttui -> pikapalkin tila
+}
+if(tlStyleOn()){
+  $('tlStyle').hidden = false; document.documentElement.classList.add('tl-sel');
+  $('tlStyleBtn').addEventListener('click', () => tlStyleOpen($('tlStyleList').hidden));
+  $('tlStyleList').addEventListener('click', e => { const b = e.target.closest('.opt-item'); if(b){ tlStyleOpen(false); tlStyleSet(b.dataset.id, true); } });
+  document.addEventListener('pointerdown', e => { if(!$('tlStyleList').hidden && !e.target.closest('#tlStyle')) tlStyleOpen(false); }, true);
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('tlStyleList').hidden){ tlStyleOpen(false); $('tlStyleBtn').focus(); } });
+  let v = null; try{ v = localStorage.getItem(TL_STYLE_KEY); }catch(e){}
+  tlStyleRender();
+  setTimeout(() => tlStyleSet(v), 0);   // vasta kun loputkin funktiot on määritelty (const-apurit)
+}
 
 /* ── Säämallin valinta (2026-10-25): VAIN aikajanan pikavalinnasta (#modelQuick).
    Asetusikkunan valitsin poistettu. renderModelList säilyy nimenä (monta kutsujaa). */

@@ -3694,7 +3694,8 @@ const STATES = {
     await page.evaluate(() => { $('satTxt').innerHTML = spinHTML('in') + escHtml(t('sat.loading')); });
     if(!await page.evaluate(() => !!$('satTxt').querySelector('.spin8'))) fail('satelliitti');
   },
-  // Tasovalikon esilämmitys (V111, 23.12.2026): valikko piirretään kerran lähes näkymättömänä joutoaikana -> 1. avaus ei tökkää
+  // Tasovalikon esilämmitys (V111, 23.12.2026): valikko piirretään kerran lähes näkymättömänä joutoaikana -> 1. avaus ei tökkää.
+  // .full jää päälle: jos korkeus vaihtuu avauksessa, koko valikko piirretään uudelleen (mitattu: 1. avaus 36 ms -> 3 ms).
   'tasovalikko-esilammitys': async page => {
     await page.evaluate(() => { window.__lmw = []; const m = document.getElementById('layerMenu'); let seen = false;
       const f = () => { const w = m.classList.contains('lm-warm'), cs = getComputedStyle(m); if(w) seen = true;
@@ -3705,11 +3706,12 @@ const STATES = {
     console.log('  esilämmitys:', JSON.stringify(r));
     // lämmityksen aikana lähes näkymätön, sen jälkeen piilossa (ei näkyvää alasliukumaa)
     const after = r.log.filter(x => !x[1]);
-    const ok = r.done && r.log.some(x => x[1] && x[2] === 'visible' && +x[3] < .05) && after.length && after.every(x => x[2] === 'hidden') && !/lm-warm|\bfull\b/.test(r.cls) && r.aria === null && r.open !== 'layerMenu';
+    const ok = r.done && r.log.some(x => x[1] && x[2] === 'visible' && +x[3] < .05) && after.length && after.every(x => x[2] === 'hidden') && !/lm-warm/.test(r.cls) && /\bfull\b/.test(r.cls) && r.aria === null && r.open !== 'layerMenu';
     console.log('  esilämmitys ' + (ok ? 'OK' : 'VIRHE'));
+    const h0 = await page.evaluate(() => document.getElementById('layerMenu').offsetHeight);
     await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700);
-    const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity}; });
-    console.log('  avaus jälkeen:', JSON.stringify(o), o.open && o.vis === 'visible' && o.op === '1' ? 'OK' : 'VIRHE');
+    const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity, h: m.offsetHeight}; });
+    console.log('  avaus jälkeen:', JSON.stringify(o), 'korkeus ennen', h0, o.open && o.vis === 'visible' && o.op === '1' && o.h === h0 ? 'OK' : 'VIRHE');
   },
   'latausmerkki': async page => {
     const fail = m => { throw new Error('latausmerkki: ' + m); };

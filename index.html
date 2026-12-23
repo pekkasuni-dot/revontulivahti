@@ -2807,7 +2807,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.651';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.652';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -16805,8 +16805,7 @@ function lmWarmUp(tries){
   if(state.openMenu === 'layerMenu' || !lmSheetActive()) return;
   lmWarmUp.done = true;
   setLmView('lmMain');
-  const full = m.classList.contains('full');
-  m.classList.add('full', 'lm-warm'); m.setAttribute('aria-hidden', 'true');
+  m.classList.add('full', 'lm-warm');   // .full jää päälle: valikko avautuu aina täyteen korkeuteen (openMenu), ja korkeuden vaihto avauksessa piirsi koko valikon uudelleen (mitattu 23.12.) m.setAttribute('aria-hidden', 'true');
   let n = 0;
   const step = () => {
     if(++n < 3 && state.openMenu !== 'layerMenu') return requestAnimationFrame(step);
@@ -16814,7 +16813,6 @@ function lmWarmUp(tries){
     const opening = state.openMenu === 'layerMenu';
     if(!opening){ m.style.transition = 'none'; m.style.visibility = 'hidden'; }
     m.classList.remove('lm-warm'); m.removeAttribute('aria-hidden');
-    if(!full && !opening) m.classList.remove('full');
     if(!opening){ void m.offsetHeight; requestAnimationFrame(() => { m.style.transition = ''; m.style.visibility = ''; }); }
   };
   requestAnimationFrame(step);

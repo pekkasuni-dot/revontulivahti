@@ -823,7 +823,7 @@
   html.v111{--sheet-gap:0px;--sheet-r-half:var(--sheet-r-full)}
   /* Infoikkuna: koordinaatit otsikkoriville X:n korkeudelle, sijaintikytkin alemmas (X:stä 10 px rako, myös painettuna ei osu). */
   @media (max-width:699px){
-    html.v111 #infoHead > .is-coords{position:absolute;top:25px;left:64px;right:64px;margin:0;font-size:12.5px;pointer-events:none}
+    html.v111 #infoHead > .is-coords{position:absolute;top:40px;left:58px;right:58px;margin:0;font-size:12.5px;pointer-events:none}
     html.v111 #infoLocSeg{margin-top:8px}
     html.v111 #info > .is-body{padding-bottom:max(16px,calc(var(--sab) + 4px))}   /* turva-alue riittää: Tänä yönä mahtuu iPhone 13 miniin */
   }
@@ -2839,7 +2839,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.656';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.657';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

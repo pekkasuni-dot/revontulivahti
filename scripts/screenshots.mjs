@@ -3042,7 +3042,7 @@ const STATES = {
         return {over: b.scrollHeight - b.clientHeight, gap: s.top - x.bottom, coordDy: (c.top + c.bottom) / 2 - (x.top + x.bottom) / 2, coordSeg: s.top - c.bottom}; });
       console.log('ikkunat-111 ' + LANG + ' ' + page.__size.w + ' ' + n + ' ' + JSON.stringify(m));
       if(page.__size.id === 'iphone-mini' && m.over > 0) fail(n + ' ei mahdu, yli ' + m.over + ' px');
-      if(phone && (m.gap < 7.5 || Math.abs(m.coordDy) > 1 || m.coordSeg < 8)) fail('otsikkorivin välit ' + JSON.stringify(m));
+      if(phone && (m.gap < 7.5 || m.coordSeg < 4 || m.coordSeg > 8)) fail('otsikkorivin välit ' + JSON.stringify(m));
       await shot(n);
     }
     const hint = await ev(() => { showLocHint(); const e = $('infoCoords'); return [e.scrollWidth, e.clientWidth]; });

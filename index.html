@@ -2687,7 +2687,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.630';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.631';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -3195,7 +3195,7 @@ const CLOUD_MODELS = {
 // Mallin nimet näkyviin (käännettävä nimi meteorologien ennusteelle).
 const modelLabel = m => m ? (m.labelKey ? t(m.labelKey) : m.label) : '';
 const modelShort = m => m ? (m.shortKey ? t(m.shortKey) : m.labelKey ? t(m.labelKey) : m.short) : '';   // shortKey: pilleri (päätös 179 Mediaani)
-const modelMenuName = m => m && m.shortKey ? t(m.labelKey) : modelShort(m);   // valikko + Tietoa tasoista: koko nimi (Mallien mediaani)
+const modelMenuName = m => m && m.shortKey ? t(m.labelKey) : modelShort(m);   // valikko + Tietoa tasoista: koko nimi (Yhdistetty ennuste, ent. Mallien mediaani)
 const modelSrcLabel = m => m ? (m.srcLabelKey ? t(m.srcLabelKey) : m.srcLabel || m.label) : '';
 const DEFAULT_CLOUD_MODEL = 'ecmwf';
 /* ── Pro-testikytkin (2026-10-28) ──────────────────────────────────
@@ -11889,8 +11889,8 @@ function guideAreasHTML(r){
       + '<p class="gd-note" style="margin-top:0">' + escHtml(t('guide.area.sub', {p: r.cloudMax, w})) + '</p>';
     r.places.forEach((c, i) => {
       const a = c.area, key = 'places:' + i, open = guide.openRow === key;
-      const d = a.here ? t('guide.area.here') : t('guide.driveShort', {t: guideDur(c.routeMin != null ? c.routeMin : a.driveMin)});
-      const line = t('guide.area.row', {d, a: fmtClock(a.best.from), b: fmtClock(a.best.to), p: a.cloud == null ? '–' : Math.round(a.cloud)});
+      // Pekka 23.12.: ajoaika vain avatun alueen taulukossa, ei listan rivillä
+      const line = t('guide.area.row', {a: fmtClock(a.best.from), b: fmtClock(a.best.to), p: a.cloud == null ? '–' : Math.round(a.cloud)});
       h += '<div class="gd-item" data-list="places" data-i="' + i + '"><button type="button" class="gd-rowh" data-act="toggle" aria-expanded="' + open + '">'
         + '<span class="gd-num gd-cls-one">' + c.num + '</span><span class="gd-rmain"><span class="gd-name"><span>' + escHtml(guidePlaceName(c)) + '</span></span>'
         + '<span class="gd-line">' + escHtml(line) + '</span></span>'

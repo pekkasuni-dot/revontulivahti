@@ -3846,6 +3846,8 @@ const STATES = {
     if(i0.bad) fail('lasin piirto kaatui');
     const box = await ev(() => { const s = tlGlass.el.sc.getBoundingClientRect(), b = $('infoBar').getBoundingClientRect(), l = $('timeLbl').getBoundingClientRect(), m = $('modelSrcBtn').getBoundingClientRect(); return {h: s.height, gapBar: b.top - s.bottom, gap: m.left - l.right, x: s.left, w: s.width, y: s.top + s.height / 2}; });
     if(box.h < 44 || box.gapBar < 0 || box.gap < 8) fail('tila ' + JSON.stringify(box));
+    const tip = await ev(() => { const l = $('timeLbl').getBoundingClientRect(), r = tlGlass.el.ru.getBoundingClientRect(), h = document.querySelector('.tlg-h').getBoundingClientRect(); return {tip: r.top - l.bottom - tlGlass.cfg.tip, top: h.top - r.top, bottom: r.bottom - h.bottom}; });
+    if(tip.tip < 1 || tip.top < 0 || tip.bottom < 0) fail('kupla ja osoitin päällekkäin ' + JSON.stringify(tip));
     await shot('levossa');
     // Kosketusveto vasemmalle -> aika eteenpäin, jana kasvaa
     const c = await page.context().newCDPSession(page), x0 = box.x + box.w * .85;

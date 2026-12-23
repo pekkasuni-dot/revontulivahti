@@ -164,10 +164,11 @@ function lens(el, kind, W0, H0, opts) {
     c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
     const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : kind === "fab" ? `rgba(16,28,54,${(0.56 - 0.45 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
-    const on = kind === "fab" && el.classList.contains("on");
-    tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "inset 0 0 0 2px rgba(61,242,160,.95), " : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
-    rim.style.cssText = rimCss(k, kind === "pri") + ";" + box + (on ? "display:none" : "");
-    if (icon) { icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
+    const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
+    tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner),0 0 7px rgba(61,242,160,.38)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
+    const onMask = "radial-gradient(farthest-side,transparent calc(100% - 2.05px),#000 calc(100% - 1.45px))";
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : rimCss(k, kind === "pri") + ";" + box;
+    if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
     // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi

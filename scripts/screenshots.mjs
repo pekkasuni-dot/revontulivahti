@@ -2356,6 +2356,35 @@ const STATES = {
   // Versio 1.1.1 (21.12.2026, Pekka): kuvakevalinta segmenttivalitsimena (?v111), pilleri liukuu valittuun kuvakkeeseen.
   // Lasinapit (testi), 22.12.2026 (Pekka): Kehittäjä > Lasinapit (testi) -> html.glass + lib/aurora-glass.js. Tarkistaa, että
   // painettu nappi kasvaa linssiksi (kiekko +16 px, kapseli +15 px leveyttä) ja palaa, segmentin linssi liukuu ja valinta vaihtuu.
+  // Valovanne (päätös 181): päällä oleva pikanappi lasitilassa, myös painettuna ja latauksen aikana. Pois päältä ennallaan.
+  valovanne: async page => {
+    const fail = m => { throw new Error('valovanne: ' + m); };
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    const look = sel => page.evaluate(q => { const b = document.querySelector(q), c = getComputedStyle(b), s = getComputedStyle(b.querySelector(':scope > svg'));
+      return {on: b.classList.contains('on'), border: c.borderTopWidth, w: b.offsetWidth, rim: getComputedStyle(b, '::before').backgroundImage.slice(0, 5), stroke: s.stroke, filter: s.filter !== 'none'}; }, sel);
+    const off = await look('#camerasBtn');
+    if(off.on || off.filter || off.rim === 'conic') fail('pois päältä oleva nappi muuttui ' + JSON.stringify(off));
+    await page.click('#cloudsBtn'); await page.waitForTimeout(1500);
+    for(const q of ['#cloudsBtn', '#placesBtn']){ const v = await look(q);
+      if(!v.on || v.border !== '1px' || v.rim !== 'conic' || !/lgOnGrad/.test(v.stroke) || !v.filter || v.w !== off.w) fail(q + ' ' + JSON.stringify(v)); }
+    await page.evaluate(() => { document.querySelector('#locateBtn').classList.add('on'); });
+    await page.screenshot({path: page.__shot('levossa')});
+    const r = await page.evaluate(() => { const q = document.querySelector('#placesBtn').getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; });
+    await page.mouse.move(r[0], r[1]); await page.mouse.down(); await page.waitForTimeout(900);
+    const l = await page.evaluate(() => { const c = document.querySelector('.lg-lens'), i = c && c.querySelector('.lg-ico-on svg');
+      return c && {rim: [...c.children].some(e => /conic/.test(getComputedStyle(e).backgroundImage)), stroke: i && getComputedStyle(i).stroke}; });
+    if(!l || !l.rim || !/lgOnGrad/.test(l.stroke || '')) fail('linssi ' + JSON.stringify(l));
+    await page.screenshot({path: page.__shot('painettu')});
+    await page.mouse.up(); await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 6000});
+    if((await look('#placesBtn')).on) fail('napautus ei kytkenyt pois');
+    await page.evaluate(() => document.querySelector('#cloudsBtn').classList.add('net-loading')); await page.waitForTimeout(100);
+    const sh = await page.evaluate(() => getComputedStyle(document.querySelector('#cloudsBtn'), '::after').boxShadow);
+    if(sh !== 'none') fail('latausmerkki sai hehkun ' + sh);
+    await page.screenshot({path: page.__shot('lataus')});
+    await page.evaluate(() => { document.querySelector('#cloudsBtn').classList.remove('net-loading'); document.documentElement.classList.remove('glass'); });
+    const o = await look('#cloudsBtn'); if(o.border !== '2px' || o.filter || /url/.test(o.stroke)) fail('vanha rengas muuttui ' + JSON.stringify(o));
+    await page.screenshot({path: page.__shot('ilman-lasia')});
+  },
   lasinapit: async page => {
     const fail = m => { throw new Error('lasinapit: ' + m); };
     page.setDefaultTimeout(8000);
@@ -5702,7 +5731,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'valovanne' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

@@ -1228,21 +1228,6 @@
     line-height:12px;color:var(--on-map);white-space:nowrap;
     text-shadow:1px 0 0 var(--tl-halo),-1px 0 0 var(--tl-halo),0 1px 0 var(--tl-halo),0 -1px 0 var(--tl-halo),0 0 3px rgba(0,0,0,.55)}
   .tl-day.left{margin-left:-5px;transform:translateX(-100%)}
-  /* Aikajanan tyylin valinta logon alla (päätös 182, 24.12.2026, VAIN Dev-testi, poistetaan ennen 1.1.1:n julkaisua): tlStyleInit. */
-  #tlStyle{position:fixed;z-index:20;left:14px;top:calc(var(--btn-top) + var(--btn) + 8px)}
-  #tlStyle.open{z-index:31}   /* OSM-maininnan ja muiden kartan tekstien päälle */
-  #tlStyle[hidden],body.view-on #tlStyle{display:none}
-  #tlStyleBtn{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 12px;border-radius:15px;
-    border:var(--glass-border);background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
-    color:var(--ink);font:600 12px/1 var(--font-body);cursor:pointer;white-space:nowrap}
-  #tlStyleBtn::after{content:'';position:absolute;inset:-7px -6px}
-  #tlStyleBtn svg{transition:transform .15s}
-  #tlStyleBtn[aria-expanded="true"] svg{transform:rotate(180deg)}
-  #tlStyleList{position:absolute;left:0;top:36px;min-width:190px;padding:4px 6px;border-radius:var(--sheet-r);
-    background:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:var(--glass-border);box-shadow:0 8px 28px rgba(0,0,0,.45)}
-  #tlStyleList[hidden]{display:none}
-  html.tl-sel #osmIntro{margin-top:38px}
-  html.tl-sel #dbgPanel{margin-top:40px}
   #tlRow{bottom:var(--row-bottom);height:var(--src-h);display:flex;align-items:center;justify-content:space-between;
     gap:12px;pointer-events:none;font-size:11px;letter-spacing:.02em;color:var(--on-map);white-space:nowrap;
     text-shadow:1.2px 0 0 var(--tl-halo),-1.2px 0 0 var(--tl-halo),0 1.2px 0 var(--tl-halo),0 -1.2px 0 var(--tl-halo),
@@ -2616,12 +2601,6 @@
 <!-- AIKAJANA (2026-10, korvaa alapaneelin): läpinäkyvä, vain liukusäädin
      ja ajankohta. Näkyy kun pilvi- tai tuulitaso on päällä (body.tl-off
      muuten). Ajankohdan napautus palauttaa nykyhetkeen. -->
-<!-- Aikajanan tyylin valinta (päätös 182, vain Dev-testi, kääntämätön testiteksti; poistetaan ennen 1.1.1:n julkaisua). -->
-<div id="tlStyle" hidden>
-  <button id="tlStyleBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="tlStyleList"><span id="tlStyleTxt"></span>
-    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div id="tlStyleList" class="opt-list" role="listbox" aria-label="Aikajana" hidden></div>
-</div>
 <div id="timeline">
   <div id="tlDays" aria-hidden="true"></div>
   <input type="range" id="timeSlider" min="0" max="24" step="1" value="0"
@@ -2930,7 +2909,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.688';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.689';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10009,9 +9988,9 @@ function targetTime(){
 // liikautuksella, mutta piirtää vain kun tasatunti, aikajanan pituus, kieli tai leveys muuttuu (avain).
 // Ajat puhelimen aikavyöhykkeellä kuten #timeTxt. EI koske haptiikkaan.
 let tlDaysKey = '';
-var tlGlass = null;   // lib/timeline-glass.js, kun Lasi on valittu (tlStyleSet)
+var tlGlass = null;   // lib/timeline-glass.js, versio 1.1.1 (tlGlassStart); null = alkuperäinen säädin
 function renderTimelineDays(){
-  if(tlGlass) tlGlass.sync();   // Lasi-aikajana (päätös 182) samaan aikaan
+  if(tlGlass) tlGlass.sync();   // lasiaikajana (päätös 182) samaan aikaan
   const box = $('tlDays'), slider = $('timeSlider');
   if(!box || !slider) return;
   const base = Math.floor(Date.now()/3600e3)*3600e3, max = +slider.max || 0, w = slider.offsetWidth;
@@ -14185,53 +14164,23 @@ $('timeSlider').addEventListener('input', e=>{
   if(state.windOn) windRedraw();
 });
 
-/* ── Aikajanan tyyli (päätös 182, 24.12.2026, Pekka): Alkuperäinen | Lasi ─────────────────────────
-   Valikko logon alla VAIN Dev-testiin (V111 + DEV_BUILD + DEV_TOOLS), oletus Alkuperäinen, muistetaan rv-tl-style. Lasi =
-   lib/timeline-glass.js laiskasti; vaihto heti ilman uudelleenlatausta. Ennen 1.1.1:n julkaisua valikko poistetaan ja
-   jäljelle jää Pekan valitsema tyyli. Kauppaversio ei lataa tiedostoa. */
-const TL_STYLES = [['orig', 'Alkuperäinen'], ['glass', 'Lasi']], TL_STYLE_KEY = 'rv-tl-style';
-let tlStyle = 'orig', tlGlassLib = null;
-const tlStyleOn = () => V111.on() && DEV_BUILD && DEV_TOOLS;
-function tlStyleRender(){
-  $('tlStyleTxt').textContent = 'Aikajana: ' + TL_STYLES.find(x => x[0] === tlStyle)[1];
-  $('tlStyleList').innerHTML = TL_STYLES.map(([id, name]) => '<button type="button" class="opt-item" role="option" data-id="' + id + '" aria-selected="' + (id === tlStyle) + '">' + name
-    + '<svg class="oi-check" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>').join('');
-}
-function tlStyleOpen(open){ $('tlStyleList').hidden = !open; $('tlStyle').classList.toggle('open', open); $('tlStyleBtn').setAttribute('aria-expanded', String(open)); }
-function tlGlassLoad(){
-  return tlGlassLib || (tlGlassLib = new Promise((ok, no) => {
-    const sc = document.createElement('script');
-    sc.src = new URL('lib/timeline-glass.js?v=' + APP_VERSION, document.baseURI).href;
-    sc.onload = ok; sc.onerror = () => { tlGlassLib = null; no(new Error('lib/timeline-glass.js ei latautunut')); };
-    document.head.appendChild(sc);
-  }));
-}
-async function tlStyleSet(id, save){
-  tlStyle = TL_STYLES.some(x => x[0] === id) ? id : 'orig';
-  if(save) try{ localStorage.setItem(TL_STYLE_KEY, tlStyle); }catch(e){}
-  tlStyleRender();
-  if(tlStyle === 'glass'){
-    try{ await tlGlassLoad(); }catch(e){ console.warn(e); note('Lasi-aikajana ei latautunut', true); return tlStyleSet('orig'); }
-    if(tlStyle !== 'glass' || tlGlass) return;   // vaihdettiin latauksen aikana
+/* ── Rullaava lasinen aikajana (päätös 182, 25.12.2026, Pekka) = version 1.1.1 ainoa aikajana ─────
+   Vain V111: kauppaversio ei lataa tiedostoa, ja siellä on alkuperäinen säädin, kunnes V111.release = true. Säädin (#timeSlider)
+   jää sivulle myös 1.1.1:ssä: aika kulkee sen input-tapahtumalla, ruudunlukija käyttää sitä, ja se on näkyvissä, jos tiedosto ei lataudu. */
+function tlGlassStart(){
+  const sc = document.createElement('script');
+  sc.src = new URL('lib/timeline-glass.js?v=' + APP_VERSION, document.baseURI).href;
+  sc.onerror = () => console.warn('lib/timeline-glass.js ei latautunut, käytössä alkuperäinen aikajana');
+  sc.onload = () => {
     tlGlass = TimelineGlass.start({getMap: () => map, hour: () => state.hour, lang: () => LANG, clock: () => UNITS.clock,
       label: h => timeLabelText(new Date(Date.now() + h * 3600e3), h),
       hourText: d => UNITS.clock === '12' ? nightClockShort(d) : String(d.getHours()).padStart(2, '0'),
       day: (d, long) => fmtDate(d, long ? {weekday: 'short', day: 'numeric', month: 'numeric'} : {weekday: 'short', day: 'numeric'})});
-  }else if(tlGlass){
-    tlGlass.stop(); tlGlass = null; tlDaysKey = ''; renderTimelineDays();
-  }
-  placeLocate();   // tekstirivin korkeus muuttui -> pikapalkin tila
+    placeLocate();   // tekstirivin korkeus muuttui -> pikapalkin tila
+  };
+  document.head.appendChild(sc);
 }
-if(tlStyleOn()){
-  $('tlStyle').hidden = false; document.documentElement.classList.add('tl-sel');
-  $('tlStyleBtn').addEventListener('click', () => tlStyleOpen($('tlStyleList').hidden));
-  $('tlStyleList').addEventListener('click', e => { const b = e.target.closest('.opt-item'); if(b){ tlStyleOpen(false); tlStyleSet(b.dataset.id, true); } });
-  document.addEventListener('pointerdown', e => { if(!$('tlStyleList').hidden && !e.target.closest('#tlStyle')) tlStyleOpen(false); }, true);
-  document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('tlStyleList').hidden){ tlStyleOpen(false); $('tlStyleBtn').focus(); } });
-  let v = null; try{ v = localStorage.getItem(TL_STYLE_KEY); }catch(e){}
-  tlStyleRender();
-  setTimeout(() => tlStyleSet(v), 0);   // vasta kun loputkin funktiot on määritelty (const-apurit)
-}
+if(V111.on()) setTimeout(tlGlassStart, 0);   // vasta kun loputkin funktiot on määritelty (const-apurit)
 
 /* ── Säämallin valinta (2026-10-25): VAIN aikajanan pikavalinnasta (#modelQuick).
    Asetusikkunan valitsin poistettu. renderModelList säilyy nimenä (monta kutsujaa). */

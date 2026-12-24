@@ -2247,12 +2247,13 @@ function guideInRing(x, y, ring){
   return ins;
 }
 function guideInPoly(x, y, poly){ if(!guideInRing(x, y, poly[0])) return false; for(let k = 1; k < poly.length; k++) if(guideInRing(x, y, poly[k])) return false; return true; }
-/* Tutkaympyrän säde (km linnuntietä) valitulla ajoajalla (Pekka 24.12.2026: ympyrä kattoi 6 h:lla koko Suomen). Sama arvio kuin guideIsoReach
-   käyttää yli isokronin (kmh / detour, 6 h = 323 km), joten ympyrä = alue, jolta ehdotuksia haetaan. Enintään tunnin matkoilla isokroni voi
-   ulottua arviota kauemmas -> vähintään kmh kilometriä tuntia kohti. EI crudeKmh (90 km/h suoraan = laskentahilan karkea yläraja). */
+/* Tutkaympyrän säde (km linnuntietä) valitulla ajoajalla (Pekka 24.12.2026: ympyrä kattoi 6 h:lla koko Suomen, sitten 1 h oli moottoritien suunnassa
+   liian pieni). Enintään tunti: crudeKmh (90 km/h) = haun oma yläraja, isokroni ei voi ulottua sen yli. Siitä tasaisesti enimmäisajoajan (6 h) arvioon
+   kmh / detour (323 km, sama kuin guideIsoReach yli isokronin) -> ympyrä kasvaa jokaisella portaalla ja kattaa aina koko hakualueen. */
 function guideReachKm(driveMin){
-  const h = clamp(+driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]) / 60;
-  return Math.max(h * GUIDE.kmh / GUIDE.detour, Math.min(h, 1) * GUIDE.kmh);
+  const h = clamp(+driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]) / 60, H = GUIDE.driveMin[1] / 60;
+  if(h <= 1) return h * GUIDE.crudeKmh;
+  return GUIDE.crudeKmh + (H * GUIDE.kmh / GUIDE.detour - GUIDE.crudeKmh) * (h - 1) / (H - 1);
 }
 /* Ajoaika pisteeseen: iso = [{min, polys: [[ulkorengas, reiät...] lon/lat]}] nousevassa järjestyksessä (reitityspalvelun isokronit) tai null.
    Isokronin sisällä aika = pienimmän sisältävän välin yläraja (varovainen). Isokronin ulkopuolella: jos ajoaika on yli isokronin ylärajan,

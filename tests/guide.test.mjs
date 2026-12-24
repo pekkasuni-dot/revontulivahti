@@ -532,5 +532,10 @@ test('guideReachKm: tutkaympyrä = ajoaika-arvion raja, kasvaa ajoajan mukana', 
   const R = AuroraCore.guideReachKm, reach = AuroraCore.guideIsoReach(360, null);
   assert.ok(Math.abs(R(360) - 323.1) < 0.2, String(R(360)));
   assert.ok(reach(66, 25, R(360) - 1) && !reach(66, 25, R(360) + 1));
-  for(let m = 60; m <= 360; m += 30) assert.ok(R(m) > R(m - 30), String(m));
+  assert.equal(R(60), 90);   // haun yläraja: moottoritien suunnassa isokroni ei ylitä ympyrää
+  assert.equal(R(30), 45);
+  for(let m = 60; m <= 360; m += 30){
+    assert.ok(R(m) > R(m - 30), String(m));
+    assert.ok(R(m) >= m / 60 * AuroraCore.GUIDE.kmh / AuroraCore.GUIDE.detour - 1e-9, 'kattaa haun ' + m);
+  }
 });

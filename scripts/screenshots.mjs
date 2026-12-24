@@ -2436,6 +2436,12 @@ const STATES = {
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
       const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
       if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
+      if(ic){   // pikavalikon nappi: painettuna sininen lasi, ei kirkastu valkoiseksi (päätös 181 täydennys)
+        const sininen = () => page.evaluate(() => [...document.querySelectorAll('.lg-lens *')].some(e => /^rgba\(44, 70, 128, 0\.78/.test(e.style.backgroundColor)));
+        let ok = false; for(let i = 0; i < 15 && !(ok = await sininen()); i++) await page.waitForTimeout(80);
+        if(!ok) fail(name + ': painettu lasi ei ole sininen');
+        // Napin oma taustasumennus pois painettuna: muuten se sumentaa linssin kuvakkeen
+        if(await page.evaluate(() => [...document.querySelectorAll('.lg-pressed')].some(e => getComputedStyle(e).backdropFilter !== 'none'))) fail(name + ': napin taustasumennus päällä painettuna'); }
       let lb = await lensBox();
       for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
       await page.screenshot({path: page.__shot(name)});
@@ -2703,6 +2709,20 @@ const STATES = {
   },
   // Kaikki kamerat, toistonapin lasi (23.12. Pekka: osassa napeista linssissä siirtynyt neliö): linssi koko näytön
   // kerroksessa ruudukon ulkopuolella, keskellä kolmiota myös vierityksen jälkeen, rajattu vieritysalueeseen.
+  // Kaikki kamerat -ikkunan X painettuna (Pekan kuva 25.12.): ei SVG-taittumasuodinta, joka iPhonella piirtyi siirtyneenä neliönä
+  'lasi-kamera-x': async page => {
+    const fail = m => { throw new Error('lasi-kamera-x: ' + m); };
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    const b = await page.locator('#cameraGridClose').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const L = document.querySelector('#cameraGridClose .lg-lens'); if(!L) return null; const q = L.getBoundingClientRect();
+      return {cx: q.left + q.width / 2, cy: q.top + q.height / 2, svg: [...L.querySelectorAll('*')].filter(e => /url\(/.test(getComputedStyle(e).filter + (getComputedStyle(e).backdropFilter || ''))).length}; });
+    await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
+    await page.mouse.move(x - 150, y + 200); await page.mouse.up(); await page.waitForTimeout(400);
+    if(!r) fail('ei linssiä');
+    if(Math.abs(r.cx - x) > 1 || Math.abs(r.cy - y) > 1) fail('linssi ei napin kohdalla ' + JSON.stringify(r));
+    if(r.svg) fail('SVG-suodin linssissä');
+  },
   'lasi-kamera-play': async page => {
     const fail = m => { throw new Error('lasi-kamera-play: ' + m); };
     await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
@@ -3227,6 +3247,40 @@ const STATES = {
       } else if(r1) fail(name + ': veto ei sulkenut');
       console.log('ikkuna-kosketusveto: ' + name + ' OK');
     }
+  },
+  // Lasinapit (Pekka 25.12.2026): infoikkunan veto alas sijaintikytkimen päältä jätti segmentin linssin leijumaan alkuperäiseen kohtaan.
+  // Veto alkaa -> linssi pois heti eikä valinta vaihdu; vaakaveto liikuttaa yhä linssiä ja valitsee.
+  'lasi-segmentti-veto': async page => {
+    const fail = m => { throw new Error('lasi-segmentti-veto: ' + m); };
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    await page.evaluate(() => { state.point = {lat: 66.5, lon: 25.7}; state.infoMode = 'own'; setInfoOpen(true); renderInfo(); }); await page.waitForTimeout(1200);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    const box = id => page.locator(id).boundingBox();
+    const st = () => page.evaluate(() => ({host: document.querySelectorAll('.lg-seghost').length, mode: state.infoMode, full: $('info').classList.contains('full'),
+      ind: getComputedStyle(document.querySelector('#infoLocSeg .seg-ind')).opacity}));
+    for(const id of ['#locOwnBtn', '#locPointBtn']){
+      await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(700);
+      const b = await box(id), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await touch('touchStart', x, y); await page.waitForTimeout(150);
+      if((await st()).host !== 1) fail(id + ': linssi ei tullut painalluksesta');
+      for(let i = 1; i <= 10; i++){ await touch('touchMove', x + i * 0.5, y + i * 15); await page.waitForTimeout(16); }
+      const m = await st(); await page.screenshot({path: `/tmp/segveto-${id.slice(1)}.png`});
+      await touch('touchEnd'); await page.waitForTimeout(900);
+      const e = await st();
+      if(m.host) fail(id + ': linssi jäi leijumaan vedon aikana');
+      if(e.host || e.ind !== '1') fail(id + ': linssi tai valinta väärin vedon jälkeen ' + JSON.stringify(e));
+      if(e.mode !== 'own') fail(id + ': pystyveto vaihtoi valinnan');
+      if(e.full) fail(id + ': ikkuna ei seurannut vetoa');
+    }
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(700);
+    const a = await box('#locOwnBtn'), c = await box('#locPointBtn'), y = a.y + a.height / 2, x0 = a.x + a.width / 2, x1 = c.x + c.width / 2;
+    await touch('touchStart', x0, y);
+    for(let i = 1; i <= 10; i++){ await touch('touchMove', x0 + (x1 - x0) * i / 10, y + i * 2); await page.waitForTimeout(16); }
+    if((await st()).host !== 1) fail('vaakaveto: linssi katosi');
+    await touch('touchEnd'); await page.waitForTimeout(1500);
+    const h = await st(); if(h.mode !== 'point' || h.host) fail('vaakaveto ei valinnut ' + JSON.stringify(h));
+    console.log('lasi-segmentti-veto: OK');
   },
   // Infoikkuna auki + kartan napautus -> ikkuna pysyy auki ja vaihtuu Valittu piste -tilaan (säilytettävä toiminta).
   'ikkuna-karttanapautus': async page => { await glassMap(page); await openSheet(page, 'info', false);
@@ -6028,7 +6082,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

@@ -2673,6 +2673,23 @@ const STATES = {
     if(!/inset/.test(r.clip) || +r.z <= 40) fail('kerros ' + JSON.stringify(r));
     await page.waitForTimeout(400);
     if(await page.evaluate(() => !!document.querySelector('.rv-cam-live.lg-pressed') || [...document.querySelectorAll('.lg-fablayer')].some(l => l.style.zIndex === '41'))) fail('kerros jäi');
+    // Lista liikkuu painalluksen aikana (24.12. Pekan video): linssi pysyy napin kohdalla ja poistuu vierityksen vietyä kosketuksen
+    const sc = await page.evaluate(async () => {
+      const raf = () => new Promise(f => requestAnimationFrame(f)), body = document.querySelector('#cameraGrid').closest('.rv-modal-body');
+      const t = [...document.querySelectorAll('#cameraGrid .rv-cam-live[data-lg="play"]')].pop(), svg = t.querySelector('.rv-cam-live-cta svg');
+      const mid = e => { const q = e.getBoundingClientRect(); return [q.left + q.width / 2, q.top + q.height / 2]; };
+      const p0 = mid(svg), ev = n => t.dispatchEvent(new PointerEvent(n, {bubbles: true, pointerId: 9, clientX: p0[0], clientY: p0[1]}));
+      ev('pointerdown'); for(let i = 0; i < 12; i++) await raf();
+      const dir = body.scrollTop > 60 ? -1 : 1; let max = 0;
+      const step = async () => { body.scrollTop += dir * 8; await raf(); await raf(); const L = [...document.querySelectorAll('.lg-fablayer .lg-lens')].pop(); if(!L) return; const a = mid(L), b = mid(svg); max = Math.max(max, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+      for(let i = 0; i < 6; i++) await step();
+      const moved = Math.abs(mid(svg)[1] - p0[1]); ev('pointercancel'); ev('lostpointercapture');
+      await step(); await new Promise(f => setTimeout(f, 400));
+      return {max, moved, left: !!document.querySelector('.rv-cam-live.lg-pressed')};
+    });
+    if(sc.moved < 30) fail('lista ei vierinyt ' + JSON.stringify(sc));
+    if(sc.max > 1 || sc.left) fail('linssi ei seuraa vieritystä ' + JSON.stringify(sc));
+    r.scroll = sc;
     console.log('lasi-kamera-play: OK ' + JSON.stringify(r));
   },
   'paikka-kuvake-seg': async page => {
@@ -3846,6 +3863,8 @@ const STATES = {
     if(i0.bad) fail('lasin piirto kaatui');
     const box = await ev(() => { const s = tlGlass.el.sc.getBoundingClientRect(), b = $('infoBar').getBoundingClientRect(), l = $('timeLbl').getBoundingClientRect(), m = $('modelSrcBtn').getBoundingClientRect(); return {h: s.height, gapBar: b.top - s.bottom, gap: m.left - l.right, x: s.left, w: s.width, y: s.top + s.height / 2}; });
     if(box.h < 44 || box.gapBar < 0 || box.gap < 8) fail('tila ' + JSON.stringify(box));
+    const tip = await ev(() => { const l = $('timeLbl').getBoundingClientRect(), r = tlGlass.el.ru.getBoundingClientRect(), h = document.querySelector('.tlg-h').getBoundingClientRect(); return {tip: r.top - l.bottom - tlGlass.cfg.tip, top: h.top - r.top, bottom: r.bottom - h.bottom}; });
+    if(tip.tip < 1 || tip.top < 0 || tip.bottom < 0) fail('kupla ja osoitin päällekkäin ' + JSON.stringify(tip));
     await shot('levossa');
     // Kosketusveto vasemmalle -> aika eteenpäin, jana kasvaa
     const c = await page.context().newCDPSession(page), x0 = box.x + box.w * .85;

@@ -2709,6 +2709,24 @@ const STATES = {
   },
   // Kaikki kamerat, toistonapin lasi (23.12. Pekka: osassa napeista linssissä siirtynyt neliö): linssi koko näytön
   // kerroksessa ruudukon ulkopuolella, keskellä kolmiota myös vierityksen jälkeen, rajattu vieritysalueeseen.
+  // Alapalkki lasina (päätös 181 täydennys 6): levossa läpikuultava, painettuna linssi palkin kohdalla, napautus avaa infoikkunan
+  'lasi-alapalkki': async page => {
+    const fail = m => { throw new Error('lasi-alapalkki: ' + m); };
+    await page.addStyleTag({content: '#dbgPanel{display:none!important}'});   // säätöpaneeli ulottuu alapalkin päälle
+    await page.evaluate(() => map.jumpTo({center: [24.8, 67.6], zoom: 5}));
+    await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); }); await page.waitForTimeout(1500);
+    const rest = await page.evaluate(() => { const p = document.querySelector('.ib-pill'), c = getComputedStyle(p), r = p.getBoundingClientRect(); return {bg: c.backgroundColor, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, tap: $('infoBar').getBoundingClientRect().height}; });
+    await page.screenshot({path: page.__shot ? page.__shot('levossa') : undefined}).catch(() => {});
+    if(!/0\.8\)/.test(rest.bg)) fail('lepotila ' + JSON.stringify(rest));
+    await page.mouse.move(rest.x, rest.y); await page.mouse.down(); await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { const L = document.querySelector('.lg-fablayer .lg-lens'); if(!L) return {err: window.__lgErr}; const q = L.getBoundingClientRect(); return {x: q.left + q.width / 2, y: q.top + q.height / 2, op: getComputedStyle(L).opacity, fs: ['fontSize', 'fontWeight', 'fontFamily'].every(q => getComputedStyle(L.querySelector('.ib-pill'))[q] === getComputedStyle(document.querySelector('#infoBar .ib-pill'))[q]) && L.querySelector('.ib-pill').scrollWidth <= L.querySelector('.ib-pill').clientWidth + 1, txt: L.querySelector('.ib-pill').textContent.trim(), org: document.querySelector('#infoBar .ib-pill').textContent.trim()}; });
+    await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
+    await page.mouse.up(); await page.waitForTimeout(900);
+    if(r.x == null || Math.abs(r.x - rest.x) > 1 || Math.abs(r.y - rest.y) > 1 || +r.op !== 1 || !r.fs || r.txt !== r.org) fail('linssi ' + JSON.stringify({r, rest}));
+    const end = await page.evaluate(() => ({open: state.infoOpen, left: !!document.querySelector('.lg-fablayer'), vis: document.querySelector('.ib-pill').style.visibility}));
+    if(!end.open || end.left || end.vis) fail('lopputila ' + JSON.stringify(end));
+    await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500);
+  },
   // Kaikki kamerat -ikkunan X painettuna (Pekan kuva 25.12.): ei SVG-taittumasuodinta, joka iPhonella piirtyi siirtyneenä neliönä
   'lasi-kamera-x': async page => {
     const fail = m => { throw new Error('lasi-kamera-x: ' + m); };

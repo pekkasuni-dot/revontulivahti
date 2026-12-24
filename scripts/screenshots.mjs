@@ -2436,6 +2436,10 @@ const STATES = {
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
       const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
       if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
+      if(ic){   // pikavalikon nappi: painettuna tasainen sininen lasi, ei kirkastu valkoiseksi (päätös 181 täydennys)
+        const sininen = () => page.evaluate(() => [...document.querySelectorAll('.lg-lens *')].some(e => /^rgba\(44, 70, 128, 0\.93/.test(e.style.backgroundColor)));
+        let ok = false; for(let i = 0; i < 15 && !(ok = await sininen()); i++) await page.waitForTimeout(80);
+        if(!ok) fail(name + ': painettu lasi ei ole sininen'); }
       let lb = await lensBox();
       for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
       await page.screenshot({path: page.__shot(name)});

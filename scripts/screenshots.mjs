@@ -3948,6 +3948,8 @@ const STATES = {
     // todellisille pilviaukoille (r.gaps), ei tasavälisiä hilapisteitä
     await page.evaluate(() => { const orig = guideLoadGrids; window.guideLoadGrids = guideLoadGrids = async () => { await new Promise(ok => setTimeout(ok, 1500)); return orig(); }; });
     await page.click('#guideRun'); await page.waitForTimeout(500);
+    // V111: tutka näkyy vasta, kun kartta on rajautunut (24.12.2026)
+    await page.waitForFunction(() => { const el = document.getElementById('guideSweep'); return !!el && el.classList.contains('on') && !map.isMoving(); }, null, {timeout: 5000}).catch(() => {});
     const pre = await page.evaluate(() => { const f = map.getSource('guide-areas') ? map.getSource('guide-areas')._data.features : [];
       const el = document.getElementById('guideSweep'), w = el ? el.firstChild.getBoundingClientRect().width : 0, seg = $('guideStartSeg').getBoundingClientRect().height;
       if(seg > 0 || !$('guideStatus').textContent) return {startShown: seg, status: $('guideStatus').textContent};   // Pekka 18.12.: lähtöpaikka ei saa vilahtaa
@@ -3966,15 +3968,19 @@ const STATES = {
     const pg = await page.evaluate(() => { const e = $('guideProg'), b = $('guideProgBar');
       return {on: V111.on(), shown: !!e && !e.hidden && e.getBoundingClientRect().height > 0, f: b ? b.style.transform : ''}; });
     if(pg.on !== pg.shown || (pg.on && !/scaleX\(0\.[0-9]/.test(pg.f))) fail('edistyspalkki ' + JSON.stringify(pg));
+    // Tutkan koko pikseleinä zoomitasolla 0: sama laskennan aikana (CSS) ja paljastuskierroksella (kartan taso)
+    const cssR = await page.evaluate(() => +(new DOMMatrix(getComputedStyle(document.getElementById('guideSweep')).transform).a * 400 / 2 ** map.getZoom()).toFixed(3));
     await shot('skannaus-laskenta');
     await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 40000});
     await page.waitForTimeout(1300);
     if(await page.evaluate(() => !$('guideProg').hidden)) fail('edistyspalkki jäi näkyviin tuloksen jälkeen');
     const an = await page.evaluate(() => { const f = map.getSource('guide-areas')._data.features;
       return {anim: !!guideAnim, gap: f.filter(x => x.properties.kind === 'gap').length, dot: f.filter(x => x.properties.kind === 'dot').length, sweep: f.filter(x => x.properties.kind === 'sweep').length, edge: f.filter(x => x.properties.kind === 'edge').length, parts: (V111.on() ? GUIDE_RADAR : GUIDE_AREA_ANIM).sweepParts, gaps: guide.res.gaps.length,
-        v111: V111.on(), disc: f.filter(x => x.properties.kind === 'disc').length, ring: f.filter(x => x.properties.kind === 'ring').length, ga: f.filter(x => x.properties.kind === 'gap').map(x => x.properties.a)}; });
+        v111: V111.on(), r: (() => { const d = f.find(x => x.properties.kind === 'disc'); if(!d) return null; const q = d.geometry.coordinates[0].map(p => map.project(p)), k = 2 * 2 ** map.getZoom();
+          return {x: (Math.max(...q.map(p => p.x)) - Math.min(...q.map(p => p.x))) / k, y: (Math.max(...q.map(p => p.y)) - Math.min(...q.map(p => p.y))) / k}; })(), disc: f.filter(x => x.properties.kind === 'disc').length, ring: f.filter(x => x.properties.kind === 'ring').length, ga: f.filter(x => x.properties.kind === 'gap').map(x => x.properties.a)}; });
     // Tutkamainen skannaus (24.12.2026) vain V111:llä: tummennus + renkaat, aukot himmenevät säteen jälkeen
     if(an.disc !== (an.v111 ? 1 : 0) || an.ring !== (an.v111 ? 1 : 0) || (an.v111 && !(Math.max(...an.ga) - Math.min(...an.ga) > 0.05))) fail('tutkaskannaus ' + JSON.stringify(an));
+    if(an.v111 && !(Math.abs(an.r.x / cssR - 1) < 0.01 && Math.abs(an.r.y / cssR - 1) < 0.01)) fail('tutka vaihtaa kokoa ' + JSON.stringify([cssR, an.r]));
     if(!an.anim || !an.gap || an.dot || an.sweep !== an.parts || an.edge !== 1 || !an.gaps) fail('skannaus ' + JSON.stringify(an));
     if(await page.evaluate(() => document.getElementById('guideSweep').classList.contains('on'))) fail('CSS-säde jäi näkyviin tuloksen jälkeen');
     await shot('skannaus');

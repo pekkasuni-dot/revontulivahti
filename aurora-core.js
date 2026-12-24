@@ -2247,6 +2247,13 @@ function guideInRing(x, y, ring){
   return ins;
 }
 function guideInPoly(x, y, poly){ if(!guideInRing(x, y, poly[0])) return false; for(let k = 1; k < poly.length; k++) if(guideInRing(x, y, poly[k])) return false; return true; }
+/* Tutkaympyrän säde (km linnuntietä) valitulla ajoajalla (Pekka 24.12.2026: ympyrä kattoi 6 h:lla koko Suomen). Sama arvio kuin guideIsoReach
+   käyttää yli isokronin (kmh / detour, 6 h = 323 km), joten ympyrä = alue, jolta ehdotuksia haetaan. Enintään tunnin matkoilla isokroni voi
+   ulottua arviota kauemmas -> vähintään kmh kilometriä tuntia kohti. EI crudeKmh (90 km/h suoraan = laskentahilan karkea yläraja). */
+function guideReachKm(driveMin){
+  const h = clamp(+driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]) / 60;
+  return Math.max(h * GUIDE.kmh / GUIDE.detour, Math.min(h, 1) * GUIDE.kmh);
+}
 /* Ajoaika pisteeseen: iso = [{min, polys: [[ulkorengas, reiät...] lon/lat]}] nousevassa järjestyksessä (reitityspalvelun isokronit) tai null.
    Isokronin sisällä aika = pienimmän sisältävän välin yläraja (varovainen). Isokronin ulkopuolella: jos ajoaika on yli isokronin ylärajan,
    linnuntie-ARVIO (vähintään ylärajan verran, est: true); muuten ei ehdi. Ilman isokronia kaikki arviona. Palauttaa {min, est} tai null. */
@@ -3281,7 +3288,7 @@ root.AuroraCore = {
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
-  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
+  GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideReachKm, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
   GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideMedianMaj, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreaPointClouds,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,

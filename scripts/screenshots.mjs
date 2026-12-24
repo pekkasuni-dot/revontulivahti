@@ -2436,6 +2436,12 @@ const STATES = {
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
       const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
       if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
+      if(ic){   // pikavalikon nappi: painettuna sininen lasi, ei kirkastu valkoiseksi (päätös 181 täydennys)
+        const sininen = () => page.evaluate(() => [...document.querySelectorAll('.lg-lens *')].some(e => /^rgba\(44, 70, 128, 0\.78/.test(e.style.backgroundColor)));
+        let ok = false; for(let i = 0; i < 15 && !(ok = await sininen()); i++) await page.waitForTimeout(80);
+        if(!ok) fail(name + ': painettu lasi ei ole sininen');
+        // Napin oma taustasumennus pois painettuna: muuten se sumentaa linssin kuvakkeen
+        if(await page.evaluate(() => [...document.querySelectorAll('.lg-pressed')].some(e => getComputedStyle(e).backdropFilter !== 'none'))) fail(name + ': napin taustasumennus päällä painettuna'); }
       let lb = await lensBox();
       for(let i = 0; i < 8; i++){ await page.waitForTimeout(80); const l2 = await lensBox(); if(JSON.stringify(l2) === JSON.stringify(lb)) break; lb = l2; }   // hidas ohjelmistopiirto: odotetaan kasvun loppuun if(process.env.LG_DBG) console.log(name, await page.evaluate(s => [document.querySelector(s).dataset.lg, document.querySelector(s).outerHTML.slice(0, 200), !!document.querySelector('.lg-lens'), (document.querySelector('.lg-lens') || {}).style?.clipPath, window.__lgErr], sel));
       await page.screenshot({path: page.__shot(name)});
@@ -2703,6 +2709,20 @@ const STATES = {
   },
   // Kaikki kamerat, toistonapin lasi (23.12. Pekka: osassa napeista linssissä siirtynyt neliö): linssi koko näytön
   // kerroksessa ruudukon ulkopuolella, keskellä kolmiota myös vierityksen jälkeen, rajattu vieritysalueeseen.
+  // Kaikki kamerat -ikkunan X painettuna (Pekan kuva 25.12.): ei SVG-taittumasuodinta, joka iPhonella piirtyi siirtyneenä neliönä
+  'lasi-kamera-x': async page => {
+    const fail = m => { throw new Error('lasi-kamera-x: ' + m); };
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    const b = await page.locator('#cameraGridClose').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const L = document.querySelector('#cameraGridClose .lg-lens'); if(!L) return null; const q = L.getBoundingClientRect();
+      return {cx: q.left + q.width / 2, cy: q.top + q.height / 2, svg: [...L.querySelectorAll('*')].filter(e => /url\(/.test(getComputedStyle(e).filter + (getComputedStyle(e).backdropFilter || ''))).length}; });
+    await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
+    await page.mouse.move(x - 150, y + 200); await page.mouse.up(); await page.waitForTimeout(400);
+    if(!r) fail('ei linssiä');
+    if(Math.abs(r.cx - x) > 1 || Math.abs(r.cy - y) > 1) fail('linssi ei napin kohdalla ' + JSON.stringify(r));
+    if(r.svg) fail('SVG-suodin linssissä');
+  },
   'lasi-kamera-play': async page => {
     const fail = m => { throw new Error('lasi-kamera-play: ' + m); };
     await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);

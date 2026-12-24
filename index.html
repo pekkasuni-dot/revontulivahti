@@ -763,8 +763,16 @@
   html.glass [data-lg]:not(.rv-cam-live),html.glass [data-lg]:not(.rv-cam-live)::before,html.glass [data-lg]:not(.rv-cam-live)::after{transition:none !important}
   html.glass .gbtn.gb-press{transform:none;--gb-tint:none;--gb-glint:none}
   html.glass .gbtn-sm.gb-press::before,html.glass .gbtn-sm.gb-press::after,html.glass .gbtn-sm.gb-press svg{transform:none}
-  html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 2px 6px rgba(0,0,0,.3)}
-  html.glass .gbtn-sm::after{inset:2px}
+  html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3)}
+  /* Valoreuna ja X Applen napin mukaan (Pekka 25.12.2026, mitattu kuvakaappauksesta, päätös 181 täydennys 3): valo vain ylä- ja alareunassa,
+     sivuilla ei; reuna aivan napin ulkoreunassa (ennen 1 px sisempänä -> erillinen rengas), ei sisähehkua. X 0,39 x napin leveys (ennen 0,29), viiva 1,9 px.
+     Samat valon arvot linssin lähtöarvona: glass/aurora-glass.src.js restRim. */
+  html.glass{--rest-rim:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.1) 9%,rgba(255,255,255,.05) 16%,transparent 30%,transparent 70%,rgba(255,255,255,.05) 84%,rgba(255,255,255,.12) 91%,rgba(255,255,255,.4))}
+  html.glass .gbtn-sm::after{inset:2px;background:var(--rest-rim)}
+  html.glass :is(.fab,#menuBtn,.menu-opt):not(.on,.active)::before{inset:-1px;background:var(--rest-rim)}
+  html.glass :is(.fab,#menuBtn,.menu-opt):not(.on,.active){box-shadow:var(--gbtn-edge),var(--gbtn-shadow)}
+  html.glass .panel-close.gbtn-sm svg{width:24px;height:24px;stroke-width:.95}
+  html.glass :is(.sc-back,.lm-back) svg{width:26px;height:26px;stroke-width:1.8}
   /* VALOVANNE (24.12.2026, päätös 181, Pekan valinta A): päällä oleva pikanappi lasitilassa. Valo kulkee lasin reunassa, kirkkain
      lasin omien heijastusten kohdalla (ylävasen, alaoikea), ja vuotaa ohuesti napin sisään; kuvake terävänä liukuvärinä #lgOnGrad. Ilman lasia
      .fab.on ennallaan. Painalluksen linssi piirtää saman (aurora-glass.js, onRim). Selkeytys 24.12.2026 (Pekka: "ei niin utuisilta"):
@@ -772,8 +780,11 @@
   html.glass{--on-core:#8FFACC;--on-rim:conic-gradient(from 315deg,#F2FFF9 0,#6FF5BB 40deg,#3DE79A 90deg,#3DE79A 130deg,#BDFFE0 180deg,#6FF5BB 220deg,#3DE79A 270deg,#6FF5BB 325deg,#F2FFF9 360deg);
     --on-inner:inset 0 0 3px rgba(61,242,160,.55),inset 0 0 7px rgba(61,242,160,.2);
     --on-ico:none}
+  /* Lepotilan lasi (Pekka 24.12.2026, päätös 181 täydennys 2): kartta kuultaa napin läpi, sävy peittää 80 %. Kartan ruskea viilennetään
+     (saturate), ettei nappi harmaannu. Sama sävy on linssin lähtöarvo (glass/aurora-glass.src.js, fab). */
+  html.glass :is(.fab,#menuBtn,.menu-opt){--gbtn-fill-map:rgba(15,30,70,.8);-webkit-backdrop-filter:blur(1.5px) saturate(.4);backdrop-filter:blur(1.5px) saturate(.4)}
   html.glass :is(.fab.on,.menu-opt.active){border:1px solid transparent;color:var(--on-core);
-    background:radial-gradient(circle,var(--gbtn-fill-map) 58%,#153240 82%,#195246 100%) border-box;
+    background:radial-gradient(circle,var(--gbtn-fill-map) 58%,rgba(21,50,64,.8) 82%,rgba(25,82,70,.8) 100%) border-box;
     box-shadow:0 0 0 .75px rgba(0,0,0,.55),0 3px 8px rgba(0,0,0,.3)}
   html.glass :is(.fab.on,.menu-opt.active)::before{inset:-1px;padding:0;background:var(--on-rim);
     -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px));-webkit-mask-composite:source-over;
@@ -783,7 +794,7 @@
   html.glass :is(:is(.fab.on,.menu-opt.active) > svg,.lg-ico-on svg):not(.gd-radar){stroke:url(#lgOnGrad) #8FFACC}
   html.glass .lg-ico-on svg{filter:drop-shadow(0 0 1px rgba(4,60,40,.95)) drop-shadow(0 0 2px rgba(4,60,40,.6))}   /* linssin alla vaalea kartta -> tumma reuna hehkun tilalle */
   html.glass :is(.fab.on,.lg-ico-on) .lc-dot{fill:url(#lgOnGrad) #8FFACC}
-  html.glass .lg-pressed{background:none !important;border-color:transparent !important;box-shadow:none !important}
+  html.glass .lg-pressed{-webkit-backdrop-filter:none !important;backdrop-filter:none !important;background:none !important;border-color:transparent !important;box-shadow:none !important}
   html.glass .lg-pressed::before,html.glass .lg-pressed::after{opacity:0}
   html.glass .lg-pressed > svg{position:relative;z-index:1}
   html.glass :is(#guideRun,#guidePickOk,.gd-navb).gb-press,html.glass :is(#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow,#introSheetSkip,#introSkip,.ps-retry):active{transform:none !important}   /* lasikapseli kasvaa linssinä (aurora-glass.js), ei CSS-skaalaa */
@@ -2912,7 +2923,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.677';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.683';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

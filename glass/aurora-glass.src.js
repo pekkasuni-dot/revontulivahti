@@ -35,6 +35,15 @@ function rimCss(k, pri) {
     `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)`;
 }
 
+// Lepotilan valoreuna (Applen nappi, Pekka 25.12.): valo vain ylhäällä ja alhaalla. Samat arvot kuin index.html --rest-rim;
+// painettaessa voimistuu, jotta reuna ei hyppää painalluksen alussa eikä lopussa.
+function restRim(k) {
+  const f = 1 + 0.9 * Math.max(0, k), a = (v) => `rgba(255,255,255,${Math.min(1, v * f).toFixed(3)})`;
+  return "position:absolute;pointer-events:none;padding:1px;box-sizing:border-box;" +
+    `background:linear-gradient(180deg,${a(0.32)},${a(0.1)} 9%,${a(0.05)} 16%,transparent 30%,transparent 70%,${a(0.05)} 84%,${a(0.12)} 91%,${a(0.4)});` +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)";
+}
+
 // segmentin linssin reuna: vasen-oikea symmetrinen, kirkkain ylhäällä, hieman himmeämpi alhaalla, kyljet himmeät
 function segRimCss(k) {
   const hi = (0.6 + 0.25 * k).toFixed(2), lo = (0.16).toFixed(2), bo = (Number(hi) * 0.75).toFixed(2);
@@ -166,7 +175,9 @@ function lens(el, kind, W0, H0, opts) {
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     if (opts.append) el.append(c); else el.prepend(c);
   }
-  const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
+  // X, takaisin ja järjestysnappi ilman taittumasuodinta: tausta on tasavärinen, joten taittuma ei näy, mutta iPhonella SVG-suodin
+  // piirtyi Kaikki kamerat -ikkunassa siirtyneenä neliönä (Pekan kuva 25.12.). Reuna tulee restRimistä.
+  const engine = kind === "x" ? { setPosition() {}, setOptions() {}, destroy() {} } : new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: Math.round(W0 * GX), height: Math.round(H0 * GY), edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
   let lastSt = -1;
@@ -174,19 +185,22 @@ function lens(el, kind, W0, H0, opts) {
   const RAD = (h) => opts.r ? Math.min(h / 2, opts.r * h / H0) : h / 2;
   let gx = 0.5, gy = 0.35;
   if (opts.r) engine.setOptions({ radius: RAD(H0 * GY) });
+  // Pikavalikon nappi (Pekka 24.12., Applen napin mukaan): levossa tummansininen lasi (80 %, sama kuin index.html html.glass .fab),
+  // painettuna kirkkaampi sininen (78 %), jonka läpi kartta näkyy terävänä; ei valopilkkua. Muut lasinapit kirkastuvat kuten ennen.
+  const fab = kind === "fab";
   const set = (k) => {
     const kp = Math.max(0, k);
-    src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
+    src.style.filter = kind === "pri" ? "" : `blur(${fab ? Math.max(0.5, 1.5 - kp).toFixed(2) : opts.map || opts.img ? FROST : 0}px) brightness(${(fab ? 1 + 0.15 * kp : 1.15 + 1.5 * kp).toFixed(3)}) saturate(${(fab ? 0.4 + 0.2 * kp : opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
     const w = W0 * (1 + (GX - 1) * k), h = H0 * (1 + (GY - 1) * k), lx = (CW - w) / 2, ly = (CH - h) / 2;
     c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
-    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : kind === "fab" ? `rgba(16,28,54,${(0.56 - 0.45 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
+    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : fab ? `rgba(${Math.round(15 + 29 * kp)},${Math.round(30 + 40 * kp)},${Math.round(70 + 58 * kp)},${(0.8 - 0.02 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
     const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     const onMask = "radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px))";
-    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : rimCss(k, kind === "pri") + ";" + box;
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : (fab || kind === "x" ? restRim(k) : rimCss(k, kind === "pri")) + ";" + box;
     if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
-    glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
+    glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${((fab ? 0.06 : 0.35) * kp).toFixed(3)}),transparent ${fab ? 100 : 60}%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
     // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi
     // valinnan. Kartta rakennetaan nyt KERRAN täyteen kokoon (alla), ruudulla muuttuu vain voimakkuus (nopea polku).

@@ -175,7 +175,9 @@ function lens(el, kind, W0, H0, opts) {
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     if (opts.append) el.append(c); else el.prepend(c);
   }
-  const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
+  // X, takaisin ja järjestysnappi ilman taittumasuodinta: tausta on tasavärinen, joten taittuma ei näy, mutta iPhonella SVG-suodin
+  // piirtyi Kaikki kamerat -ikkunassa siirtyneenä neliönä (Pekan kuva 25.12.). Reuna tulee restRimistä.
+  const engine = kind === "x" ? { setPosition() {}, setOptions() {}, destroy() {} } : new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: Math.round(W0 * GX), height: Math.round(H0 * GY), edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
   let lastSt = -1;

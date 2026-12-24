@@ -2912,7 +2912,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.676';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.677';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14025,7 +14025,7 @@ function hapticAndroidResolve(){
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guidePickOk, html.v11 .gd-navb'});   // Analysoi EI tässä: oma isku guideRunissa (Pekka 24.12.2026: tuplaisku pois)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
+SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 .gd-navb'});   // Analysoi ja Vahvista lähtöpaikka EIVÄT tässä: oma isku guideRunissa ja guidePickOkissa (Pekka 24.12.2026: tuplaisku pois)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
    kiillon), EI :active eikä hoveria. Kosketuskiilto seuraa sormea (--gx/--gy). Haptiikka ennallaan click-käsittelijässä.
@@ -17004,7 +17004,7 @@ function closeIntroSheet(){
 const introSkipSheet = () => { closeIntroSheet(); introMarkSeen(); };
 $('introSheetShow').addEventListener('click', () => { haptic.selection(); introStart(); });
 $('introSheetSkip').addEventListener('click', introSkipSheet);
-$('introSheetClose').addEventListener('click', () => { haptic.impact(); introSkipSheet(); });
+$('introSheetClose').addEventListener('click', introSkipSheet);   // isku tulee installHapticsista (.gbtn-sm)
 // 1.1.1 (päätös 184): Asetuksista koko opastus alusta eli ensin tervetuloikkuna.
 $('introNavRow').addEventListener('click', () => { if(!V111.on()) return introStart(); closeMenu(); openIntroSheet(); });
 // Käynnistyksessä: kun kartta on piirtynyt ja OSM-maininta poistunut. Ei, jos jokin muu ikkuna on jo auki

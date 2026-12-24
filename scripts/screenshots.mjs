@@ -2388,6 +2388,41 @@ const STATES = {
     const o = await look('#cloudsBtn'); if(o.border !== '2px' || o.filter || /url/.test(o.stroke)) fail('vanha rengas muuttui ' + JSON.stringify(o));
     await page.screenshot({path: page.__shot('ilman-lasia')});
   },
+  // Yksi napautus = yksi haptinen isku (Pekka 24.12.2026): lasin linssi ja sovelluksen oma käsittelijä antoivat kumpikin iskun.
+  'haptiikka-yksi': async page => {
+    const fail = m => { throw new Error('haptiikka-yksi: ' + m); }, bad = [], ok = [];
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass') && map && map.loaded() && typeof places !== 'undefined' && !places.loading, null, {timeout: 20000});
+    await page.evaluate(() => { window.__h = []; const c = haptic.call.bind(haptic);
+      haptic.call = (f, a) => { if(f !== 'selectionStart' && f !== 'selectionEnd') window.__h.push(f + (a && a.style ? ':' + a.style : '')); return c(f, a); }; });
+    const cdp = await page.context().newCDPSession(page);
+    const tap = async (sel, name, want = 1) => {
+      const b = await page.evaluate(q => { const e = [...document.querySelectorAll(q)].find(x => x.offsetParent); if(!e) return null; e.scrollIntoView({block: 'center'});
+        const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel);
+      if(!b) return fail(name + ' ei näkyvissä');
+      await page.waitForTimeout(150); await page.evaluate(() => { window.__h.length = 0; });
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: b[0], y: b[1]}]}); await page.waitForTimeout(90);
+      await cdp.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(1300);
+      const h = await page.evaluate(() => window.__h.join()), n = h ? h.split(',').length : 0;
+      (n === want ? ok : bad).push(name + ' ' + (h || '-'));
+    };
+    await page.evaluate(() => { setProTestMode('guide'); state.ownLoc = {lat: 65.0, lon: 25.5}; drawOwnMarker(); setPoint(66.5, 25.7); setInfoOpen(true); }); await page.waitForTimeout(700);
+    await tap('#locOwnBtn', 'info oma sijainti'); await tap('#locPointBtn', 'info valittu piste');
+    await tap('#tabBtnNight', 'välilehti');
+    await tap('#infoClose', 'info X');
+    await page.evaluate(() => { guideOpen(); }); await page.waitForTimeout(800);
+    await tap('#guideNightSeg button[aria-checked="false"]', 'guide yö');
+    await tap('#guideStartSeg button[aria-checked="false"]', 'guide valitse kartalta');
+    await tap('#guidePickOk', 'vahvista lähtöpaikka');
+    await page.evaluate(() => { guideCloseSheet(); openMenu('layerMenu'); setLmView('settingsPanel'); }); await page.waitForTimeout(800);
+    await tap('#clockSeg button[aria-checked="false"]', 'kellonaika');
+    await page.evaluate(() => setLmView('lmMain')); await page.waitForTimeout(400);
+    await tap('#lmMain [role="switch"]', 'kytkin');
+    await tap('#lmClose', 'tasovalikko X');
+    await page.evaluate(() => openIntroSheet()); await page.waitForTimeout(700);
+    await tap('#introSheetClose', 'opastus X');
+    console.log('haptiikka-yksi: ok ' + ok.join(' | '));
+    if(bad.length) fail('väärä määrä: ' + bad.join(' | '));
+  },
   lasinapit: async page => {
     const fail = m => { throw new Error('lasinapit: ' + m); };
     page.setDefaultTimeout(8000);
@@ -5758,7 +5793,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -5980,7 +6015,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'valovanne' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });
@@ -6203,7 +6238,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'nakyvyys', 'ikkunat-111', 'aikajana-lasi'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

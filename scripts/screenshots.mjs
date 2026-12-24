@@ -4067,12 +4067,15 @@ const STATES = {
       setPoint(c.lat, c.lng); r.zFlag = z(state.marker && state.marker.getElement()); clearPoint(); return r; });
     console.log('yksi lippu', JSON.stringify(one));
     if(!one.had || !one.ok || one.marker || !one.pt || !(one.zPt > one.mk) || !(one.zFlag > one.mk)) fail('yksi lippu ' + JSON.stringify(one));
-    // Pekka 23.12.2026: yövalinta Tänä yönä | Huomisyönä, päivä näkyy valinnoissa ja huomisyön aikaikkunassa
-    const ny = await page.evaluate(() => { const seg = $('guideNightSeg'), bs = [...seg.querySelectorAll('button')], v0 = $('guideWinVal').textContent;
-      bs[1].click(); const r = {n: bs.length, day: guide.o.day, checked: bs[1].getAttribute('aria-checked'), v0, v1: $('guideWinVal').textContent, lab: bs.map(b => b.textContent)};
-      [...seg.querySelectorAll('button')][0].click(); r.back = guide.o.day; return r; });
+    // Päätös 183 (24.12.2026): yövalinnassa viikonpäiväpari, joka ei muutu ikkunaa siirrettäessä; ikkunan rivillä viikonpäivä + aika, ei päivämäärää
+    const ny = await page.evaluate(() => { const seg = $('guideNightSeg'), bs = [...seg.querySelectorAll('button')], w = guide.o.window, W = [[17, 29], [24, 29], [22, 26], [17, 22]];
+      const vals = d => { guide.o.day = d; return W.map(x => { guideWinSync(x); return {v: $('guideWinVal').textContent, lab: bs.map(b => b.querySelector('.gd-night-d').textContent)}; }); };
+      const r = {n: bs.length}; bs[1].click(); r.day = guide.o.day; r.checked = bs[1].getAttribute('aria-checked'); r.tom = vals(1);
+      guide.o.day = 1; guideWinSync(w); bs[0].click(); r.back = guide.o.day; r.head = $('guideReport') ? $('guideReport').textContent.slice(0, 120) : ''; return r; });
     console.log('yövalinta', JSON.stringify(ny));
-    if(ny.n !== 2 || ny.day !== 1 || ny.checked !== 'true' || ny.back !== 0 || ny.v1 === ny.v0 || !ny.v1.endsWith(ny.v0) || !ny.lab.every(x => /\d/.test(x)) || ny.lab[0].slice(-7) === ny.lab[1].slice(-7)) fail('yövalinta ' + JSON.stringify(ny));
+    const nyL = ny.tom.map(x => x.lab.join('|')), nyD = ny.tom[0].lab[1].split('–');
+    if(ny.n !== 2 || ny.day !== 1 || ny.checked !== 'true' || ny.back !== 0 || new Set(ny.tom.map(x => x.lab[1])).size !== 1 || nyL.some(x => /\d/.test(x)) || ny.tom[0].lab[0] === ny.tom[0].lab[1]
+      || nyD.length !== 2 || !ny.tom[1].v.startsWith(nyD[1] + ' ') || ny.tom[1].v.includes(' – ') || !ny.tom[2].v.startsWith(nyD[0] + ' ') || !ny.tom[2].v.includes(' – ' + nyD[1] + ' ')) fail('yövalinta ' + JSON.stringify(ny));
     // 18.12.2026 (Pekka): taulukko ei saa liikkua sivuttain eikä teksti mennä kortin yli (myös englanniksi pitkät otsikot)
     const ov = await page.evaluate(() => { const b = $('guideBody'), d = document.querySelector('#guideReport .gd-det:not([hidden])'), it = d.closest('.gd-item').getBoundingClientRect();
       const out = [...d.querySelectorAll('th, td, .gd-msub, .gd-navb')].filter(x => { const q = x.getBoundingClientRect(); return q.width && (q.left < it.left - 1 || q.right > it.right + 1); }).map(x => x.textContent.slice(0, 30));
@@ -4265,13 +4268,22 @@ const STATES = {
     await page.evaluate(() => { const a = $('guideWinA'); a.value = 26; a.dispatchEvent(new Event('input', {bubbles: true})); a.dispatchEvent(new Event('change', {bubbles: true})); });
     const wr2 = await page.evaluate(() => guide.o.window.join());
     console.log('    guide aikaikkuna: ' + JSON.stringify({wr0, wr1, wr2}));
-    if(wr0.val !== '17.00–05.00' || wr0.o !== '17,29') fail('aikaikkunan oletus ' + JSON.stringify(wr0));
-    if(wr1.o !== '20,23' || wr1.val !== '20.00–23.00' || wr1.saved !== '20,23' || wr1.hap < 6) fail('aikaikkunan veto ' + JSON.stringify(wr1));
+    if(!/^\S+ 17\.00 – \S+ 05\.00$/.test(wr0.val) || wr0.o !== '17,29') fail('aikaikkunan oletus ' + JSON.stringify(wr0));
+    if(wr1.o !== '20,23' || !/^\S+ 20\.00–23\.00$/.test(wr1.val) || wr1.saved !== '20,23' || wr1.hap < 6) fail('aikaikkunan veto ' + JSON.stringify(wr1));
     if(wr2 !== '22,23') fail('alku ohitti lopun ' + wr2);
     // Keskiyön ylitys: 22–02 näkyy tekstinä oikein ja tallentuu muodossa [22, 26].
     const wr3 = await page.evaluate(() => { const b = $('guideWinB'); b.value = 26; b.dispatchEvent(new Event('input', {bubbles: true})); b.dispatchEvent(new Event('change', {bubbles: true}));
       return {o: guide.o.window.join(), val: $('guideWinVal').textContent, max: $('guideWinB').getAttribute('aria-valuetext')}; });
-    if(wr3.o !== '22,26' || wr3.val !== '22.00–02.00') fail('keskiyön ylitys ' + JSON.stringify(wr3));
+    if(wr3.o !== '22,26' || !/^\S+ 22\.00 – \S+ 02\.00$/.test(wr3.val)) fail('keskiyön ylitys ' + JSON.stringify(wr3));
+    // Päätös 183: yöparit ja pisin aikaikkunan teksti yhdellä rivillä kaikilla kielillä, myös 12 h kellolla
+    const nfit = await page.evaluate(async () => { const L = LANG, c = UNITS.clock, out = [];
+      for(const l of ['fi', 'en', 'zh-Hans', 'es', 'fr']) for(const k of ['24', '12']){ setUnit('clock', k); await setLanguage(l); guideWinSync([22, 29]);
+        const v = $('guideWinVal'), h = v.parentElement, lab = $('guideWinLabel'), R = document.createRange();
+        const one = e => { R.selectNodeContents(e); const q = [...R.getClientRects()].filter(x => x.width); return Math.max(...q.map(x => x.bottom)) - Math.min(...q.map(x => x.top)) < 30; };
+        const bad = [...$('guideNightSeg').querySelectorAll('button')].filter(b => { R.selectNodeContents(b); const t = R.getBoundingClientRect(), q = b.getBoundingClientRect(); return !one(b) || t.left < q.left + 2 || t.right > q.right - 2; }).map(b => b.textContent);
+        if(bad.length || !one(lab) || h.scrollWidth > h.clientWidth + 1) out.push({l, k, bad, val: v.textContent, lab: one(lab), sw: h.scrollWidth, cw: h.clientWidth}); }
+      setUnit('clock', c); await setLanguage(L); guideWinSync(); return out; });
+    if(nfit.length) fail('yöparit eivät mahdu ' + JSON.stringify(nfit));
     await shot('aikaikkuna');
     await page.evaluate(() => { guideSet('window', AuroraCore.GUIDE.windowRange.def.slice()); window.__hap.length = 0; });
     await page.click('#guideRun');

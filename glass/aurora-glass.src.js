@@ -425,7 +425,8 @@ function bindSeg(seg) {
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       if (!moved && ev.type === "pointerup") { const b = at(ev.clientX); if (b && b !== target) { target = b; haptic(); } }
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta); selaimen oma click estetään.
-      if (ev.type === "pointerup") { blockClick(seg); if (target && target !== sel) target.click(); }
+      if (ev.type === "pointerup") { blockClick(seg); // data-again: jo valitun napautus on oma toimintonsa (Pilvianalyysin "Valitse kartalta" = uusi piste; Pekka 24.12.: ei tapahtunut mitään)
+        if (target && (target !== sel || (!moved && sel.dataset.again))) target.click(); }
       held = false; settle();
     };
     addEventListener("pointermove", mv, true); addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);

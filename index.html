@@ -2907,7 +2907,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.671';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.672';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11018,9 +11018,7 @@ try{
     const W = {evening: [17, 24], night: [24, 29], dark: AuroraCore.GUIDE.windowRange.def};
     if(AuroraCore.guideWindowRange(g.window) && Array.isArray(g.window)) guide.o.window = g.window.slice();
     else if(W[g.window]) guide.o.window = W[g.window].slice();
-    const s = g.start;
-    if(s && s.kind === 'point' && Number.isFinite(s.lat) && Number.isFinite(s.lon)) guide.o.start = {kind: 'point', lat: s.lat, lon: s.lon, name: typeof s.name === 'string' ? s.name : null};
-    // Tallennettu oma paikka lähtöpaikkana poistettu 15.12.2026 (Pekka): vanha valinta 'place' -> oma sijainti.
+    // Lähtöpaikkaa ei muisteta (Pekka 24.12.2026): työkalu avautuu aina omaan sijaintiin (guideOpen).
   }
 }catch(e){}
 function guideSave(){ try{ localStorage.setItem(GUIDE_KEY, JSON.stringify(guide.o)); }catch(e){} }
@@ -11238,12 +11236,12 @@ function guideOpen(){
   el.classList.add('open'); el.setAttribute('aria-hidden', 'false');
   $('guideBtn').classList.add('on'); $('guideBtn').setAttribute('aria-expanded', 'true');
   guideBindMap();
-  if(guide.o.start.kind === 'own' && !state.ownLoc) requestOwnLocation({});
   // 14.12.2026 (Pekka): viimeisin analyysi säilyy puhelimessa (myös sovelluksen sulkemisen yli) seuraavaan puoleenpäivään asti.
   if(guide.res && (guide.res.mode === 'areas') !== guideAreasOn()) guide.res = null;   // päätös 165: tila vaihtui Kehittäjä-näkymässä
   if(!guide.res && !guideAreasOn()) guideRestore();
   const has = !!(guide.res && Date.now() < guideUntil(guide.resAt));
-  if(!has){ guide.res = null; guideStoreClear(); }
+  if(!has){ guide.res = null; guideStoreClear(); guide.o.start = {kind: 'own'}; }   // oletus oma sijainti (Pekka 24.12.2026); voimassa olevan tuloksen lähtöpaikka säilyy
+  if(guide.o.start.kind === 'own' && !state.ownLoc) requestOwnLocation({});
   guideSetMode(has ? 'results' : 'form');
   guideRender();
   if(has){ guideMarkersDraw(); guideSelect(guide.sel, {map: false}); guideFit(); }
@@ -11274,6 +11272,7 @@ function guideRender(){
   for(const k of ['own', 'map']){   // oma renderöinti: "Valitse kartalta" toimii myös jo valittuna (uusi piste)
     const b = document.createElement('button');
     b.type = 'button'; b.setAttribute('role', 'radio'); b.textContent = t('guide.startSeg.' + k); b.setAttribute('aria-checked', String(k === cur));
+    if(k === 'map') b.dataset.again = '1';   // lasisegmentti (aurora-glass.js) välittää myös valitun napautuksen
     b.addEventListener('click', () => guideStartPick(k));
     seg.appendChild(b);
   }

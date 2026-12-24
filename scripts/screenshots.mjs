@@ -4253,6 +4253,14 @@ const STATES = {
     await page.click('#guidePickOk'); await page.waitForTimeout(400);
     const picked = await page.evaluate(() => ({mode: guide.mode, s: guide.o.start, txt: $('guideStart').textContent}));
     if(picked.mode !== 'form' || picked.s.kind !== 'point' || Math.abs(picked.s.lat - tapped.ll.lat) > 1e-4 || !picked.txt.startsWith('Valittu piste')) fail('vahvistus ' + JSON.stringify(picked));
+    // Pekka 24.12.2026: valitun "Valitse kartalta" napautus avaa kohdistuksen uudelleen (myös lasinapeilla), ja uudelleen avattu työkalu alkaa omasta sijainnista
+    await page.click('#guideStartSeg button:nth-of-type(2)'); await page.waitForTimeout(900);
+    const again = await page.evaluate(() => { const m = guide.mode, ll = guide.pickLL; guidePickOk(); return {m, same: !!ll && Math.abs(ll.lat - guide.o.start.lat) < 1e-4, glass: document.documentElement.classList.contains('glass')}; });
+    await page.evaluate(() => { guideCloseSheet(); guideOpen(); }); await page.waitForTimeout(400);
+    const reop = await page.evaluate(() => ({mode: guide.mode, s: guide.o.start.kind, txt: $('guideStart').textContent}));
+    console.log('    guide lähtöpaikka uudelleen: ' + JSON.stringify({again, reop}));
+    if(again.m !== 'pick' || !again.same || reop.mode !== 'form' || reop.s !== 'own' || reop.txt !== 'Oma sijainti') fail('lähtöpaikka uudelleen ' + JSON.stringify({again, reop}));
+    await page.evaluate(() => { guide.o.start = {kind: 'point', lat: 67, lon: 25, name: null}; guideRender(); }); await page.waitForTimeout(200);
     // 3) 15.12.2026 (Pekka): ei "Oma paikka" -valintaa; valittu pilleri liukuu (.seg-ind) uuteen valintaan.
     const seg0 = await page.evaluate(() => ({n: $('guideStartSeg').querySelectorAll('button').length, pl: !!$('guideStartPlaces')}));
     if(seg0.n !== 2 || seg0.pl) fail('lähtöpaikan valinnat ' + JSON.stringify(seg0));

@@ -2574,6 +2574,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     }
     return n;
   };
+  let onlyWater = false;   // leveydeltään kelpaava alue karsiutui, koska siinä ei ole maata
   // Alueet ruudukosta w jaksolle S (1 = kelpaa, 0 = ei, -1 = ei ehdi tai komponentin ulkopuolella).
   const areasFrom = (w, S, bs) => {
     const areas = [];
@@ -2590,7 +2591,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       if(Math.max(...dep.values()) < A.minWidthKm / 2) continue;
       // Maalla (Pekka 15.12.2026): reitin kohde vain maalla olevista solmuista; alue ilman maata pois (src.land puuttuu -> ei tarkistusta)
       const at = src.land ? pc.filter(isLand) : pc;
-      if(!at.length) continue;
+      if(!at.length){ onlyWater = true; continue; }
       let dMin = Infinity, dEst = false;
       for(const idx of at) if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; }
       const cand = at.map(idx => ({idx, d: dep.get(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
@@ -2747,9 +2748,19 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     if(gaps.length >= A.gapMax) break;
     gaps.push(comp.map(r => { const g = guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; }); g.push(g[0]); return g; }));
   }
+  /* Miksi yhtään aluetta ei ehdoteta (24.12.2026, Pekka): lähimpänä onnistumista ollut syy. water = riittävän leveä alue vain veden päällä,
+     moving = aukko on riittävän leveä vain eri aikoina laskettuna yhteen (eri kohdat alittavat rajan eri jaksoilla), small = kaikki aukot
+     alle minWidthKm leveitä, none = raja ei alitu missään ajoajan sisällä. Sovellus lisää syyn road, kun reitti karsi kaikki alueet. */
+  let why = null;
+  if(!areas.length){
+    let ones = false, wide = false;
+    const vd = guideEdt(v, N, N);
+    for(let q = 0; q < N * N; q++) if(v[q] === 1){ ones = true; if((vd[q] - 0.5) * cell >= A.minWidthKm / 2){ wide = true; break; } }
+    why = onlyWater ? 'water' : wide ? 'moving' : ones ? 'small' : 'none';
+  }
   // Pisteen pilvisyys tunneittain lippuun (Pekka 22.12.2026): mallien mediaani hilassa, tunnit ikkunan alusta (guideAreaPointClouds)
   const grid = {N, half, cell, lat0: origin.lat, lon0: origin.lon, kmLat, kmLon, T, t0, hours: [...win.hours, win.extra].map(t => t.getTime()), med};
-  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, grid, ...guideAreaDots(v, N, half, cell, toLL)};
+  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, why, grid, ...guideAreaDots(v, N, half, cell, toLL)};
 }
 
 /* ══════════════════════════════════════════════════════════════

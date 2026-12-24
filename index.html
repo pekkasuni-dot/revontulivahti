@@ -894,6 +894,11 @@
   #guidePick p{margin:0 0 10px;font-size:13.5px;line-height:1.4}
   #guidePick .gd-run{margin-top:0}
   .gd-none{margin:6px 0 2px;font-size:16px;font-weight:600}
+  .gd-why,.gd-why2{margin:4px 0 0;font-size:14px;line-height:1.45;color:var(--dim)}   /* tulos ilman alueita (24.12.2026) */
+  .gd-why b{color:var(--info);font-weight:600}
+  .gd-why2 b{color:var(--ink);font-weight:600}
+  .gd-why2:not(.gd-tips) b{white-space:nowrap}   /* "1 h" ei katkea */
+  .gd-tips{margin-top:10px}
   .gd-note{margin:8px 0;font-size:12px;line-height:1.4;color:var(--dim)}
   .gd-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 2px;font-size:14px}
   #guideOrderSeg button{min-height:44px;min-width:64px}
@@ -2907,7 +2912,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.672';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.673';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11199,6 +11204,10 @@ function guideStartText(o){
 /* ── Paneeli: korkeus, pysähdyskohdat, tilat ── */
 function guideSnapPx(snap){
   const max = sheetMaxH(), h = window.innerHeight;
+  if(snap === 'half' && guide.mode === 'results' && guideNoneOn(guide.res)){   // ei alueita: koko teksti näkyviin, ei tyhjää (Pekka 24.12.2026)
+    const b = $('guideBody'), cs = getComputedStyle(b), rep = $('guideReport');
+    if(rep.offsetHeight) return Math.min(max, Math.ceil(b.offsetTop + rep.offsetTop + rep.offsetHeight + (parseFloat(cs.paddingBottom) || 0) + 12));
+  }
   return snap === 'full' ? max : Math.min(max, snap === 'half' ? Math.round(h * GUIDE_UI.half) : Math.max(GUIDE_UI.smallMin, Math.round(h * GUIDE_UI.small)));
 }
 function guideApplyHeight(px){
@@ -11959,7 +11968,7 @@ function renderGuideReport(){
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));
   $('guideHeadline').innerHTML = hl.map(x => '<span>' + x + '</span>').join(' · ');   // osat eivät katkea keskeltä   // kiinteä ylärivi #guideTop (14.12.2026)
   $('guideTop').hidden = guide.mode !== 'results';
-  if(r.mode === 'areas'){ box.innerHTML = guideAreasHTML(r); guideATabsSync(); return; }   // päätös 165
+  if(r.mode === 'areas'){ box.innerHTML = guideAreasHTML(r); guideATabsSync(); if(guideNoneOn(r) && guide.mode === 'results' && guide.snap === 'half' && !guideAnim) guideSetSnap('half'); return; }   // päätös 165
   if(guide.preErr && guide.o.places !== 'own') h += '<p class="gd-note" style="color:var(--danger)">' + escHtml(t('guide.dataErr')) + '</p>';
   const pl = r.plan;
   if(pl && pl.none) h += '<p class="gd-none">' + escHtml(t('guide.noGap', {p: guideCloudPct()})) + '</p>';   // päätös 163: ei paikkoja, kun mikään suunta ei saa aukkoa
@@ -12210,7 +12219,9 @@ async function guideAreasRouteTimes(r){
   };
   await Promise.all([work(), work()]);   // kaksi kerrallaan (reitityspalvelun minuuttikiintiö)
   const dm = a => a.route && a.route.min != null ? a.route.min : a.driveMin;
+  const had = r.areas.length;
   r.areas = r.areas.filter(a => !a.noRoute && !(a.route && a.route.min != null && a.route.min > r.limit));
+  if(had && !r.areas.length) r.why = 'road';   // alueita löytyi, mutta tietä pitkin ei ehdi tai pääse
   r.areas.sort((a, b) => b.here - a.here || dm(a) - dm(b) || b.km2 - a.km2);
   r.est = r.areas.some(a => !a.here && !(a.route && a.route.min != null));
   // Hyvä aika -ytimen reitti samalla kertaa (Pekka 22.12.2026): välilehden vaihto ei hae mitään.
@@ -12236,11 +12247,29 @@ function guideAreaModels(r){
   const m = V111.on() ? Math.min(r.models, ...r.areas.map(a => a.nMin)) : r.models;
   return m < r.models ? m + '–' + r.models : r.models;
 }
+/* Tulos ilman alueita (Pekka 24.12.2026, mallikuva ei-ehdotuksia-mallikuva.png, V111): lyhyt otsikko, syy (r.why, AuroraCore.guideAreasAnalyze),
+   käyttäjän omat hakuehdot ja mitä kannattaa kokeilla. Teksteissä **…** = korostus: syy --info, muut valkoisella. Paneeli mitoitetaan
+   sisällön mukaan (guideSnapPx). */
+function guideNoneOn(r){ return V111.on() && !!r && r.kind === 'ok' && r.mode === 'areas' && !r.short && !r.areas.length && !!r.why; }
+function guideNoneHTML(r, w){
+  const G = AuroraCore.GUIDE, em = s => escHtml(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  const tips = [];
+  if(r.cloudMax < G.cloud.userPct[1]) tips.push(t('guide.area.tip.cloud'));
+  if(r.limit < G.driveMin[1]) tips.push(t('guide.area.tip.drive'));
+  tips.push(t('guide.area.tip.night'));
+  const b = tips.map(x => '**' + x + '**');
+  let list = b.join(', ');
+  try{ list = new Intl.ListFormat(langLocale(), {type: 'disjunction'}).format(b); }catch(e){}   // "a, b tai c"
+  return '<p class="gd-none">' + escHtml(t('guide.area.none.title')) + '</p>'
+    + '<p class="gd-why">' + em(t('guide.area.why.' + r.why, {d: fmtDist(AuroraCore.GUIDE_AREA.minWidthKm)})) + '</p>'
+    + '<p class="gd-why2">' + em(t('guide.area.none.terms', {p: r.cloudMax, w, d: guideDur(r.limit)})) + '</p>'
+    + '<p class="gd-why2 gd-tips">' + em(t('guide.area.none.try', {x: list})) + '</p>';
+}
 function guideAreasHTML(r){
   const w = guideDur(r.watch);
   if(r.short) return '<p class="gd-none">' + escHtml(t('guide.area.short', {w})) + '</p>';
   let h = '';
-  if(!r.areas.length) h += '<p class="gd-none">' + escHtml(t('guide.area.none', {p: r.cloudMax, w})) + '</p>';
+  if(!r.areas.length) h += guideNoneOn(r) ? guideNoneHTML(r, w) : '<p class="gd-none">' + escHtml(t('guide.area.none', {p: r.cloudMax, w})) + '</p>';
   else{
     h += '<div class="gd-dir"><h4>' + escHtml(t('guide.area.title')) + '</h4><span></span></div>'
       + '<p class="gd-note" style="margin-top:0">' + escHtml(t('guide.area.sub', {p: r.cloudMax, w})) + '</p>';

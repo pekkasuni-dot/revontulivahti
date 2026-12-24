@@ -3978,17 +3978,14 @@ const STATES = {
     const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity, h: m.offsetHeight}; });
     console.log('  avaus jälkeen:', JSON.stringify(o), 'korkeus ennen', h0, o.open && o.vis === 'visible' && o.op === '1' && o.h === h0 ? 'OK' : 'VIRHE');
   },
-  // Lasi-aikajana (päätös 182, 24.12.2026): valikko logon alla, rullaus valitsee tunnin, muut elementit eivät liiku, paluu alkuperäiseen.
+  // Lasi-aikajana (päätös 182, 24.12.2026): 1.1.1:n ainoa aikajana, rullaus valitsee tunnin, muut elementit eivät liiku.
   'aikajana-lasi': async page => {
     const fail = m => { throw new Error('aikajana-lasi: ' + m); };
     const shot = async n => { await page.screenshot({path: page.__shot ? page.__shot(n) : undefined}).catch(() => {}); };
     const ev = (f, a) => page.evaluate(f, a);
     await ev(() => { if(!state.cloudsOn) toggleClouds(); });
     await page.waitForTimeout(1500);
-    const menu = await ev(() => { const r = $('tlStyle').getBoundingClientRect(), h = document.querySelector('header').getBoundingClientRect(); return {hidden: $('tlStyle').hidden, below: r.top >= h.bottom, x: Math.abs(r.left - h.left)}; });
-    if(menu.hidden || !menu.below || menu.x > 1) fail('valikko ' + JSON.stringify(menu));
-    await page.click('#tlStyleBtn'); await shot('valikko');
-    await page.click('#tlStyleList [data-id="glass"]');
+    if(await ev(() => !!document.getElementById('tlStyle'))) fail('tyylivalikko yhä sivulla');
     await page.waitForFunction(() => tlGlass && tlGlass.info().gl && tlGlass.info().N > 20, null, {timeout: 20000});
     await page.waitForTimeout(600);
     const geo = () => ev(() => Object.fromEntries(['timeLbl', 'modelSrcBtn', 'infoBar', 'locateBtn'].map(id => { const r = $(id).getBoundingClientRect(); return [id, [Math.round(r.left), Math.round(r.top)]]; })));
@@ -4070,11 +4067,30 @@ const STATES = {
     await page.waitForTimeout(4000); await shot('konteksti');
     const cx = await ev(() => tlGlass.info()); if(cx.bad || !cx.gl) fail('konteksti ' + JSON.stringify(cx));
     await ev(() => setWindOn(false));
-    // Alkuperäinen takaisin samalla ajalla
-    await page.click('#tlStyleBtn'); await page.click('#tlStyleList [data-id="orig"]'); await page.waitForTimeout(500);
-    const s4 = await ev(() => ({g: !!tlGlass, cls: document.documentElement.className, el: !!document.querySelector('.tlg'), v: +$('timeSlider').value, o: getComputedStyle($('timeSlider')).opacity, d: $('tlDays').children.length}));
-    if(s4.g || /tlglass/.test(s4.cls) || s4.el || s4.v !== 9 || s4.o !== '1' || !s4.d) fail('alkuperäinen ' + JSON.stringify(s4));
-    await page.click('#tlStyleBtn'); await page.click('#tlStyleList [data-id="glass"]'); await page.waitForTimeout(1200);
+  },
+  // Kauppaversio ennen 1.1.1:tä (V111 pois, päätös 182): alkuperäinen aikajana, lasitiedostoa ei ladata. Lopuksi 1.1.1, jossa tiedosto ei
+  // lataudu: alkuperäinen säädin jää näkyviin ja toimii.
+  'aikajana-kauppa': async page => {
+    const fail = m => { throw new Error('aikajana-kauppa: ' + m); };
+    const check = async (name, v111) => {
+      await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); }); await page.waitForTimeout(1500);
+      const q = await page.evaluate(() => { const e = $('timeSlider'), r = e.getBoundingClientRect(), c = getComputedStyle(e), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return {v111: V111.on(), glass: !!tlGlass || !!document.querySelector('.tlg') || document.documentElement.classList.contains('tlglass'), req: performance.getEntriesByType('resource').some(x => /timeline-glass/.test(x.name)),
+          menu: !!document.getElementById('tlStyle'), max: +e.max, o: c.opacity, w: r.width, h: r.height, x: r.left, y: r.top + r.height / 2, hit: top === e, days: $('tlDays').children.length}; });
+      console.log('  aikajana-kauppa ' + name, JSON.stringify(q));
+      if(q.v111 !== v111 || q.glass || q.menu || q.o !== '1' || !q.hit || q.h < 44 || (v111 ? !q.days : q.req || q.days || q.max > 24)) fail(name + ' ' + JSON.stringify(q));
+      const t0 = await page.textContent('#timeTxt');
+      await page.mouse.click(q.x + q.w / 2, q.y); await page.waitForTimeout(400);
+      const r = await page.evaluate(() => ({h: state.hour, v: +$('timeSlider').value, t: $('timeTxt').textContent}));
+      if(!(r.h > 0) || r.h !== r.v || r.t === t0) fail(name + ' säädin ' + JSON.stringify([t0, r]));
+      await page.screenshot({path: page.__shot ? page.__shot(name) : undefined}).catch(() => {});
+      await page.click('#timeLbl'); await page.waitForTimeout(300); if(await page.evaluate(() => state.hour)) fail(name + ' paluu nykyhetkeen');
+    };
+    await check('kauppa', false);
+    await page.route('**/lib/timeline-glass.js*', r => r.abort());
+    const u = new URL(page.url()); u.searchParams.set('v111', ''); await page.goto(u.href);
+    await page.waitForFunction(() => typeof map !== 'undefined' && map && map.loaded(), null, {timeout: 20000}); await page.waitForTimeout(1500);
+    await check('varalla', true);
   },
   'latausmerkki': async page => {
     const fail = m => { throw new Error('latausmerkki: ' + m); };

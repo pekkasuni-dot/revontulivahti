@@ -3971,6 +3971,13 @@ const STATES = {
       return [q('timeLbl'), q('modelSrcBtn')]; }, h);
     const b0 = await bub(0), b9 = await bub(9); console.log('  aikajana-lasi kuplat', b0[0].slice(0, 40));
     if(new Set([...b0, ...b9]).size !== 1) fail('kuplat eivät ole samanlaiset ' + JSON.stringify([b0, b9]));
+    // Säämallikuplan painallus (25.12.2026): kasvaa ja sinertyy painettaessa, palaa samaan kokoon, valikko avautuu yhä
+    const mb = () => ev(() => { const r = $('modelSrcBtn').getBoundingClientRect(); return {w: +r.width.toFixed(2), h: +r.height.toFixed(2), l: r.left, r: r.right, p: tlGlass.info().press, x: r.left + r.width / 2, y: r.top + r.height / 2, lbl: $('timeLbl').getBoundingClientRect().right, vw: innerWidth}; });
+    const p0 = await mb(); await page.mouse.move(p0.x, p0.y); await page.mouse.down(); await page.waitForFunction(() => tlGlass.info().press === 1, null, {timeout: 8000}); await page.waitForTimeout(500);
+    const p1 = await mb(); await shot('malli-painettu'); await page.mouse.up(); await page.waitForFunction(() => tlGlass.info().press === 0 && !$('modelSrcBtn').style.scale, null, {timeout: 8000});
+    const p2 = await mb(), open = await ev(() => $('modelSrcBtn').getAttribute('aria-expanded')); console.log('  aikajana-lasi painallus', JSON.stringify([p0.w, p1.w, p2.w, open]));
+    if(Math.abs(p1.w - p0.w - 15) > 1 || p1.l - p1.lbl < 1 || p1.r > p1.vw - 2 || p2.w !== p0.w || open !== 'true') fail('painallus ' + JSON.stringify([p0, p1, p2, open]));
+    await ev(() => setModelQuickOpen(false)); await page.waitForTimeout(300);
     // Tuulihiukkaset samassa kontekstissa ja WebGL-kontekstin palautus: lasi piirtyy yhä, ei GL-virheitä
     await ev(() => setWindOn(true)); await page.waitForTimeout(1200);
     const glErr = await ev(() => new Promise(ok => { map.once('render', () => ok(map.painter.context.gl.getError())); map.triggerRepaint(); })); if(glErr) fail('GL-virhe ' + glErr);

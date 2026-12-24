@@ -370,3 +370,14 @@ test('enemmistö (24.12.2026): kun malli puuttuu kohdasta, yli puolet muista mal
   assert.equal(run(2, true).length, 0);
   assert.equal(run(3, true)[0].nMin, 4);
 });
+
+test('ei alueita: syy (24.12.2026)', () => {
+  const why = (c, s = {}) => { const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, {...src(c), ...s}, null); return [r.areas.length, r.why]; };
+  assert.deepEqual(why(() => 100), [0, 'none']);
+  assert.deepEqual(why((lat, lon) => Math.abs(lon - (ROV.lon - 0.6)) < 0.05 && Math.abs(lat - ROV.lat) < 0.03 ? 0 : 100), [0, 'small']);
+  assert.deepEqual(why(() => 0, {land: () => false}), [0, 'water']);
+  // kapea (n. 6 km) kaista siirtyy tunnissa n. 4,5 km itään: eri kohdat alittavat rajan eri tunteina
+  const h = at => (new Date(at).getHours() + 24 - 12) % 24;
+  assert.deepEqual(why((lat, lon, at) => Math.abs((lon - ROV.lon) * 44.3 + 25 - (h(at) - 5) * 4.5) < 5.5 ? 0 : 100), [0, 'moving']);
+  assert.equal(why(() => 0)[1], null);
+});

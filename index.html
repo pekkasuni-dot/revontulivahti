@@ -2892,7 +2892,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.669';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.670';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11019,7 +11019,7 @@ const guideHourTxt = h => fmtClock(new Date(2000, 0, 1, h % 24));
 function guideWinSync(w){
   w = w || guide.o.window;
   if(!Array.isArray(w)) w = {evening: [17, 24], night: [24, 29]}[w] || AuroraCore.GUIDE.windowRange.def;   // nimetty ikkuna (testit)
-  const R = AuroraCore.GUIDE.windowRange, a = $('guideWinA'), b = $('guideWinB'), span = R.max - R.min, txt = guideHourTxt(w[0]) + '–' + guideHourTxt(w[1]);
+  const R = AuroraCore.GUIDE.windowRange, a = $('guideWinA'), b = $('guideWinB'), span = R.max - R.min;
   a.value = w[0]; b.value = w[1];
   a.setAttribute('aria-valuetext', guideHourTxt(w[0])); b.setAttribute('aria-valuetext', guideHourTxt(w[1]));
   // Täyttö kahvojen keskikohtien välissä (kahva 18 px kuten muissa säätimissä: keskikohta kulkee 9 px .. leveys - 9 px).
@@ -11027,22 +11027,30 @@ function guideWinSync(w){
   const f = $('guideWinFill'), pos = h => 'calc(var(--dual-r) + (100% - 2 * var(--dual-r)) * ' + ((h - R.min) / span) + ')';
   f.style.left = pos(w[0]); f.style.width = 'calc((100% - 2 * var(--dual-r)) * ' + ((w[1] - w[0]) / span) + ')';
   a.style.zIndex = w[0] > R.min + span / 2 ? 2 : 1;   // päällekkäin osuessa tarttuu se kahva, joka pääsee liikkumaan
-  const day = guide.o.day === 1 ? 1 : 0, wd = guideNightDate(w, day);
-  $('guideWinVal').textContent = day && wd ? wd + ' ' + txt : txt;   // huomisyö: päivä näkyviin (Pekka 23.12.2026)
+  $('guideWinVal').textContent = guideWinTxt(w, guide.o.day === 1 ? 1 : 0);
   guideNightSync(w);
   $('guideWinMin').textContent = guideHourTxt(R.min); $('guideWinMax').textContent = guideHourTxt(R.max);
 }
-/* Yövalinta (Pekka 23.12.2026): Tänä yönä | Huomisyönä, kummassakin ikkunan alkupäivä ("ke 23.12."), koska keskiyön jälkeen "tämä yö"
-   on epäselvä. Päivä tulee samasta laskennasta kuin analyysi (AuroraCore.guideWindow, day). Valintaa ei muisteta (avaus = tämä yö). */
-function guideNightDate(w, day){
-  const win = AuroraCore.guideWindow(w, new Date(), 0, 0, day);
-  // ikkunan nimellinen alku (kesken olevan yön alku voi olla eilen: klo 0.30 "tämä yö" = eilisilta)
-  return win ? fmtDate(win.start, {weekday: 'short', day: 'numeric', month: 'numeric'}) : '';
+/* Yövalinta (Pekka 23.12.2026): Tänä yönä | Huomisyönä, kummassakin viikonpäiväpari "pe–la" (päätös 183, 24.12.2026): yö kuuluu kahdelle
+   päivälle, ja yksi päivämäärä vaihtui, kun ikkunan alku siirrettiin puolenyön yli. Pari = yön ilta- ja aamupäivä. Päivät tulevat samasta
+   laskennasta kuin analyysi (AuroraCore.guideWindow, day; nimellinen alku: klo 0.30 "tämä yö" = eilisilta). Valintaa ei muisteta. */
+const guideWd = d => fmtDate(d, {weekday: 'short'});
+function guideNightDays(start){   // [ilta, aamu]; ikkunan alku 17..04 -> ennen puoltapäivää = yön aamupuoli
+  const e = start.getDate() - (start.getHours() < 12 ? 1 : 0);
+  return [new Date(start.getFullYear(), start.getMonth(), e, 12), new Date(start.getFullYear(), start.getMonth(), e + 1, 12)];
+}
+const guideNightPair = start => guideNightDays(start).map(guideWd).join('–');
+// Aikaikkuna: "la 00.00–05.00", puolenyön yli "pe 22.00 – la 02.00".
+function guideWinTxt(w, day){
+  const a = guideHourTxt(w[0]), b = guideHourTxt(w[1]), win = AuroraCore.guideWindow(w, new Date(), 0, 0, day);
+  if(!win) return a + '–' + b;
+  const d = guideNightDays(win.start).map(guideWd), i = +(w[0] >= 24), j = +(w[1] >= 24);
+  return i === j ? d[i] + ' ' + a + '–' + b : d[i] + ' ' + a + ' – ' + d[j] + ' ' + b;
 }
 function guideNightSync(w){
   const seg = $('guideNightSeg'), cur = guide.o.day === 1 ? 1 : 0;
   if(!seg) return;
-  const lab = d => { const x = guideNightDate(w, d); return escHtml(t(d ? 'guide.night.tomorrow' : 'guide.night.tonight')) + (x ? ' <span class="gd-night-d">' + escHtml(x) + '</span>' : ''); };
+  const lab = d => { const n = AuroraCore.guideWindow(w, new Date(), 0, 0, d), x = n ? guideNightPair(n.start) : ''; return escHtml(t(d ? 'guide.night.tomorrow' : 'guide.night.tonight')) + (x ? ' <span class="gd-night-d">' + escHtml(x) + '</span>' : ''); };
   const bs = seg.querySelectorAll('button');
   if(bs.length === 2){ bs.forEach((b, d) => { b.innerHTML = lab(d); b.setAttribute('aria-checked', String(d === cur)); }); segIndPlace(seg); return; }
   segClear(seg);
@@ -11931,7 +11939,7 @@ function renderGuideReport(){
   let h = '';
   const hd = r.head, hl = [escHtml(t('guide.calcAt', {t: fmtClock(new Date(guide.resAt))}))];
   // Yön päivä aina (Pekka 23.12.2026): "Yö ke 23.12." eikä "Huomisyö", koska auki jäänyt tulos olisi seuraavana päivänä väärin.
-  if(r.win && r.win.start) hl.push(escHtml(t('guide.head.night', {d: fmtDate(r.win.start, {weekday: 'short', day: 'numeric', month: 'numeric'})})));   // laskenta-aika (14.12.2026)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
+  if(r.win && r.win.start) hl.push(escHtml(t('guide.head.night', {d: guideNightPair(new Date(r.win.start))})));   // sama viikonpäiväpari kuin yövalinnassa (päätös 183)   // yön otsikko (päätös 142): Kp-pohjainen %, pimeä aika ja kuu
   if(hd.kp != null) hl.push(escHtml(t('guide.head.aurora', {k: fmtNum(hd.kp, 1)})));   // 8.12.: vain Kp, ei Tänä yönä -prosenttia (Pekka)
   if(hd.dark) hl.push(escHtml(hd.dark.all || !hd.dark.to ? t('guide.head.darkAll') : hd.dark.from ? t('guide.head.dark', {a: fmtClock(hd.dark.from), b: fmtClock(hd.dark.to)}) : t('guide.head.darkTo', {b: fmtClock(hd.dark.to)})));   // 8.12.: alku aina (myös kun pimeä jo alkanut)
   hl.push(escHtml(t('guide.head.moon', {m: hd.moon})));

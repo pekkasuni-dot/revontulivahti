@@ -786,7 +786,7 @@
   html.glass .lg-pressed{background:none !important;border-color:transparent !important;box-shadow:none !important}
   html.glass .lg-pressed::before,html.glass .lg-pressed::after{opacity:0}
   html.glass .lg-pressed > svg{position:relative;z-index:1}
-  html.glass :is(#guideRun,#guidePickOk,.gd-navb).gb-press,html.glass :is(#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow,#introSheetSkip,.ps-retry):active{transform:none !important}   /* lasikapseli kasvaa linssinä (aurora-glass.js), ei CSS-skaalaa */
+  html.glass :is(#guideRun,#guidePickOk,.gd-navb).gb-press,html.glass :is(#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow,#introSheetSkip,#introSkip,.ps-retry):active{transform:none !important}   /* lasikapseli kasvaa linssinä (aurora-glass.js), ei CSS-skaalaa */
   html.glass .lg-pressed > span{position:relative;z-index:1}
   html.glass .pl-dlg-btns button{border-radius:999px;padding:0 20px}
   html.glass #placeDlgChoices button{border-radius:999px;padding:0 20px;text-align:center;border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -1859,6 +1859,21 @@
   #introCount{flex:1;padding-left:4px;color:var(--ink-muted);font-size:13px;font-variant-numeric:tabular-nums}
   .intro-skip{min-height:44px;min-width:44px;padding:0 12px;background:none;border:0;color:var(--ink-muted);font:600 14px var(--font-body);cursor:pointer}
   #introNext{min-height:44px;border-radius:22px;padding:0 18px}
+  /* 1.1.1 (päätös 183): kupla samana lasikorttina kuin #viewTip; tausta on jo himmennetty, joten lasi kirkastaa eikä tummenna.
+     Lasinapeilla Ohita huurrelasikapselina, Seuraava ja Näytä miten vihreänä lasina ja korostuksen rengas valovanteena (päätös 181). */
+  html.v111 #introBubble{width:min(376px,calc(100% - 24px));padding:14px 16px 12px;border:0;border-radius:24px;
+    background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(255,255,255,.04)),color-mix(in srgb,var(--glass-tint) 50%,transparent);
+    -webkit-backdrop-filter:blur(16px) saturate(1.5) brightness(1.1);backdrop-filter:blur(16px) saturate(1.5) brightness(1.1);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.13),0 8px 28px rgba(0,0,0,.35)}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ html.v111 #introBubble{background:var(--glass-bg-solid)} }
+  @media (max-width:374px){ html.v111 #introBubble{padding-left:12px;padding-right:12px} }   /* espanja mahtuu 3 riville 360 px:llä */
+  html.v111 #introCtl{gap:8px;margin-top:10px}
+  html.v111 #introCount{padding-left:0;color:color-mix(in srgb,var(--ink) 82%,transparent)}
+  html.glass #introSkip{padding:0 18px;border-radius:22px;color:var(--ink);background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+  html.glass :is(#introNext,#introSheetShow){border-color:transparent;color:#0B1630;background:linear-gradient(180deg,#6af7b8,#3DF2A0 45%,#2fd88c);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 8px rgba(61,242,160,.35)}
+  html.glass #introHole{box-shadow:0 0 0 200vmax rgba(3,8,20,.62)}
+  html.glass #introHole:not(.empty)::after{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:2px;background:var(--on-rim);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
   /* Aikajana näkyvissä vaiheessa 3, vaikka pilvet ja tuuli ovat pois (body.tl-off). */
   body.intro-tl #timeline{display:flex}
   body.intro-tl #timeLbl{visibility:visible}
@@ -2892,7 +2907,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.669';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.670';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -16816,7 +16831,7 @@ function startOsmIntro(){
 // Asetusten riviltä "Näytä opastus". Sijaintilupa kysytään vasta viimeisessä vaiheessa; kierroksen aikana
 // infoikkuna ei pyydä sijaintia (ensureOwnLocation). Ei ilmoituslupaa (päätös 30) eikä Pro-esittelyä.
 // ?intro=1 näyttää aina, ?intro=0 ei koskaan.
-const INTRO = {version: 1, key: 'rv-intro', pad: 6, gap: 12, edge: 16, mapWaitMs: 8000, moveMs: 340};
+const INTRO = {version: 1, key: 'rv-intro', pad: 6, gap: 12, edge: 16, edge111: 12, mapWaitMs: 8000, moveMs: 340};
 var intro = {active: false, step: 0, loc: 'ask', timer: 0};   // var: ensureOwnLocation voi lukea ennen tätä riviä
 function introSeen(){ try{ return +(localStorage.getItem(INTRO.key) || 0) >= INTRO.version; }catch(e){ return false; } }
 function introMarkSeen(){ try{ localStorage.setItem(INTRO.key, String(INTRO.version)); }catch(e){} }
@@ -16863,7 +16878,7 @@ function introText(st){
 function introPlace(){
   if(!intro.active) return;
   const st = INTRO_STEPS[intro.step], hole = $('introHole'), bub = $('introBubble');
-  const r = introRect(st), P = INTRO.pad, E = INTRO.edge, W = innerWidth, H = innerHeight;
+  const r = introRect(st), P = INTRO.pad, E = V111.on() ? INTRO.edge111 : INTRO.edge, W = innerWidth, H = innerHeight;
   const bw = bub.offsetWidth, bh = bub.offsetHeight;
   hole.classList.toggle('empty', !r);
   if(!r){ Object.assign(hole.style, {left: W/2 + 'px', top: H/2 + 'px', width: '0px', height: '0px'});

@@ -863,10 +863,10 @@ const BTN = [
   ["#placeDlgChoices > button", "sec", { opts: () => ({ bg: "#16244A" }) }],
   ["#placeDlgOk", "pri", { opts: (el) => ({ bg: "#16244A", fill: getComputedStyle(el).backgroundColor }) }],
   // Pro-ikkuna, Pro-näkymä ja opastus (23.12. Pekka): pääkapseli täytettynä, toissijaiset kevyenä kapselina; Palauta ostot ja linkit jäävät tekstiksi
-  ["#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow", "pri", { opts: (el) => ({ bg: "#14213F", fill: getComputedStyle(el).backgroundColor }) }],
-  // Näkyvyystyökalun Siirrä (24.12. Pekka): vihreä lasikapseli kuten valittu pilleri
-  ["#vtMove", "pri", { opts: () => ({ bg: "#14213F", fill: "#3DF2A0" }) }],
-  ["#introSheetSkip,.ps-retry", "sec", { opts: () => ({ bg: "#14213F" }) }],
+  ["#proSheetTry,#proView .pv-btn", "pri", { opts: (el) => ({ bg: "#14213F", fill: getComputedStyle(el).backgroundColor }) }],
+  // Näkyvyystyökalun Siirrä ja opastuksen päänapit (24.12. Pekka): vihreä lasikapseli kuten valittu pilleri
+  ["#vtMove,#introNext,#introSheetShow", "pri", { opts: () => ({ bg: "#14213F", fill: "#3DF2A0" }) }],
+  ["#introSheetSkip,#introSkip,.ps-retry", "sec", { opts: () => ({ bg: "#14213F" }) }],
   // Tasovalikon pillerit ja säämallin pilleri (23.12. Pekka, vaihtoehto B): valittu = vihreä lasi (pri), muut huurrelasi (sec);
   // linssi napin omalla kulmasäteellä
   ['.al-btn[data-alert="__sensReset"]', "sec", { opts: () => ({ bg: "#14213F" }) }],

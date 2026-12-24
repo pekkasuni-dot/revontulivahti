@@ -430,7 +430,7 @@ async function opastus(page, mode){
     if(r.ctl.skip && Math.abs(r.ctl.skip.top - r.ctl.next.top) > 2) fail(`vaihe ${i + 1}: Ohita ja Seuraava eri riveillä`);
     for(const [k, b] of Object.entries(r.ctl)) if(b && (b.w < 44 || b.h < 44) && k !== 'count') fail(`vaihe ${i + 1}: ${k} ${b.w}x${b.h}`);
     if(r.ctl.count.h > r.ctl.countLh * 1.5) fail(`vaihe ${i + 1}: vaihelaskuri katkeaa`);
-    if(r.b[0] < 15 || r.b[2] > r.W - 15 || r.b[1] < 0 || r.b[3] > r.H) fail(`vaihe ${i + 1}: kupla ruudun ulkopuolella ${r.b}`);
+    if(r.b[0] < 11 || r.b[2] > r.W - 11 || r.b[1] < 0 || r.b[3] > r.H) fail(`vaihe ${i + 1}: kupla ruudun ulkopuolella ${r.b}`);
     if(i < N - 1 && (!r.hole[0] || !r.hole[1])) fail(`vaihe ${i + 1}: ei aukkoa`);
     if(i === N - 1 && r.hole[0]) fail('Valmis-vaiheessa korostus');
     if(i === 2 && r.hole[1] > 80) fail('vaihe 3: aukko ei rajaudu välilehtien riviin (' + r.hole[1] + ' px)');
@@ -2622,6 +2622,17 @@ const STATES = {
       r = await hold(sel, 'opastus-' + k + '-painettu');
       if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(sel + ' ' + JSON.stringify(r));
     }
+    // Kierroksen napit (päätös 183, 24.12. Pekka): Seuraava vihreä lasi, Ohita huurrelasi; kupla lasikorttina, korostus valovanteena
+    await page.waitForTimeout(400); await page.evaluate(async () => { if(!intro.active) await introStart(); }); await page.waitForTimeout(900);
+    const card = await page.evaluate(() => ({f: getComputedStyle($('introBubble')).backdropFilter, r: getComputedStyle($('introBubble')).borderRadius, rim: getComputedStyle($('introHole'), '::after').backgroundImage}));
+    if(!/blur/.test(card.f) || card.r !== '24px' || !/conic/.test(card.rim)) fail('opastuksen lasikortti ' + JSON.stringify(card));
+    for(const [sel, k] of [['#introNext', 'pri'], ['#introSkip', 'sec']]){
+      if(await page.evaluate(s => document.querySelector(s).dataset.lg, sel) !== k) fail(sel + ' ei lasinappi');
+      r = await hold(sel, 'kierros-' + k + '-painettu');
+      if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 15)) > 2) fail(sel + ' ' + JSON.stringify(r));
+      await page.waitForTimeout(700);
+    }
+    if(await page.evaluate(() => intro.active)) fail('Ohita ei lopettanut kierrosta');
     await page.waitForTimeout(400); await page.evaluate(() => { if(!$('introTour').hidden) $('introSkip').click(); }); await page.waitForTimeout(400);
     await page.evaluate(() => openProSheet('cloudLayers')); await page.waitForTimeout(600);
     if(await page.evaluate(() => !$('proSheetTry').offsetParent)) console.log('lasinapit: Pro-ikkunan nappi piilossa, ei testattu');

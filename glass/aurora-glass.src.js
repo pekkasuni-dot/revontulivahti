@@ -407,7 +407,14 @@ function bindSeg(seg) {
       moveTo = to; stopMv && stopMv();
       stopMv = tween(dur, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { st = (SEG.stretch || 0) * Math.sin(Math.PI * Math.min(1, (u))); x = from + (to - from) * u; place(); if (u >= SEG.shrinkAt) shrink(); }, () => { stopMv = null; st = 0; x = to; place(); if (k <= 0.001) bounce(); else shrink(); });
     };
-    const haptic = () => { const h = hap(); h && h.selection && h.selection(); };
+    let ticked = false;
+    const haptic = () => { ticked = true; const h = hap(); h && h.selection && h.selection(); };
+    // Yksi napautus = yksi isku (Pekka 24.12.2026): linssi antoi jo iskun -> napin oman käsittelijän sama valintaisku ohitetaan tämän clickin ajan.
+    const pick = (b) => {
+      const h = ticked ? hap() : null; if (!h || !h.selection) { b.click(); return; }
+      const s = h.selection; h.selection = () => {};
+      try { b.click(); } finally { h.selection = s; }
+    };
     seg.classList.add("lg-segpress");
     place(); grow();
     { const b = at(e.clientX); if (b && b !== target) { target = b; haptic(); } }
@@ -426,7 +433,7 @@ function bindSeg(seg) {
       if (!moved && ev.type === "pointerup") { const b = at(ev.clientX); if (b && b !== target) { target = b; haptic(); } }
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta); selaimen oma click estetään.
       if (ev.type === "pointerup") { blockClick(seg); // data-again: jo valitun napautus on oma toimintonsa (Pilvianalyysin "Valitse kartalta" = uusi piste; Pekka 24.12.: ei tapahtunut mitään)
-        if (target && (target !== sel || (!moved && sel.dataset.again))) target.click(); }
+        if (target && (target !== sel || (!moved && sel.dataset.again))) pick(target); }
       held = false; settle();
     };
     addEventListener("pointermove", mv, true); addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);

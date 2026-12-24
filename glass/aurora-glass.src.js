@@ -113,7 +113,8 @@ let iconSeq = 0;   // linssin kuvakekopioiden omat tunnukset
 // Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
 function lens(el, kind, W0, H0, opts) {
   const pill = kind === "pri" || kind === "sec";
-  const GX = pill ? (W0 + 15) / W0 : (W0 + GROW) / W0, GY = pill ? GX : (H0 + GROW) / H0;
+  const grow = opts.grow || GROW;
+  const GX = pill ? (W0 + 15) / W0 : (W0 + grow) / W0, GY = pill ? GX : (H0 + grow) / H0;
   const pad = 22, CW = Math.ceil(W0 * GX) + 2 * pad, CH = Math.ceil(H0 * GY) + 2 * pad;
   const c = document.createElement("div"); c.className = "lg-lens";
   c.style.cssText = `position:absolute;left:50%;top:${opts.cy != null ? opts.cy + "px" : "50%"};width:${CW}px;height:${CH}px;margin:${-CH / 2}px 0 0 ${-CW / 2}px;pointer-events:none;z-index:${opts.z != null ? opts.z : -1}`;
@@ -143,7 +144,7 @@ function lens(el, kind, W0, H0, opts) {
     // Kopion sisäiset tunnukset (liukuvärit, rajaukset) omiksi: sama id kahdesti ja kopion poisto voi rikkoa napin oman kuvakkeen (24.12.)
     if (sv.querySelector("[id]")) { const n = "lgc" + (++iconSeq) + "-"; sv.innerHTML = sv.innerHTML.replace(/ id="/g, ` id="${n}`).replace(/url\((&quot;|")?#/g, (m) => m + n); }
     const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
-    if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; sv.style.flex = "none"; }
+    if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; for (const q of ["fontFamily", "fontSize", "fontWeight", "letterSpacing"]) sv.style[q] = ic[q]; sv.style.flex = "none"; }
     icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
   // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
@@ -878,6 +879,9 @@ const BTN = [
   [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm,.rv-cam-sortbtn", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
   // pikapalkki ja ☰ kartan päällä: kartan kopio linssiin
   [".fab,#menuBtn,.menu-opt", "fab", { opts: (el) => ({ map: true, icon: true, layer: !el.matches(".menu-opt") }) }],
+  // Alapalkki (Pekka 25.12.): sama tummansininen lasi kuin pikavalikossa; kapseli kasvaa vähemmän, arvot kopiona linssin päällä
+  ["#infoBar", "fab", { w: (el) => el.querySelector(".ib-pill").getBoundingClientRect().width, h: (el) => el.querySelector(".ib-pill").getBoundingClientRect().height,
+    opts: (el) => ({ map: true, layer: true, grow: 10, iconEl: el.querySelector(".ib-pill") }) }],
   // Pilvianalyysin Analysoi, Vahvista lähtöpaikka ja Navigoi: lasikapseli kuten Peruuta (22.12. Pekka)
   ["#guideRun,#guidePickOk,.gd-navb", "sec", { opts: () => ({ bg: "#14213F" }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],

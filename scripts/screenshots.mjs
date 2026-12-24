@@ -3958,13 +3958,19 @@ const STATES = {
     const lang0 = await ev(() => LANG), fit = await ev(async () => {
       const out = [], m0 = $('modelSrc').textContent; setHour(23);
       for(const l of Object.keys(I18N)) for(const c of ['24', '12']){ setUnit('clock', c); setLanguage(l); for(const id of Object.keys(CLOUD_MODELS)){
-        $('modelSrc').textContent = modelSrcLabel(CLOUD_MODELS[id]); const g = $('modelSrcBtn').getBoundingClientRect().left - $('timeLbl').getBoundingClientRect().right; out.push([Math.round(g), l, c, id]); } }
+        $('modelSrc').textContent = modelSrcLabel(CLOUD_MODELS[id]); tlGlass.sync(); const cut = $('modelSrc').scrollWidth > $('modelSrc').clientWidth + 1, pad = $('timeTxt').getBoundingClientRect().left - $('timeLbl').getBoundingClientRect().left; if(cut || pad < 5) out.push([-1, l, c, id, 'ei mahdu kuplaan', cut, Math.round(pad), $('modelSrc').scrollWidth - $('modelSrc').clientWidth]); const g = $('modelSrcBtn').getBoundingClientRect().left - $('timeLbl').getBoundingClientRect().right; out.push([Math.round(g), l, c, id]); } }
       return out.sort((a, b) => a[0] - b[0]).slice(0, 4);
     });
     console.log('  aikajana-lasi pienimmät välit', JSON.stringify(fit)); if(fit[0][0] < 6) fail('ei mahdu ' + JSON.stringify(fit));
     await ev(l => { setUnit('clock', '12'); setLanguage('en'); }, 0); await page.waitForTimeout(300);
     await ev(() => tlGlass.el.sc.dispatchEvent(new PointerEvent('pointerdown', {pointerType: 'touch', bubbles: true}))); await page.waitForTimeout(900); await shot('en-12h');
     await ev(l => { setUnit('clock', '24'); setLanguage(l); setHour(9); }, lang0); await page.waitForTimeout(1200);
+    // Kuplat samankokoiset, sama teksti ja sama etäisyys aikajanasta; koko ei muutu rullatessa
+    const bub = h => ev(async h => { setHour(h); await new Promise(r => setTimeout(r, 1100));
+      const q = id => { const r = $(id).getBoundingClientRect(), c = getComputedStyle($(id)); return [r.width, r.height, tlGlass.el.ru.getBoundingClientRect().top - r.bottom, c.fontFamily, c.fontSize, c.fontWeight, c.color].map(x => typeof x === 'number' ? +x.toFixed(2) : x).join('|'); };
+      return [q('timeLbl'), q('modelSrcBtn')]; }, h);
+    const b0 = await bub(0), b9 = await bub(9); console.log('  aikajana-lasi kuplat', b0[0].slice(0, 40));
+    if(new Set([...b0, ...b9]).size !== 1) fail('kuplat eivät ole samanlaiset ' + JSON.stringify([b0, b9]));
     // Tuulihiukkaset samassa kontekstissa ja WebGL-kontekstin palautus: lasi piirtyy yhä, ei GL-virheitä
     await ev(() => setWindOn(true)); await page.waitForTimeout(1200);
     const glErr = await ev(() => new Promise(ok => { map.once('render', () => ok(map.painter.context.gl.getError())); map.triggerRepaint(); })); if(glErr) fail('GL-virhe ' + glErr);

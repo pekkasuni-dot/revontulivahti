@@ -2427,7 +2427,8 @@ const STATES = {
     const fail = m => { throw new Error('lasinapit: ' + m); };
     page.setDefaultTimeout(8000);
     await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
-    const lensBox = () => page.evaluate(() => { const c = document.querySelector('.lg-lens'); if(!c) return null;
+    const lensBox = () => page.evaluate(() => { const d = document.querySelector('.lg-lens > div:only-child'); if(d){ const q = d.getBoundingClientRect(); return {x: q.left + q.width / 2, y: q.top + q.height / 2, w: q.width, h: q.height}; }   // X-tyyppi (discLens)
+      const c = document.querySelector('.lg-lens'); if(!c) return null;
       const m = /inset\(([^r]*)round/.exec(c.style.clipPath || ''); if(!m) return null;
       const v = m[1].trim().split(/\s+/).map(parseFloat), t = v[0], rt = v.length > 1 ? v[1] : v[0], r = c.getBoundingClientRect();
       return {w: Math.round(r.width - 2 * rt), h: Math.round(r.height - 2 * t)}; });
@@ -2454,12 +2455,15 @@ const STATES = {
     if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
     // napin vierestä (8 px ohi reunan) alkava painallus näyttää saman efektin (iOS ohjaa clickin napille)
     { const bb = await page.evaluate(() => { const r = document.querySelector('#cloudsBtn').getBoundingClientRect(); return [r.left - 8, r.top + r.height / 2]; });
+      // Hitaalla testikoneella painallus venyy yli 550 ms:n ja kartta tulkitsisi sen pitkäksi painallukseksi (Tallenna paikka)
+      await page.evaluate(() => { LONG_PRESS.ms0 = LONG_PRESS.ms; LONG_PRESS.ms = 60000; });
       await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForTimeout(200);
       const ok = await page.evaluate(() => !!document.querySelector('.lg-lens') && document.querySelector('#cloudsBtn').classList.contains('lg-pressed'));
       if(!ok) fail('pikanapin vierestä painettu: ei efektiä');
       await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
       await page.mouse.up();
-      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi')); }
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi'));
+      await page.evaluate(() => { LONG_PRESS.ms = LONG_PRESS.ms0; }); }
     // click ilman omaa painallusta (iOS:n kosketus kauempana napista) näyttää efektin silti
     { const ok = await page.evaluate(async () => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click();
         await new Promise(r => setTimeout(r, 60)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });
@@ -2727,19 +2731,31 @@ const STATES = {
     if(!end.open || end.left || end.vis) fail('lopputila ' + JSON.stringify(end));
     await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500);
   },
-  // Kaikki kamerat -ikkunan X painettuna (Pekan kuva 25.12.): ei SVG-taittumasuodinta, joka iPhonella piirtyi siirtyneenä neliönä
+  // Kaikki kamerat -ikkunan X painettuna (Pekan kuva ja video 25.12.): linssissä ei suotimia, clip-pathia eikä maskia, jotka iPhonella
+  // piirtyivät neliönä (siirtynyt neliö, sitten musta neliö linssin kasvaessa ja kutistuessa); myös ikkunaa vedettäessä
   'lasi-kamera-x': async page => {
     const fail = m => { throw new Error('lasi-kamera-x: ' + m); };
     await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
     const b = await page.locator('#cameraGridClose').boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
     await page.mouse.move(x, y); await page.mouse.down(); await page.waitForTimeout(250);
+    // Kasvu voi olla hitaalla koneella kesken 250 ms:n kohdalla: odotetaan täyttä kokoa (enintään 1,5 s), raja 56 px tarkistetaan alla
+    await page.waitForFunction(() => { const e = document.querySelector('#cameraGridClose .lg-lens > *'); return e && Math.abs(e.getBoundingClientRect().width - 56) <= 1; }, null, {timeout: 1500}).catch(() => {});
     const r = await page.evaluate(() => { const L = document.querySelector('#cameraGridClose .lg-lens'); if(!L) return null; const q = L.getBoundingClientRect();
-      return {cx: q.left + q.width / 2, cy: q.top + q.height / 2, svg: [...L.querySelectorAll('*')].filter(e => /url\(/.test(getComputedStyle(e).filter + (getComputedStyle(e).backdropFilter || ''))).length}; });
+      return {cx: q.left + q.width / 2, cy: q.top + q.height / 2, w: L.firstElementChild.getBoundingClientRect().width}; });
     await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
-    await page.mouse.move(x - 150, y + 200); await page.mouse.up(); await page.waitForTimeout(400);
+    // Veto alas joka ruudulla tarkistettuna (linssi kutistuu vedon aikana)
+    const bad = page.evaluate(async () => {
+      const out = new Set(), t0 = performance.now(); let n = 0;
+      while(performance.now() - t0 < 900){ const L = document.querySelector('#cameraGridClose .lg-lens');
+        if(L){ n++; for(const e of [L, ...L.querySelectorAll('*')]){ const s = getComputedStyle(e); for(const q of ['filter', 'backdropFilter', 'clipPath', 'maskImage']) if(s[q] && s[q] !== 'none') out.add(q); } }
+        await new Promise(f => requestAnimationFrame(f)); }
+      return {n, out: [...out], left: !!document.querySelector('#cameraGridClose .lg-lens')}; });
+    for(let i = 1; i <= 8; i++){ await page.mouse.move(x - i, y + i * 6); await page.waitForTimeout(16); }
+    await page.mouse.up(); const v = await bad;
     if(!r) fail('ei linssiä');
     if(Math.abs(r.cx - x) > 1 || Math.abs(r.cy - y) > 1) fail('linssi ei napin kohdalla ' + JSON.stringify(r));
-    if(r.svg) fail('SVG-suodin linssissä');
+    if(Math.abs(r.w - 56) > 1) fail('linssin koko ' + r.w);
+    if(!v.n || v.out.length || v.left) fail('linssi vedossa ' + JSON.stringify(v));
   },
   'lasi-kamera-play': async page => {
     const fail = m => { throw new Error('lasi-kamera-play: ' + m); };

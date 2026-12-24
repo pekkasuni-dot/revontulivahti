@@ -37,10 +37,13 @@ function rimCss(k, pri) {
 
 // Lepotilan valoreuna (Applen nappi, Pekka 25.12.): valo vain ylhäällä ja alhaalla. Samat arvot kuin index.html --rest-rim;
 // painettaessa voimistuu, jotta reuna ei hyppää painalluksen alussa eikä lopussa.
-function restRim(k) {
+function restRimBg(k) {
   const f = 1 + 0.9 * Math.max(0, k), a = (v) => `rgba(255,255,255,${Math.min(1, v * f).toFixed(3)})`;
+  return `linear-gradient(180deg,${a(0.32)},${a(0.1)} 9%,${a(0.05)} 16%,transparent 30%,transparent 70%,${a(0.05)} 84%,${a(0.12)} 91%,${a(0.4)})`;
+}
+function restRim(k) {
   return "position:absolute;pointer-events:none;padding:1px;box-sizing:border-box;" +
-    `background:linear-gradient(180deg,${a(0.32)},${a(0.1)} 9%,${a(0.05)} 16%,transparent 30%,transparent 70%,${a(0.05)} 84%,${a(0.12)} 91%,${a(0.4)});` +
+    `background:${restRimBg(k)};` +
     "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)";
 }
 
@@ -109,9 +112,36 @@ function mapSource(cv, el, CW, CH, onDraw) {
   return () => { alive = false; map.off("render", draw); };
 }
 
+// X, takaisin ja järjestysnappi: tausta on tasavärinen, joten linssi on pelkkä värillinen ympyrä ILMAN suotimia, clip-pathia ja
+// maskia. iPhonella (Pekan video 25.12.) ne piirtyivät sumennetun ikkunan sisällä mustana neliönä aina, kun linssi kasvoi tai kutistui.
+// Väri = sama kuin ennen suotimilla: brightness(1.15 + 1.5k), saturate(1 - 0.25k), päällä maitolasi.
+function discColor(bg, k) {
+  const n = parseInt(bg.slice(1), 16), b = 1.15 + 1.5 * k, s = 1 - 0.25 * k, m = MILK + 0.04 * k;
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.min(255, v * b)), l = 0.213 * c[0] + 0.715 * c[1] + 0.072 * c[2];
+  return `rgb(${c.map((v) => Math.round((l + (v - l) * s) * (1 - m) + 255 * m)).join(",")})`;
+}
+function discLens(el, W0, H0, opts) {
+  const c = document.createElement("div"); c.className = "lg-lens";
+  c.style.cssText = "position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:-1";
+  const disc = document.createElement("div"); c.append(disc);
+  if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  el.prepend(c);
+  let gx = 0.5, gy = 0.35;
+  return {
+    set(k) {
+      const kp = Math.max(0, k), w = W0 + GROW * k, h = H0 + GROW * k, col = discColor(opts.bg || "#16244A", kp), flat = `linear-gradient(${col},${col})`;
+      const gl = `radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
+      // reuna (restRimBg) näkyy vain 1 px:n reunuksen kohdalla: sisäosan kerrokset peittävät sen
+      disc.style.cssText = `position:absolute;box-sizing:border-box;border:1px solid transparent;left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;` +
+        `background:${gl} border-box padding-box,${flat} border-box padding-box,${restRimBg(kp)} border-box,${gl} border-box,${flat} border-box`;
+    },
+    glint(x, y) { gx = x; gy = y; }, destroy() { c.remove(); } };
+}
+
 let iconSeq = 0;   // linssin kuvakekopioiden omat tunnukset
-// Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
+// Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x (discLens) | fab | pri | sec | play
 function lens(el, kind, W0, H0, opts) {
+  if (kind === "x") return discLens(el, W0, H0, opts);
   const pill = kind === "pri" || kind === "sec";
   const grow = opts.grow || GROW;
   const GX = pill ? (W0 + 15) / W0 : (W0 + grow) / W0, GY = pill ? GX : (H0 + grow) / H0;
@@ -176,9 +206,7 @@ function lens(el, kind, W0, H0, opts) {
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
     if (opts.append) el.append(c); else el.prepend(c);
   }
-  // X, takaisin ja järjestysnappi ilman taittumasuodinta: tausta on tasavärinen, joten taittuma ei näy, mutta iPhonella SVG-suodin
-  // piirtyi Kaikki kamerat -ikkunassa siirtyneenä neliönä (Pekan kuva 25.12.). Reuna tulee restRimistä.
-  const engine = kind === "x" ? { setPosition() {}, setOptions() {}, destroy() {} } : new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
+  const engine = new LiquidGlassEngine({ container: c, filtered, defsHost: defs, shadow },
     { ...OPT, radius: "auto", glow: 0, strength: (kind === "play" ? 7 : 4) / Math.max(CW, CH), width: Math.round(W0 * GX), height: Math.round(H0 * GY), edgeHighlight: pill ? 0.2 : 0.5, depth: pill ? 6 : OPT.depth });
   engine.setPosition(0.5, 0.5);
   let lastSt = -1;
@@ -199,7 +227,7 @@ function lens(el, kind, W0, H0, opts) {
     const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     const onMask = "radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px))";
-    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : (fab || kind === "x" ? restRim(k) : rimCss(k, kind === "pri")) + ";" + box;
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : (fab ? restRim(k) : rimCss(k, kind === "pri")) + ";" + box;
     if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${((fab ? 0.06 : 0.35) * kp).toFixed(3)}),transparent ${fab ? 100 : 60}%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella

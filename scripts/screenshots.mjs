@@ -3956,9 +3956,16 @@ const STATES = {
       window.guideIsoLoad = guideIsoLoad = async () => null;
       window.guideAreasRouteTimes = guideAreasRouteTimes = async r => { r.areas = []; r.places = []; r.why = 'moving'; }; });
     await page.waitForTimeout(400);
+    // Haptiikka (Pekka 24.12.2026): yksi isku napista, toinen kun tulos nousee näkyviin; ei muita (iOS:n onnistumisvärinä on kaksi iskua)
+    await page.evaluate(() => { window.__h = []; const c = haptic.call.bind(haptic); haptic.call = (f, a) => { window.__h.push(f + (a && (a.style || a.type) ? ':' + (a.style || a.type) : '') + (guideAnim ? '@skannaus' : '')); return c(f, a); }; });
     await page.click('#guideRun');
-    await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results' && !guideAnim, null, {timeout: 45000});
+    await page.waitForFunction(() => guide.res && !guide.busy && guide.mode === 'results', null, {timeout: 45000});
+    const h1 = await page.evaluate(() => [!!guideAnim, window.__h.length, window.__h.join()]);
+    if(!h1[0] || h1[1] !== 1) fail('haptiikka ennen skannauksen loppua ' + JSON.stringify(h1));
+    await page.waitForFunction(() => !guideAnim, null, {timeout: 15000});
     await page.waitForTimeout(500);
+    const h2 = await page.evaluate(() => window.__h.join());
+    if(h2 !== 'impact:MEDIUM,impact:MEDIUM') fail('haptiikka ' + h2);
     const geo = () => page.evaluate(() => { const b = $('guideBody'), l = $('guideReport').lastElementChild.getBoundingClientRect(), s = $('guideSheet').getBoundingClientRect();
       const sab = parseFloat(getComputedStyle(b).paddingBottom) || 0;
       return {snap: guide.snap, full: $('guideSheet').classList.contains('full'), hid: b.scrollHeight - b.clientHeight, free: Math.round(s.bottom - sab - l.bottom), wide: b.scrollWidth > b.clientWidth + 1,
@@ -4373,7 +4380,7 @@ const STATES = {
     }
     if(r.maxDrive > 60) fail('ajoaika yli rajan ' + r.maxDrive);
     if(!r.own.includes('Oma kota, Norvajärvi') || r.far.join() !== 'Kilpisjärvi') fail('omat paikat ' + JSON.stringify([r.own, r.far]));
-    if(!r.hap.startsWith('impact:MEDIUM') || !r.hap.includes('notification:SUCCESS')) fail('Analysoi-haptiikka ' + r.hap);
+    if(!r.hap.startsWith('impact:MEDIUM') || r.hap.split('impact:MEDIUM').length !== 3 || r.hap.includes('notification')) fail('Analysoi-haptiikka ' + r.hap);
     if(r.snap !== 'half' || Math.abs(r.sheetTop - r.H * 0.5) > 3) fail('paneeli ei puolivälissä ' + r.snap + ' ' + r.sheetTop);
     if(r.mk.length !== r.n || r.mk.map(m => m.t).join() !== r.mk.map((m, i) => i + 1).join() || !r.mk[0].sel || r.mk.filter(m => m.sel).length !== 1) fail('merkit ' + JSON.stringify(r.mk.map(m => [m.t, m.sel])));
     if(r.mk[0].w <= r.mk[1].w) fail('valittu merkki ei ole isompi');

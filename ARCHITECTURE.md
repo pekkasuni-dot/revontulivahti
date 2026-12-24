@@ -675,6 +675,7 @@ _Testit: `tests/aurora-core.test.mjs`, `screenshots.mjs --states=napit-kaista,pa
 - [ ] **Viides säämalli:** etsitään ilmainen, kaupalliseen käyttöön sopiva, riippumaton ja tiheästi päivittyvä malli Pohjois-Euroopalle. Viidellä mallilla mediaani olisi keskimmäinen arvo. Palataan julkaisun jälkeen; ei tehdä nyt.
 - [ ] **Mallien ajoikä ja HARMONIEn 9 h ikäraja:** ECMWF-ajo oli 11 h ja ICON-EU 8 h vanha hälytyshetkellä; yhtenäistä ikärajat.
 - [ ] **Pilvikynnys 0,40 / 61,25 %:** harkittu oletus, ei kalibroitu havaintoja vasten; arvioidaan palautteiden ja lokin perusteella julkaisun jälkeen. Vaihtoehtoina 3/4-sääntö ja mediaani Nyt-hälytykseen.
+- [ ] **Pilvianalyysin reititys ennen Guiden kauppajulkaisua (Pekka 24.12.2026: ei muutoksia vielä, mutta ratkaistava ennen julkaisua).** (a) Peräkkäiset ajot antavat eri tuloksen, kun reittihaku epäonnistuu tilapäisesti: alue jää linnuntiearviolla ja suoralla viivalla, onnistunut haku karsii sen. Ehdotus: haetut reitit ja "ei tietä" muistiin, rauhallisempi uusinta, reititön alue listan loppuun ilman suoraa viivaa. (b) Kaikki käyttäjät jakavat saman ORS-kiintiön (2 000 reittiä/vrk, 40/min, 500 isokronia/vrk; tarkistettava palvelusta) ja hankala alue voi viedä yli 10 hakua: oma reitityspalvelin (OSRM/Valhalla) tai maksullinen palvelu. (c) ORS:n kaupallisen käytön ehdot.
 - [ ] **Guide (§9):** reitityspalvelun valinta (ORS / GraphHopper / oma OSRM) ja Ruotsin aineistot. Horisonttiraja ja katuvalojen käsittely ratkaistu (päätökset 112 ja 113).
 
 ## 7. Seuraavat askeleet
@@ -844,7 +845,7 @@ Versio 1 (30.11.) testattu Aurora Devissä: toimi (Pekka, 1.12.). Versio 2 korva
 - Pysäköinti (`guideParking`): "Pysäköinti" aina, kun `lahde` on parkkipaikka tai levähdysalue; muuten "Pysäköinti X m päässä", jos `pysakointi_m` ≤ 150; muuten "Ei tietoa pysäköinnistä – tarkista".
 - Tuoreet tulokset (alle 30 min) näytetään uudelleen, kun paneeli avataan uudestaan.
 
-**Haptiikka** (sovelluksen `haptic`-olio, `@capacitor/haptics`; ilman lisäosaa kutsut eivät tee mitään): liukusäädin `tick` joka askeleella, Analysoi `impact` MEDIUM, tulokset valmiit `notification` SUCCESS, selaus ja rivin avaus valintanapautus, paneelin napsahdus kevyt isku.
+**Haptiikka** (sovelluksen `haptic`-olio, `@capacitor/haptics`; ilman lisäosaa kutsut eivät tee mitään): liukusäädin `tick` joka askeleella, Analysoi `impact` MEDIUM, analyysi valmis toinen `impact` MEDIUM, kun tulos nousee näkyviin skannauksen lopussa (`guideDoneHaptic`, Pekka 24.12.2026; ennen `notification` SUCCESS, joka on iPhonella kaksi iskua), selaus ja rivin avaus valintanapautus, paneelin napsahdus kevyt isku.
 
 **Tulkinnat, jotka Pekan on hyvä vahvistaa:**
 - Aikaikkuna ilta/yö = puhelimen kellonaikaa; koko pimeä aika = lähtöpaikan pimeä jakso, enintään 16 h.

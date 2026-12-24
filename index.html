@@ -2912,7 +2912,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.673';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.674';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11432,11 +11432,11 @@ async function guideRun(){
   if(!(done && guide.res && guide.open)){ guideScanStop(scan); if(scan && guide.open) guideSetSnap('full'); }
   if(done && guide.res && guide.open){
     st.textContent = '';
-    haptic.call('notification', {type: 'SUCCESS'});   // tulokset valmiit: kevyt onnistumisvärinä
     guide.sel = 0; guide.openRow = null;
     const anim = scan ? guideScanResult(scan) : guideAnimStart();   // ennen tilanvaihtoa, jotta lopputila ei välähdä (päätös 153)
     guideSetMode('results'); renderGuideReport(); if(!(scan && anim)) guideFit();   // rajaus puolivälin paneelin mukaan (skannaus rajasi jo koko säteen)
     if(anim) guideApplyHeight(guideSnapPx('small'));            // kortti nousee animaation lopuksi (guideAnimFinish)
+    else guideDoneHaptic();
     guideSelect(0, {map: false, scroll: false}); guideDebugDraw();   // kortti näkyy ensin
   }
 }
@@ -11831,13 +11831,16 @@ function guideAnimStop(){
   if(a.css) a.css.stop();
 }
 // Lopputila: kaikki helmet näkyviin, nauha valmiina, paneeli puoliväliin.
+// Analyysi valmis (Pekka 24.12.2026): YKSI isku, sama kuin Analysoi-napista, kun tulos nousee näkyviin (skannauksen lopussa). Ennen
+// iOS:n onnistumisvärinä, joka on kaksi iskua ja tuli jo ennen skannauksen loppua.
+function guideDoneHaptic(){ haptic.call('impact', {style: 'MEDIUM'}); }
 function guideAnimFinish(){
   const was = !!guideAnim;
   guideAnimStop();
   guide.markers.forEach((m, i) => guideReveal(i, true));
   guidePlanDraw(GUIDE_ANIM_END);
   guideAreasDraw();   // Alueet-tila: lopputila (pisteet ja pyyhkäisy pois)
-  if(was && guide.open && guide.mode === 'results'){ guideSetSnap('half'); guideSelect(guide.sel, {map: false, scroll: false}); $('guideBody').scrollTop = 0; }
+  if(was && guide.open && guide.mode === 'results'){ guideDoneHaptic(); guideSetSnap('half'); guideSelect(guide.sel, {map: false, scroll: false}); $('guideBody').scrollTop = 0; }
 }
 // Kartan alue paneelin ja nappien ulkopuolella (tietokoneella paneeli on vasemmassa reunassa).
 function guideMapPad(){
@@ -14022,7 +14025,7 @@ function hapticAndroidResolve(){
    - Välilehdet: selectInfoTab. Ikkunan napsahdus: hapticSnap (infoikkuna, tasovalikko, Kaikki kamerat).
    - EI: pikapalkki, pillerit (role=radio), Oma sijainti / Valittu piste. Asetus "haptiikka pois" (hapticsOn) koskee kaikkea.
    Bubbling-vaiheessa dokumentissa -> kytkimen oma käsittelijä on jo ajettu (haptiikka-kytkin pois = hiljaa). */
-SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guideRun, html.v11 #guidePickOk, html.v11 .gd-navb'});   // 17.12.2026: Analysoi kuten X (versio 1.1)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
+SuniUI.installHaptics(haptic, {impactSel: '.gbtn-sm, html.v11 #guidePickOk, html.v11 .gd-navb'});   // Analysoi EI tässä: oma isku guideRunissa (Pekka 24.12.2026: tuplaisku pois)   // kytkimet + X ja takaisin (päätös 25), yksi käsittelijä
 function hapticSnap(){ haptic.impact(); }
 /* NAPPIEN PAINALLUS JA LINSSI (2026-11-02, päätös 27 v2). Painettu tila = luokka .gb-press (CSS hoitaa kasvun, sävyn ja
    kiillon), EI :active eikä hoveria. Kosketuskiilto seuraa sormea (--gx/--gy). Haptiikka ennallaan click-käsittelijässä.

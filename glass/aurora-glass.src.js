@@ -138,16 +138,29 @@ function lens(el, kind, W0, H0, opts) {
     icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
   // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
-  let layer = null;
+  let layer = null, followId = 0;
   if (opts.layer) {
     const r = el.getBoundingClientRect();
     layer = document.createElement("div"); layer.className = "lg-fablayer";
     layer.style.cssText = `position:fixed;inset:0;pointer-events:none;z-index:${opts.layerZ || 29}`;
     // Vieritettävän alueen sisällä (Kaikki kamerat): kerros rajataan alueen kohdalle, ettei linssi nouse otsikkorivin päälle
-    if (opts.clip) { const q = opts.clip.getBoundingClientRect(); layer.style.clipPath = `inset(${q.top}px ${innerWidth - q.right}px ${innerHeight - q.bottom}px ${q.left}px)`; }
+    const clip = () => { const q = opts.clip.getBoundingClientRect(); layer.style.clipPath = `inset(${q.top}px ${innerWidth - q.right}px ${innerHeight - q.bottom}px ${q.left}px)`; };
+    const place = (b) => { c.style.left = b.left + b.width / 2 + "px"; c.style.top = b.top + (opts.cy != null ? opts.cy : b.height / 2) + "px"; };
+    if (opts.clip) clip();
     if (opts.warm) layer.style.opacity = "0.01";
-    c.style.left = r.left + r.width / 2 + "px"; c.style.top = r.top + (opts.cy != null ? opts.cy : r.height / 2) + "px"; c.style.zIndex = "0";
+    place(r); c.style.zIndex = "0";
     layer.append(c); document.body.append(layer);
+    // Kerros ei vieri listan mukana: linssi seuraa nappia joka ruudulla (24.12. Pekan video: toistonappi jäi paikalleen, kun lista lähti liikkeelle)
+    if (opts.clip) {
+      let lx = r.left, ly = r.top;
+      const follow = () => {
+        followId = requestAnimationFrame(follow);
+        if (!el.isConnected) return;
+        const b = el.getBoundingClientRect(); if (b.left === lx && b.top === ly) return;
+        lx = b.left; ly = b.top; place(b); clip();
+      };
+      followId = requestAnimationFrame(follow);
+    }
   } else {
     // 22.12. Pekka: Peruuta-napin linssi ikkunan keskellä -> napilla ei ollut omaa sijoitusta (static), linssi asettui ikkunaan
     if (getComputedStyle(el).position === "static") el.style.position = "relative";
@@ -181,14 +194,15 @@ function lens(el, kind, W0, H0, opts) {
     if (st !== lastSt) { lastSt = st; engine.setOptions({ strength: st }); }
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
-  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
+  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { cancelAnimationFrame(followId); stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
 }
 
 // Painalluksen elinkaari yhdelle napille
 function bindPress(el, kind, cfg) {
-  let L = null, k = 0, stop = null;
+  let L = null, k = 0, stop = null, canceled = false;
   const down = (e) => {
     if (e.button > 0) return;
+    canceled = false;
     el._lgT = performance.now();
     const r = el.getBoundingClientRect();
     const W0 = cfg.w ? cfg.w(el) : r.width, H0 = cfg.h ? cfg.h(el) : r.height;
@@ -198,9 +212,13 @@ function bindPress(el, kind, cfg) {
     const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0); g();
     const f = k; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); });
   };
-  const up = () => {
+  const up = (e) => {
     if (!L) return; const f = k; stop && stop();
-    stop = tween(reduce() ? 1 : 300, (t) => t, (t) => { k = release(f, t); L && L.set(k); },
+    // Vieritys vie kosketuksen (pointercancel): linssi pois nopeasti ilman joustoa, ettei se näy liikkuvan listan päällä
+    const scrolled = kind === "play" && e && e.type === "pointercancel";
+    if (scrolled) canceled = true;
+    const quick = canceled;
+    stop = tween(reduce() ? 1 : quick ? 120 : 300, (t) => t, (t) => { k = quick ? f * (1 - t) : release(f, t); L && L.set(k); },
       () => { k = 0; if (L) { L.destroy(); L = null; } el.classList.remove("lg-pressed"); });
   };
   el.addEventListener("pointerdown", down);

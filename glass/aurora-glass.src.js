@@ -434,8 +434,14 @@ function bindSeg(seg) {
     { const b = at(e.clientX); if (b && b !== target) { target = b; haptic(); } }
     const minX = lefts[0], maxX = lefts[lefts.length - 1];
     let moved = false; const px0 = e.clientX, s0 = x;
+    // Pystyveto kuuluu ikkunalle tai vieritykselle, ei segmentille (Pekka 25.12.2026: infoikkunan veto alas sijaintikytkimen
+    // päältä jätti linssin leijumaan). Suunta ratkaistaan kuten ikkunan vedossa (index.html INFO_DRAG_START 10 px):
+    // pystyyn -> linssi pois heti ilman valintaa, vaakaan -> linssi seuraa sormea loppuun asti.
+    let axis = false;
+    const off = () => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); };
     const mv = (ev) => {
-      if (ev.pointerId !== e.pointerId) return; const d = ev.clientX - px0;
+      if (ev.pointerId !== e.pointerId) return; const d = ev.clientX - px0, dy = Math.abs(ev.clientY - e.clientY);
+      if (!axis && Math.max(Math.abs(d), dy) >= 10) { axis = true; if (dy >= Math.abs(d)) { off(); done(); return; } }
       if (!moved && Math.abs(d) < 4) return; moved = true;
       let n = s0 + d; if (n < minX) n = minX - rubber(minX - n, 10); else if (n > maxX) n = maxX + rubber(n - maxX, 10);
       spr.to(n);
@@ -443,7 +449,8 @@ function bindSeg(seg) {
     };
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
-      removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
+      off();
+      if (ev.type === "pointercancel") { done(); return; }   // vieritys vei kosketuksen: linssi ei vieri mukana
       if (!moved && ev.type === "pointerup") { const b = at(ev.clientX); if (b && b !== target) { target = b; haptic(); } }
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta); selaimen oma click estetään.
       if (ev.type === "pointerup") { blockClick(seg); // data-again: jo valitun napautus on oma toimintonsa (Pilvianalyysin "Valitse kartalta" = uusi piste; Pekka 24.12.: ei tapahtunut mitään)
@@ -675,6 +682,7 @@ function bindRange(el) {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       // lopuksi selaimen säätimen todellinen arvo (sovellus voi rajata)
+      if (ev.type === "pointercancel") { finish(); return; }   // vieritys vei kosketuksen: lasi ei vieri mukana
       idx = Math.round(((Number(el.value) - mn) / ((mx - mn) || 1)) * n);
       sp2.to(idx * sp); pressAnim(false);
     };

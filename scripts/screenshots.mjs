@@ -2455,12 +2455,15 @@ const STATES = {
     if(!r.lb || Math.abs(r.lb.w - (r.b[2] + 16)) > 2) fail('pikanappi ' + JSON.stringify(r));
     // napin vierestä (8 px ohi reunan) alkava painallus näyttää saman efektin (iOS ohjaa clickin napille)
     { const bb = await page.evaluate(() => { const r = document.querySelector('#cloudsBtn').getBoundingClientRect(); return [r.left - 8, r.top + r.height / 2]; });
+      // Hitaalla testikoneella painallus venyy yli 550 ms:n ja kartta tulkitsisi sen pitkäksi painallukseksi (Tallenna paikka)
+      await page.evaluate(() => { LONG_PRESS.ms0 = LONG_PRESS.ms; LONG_PRESS.ms = 60000; });
       await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForTimeout(200);
       const ok = await page.evaluate(() => !!document.querySelector('.lg-lens') && document.querySelector('#cloudsBtn').classList.contains('lg-pressed'));
       if(!ok) fail('pikanapin vierestä painettu: ei efektiä');
       await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
       await page.mouse.up();
-      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi')); }
+      await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('ohi-painallus: linssi jäi'));
+      await page.evaluate(() => { LONG_PRESS.ms = LONG_PRESS.ms0; }); }
     // click ilman omaa painallusta (iOS:n kosketus kauempana napista) näyttää efektin silti
     { const ok = await page.evaluate(async () => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click();
         await new Promise(r => setTimeout(r, 60)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });

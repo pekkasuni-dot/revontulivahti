@@ -3248,6 +3248,40 @@ const STATES = {
       console.log('ikkuna-kosketusveto: ' + name + ' OK');
     }
   },
+  // Lasinapit (Pekka 25.12.2026): infoikkunan veto alas sijaintikytkimen päältä jätti segmentin linssin leijumaan alkuperäiseen kohtaan.
+  // Veto alkaa -> linssi pois heti eikä valinta vaihdu; vaakaveto liikuttaa yhä linssiä ja valitsee.
+  'lasi-segmentti-veto': async page => {
+    const fail = m => { throw new Error('lasi-segmentti-veto: ' + m); };
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    await page.evaluate(() => { state.point = {lat: 66.5, lon: 25.7}; state.infoMode = 'own'; setInfoOpen(true); renderInfo(); }); await page.waitForTimeout(1200);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    const box = id => page.locator(id).boundingBox();
+    const st = () => page.evaluate(() => ({host: document.querySelectorAll('.lg-seghost').length, mode: state.infoMode, full: $('info').classList.contains('full'),
+      ind: getComputedStyle(document.querySelector('#infoLocSeg .seg-ind')).opacity}));
+    for(const id of ['#locOwnBtn', '#locPointBtn']){
+      await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(700);
+      const b = await box(id), x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await touch('touchStart', x, y); await page.waitForTimeout(150);
+      if((await st()).host !== 1) fail(id + ': linssi ei tullut painalluksesta');
+      for(let i = 1; i <= 10; i++){ await touch('touchMove', x + i * 0.5, y + i * 15); await page.waitForTimeout(16); }
+      const m = await st(); await page.screenshot({path: `/tmp/segveto-${id.slice(1)}.png`});
+      await touch('touchEnd'); await page.waitForTimeout(900);
+      const e = await st();
+      if(m.host) fail(id + ': linssi jäi leijumaan vedon aikana');
+      if(e.host || e.ind !== '1') fail(id + ': linssi tai valinta väärin vedon jälkeen ' + JSON.stringify(e));
+      if(e.mode !== 'own') fail(id + ': pystyveto vaihtoi valinnan');
+      if(e.full) fail(id + ': ikkuna ei seurannut vetoa');
+    }
+    await page.evaluate(() => $('info').classList.add('full')); await page.waitForTimeout(700);
+    const a = await box('#locOwnBtn'), c = await box('#locPointBtn'), y = a.y + a.height / 2, x0 = a.x + a.width / 2, x1 = c.x + c.width / 2;
+    await touch('touchStart', x0, y);
+    for(let i = 1; i <= 10; i++){ await touch('touchMove', x0 + (x1 - x0) * i / 10, y + i * 2); await page.waitForTimeout(16); }
+    if((await st()).host !== 1) fail('vaakaveto: linssi katosi');
+    await touch('touchEnd'); await page.waitForTimeout(1500);
+    const h = await st(); if(h.mode !== 'point' || h.host) fail('vaakaveto ei valinnut ' + JSON.stringify(h));
+    console.log('lasi-segmentti-veto: OK');
+  },
   // Infoikkuna auki + kartan napautus -> ikkuna pysyy auki ja vaihtuu Valittu piste -tilaan (säilytettävä toiminta).
   'ikkuna-karttanapautus': async page => { await glassMap(page); await openSheet(page, 'info', false);
     await page.evaluate(() => { state.infoMode = 'own'; renderInfo(); });
@@ -6035,7 +6069,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

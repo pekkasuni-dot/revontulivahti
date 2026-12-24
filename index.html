@@ -2930,7 +2930,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.688';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.690';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -14214,6 +14214,7 @@ async function tlStyleSet(id, save){
     try{ await tlGlassLoad(); }catch(e){ console.warn(e); note('Lasi-aikajana ei latautunut', true); return tlStyleSet('orig'); }
     if(tlStyle !== 'glass' || tlGlass) return;   // vaihdettiin latauksen aikana
     tlGlass = TimelineGlass.start({getMap: () => map, hour: () => state.hour, lang: () => LANG, clock: () => UNITS.clock,
+      label: h => timeLabelText(new Date(Date.now() + h * 3600e3), h),
       hourText: d => UNITS.clock === '12' ? nightClockShort(d) : String(d.getHours()).padStart(2, '0'),
       day: (d, long) => fmtDate(d, long ? {weekday: 'short', day: 'numeric', month: 'numeric'} : {weekday: 'short', day: 'numeric'})});
   }else if(tlGlass){

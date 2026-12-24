@@ -763,8 +763,16 @@
   html.glass [data-lg]:not(.rv-cam-live),html.glass [data-lg]:not(.rv-cam-live)::before,html.glass [data-lg]:not(.rv-cam-live)::after{transition:none !important}
   html.glass .gbtn.gb-press{transform:none;--gb-tint:none;--gb-glint:none}
   html.glass .gbtn-sm.gb-press::before,html.glass .gbtn-sm.gb-press::after,html.glass .gbtn-sm.gb-press svg{transform:none}
-  html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 2px 6px rgba(0,0,0,.3)}
-  html.glass .gbtn-sm::after{inset:2px}
+  html.glass .gbtn-sm::before{inset:2px;background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(8px) brightness(1.15);backdrop-filter:blur(8px) brightness(1.15);box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 2px 6px rgba(0,0,0,.3)}
+  /* Valoreuna ja X Applen napin mukaan (Pekka 25.12.2026, mitattu kuvakaappauksesta, päätös 181 täydennys 3): valo vain ylä- ja alareunassa,
+     sivuilla ei; reuna aivan napin ulkoreunassa (ennen 1 px sisempänä -> erillinen rengas), ei sisähehkua. X 0,39 x napin leveys (ennen 0,29), viiva 1,9 px.
+     Samat valon arvot linssin lähtöarvona: glass/aurora-glass.src.js restRim. */
+  html.glass{--rest-rim:linear-gradient(180deg,rgba(255,255,255,.32),rgba(255,255,255,.1) 9%,rgba(255,255,255,.05) 16%,transparent 30%,transparent 70%,rgba(255,255,255,.05) 84%,rgba(255,255,255,.12) 91%,rgba(255,255,255,.4))}
+  html.glass .gbtn-sm::after{inset:2px;background:var(--rest-rim)}
+  html.glass :is(.fab,#menuBtn,.menu-opt):not(.on,.active)::before{inset:-1px;background:var(--rest-rim)}
+  html.glass :is(.fab,#menuBtn,.menu-opt):not(.on,.active){box-shadow:var(--gbtn-edge),var(--gbtn-shadow)}
+  html.glass .panel-close.gbtn-sm svg{width:24px;height:24px;stroke-width:.95}
+  html.glass :is(.sc-back,.lm-back) svg{width:26px;height:26px;stroke-width:1.8}
   /* VALOVANNE (24.12.2026, päätös 181, Pekan valinta A): päällä oleva pikanappi lasitilassa. Valo kulkee lasin reunassa, kirkkain
      lasin omien heijastusten kohdalla (ylävasen, alaoikea), ja vuotaa ohuesti napin sisään; kuvake terävänä liukuvärinä #lgOnGrad. Ilman lasia
      .fab.on ennallaan. Painalluksen linssi piirtää saman (aurora-glass.js, onRim). Selkeytys 24.12.2026 (Pekka: "ei niin utuisilta"):
@@ -2915,7 +2923,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.681';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.682';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

@@ -35,6 +35,15 @@ function rimCss(k, pri) {
     `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)`;
 }
 
+// Lepotilan valoreuna (Applen nappi, Pekka 25.12.): valo vain ylhäällä ja alhaalla. Samat arvot kuin index.html --rest-rim;
+// painettaessa voimistuu, jotta reuna ei hyppää painalluksen alussa eikä lopussa.
+function restRim(k) {
+  const f = 1 + 0.9 * Math.max(0, k), a = (v) => `rgba(255,255,255,${Math.min(1, v * f).toFixed(3)})`;
+  return "position:absolute;pointer-events:none;padding:1px;box-sizing:border-box;" +
+    `background:linear-gradient(180deg,${a(0.32)},${a(0.1)} 9%,${a(0.05)} 16%,transparent 30%,transparent 70%,${a(0.05)} 84%,${a(0.12)} 91%,${a(0.4)});` +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)";
+}
+
 // segmentin linssin reuna: vasen-oikea symmetrinen, kirkkain ylhäällä, hieman himmeämpi alhaalla, kyljet himmeät
 function segRimCss(k) {
   const hi = (0.6 + 0.25 * k).toFixed(2), lo = (0.16).toFixed(2), bo = (Number(hi) * 0.75).toFixed(2);
@@ -187,7 +196,7 @@ function lens(el, kind, W0, H0, opts) {
     const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     const onMask = "radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px))";
-    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : rimCss(k, kind === "pri") + ";" + box;
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : (fab || kind === "x" ? restRim(k) : rimCss(k, kind === "pri")) + ";" + box;
     if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
     glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${((fab ? 0.06 : 0.35) * kp).toFixed(3)}),transparent ${fab ? 100 : 60}%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella

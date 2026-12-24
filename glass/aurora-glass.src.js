@@ -174,16 +174,16 @@ function lens(el, kind, W0, H0, opts) {
   const RAD = (h) => opts.r ? Math.min(h / 2, opts.r * h / H0) : h / 2;
   let gx = 0.5, gy = 0.35;
   if (opts.r) engine.setOptions({ radius: RAD(H0 * GY) });
-  // Pikavalikon nappi (Pekka 24.12., Applen napin mukaan): painettuna tasainen sininen lasi, noin 2,5 x lepoväriä kirkkaampi,
-  // ei valopilkkua. Muut lasinapit kirkastuvat kuten ennen.
+  // Pikavalikon nappi (Pekka 24.12., Applen napin mukaan): levossa tummansininen lasi (80 %, sama kuin index.html html.glass .fab),
+  // painettuna kirkkaampi sininen (78 %), jonka läpi kartta näkyy terävänä; ei valopilkkua. Muut lasinapit kirkastuvat kuten ennen.
   const fab = kind === "fab";
   const set = (k) => {
     const kp = Math.max(0, k);
-    src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(fab ? 1.15 : 1.15 + 1.5 * kp).toFixed(3)}) saturate(${(fab ? 1 - 0.4 * kp : opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
+    src.style.filter = kind === "pri" ? "" : `blur(${fab ? Math.max(0.5, 1.5 - kp).toFixed(2) : opts.map || opts.img ? FROST : 0}px) brightness(${(fab ? 1 + 0.15 * kp : 1.15 + 1.5 * kp).toFixed(3)}) saturate(${(fab ? 0.4 + 0.2 * kp : opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
     const w = W0 * (1 + (GX - 1) * k), h = H0 * (1 + (GY - 1) * k), lx = (CW - w) / 2, ly = (CH - h) / 2;
     c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
-    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : fab ? `rgba(${Math.round(20 + 24 * kp)},${Math.round(32 + 38 * kp)},${Math.round(58 + 70 * kp)},${(0.9 + 0.03 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
+    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : fab ? `rgba(${Math.round(15 + 29 * kp)},${Math.round(30 + 40 * kp)},${Math.round(70 + 58 * kp)},${(0.8 - 0.02 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
     const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     const onMask = "radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px))";

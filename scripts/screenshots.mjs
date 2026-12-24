@@ -3894,6 +3894,18 @@ const STATES = {
     await page.waitForTimeout(3600); if(await ev(() => tlGlass.info().k) > .01) fail('jana ei pienentynyt');
     await page.click('#timeLbl'); await page.waitForTimeout(1500);
     const s2 = await ev(() => ({h: state.hour, s: tlGlass.info().scroll})); if(s2.h !== 0 || s2.s > 1) fail('paluu nykyhetkeen ' + JSON.stringify(s2));
+    // Kuplan aika vaihtuu tuntiviivan osuessa osoittimeen, ei viivojen puolivälissä (24.12.2026): hidas veto eteen ja taakse
+    await ev(() => { window.__tl = []; $('timeSlider').addEventListener('input', () => { const i = tlGlass.info(); window.__tl.push([+$('timeSlider').value, i.scroll / i.PX]); }); });
+    for(const dir of [-1, 1]){
+      const xs = box.x + box.w * (dir < 0 ? .8 : .3);
+      await c.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: xs, y: box.y}]});
+      for(let i = 1; i <= 60; i++){ await c.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: xs + dir * 2 * i, y: box.y}]}); await page.waitForTimeout(16); }
+      await page.waitForTimeout(300); await c.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []}); await page.waitForTimeout(900);
+      const rest = await ev(() => { const i = tlGlass.info(); return [state.hour, i.scroll / i.PX]; }); if(Math.abs(rest[0] - rest[1]) > .1) fail('kupla ja viiva eri tunnissa ' + rest);
+    }
+    const tk = await ev(() => window.__tl), off = tk.filter(q => Math.abs(q[0] - q[1]) > .3);
+    console.log('  aikajana-lasi ajan vaihdot', JSON.stringify(tk.map(q => [q[0], +q[1].toFixed(2)])));
+    if(tk.length < 8 || off.length) fail('aika vaihtuu tuntiviivojen välissä ' + JSON.stringify(off));
     // Piiloon ja takaisin: vieritys samassa kohdassa
     await ev(() => setHour(9)); await page.waitForTimeout(1200);
     await ev(() => toggleClouds()); await page.waitForTimeout(400); await ev(() => toggleClouds()); await page.waitForTimeout(900);

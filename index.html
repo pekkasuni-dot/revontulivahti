@@ -2927,7 +2927,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.697';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.698';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -15321,6 +15321,12 @@ function weekTileLoad(key){
     // Yhdistetty ennuste (päätös 185): vain osassa ruutuja; puuttuva tai väärän kokoinen -> ECMWF kuten ennen.
     const med = typeof d.med === 'string' && Array.isArray(d.medN) ? base64ToUint8(d.med) : null;
     if(med && med.length === d.medN.length*n*n && d.medFrom + d.medN.length === S){ T.med = med; T.medN = d.medN; T.medFrom = d.medFrom; }
+    // Säämallien oma jatko (päätös 186): {malli: {from, tcc}}; puuttuva tai väärän kokoinen malli -> ECMWF kuten ennen.
+    T.models = {};
+    for(const [id, m] of Object.entries(d.models || {})){
+      const a = m && typeof m.tcc === 'string' ? base64ToUint8(m.tcc) : null;
+      if(a && a.length && a.length % (n*n) === 0 && m.from >= 0 && m.from + a.length/(n*n) <= S) T.models[id] = {from: m.from, tcc: a};
+    }
     if(!(T.tcc && T.t2m && T.ws)) throw new Error('7 vrk -ruutu ' + key + ': tuntematon muoto');
     week.tiles.set(key, T);
     renderWeek();   // myös taustayrityksen onnistuessa (netRevalidate kutsuu tätä)
@@ -15370,6 +15376,11 @@ function weekCloud(lat, lon, date, tile, k){
   if(state.cloudModel === 'median'){
     const m = AuroraCore.tileMedian(tile, lat, lon, date.getTime());
     if(m) return {...AuroraCore.tileCloud(m.pct), src: 'median', nm: m.n};
+  }
+  // Valittu säämalli jatkuu niin pitkälle kuin se ulottuu, sitten ECMWF (päätös 186, versio 1.1.1).
+  else if(V111.on()){
+    const p = AuroraCore.tileModel(tile, state.cloudModel, lat, lon, date.getTime());
+    if(p != null) return {...AuroraCore.tileCloud(p), src: state.cloudModel};
   }
   const c = AuroraCore.tileCloud(weekTileAt(tile, lat, lon, date, 'tcc'));   // sama läpäisykäyrä kuin mallin askeleilla (1.0.1)
   return c ? {...c, src: 'ecmwf', e7d: true} : null;
@@ -15586,7 +15597,7 @@ function weekVisText(n){
   return n.max + ' %' + (n.best ? ' · ' + nightBestTimes(n.best) : '');
 }
 // Pilvien säämalli 7 vrk -listassa pienellä prosentin alla (2026-11-14, käyttäjän päätös): valitun mallin ennusteen
-// jälkeen kaikki mallit jatkavat ECMWF 7 vrk -ruuduista -> näkyy, miksi mallinvaihto muuttaa vain ensimmäisiä öitä.
+// jälkeen yöt täydentää ECMWF (7 vrk -ruudut) -> näkyy, mihin asti valittu malli ulottuu (päätös 186).
 const weekSrcKind = n => n.e7dShare >= 0.999 ? 'e7d' : n.e7dShare > 0 ? 'mix' : 'model';
 function weekSrcMark(n){
   if(n.cloudMean == null) return '';

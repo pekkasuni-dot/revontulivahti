@@ -27,6 +27,8 @@ Koodaus (tavu per arvo, base64, jarjestys [askel][rivi S->N][sarake W->E]):
   med: yhdistetty ennuste (mallien mediaani, paatos 185, week_median.py) 0..100 %, 255 = ei dataa; askeleet
        medFrom.. (indeksi times-taulukkoon), medN = mallien maara askelittain (0 = ei laskettu). Vain ruuduissa,
        joissa on dataa (58-70,5 N, 4-35 E); vanha sovellus ohittaa kentat.
+  models: {gfs | edited | icon_eu: {from, tcc}} (paatos 186): mallin oma pilvisyys kuten med, askeleet from.. mallin
+       ennusteen loppuun. Vain ruuduissa, joissa mallilla on dataa.
 Vaatii: ecmwf-opendata, cfgrib, xarray, numpy.
 """
 
@@ -95,10 +97,15 @@ def write_tiles(b_tcc, b_t2m, b_ws, lats, lons, times_ms, run_ms, src, outdir="d
                 "ws": base64.b64encode(np.ascontiguousarray(b_ws[sl]).tobytes()).decode("ascii"),
             }
             if med is not None:
-                m = med["med"][sl]
-                if (m != week_median.MISSING).any():
+                m = med["med"][sl] if med["med"] is not None else None
+                if m is not None and (m != week_median.MISSING).any():
                     tile.update(medFrom=med["from"], medN=med["n"],
                                 med=base64.b64encode(np.ascontiguousarray(m).tobytes()).decode("ascii"))
+                own = {k: a[sl] for k, a in med["models"].items()}
+                own = {k: {"from": med["from"], "tcc": base64.b64encode(np.ascontiguousarray(a).tobytes()).decode("ascii")}
+                       for k, a in own.items() if (a != week_median.MISSING).any()}
+                if own:
+                    tile["models"] = own
             path = os.path.join(outdir, f"e7d-{r}-{c}.json")
             with open(path, "w") as f:
                 json.dump(tile, f, separators=(",", ":"))

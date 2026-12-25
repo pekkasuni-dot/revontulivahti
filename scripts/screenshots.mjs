@@ -2974,6 +2974,29 @@ const STATES = {
     await page.evaluate(() => { for(const T of week.tiles.values()) if(T.medX) T.med = T.medX; renderWeek(); });
     await page.waitForTimeout(300);
   },
+  // Päätös 186: valittu malli jatkuu niin pitkälle kuin se ulottuu, loput ECMWF; V111 pois = kuten ennen.
+  'viikko-mallit': async page => {
+    const fail = m => { throw new Error('viikko-mallit: ' + m); };
+    const read = () => page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row')].map(r => { const m = r.querySelector('.wk-src');
+      return m ? (m.children.length ? [...m.children].map(x => x.textContent).join('+') : m.textContent) : null; }));
+    await page.goto(BASE + 'index.html?debug&v111'); await page.waitForTimeout(3500);
+    await page.evaluate(() => { setProTestMode('pro'); $('dbgPanel').style.display = 'none'; });
+    const res = {}, sh = await page.evaluate(() => Object.fromEntries(Object.values(CLOUD_MODELS).map(m => [m.id, modelShort(m)])));
+    await openWeek(page);
+    for(const id of ['harmonie', 'icon_eu', 'edited', 'gfs']){
+      await model(page, id); await page.evaluate(() => renderWeek()); await page.waitForTimeout(600); res[id] = await read();
+    }
+    console.log('viikko-mallit', JSON.stringify(res));
+    // IL:n testidata loppuu +30 h (oikea karttataso +54 h), ruudun jatko alkaa +36 h -> yö 2 on testissä osin ECMWF.
+    for(const id of ['gfs', 'edited']) if(res[id].length !== 7 || res[id].some((x, k) => x !== sh[id] && !(id === 'edited' && k === 1))) fail(id + ' ei jatku koko viikkoa: ' + sh[id] + JSON.stringify(res));
+    if(res.icon_eu[3] !== sh.icon_eu || res.icon_eu[6] !== sh.ecmwf) fail('ICON-EU:n jatko');
+    if(res.harmonie[6] !== sh.ecmwf) fail('HARMONIEn jälkeen ei ECMWF');
+    await page.evaluate(() => { V111.onX = V111.on; V111.on = () => false; renderWeek(); });
+    const off = await read();
+    if(off[6] !== sh.ecmwf) fail('V111 pois: ' + JSON.stringify(off));
+    await page.evaluate(() => { V111.on = V111.onX; renderWeek(); });
+    await page.waitForTimeout(300);
+  },
   'viikko-malli-vaihtuu':     async page => { await model(page, 'harmonie'); await openWeek(page); await page.evaluate(() => { $('info').classList.add('full'); week.nights[1].e7dShare = 0.4; $('weekList').querySelector('.wk-row[data-k="1"] .wk-cl small').outerHTML = weekSrcMark(week.nights[1]); }); await page.waitForTimeout(300); },
   viikko:          async page => { await openWeek(page); },
   // Tänä yönä V2-kaavio (2026-10-24, selitteet kaavion vasemmassa reunassa).

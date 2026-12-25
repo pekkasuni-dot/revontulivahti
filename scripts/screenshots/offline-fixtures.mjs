@@ -182,7 +182,10 @@ export function e7dFixture(r, c){
   // Yhdistetty ennuste (päätös 185): +36 h alkaen, ECMWF:stä poikkeava arvo (+7), 4 mallia 120 h asti, sitten 3
   const medFrom = steps.findIndex(h => run + h*H >= now + 36*H), med = Buffer.from(tcc.subarray(medFrom*N).map(v => v + 7));
   const medN = steps.slice(medFrom).map(h => h <= 120 ? 4 : 3);
-  return JSON.stringify({medFrom, medN, med: med.toString('base64'), run, generated: now, source: 'offline-test', lat0: 55 + r*2.5, lon0: -30 + c*2.5, d: 0.25, n,
+  // Mallien oma jatko (päätös 186): ECMWF:stä poikkeavat arvot, ICON-EU 120 h asti
+  const own = (d, end) => ({from: medFrom, tcc: Buffer.from(tcc.subarray(medFrom*N, steps.filter(h => h <= end).length*N).map(v => v + d)).toString('base64')});
+  const models = {gfs: own(3, 999), edited: own(5, 999), icon_eu: own(9, 120)};
+  return JSON.stringify({models, medFrom, medN, med: med.toString('base64'), run, generated: now, source: 'offline-test', lat0: 55 + r*2.5, lon0: -30 + c*2.5, d: 0.25, n,
     times: steps.map(h => run + h*H), t2mOff: 60, t2mScale: 2, wsScale: 4,
     tcc: tcc.toString('base64'), t2m: t2m.toString('base64'), ws: ws.toString('base64')});
 }

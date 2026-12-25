@@ -2957,7 +2957,7 @@ const STATES = {
   'viikko-yhdistetty': async page => {
     const fail = m => { throw new Error('viikko-yhdistetty: ' + m); };
     await page.goto(BASE + 'index.html?debug&v111'); await page.waitForTimeout(3500);
-    await page.evaluate(() => { document.querySelectorAll('#debugPanel, .debug-panel').forEach(e => e.style.display = 'none'); });
+    await page.evaluate(() => { setProTestMode('pro'); $('dbgPanel').style.display = 'none'; });
     await model(page, 'median'); await openWeek(page);
     const read = () => page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row')].map(r => {
       const m = r.querySelector('.wk-src'), c = m && m.getBoundingClientRect(), v = r.querySelector('.wk-vis, .wk-ch');

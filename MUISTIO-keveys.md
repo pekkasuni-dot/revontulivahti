@@ -171,8 +171,8 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
 - **Infoikkunan esilämmitys v1.703 (V111):** `warmSheet` piirtää tasovalikon ja sen jälkeen infoikkunan kerran heti, kun kartta on valmis (ennen vain tasovalikko, 2,5 s
   käynnistyksestä). Ei logoruudun aikana: käyttöjärjestelmän logoruutu poistuu ennen kuin kartta ja ikkunat ovat olemassa, ja sen pidentäminen hidastaisi käynnistystä. Puhelimella testaamatta.
 
-**Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.
-- **Puhelintesti 25.12.2026 klo 21.54 (iPhone, v1.703):** infoikkuna avautuu nopeasti, samoin tasovalikko (Pekka). Xperian testi ja Analysoi vielä kuittaamatta.
+**Avoinna:** tavoitelaitteet (vanhat vai uudemmat puhelimet) päättämättä.
+- **Puhelintesti 25.12.2026 klo 21.54 (iPhone, v1.703):** infoikkuna avautuu nopeasti, samoin tasovalikko (Pekka). Klo 22.16 Pekka vahvisti loput: reitti piirtyy ilman kosketusta, vihreä kehys poissa, kaavion klo 5 palkki näkyy; Analysoi Xperialla mitattu (alla).
 - **Korjaus v1.704 (25.12.2026):** v1.703:n laskentapala `guideSlice(fn)` korvasi samannimisen reitin piirtofunktion -> animaatio kaatui reitin alkaessa ja reitti näkyi vasta kosketuksesta (Pekka, iPhone). Nimi nyt `guideCalcSlice`; testit `funktionimet.test.mjs` ja `guide-alueet` (reitti piirtyy ilman kosketusta).
 
 ### Xperia v1.704, oman käytön nauhoitus 25.12.2026 klo 22.10 (Pekka)

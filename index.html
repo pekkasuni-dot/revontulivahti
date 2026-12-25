@@ -1631,6 +1631,36 @@
   .sw-cell .sw-sub{display:block;font-size:11px;color:var(--dim);min-height:15px;white-space:normal;line-height:1.3}   /* päätös 69: pidemmät kielet rivittyvät, ei katkaisua */
   .sw-cell.stale b{opacity:.45}
   .sw-stale{margin-top:8px;font-size:12px;color:var(--info)}
+  /* Nyt-kortti ja dataruudut tummansinisenä lasina (päätös 189, Pekka 25.12.2026, versio 1.1.1): sama täyttö ja valoreuna
+     kortissa ja kaikissa ruuduissa (Nyt, Tänä yönä, yön tuntinäkymä). Ruudut eivät ole nappeja -> ei vaaleaa lasia. */
+  .now-scale{display:none}
+  html.v111 :is(.now-card,.sw-cell){position:relative;border:1px solid transparent;
+    background:linear-gradient(180deg,rgba(34,54,104,.5),rgba(12,24,56,.55))}
+  html.v111 :is(.now-card,.sw-cell)::before{content:"";position:absolute;inset:-1px;padding:1px;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.1) 30%,rgba(255,255,255,.06) 70%,rgba(255,255,255,.2));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+  html.v111 .sw-cell{border-radius:14px}
+  html.v111 .now-card{margin-top:10px;border-radius:20px}
+  html.v111 .now-card .now-idx{align-items:center;margin:0;padding:14px 14px 0;min-height:92px;box-sizing:border-box}
+  html.v111 .now-idx-num b{font-size:46px;white-space:nowrap}
+  html.v111 .now-idx-num b i{font-style:normal;font-size:.55em;color:var(--dim)}
+  html.v111 .now-idx-num b:not(.lo) i{color:inherit}
+  html.v111 .now-idx-num .nodata{white-space:nowrap;font-size:24px;font-weight:500}
+  html.v111 .now-verdict{font-size:13px;line-height:1.38;color:var(--dim)}
+  html.v111 .now-verdict b{display:block;margin-bottom:2px;font-size:15px;font-weight:600;color:var(--ink)}
+  html.v111 .now-scale{display:grid;grid-template-columns:20fr 30fr 50fr;gap:4px 3px;padding:12px 14px 13px}
+  html.v111 .now-scale i{height:5px;border-radius:3px;background:rgba(255,255,255,.13);overflow:hidden}
+  html.v111 .now-scale i b{display:block;height:100%;border-radius:3px;background:#C9D3EA}
+  html.v111 .now-scale span{min-width:0;font-size:11px;line-height:14px;white-space:nowrap;color:var(--dim)}
+  html.v111 .now-scale .on{font-weight:600;color:var(--ink)}
+  html.v111 .now-scale.hi i b{background:var(--aurora)}
+  html.v111 .now-scale.hi .on{color:var(--aurora)}
+  html.v111 #auroraChip,html.v111 .now-card .bar{display:none}
+  html.v111 .now-card .factors{gap:0;margin:0;border-top:1px solid rgba(255,255,255,.1)}
+  html.v111 .now-card .chip{flex:1 1 0;padding:10px 14px 11px;border:0;border-radius:0;background:none}
+  html.v111 .now-card .chip + .dark-chip{border-left:1px solid rgba(255,255,255,.1)}
+  html.v111 .now-card .chip b .cls{display:none}   /* valoisuus ja alueen ulkopuoli kerrotaan jo lauseessa -> kortin korkeus pysyy samana */
+  html.v111 .now-card .sw-ico{top:11px;right:12px}
   /* Tänä yönä (2026-10, 2. kierros). Korostus vain --aurora (parhaat tunnit, kynnyksen ylittävät arvot). */
   .nt-src{margin:6px 0 0;font-size:11.5px;line-height:1.35;color:var(--dim)}
   .lm-na{margin:6px 0 2px 4px;font-size:12px;line-height:1.35;color:var(--dim)}
@@ -2744,12 +2774,15 @@
       <!-- Selitysrivi "Kartta näyttää klo …" poistettu 2026-11-07 (päätös 35): aikajana näyttää valitun kellonajan. -->
       <!-- Otsikko + säämallin valitsin kuten Tänä yönä (2026-11-11, käyttäjän päätös); "Näkyvyys" siirretty luvun alta tähän. -->
       <div class="nt-head now-head"><p class="nt-best" data-i18n="info.index">Mahdollisuus</p><span id="nowModelPill"></span></div>
+      <!-- 25.12.2026 (päätös 189, V111): luku, asteikko, pilvisyys ja pimeä aika yhtenä korttina (#nowCard, html.v111); NOAA:n raaka-% vain kartan lipussa. -->
+      <div class="now-card" id="nowCard">
       <div class="now-idx">
         <div class="now-idx-num"><b id="idxNum">–</b></div>
         <p class="now-verdict" id="nowVerdict"></p>
       </div>
+      <div class="now-scale" id="nowScale" aria-hidden="true"></div>
       <div class="factors">
-        <div class="chip">
+        <div class="chip" id="auroraChip">
           <small data-i18n="chip.aurora">Revontulet</small><b id="fAurora">–<span class="cls">&nbsp;</span></b>
           <div class="bar"><i id="bAurora" style="width:0%"></i></div>
         </div>
@@ -2762,6 +2795,7 @@
         <div class="chip dark-chip" id="darkChip">
           <small data-i18n="night.fact.dark">Pimeää</small><b id="fDark">–<span class="cls">&nbsp;</span></b>
         </div>
+      </div>
       </div>
       <p class="now-src" id="nowSrc"></p>
       <h3 class="sw-title" data-i18n="sw.title">Avaruussää</h3>
@@ -2969,7 +3003,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.707';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.708';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10375,9 +10409,9 @@ function updateFlag(flagPct){
   cloudRow.querySelector('.cf-title').textContent = unavail ? t('cloud.layer.unavail', {name: t('cloud.layer.' + state.cloudLayer + '.long')})
     : fogRow ? '' : t('cloud.layer.' + state.cloudLayer + '.long');
   aurRow.querySelector('.cf-title').textContent = t(state.hour !== 0 ? 'flag.auroraNow' : 'flag.aurora');
-  // Päätös 166 (Dev V11): lipussa sama kalibroitu luku kuin Nyt-välilehdellä (kartan väritys yhä NOAA:n oma %).
-  const pShow = p == null ? null : V11.on() ? AuroraCore.calNow(p) : p;
-  aurRow.querySelector('.cf-pct').textContent = pShow == null ? NO_DATA() : Math.round(pShow) + '%';
+  // Päätös 189 (Pekka 25.12.2026, EI lipun takana): lipussa NOAA:n oma nowcast-% = kartan väri. Kalibroitu luku ilman pilviä
+  // (päätös 167) antoi 93 %, kun alapalkin mahdollisuus oli pilvien takia 0 %. Mahdollisuus: alapalkki ja Nyt-välilehti.
+  aurRow.querySelector('.cf-pct').textContent = p == null ? NO_DATA() : Math.round(p) + '%';
   updateFlagStar();
 }
 // Lippu pinona (päätös 157, 14.12.2026): ylimpänä työkalut + X, alla päällä olevien tasojen rivit. Rivejä
@@ -14555,6 +14589,23 @@ const escHtml = x => String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 // Nyt-välilehti: näkyvyysindeksi, revontulet, pilvisyys ja pimeys
 // NYKYHETKELLE. Indeksin kaava ennallaan (ks. MUISTIO-infoikkuna.md):
 //   idx = OVATION% /100 * pilvikerroin * pimeyskerroin * 100
+// Nyt-kortti (päätös 189, V111). Asteikko: kolme osaa kalibroiduilla luokkarajoilla (CAL_CLASSES 20 / 50), täyttö luvun
+// mukaan, vihreä Hyvästä. idx null = ei dataa -> tyhjä asteikko, sama korkeus.
+function renderNowScale(idx){
+  if(!V111.on()) return;
+  const C = AuroraCore.CAL_CLASSES, L = [[0, C.mid, 'weak'], [C.mid, C.good, 'mid'], [C.good, 100, 'good']];
+  const on = idx == null ? -1 : idx >= C.good ? 2 : idx >= C.mid ? 1 : 0;
+  const el = $('nowScale'); el.classList.toggle('hi', on === 2);
+  el.innerHTML = L.map(([a, b]) => '<i><b style="width:' + (idx == null ? 0 : Math.max(0, Math.min(1, (idx - a) / (b - a))) * 100) + '%"></b></i>').join('')
+    + L.map((l, i) => '<span' + (i === on ? ' class="on"' : '') + '>' + escHtml(t('week.cls.' + l[2])) + '</span>').join('');
+}
+// "Kohtalaiset mahdollisuudet: revontulia voi…" -> luokkasana lihavoituna + lause isolla alkukirjaimella (zh "：", fr " :").
+function nowVerdictHTML(vk, idx){
+  const s = t('info.verdict.' + vk), m = s.match(/^([^:：]+?)\s*[:：]\s*(.+)$/);
+  if(!m) return escHtml(s);
+  const head = vk === 'bright' ? m[1] : t('week.cls.' + AuroraCore.calClass(idx));
+  return '<b>' + escHtml(head) + '</b>' + escHtml(m[2].charAt(0).toLocaleUpperCase() + m[2].slice(1));
+}
 function renderNow(){
   const sub = infoSubject();
   const now = new Date();
@@ -14567,7 +14618,7 @@ function renderNow(){
   };
   state.nowIdx = null;
   if(sub.lat == null){
-    blank();
+    blank(); renderNowScale(null);
     $('nowVerdict').textContent = t('info.verdict.noloc'); $('nowVerdict').classList.remove('warn');
     $('fDark').innerHTML = noDataHTML() + '<span class="cls">&nbsp;</span>'; $('nowSrc').textContent = '';
     return;
@@ -14581,7 +14632,10 @@ function renderNow(){
   const idx = aOk ? AuroraCore.visibilityIndex(a.p, cf, df) : null;   // null = ei pilvi- tai revontulidataa
   state.nowIdx = idx;
   const outside = cloudOutsideArea(lat, lon);
-  if(idx == null) $('idxNum').innerHTML = noDataHTML(); else $('idxNum').textContent = idx + ' %';
+  if(idx == null) $('idxNum').innerHTML = noDataHTML();
+  else if(V111.on()) $('idxNum').innerHTML = idx + '<i> %' + (a.est ? ' *' : '') + '</i>';   // * = Kp-arvio (selitys nowSrc)
+  else $('idxNum').textContent = idx + ' %';
+  renderNowScale(idx);
   $('idxNum').classList.toggle('lo', idx == null || idx < idxHiMin());
   const clear = cloudPct == null ? null : 100 - cloudPct;
   // Sanaluokat (päätös 34): AuroraCore.visClass (Heikko 0–14, Kohtalainen 15–39, Hyvä >= 40). Pilvet peittävät =
@@ -14603,6 +14657,7 @@ function renderNow(){
   // OVATION vanhentunut tai sen haku epäonnistunut -> "Ei dataa" (ei "Ladataan…" loputtomiin, kohta 4.5).
   const ovMissing = !aOk && (!!state.ovation || !!(NET_SRC.ovation && NET_SRC.ovation.fails.size));
   if(!outside && !vk && !ovMissing && V111.on()) $('nowVerdict').innerHTML = spinHTML('in') + escHtml(t('night.loading'));
+  else if(!outside && vk && V11.on() && V111.on()) $('nowVerdict').innerHTML = nowVerdictHTML(vk, idx);
   else $('nowVerdict').textContent = outside ? cloudOutsideNote(lat, lon) : vk ? t('info.verdict.' + vk) : ovMissing ? NO_DATA() : t('night.loading');
   $('nowVerdict').classList.toggle('warn', outside);
   // Pekka 16.12.2026 (V11): laatikossa NOAA:n oma nowcast-% (sama kuin kartan väri, merkintä "NOAA nowcast");
@@ -14622,8 +14677,9 @@ function renderNow(){
   renderDark(lat, lon, now);
   // Lähdeteksti (OVATION-ajat, pilvimalli) poistettu 2026-11-11 (käyttäjän päätös); vain Kp-arvion tähtiselitys jää.
   $('nowSrc').textContent = aOk && a.est ? t('note.kpEstimate') : '';
+  if(V111.on() && $('nowVerdict').textContent === NO_DATA()) $('nowVerdict').textContent = '';   // sama teksti on jo luvun paikalla
   // Päätös 166 (Dev): kalibroinnin raakaluku ja jyrkkä avain vain kehittäjälle (numerot, ei käännettävää tekstiä).
-  if(V11.on() && DEV_TOOLS && aOk && a.raw != null) $('nowSrc').textContent += (a.est ? ' · ' : '') + (a.est ? 'ovaali ' : 'NOAA ') + Math.round(a.raw) + ' % → ' + a.p + ' %';   // A-luku pois (Pekka 16.12.)
+  if(V11.on() && !V111.on() && DEV_TOOLS && aOk && a.raw != null) $('nowSrc').textContent += (a.est ? ' · ' : '') + (a.est ? 'ovaali ' : 'NOAA ') + Math.round(a.raw) + ' % → ' + a.p + ' %';   // A-luku pois (Pekka 16.12.)
 }
 /* ══════════════════════════════════════════════════════════════
    YHTEINEN KAAVIOKOMPONENTTI (2026-10)
@@ -15974,7 +16030,7 @@ const GLOSSARY = [
   // Versio 1.1 (V11): idxScale pois ja Paras aika -kohta; versio 1.0 (V11 pois): vanha gl.idx + idxScale, ei Paras aika -kohtaa (glShown).
   {id: 'idx',     title: 'info.index',      get body(){ return V11.on() ? 'gl.idx' : 'gl.idx.v10'; }, get extra(){ return V11.on() ? undefined : 'gl.idxScale'; }},
   {id: 'best',    title: 'week.col.vis',    body: 'gl.best', v11: true},   // 18.12.2026 (Pekka): luokan selitys pois, ytimekäs   // päätös 122: Paras aika ja luokat; päätös 124: luokkien merkitys (ovaalimalli)
-  {id: 'aurora',  title: 'chip.aurora',     get body(){ return V11.on() ? 'gl.aurora' : 'gl.aurora.v10'; }},   // päätös 167: kalibroitu merkitys
+  {id: 'aurora',  title: 'chip.aurora',     get body(){ return V111.on() ? 'gl.auroraNoaa' : V11.on() ? 'gl.aurora' : 'gl.aurora.v10'; }},   // päätös 167: kalibroitu merkitys
   {id: 'kp',      title: 'swc.name.kp',     body: 'swc.desc.kp'},
   {id: 'bz',      title: 'swc.name.bz',     body: 'swc.desc.bz'},
   // Päätös 63 täydennys: raportin Bz-rivi = 10 min keskiarvo (erotettu kaavion Bz:stä) + korostuksen selitys.

@@ -3406,6 +3406,39 @@ const STATES = {
     }
   },
   // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
+  // Päätös 189 (25.12.2026): Nyt-kortti (luku + asteikko + pilvisyys + pimeä aika) ja kartan lipussa NOAA:n oma %.
+  'nyt-kortti': async page => {
+    const fail = m => { throw new Error('nyt-kortti: ' + m); };
+    const flag = await page.evaluate(() => { setPoint(69, 20); updateFlag();
+      const r = document.querySelector('.rv-cloudflag [data-row="aurora"] .cf-pct'), raw = ovationAt(69, 20);
+      const o = {txt: r && r.textContent, raw, cal: raw == null ? null : AuroraCore.calNow(raw)}; clearPoint(); return o; });
+    console.log('lippu', JSON.stringify(flag));
+    if(flag.raw == null || flag.txt !== Math.round(flag.raw) + '%') fail('lipussa ei ole NOAA:n luku ' + JSON.stringify(flag));
+    await page.evaluate(() => { setInfoOpen(true); $('info').classList.add('full'); }); await page.waitForTimeout(700);
+    const heights = new Set();
+    // [selkeän taivaan %, pilvisyys %, läpäisy, luokka, asteikon korostettu osa]
+    for(const [p, cl, f, cls, on] of [[4, 0, 1, 'vweak', 0], [100, 100, 0, 'vweak', 0], [15, 0, 1, 'weak', 0], [35, 0, 1, 'mid', 1], [80, 50, .4, 'mid', 1], [50, 0, 1, 'good', 2], [100, 0, 1, 'good', 2]]){
+      const r = await page.evaluate(([p, cl, f]) => {
+        auroraProbAt = () => ({p, raw: p / 3, est: false}); cloudGridPctAt = () => cl; cloudVisibilityFactorAt = () => f;
+        renderNow(); const c = $('nowCard'), s = [...$('nowScale').querySelectorAll('span')];
+        return {idx: state.nowIdx, num: $('idxNum').textContent, head: ($('nowVerdict').querySelector('b') || {}).textContent, on: s.findIndex(x => x.classList.contains('on')), hi: $('nowScale').classList.contains('hi'),
+          fill: [...$('nowScale').querySelectorAll('i b')].map(x => Math.round(parseFloat(x.style.width))), h: Math.round(c.getBoundingClientRect().height),
+          cut: [...c.querySelectorAll('.now-verdict,.now-scale span,.now-idx-num b,.lbl,.chip b')].filter(x => x.offsetWidth && x.scrollWidth > x.clientWidth + 1).map(x => x.textContent),
+          over: $('tabNow').closest('.is-body').scrollHeight - $('tabNow').closest('.is-body').clientHeight, aur: $('auroraChip').offsetWidth};
+      }, [p, cl, f]);
+      const want = await page.evaluate(c => t('week.cls.' + c), cls);
+      console.log(p, cl, JSON.stringify(r)); heights.add(r.h);
+      if(r.head !== want || r.on !== on || r.hi !== (cls === 'good')) fail('luokka ' + p + '/' + cl + ' odotettiin ' + want);
+      if(r.cut.length) fail('teksti ei mahdu: ' + r.cut); if(r.aur) fail('vanha Revontulet-ruutu näkyy');
+      await page.screenshot({path: page.__shot('nyt-kortti-' + r.idx + '-' + cl)});
+    }
+    if(heights.size > 1) console.warn('nyt-kortti: kortin korkeus vaihtelee', [...heights]);
+    if(await page.evaluate(() => { UNITS.clock = '12'; renderNow(); const b = $('fDark'), o = b.scrollWidth > b.clientWidth + 1; UNITS.clock = '24'; return o; })) fail('12 h pimeä aika ei mahdu');
+    // Ei sijaintia ja ei dataa: tyhjä asteikko, ei virhettä.
+    const nd = await page.evaluate(() => { auroraProbAt = () => ({p: null}); cloudGridPctAt = () => null; renderNow(); return {i: state.nowIdx, on: $('nowScale').querySelectorAll('.on').length, txt: $('idxNum').textContent}; });
+    if(nd.i != null || nd.on) fail('ei dataa ' + JSON.stringify(nd));
+    await page.screenshot({path: page.__shot('nyt-kortti-eidataa')});
+  },
   'ikkunat-111': async page => {
     const fail = m => { throw new Error('ikkunat-111 ' + LANG + ': ' + m); }, ev = (f, a) => page.evaluate(f, a);
     const phone = page.__size.w < 700, shot = n => page.screenshot({path: page.__shot(n)});
@@ -6243,7 +6276,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'nyt-kortti', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

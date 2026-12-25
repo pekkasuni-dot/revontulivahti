@@ -1206,7 +1206,9 @@ const STATES = {
     if(+process.env.PERF_CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.PERF_CPU});
     await page.evaluate(() => { openMenu('layerMenu'); setLmView('devView'); $('perfRows').scrollIntoView({block: 'center'}); }); await page.waitForTimeout(700);
     await page.screenshot({path: page.__shot('rivit')});
-    const snap = () => page.evaluate(() => JSON.stringify([state.cloudsOn, state.auroraOn, state.windOn, state.hour, map.getZoom().toFixed(3), map.getCenter().lng.toFixed(3), map.getPixelRatio(), hapticsOn, Object.prototype.hasOwnProperty.call(map, '_render'), !!document.querySelector('html.tlglass')]));
+    // Yhdistetty ennuste (ei tuulta): mittaus vaihtaa mallin ajaksi ja palauttaa sen, tuuli piirtyy.
+    await page.evaluate(() => switchCloudModel('median')); await page.waitForTimeout(800);
+    const snap = () => page.evaluate(() => JSON.stringify([state.cloudModel, localStorage.getItem('rv-cloud-model'), state.cloudsOn, state.auroraOn, state.windOn, state.hour, map.getZoom().toFixed(3), map.getCenter().lng.toFixed(3), map.getPixelRatio(), hapticsOn, Object.prototype.hasOwnProperty.call(map, '_render'), !!document.querySelector('html.tlglass')]));
     const a = await snap();
     await page.click('#perfRunRow'); await page.waitForSelector('#perfBar'); await page.waitForTimeout(12000);
     await page.screenshot({path: page.__shot('kaynnissa')});
@@ -1215,6 +1217,7 @@ const STATES = {
     console.log(txt);
     if(/KESKEYTYI/.test(txt) || /NaN|undefined|Infinity/.test(txt)) fail('tulos vajaa');
     if((txt.match(/ruutua\/s/g) || []).length < 18) fail('rivejä puuttuu');
+    if(/EI PIIRTYNYT/.test(txt) || !/\+ tuuli: .*tuulihiukkasia [1-9]/.test(txt)) fail('tuuli ei piirtynyt');
     if(a !== b) fail('alkutila ei palautunut: ' + a + ' -> ' + b);
     await page.screenshot({path: page.__shot('tulos')});
     await page.click('#perfCopy'); await page.waitForTimeout(300);

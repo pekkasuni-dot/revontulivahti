@@ -152,5 +152,10 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
 - Käynnistyksen hetket: `performance.mark` `rv-start`, `rv-map`, `rv-clouds`, `rv-idle`. Dev-versiossa luvut sisältävät sovelluksen
   latauksen verkosta, joten ne eivät kuvaa kauppaversion käynnistystä.
 - Testi: `screenshots.mjs --offline --states=nopeusmittaus` (`PERF_CPU=4` hidastaa suoritinta).
+- Malli ilman tuulta (Yhdistetty ennuste): mittaus vaihtaa ECMWF:n mittauksen ajaksi ja palauttaa valinnan; kartan riveillä tuulihiukkasten
+  määrä tai "TUULI EI PIIRTYNYT" (korjaus 25.12., v1.701: Pekan iPhone-mittauksessa tuuli jäi mittaamatta).
+- **Tulos 25.12.2026, Pekan iPhone 13 mini -kokoinen näyttö (375 × 812 × 3), v1.700, lasinapit ja lasiaikajana päällä, ei tuulta:** kartan siirto 60 ruutua/s
+  kaikilla mitatuilla tasoilla, hitaita 0–1 %, pisin 32 ms, suoritin 2–3 ms; aikajana 26 ms; ikkunat alkavat 27–55 ms, 58–61 ruutua/s;
+  tasovalikko 52 ms, ilman sumennuksia 18 ms. Kartta valmis 1,7 s. Vertailukohta Xperian mittaukselle.
 
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.

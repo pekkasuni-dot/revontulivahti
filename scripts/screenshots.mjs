@@ -2799,6 +2799,29 @@ const STATES = {
     if(Math.abs(r.w - 56) > 1) fail('linssin koko ' + r.w);
     if(!v.n || v.out.length || v.left) fail('linssi vedossa ' + JSON.stringify(v));
   },
+  // Androidin napautuskorostus (25.12. Pekka: neliö pidetyn napin alueella): ilman estoa Chrome/WebView piirtää napin
+  // suorakulmioon rgba(51,181,229,.4). Headless ei piirrä sitä -> tarkistetaan lasketut tyylit KAIKISTA elementeistä.
+  'napautuskorostus': async page => {
+    const audit = () => page.evaluate(() => [...document.body.querySelectorAll('*')].filter(e => getComputedStyle(e).webkitTapHighlightColor !== 'rgba(0, 0, 0, 0)').map(e => e.id || e.getAttribute('class') || e.tagName));
+    let bad = await audit(); if(bad.length) throw new Error('napautuskorostus: ' + bad.length + ' elementtiä: ' + bad.slice(0, 20).join(', '));
+    // Kosketuksella avattu ikkuna ei saa näyttää näppäimistökohdistuksen suorakulmiota
+    await page.evaluate(() => { const p = document.querySelector('.dbg-panel,#dbgPanel'); if(p) p.style.display = 'none'; });
+    for(const id of ['infoBar', 'menuBtn']){
+      const b = await page.locator('#' + id).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(900);
+      const f = await page.evaluate(() => { const e = document.activeElement; return e && e !== document.body && e.matches(':focus-visible') ? e.id || e.className : ''; });
+      if(f) throw new Error('napautuskorostus: kohdistuskehys kosketuksesta: ' + id + ' -> ' + f);
+      await page.evaluate(() => { setInfoOpen(false); closeMenu(); }); await page.waitForTimeout(600);
+    }
+    if(process.env.LG_GLASS){   // PRO-merkki ei saa siirtyä pillerin painalluksessa
+      await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(900);
+      const pos = () => page.evaluate(() => { const e = document.querySelector('.lm-pill:not(.sel) > .pro-b'); if(!e) return null; const a = e.getBoundingClientRect(), b = e.parentElement.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, a.left, a.top, e.parentElement.classList.contains('lg-pressed')]; });
+      const p0 = await pos(); if(!p0) throw new Error('napautuskorostus: ei PRO-merkkiä');
+      await page.mouse.move(p0[0], p0[1]); await page.mouse.down(); await page.waitForTimeout(300); const p1 = await pos(); await page.mouse.move(5, 5); await page.mouse.up(); await page.waitForTimeout(500);
+      if(!p1[4] || Math.hypot(p1[2] - p0[2], p1[3] - p0[3]) > 1) throw new Error('napautuskorostus: PRO-merkki siirtyi ' + JSON.stringify([p0, p1]));
+    }
+    bad = await audit(); if(bad.length) throw new Error('napautuskorostus (avattu): ' + bad.join(', '));
+    console.log('napautuskorostus: OK');
+  },
   'lasi-kamera-play': async page => {
     const fail = m => { throw new Error('lasi-kamera-play: ' + m); };
     await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);

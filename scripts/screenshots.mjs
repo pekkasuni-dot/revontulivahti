@@ -3445,6 +3445,8 @@ const STATES = {
       const want = await page.evaluate(c => t('week.cls.' + c), cls);
       console.log(p, cl, JSON.stringify(r)); heights.add(r.h);
       if(r.head !== want || r.on !== on || r.hi !== (cls === 'good')) fail('luokka ' + p + '/' + cl + ' odotettiin ' + want);
+      const hd = await page.evaluate(() => { const T = $('nowTitle'), P = $('nowModelPill').firstElementChild.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(T); return {t: T.textContent, gap: P.left - g.getBoundingClientRect().right, h: T.offsetHeight, l: $('nowCard').querySelector('.now-lbl').textContent}; });
+      if(hd.t === hd.l || hd.gap < 8 || hd.h > 40) fail('otsikkorivi ' + JSON.stringify(hd));
       if(r.cut.length) fail('teksti ei mahdu: ' + r.cut); if(r.aur) fail('vanha Revontulet-ruutu näkyy');
       await page.screenshot({path: page.__shot('nyt-kortti-' + r.idx + '-' + cl)});
     }

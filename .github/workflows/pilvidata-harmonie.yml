@@ -105,6 +105,12 @@ jobs:
         run: |
           python3 scripts/fetch-clouds-harmonie.py
 
+      # Päätös 187: pienet aluetiedostot (kaikki tunnit) Tänä yönä- ja 7 vrk -välilehdille. Virhe ei estä julkaisua:
+      # ilman metan tiles-kenttää sovellus lukee askeltiedostot kuten ennen.
+      - name: Aluetiedostot (scripts/cloud_tiles.py)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
+        run: python3 scripts/cloud_tiles.py harmonie || echo "::warning title=Aluetiedostot::harmonie - sovellus käyttää askeltiedostoja"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
         if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
@@ -112,6 +118,7 @@ jobs:
           name: clouds-harmonie
           path: |
             data/clouds-harmonie-meta.json
+            data/clouds-harmonie-tile-*.json
             data/clouds-harmonie-step*.json
             data/clouds-harmonie-layers-step*.json
             data/clouds-harmonie-fog-step*.json

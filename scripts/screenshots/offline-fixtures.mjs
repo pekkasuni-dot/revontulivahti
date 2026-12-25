@@ -30,6 +30,13 @@ export function cloudsFixture(){
 // ECMWF askeltiedostot (2026-10-22): meta + yksi tiedosto per aika-askel.
 export function cloudsMeta(c){ const {vals, ...m} = c; return {...m, run: c.times[0], hasLayers: false, stepCount: c.times.length}; }
 export function cloudsStep(c, i){ const N = c.nlat*c.nlon; return {vals: c.vals.slice(i*N, (i+1)*N)}; }
+// Aluetiedosto (päätös 187): sama leikkaus kuin scripts/cloud_tiles.py (MARGIN 2), rivit askel kerrallaan.
+export function cloudsTile(c, size, r, k){
+  const span = (n, d, s, i) => [Math.max(0, Math.floor(i*s/d + 1e-9) - 1), Math.min(n, Math.floor((i + 1)*s/d + 1e-9) + 3)];
+  const [i0, i1] = span(c.nlat, c.dlat, size, r), [j0, j1] = span(c.nlon, c.dlon, size, k), n = c.times.length, N = c.nlat*c.nlon, out = [];
+  for(let s = 0; s < n; s++) for(let i = i0; i < i1; i++) for(let j = j0; j < j1; j++) out.push(c.vals[s*N + i*c.nlon + j]);
+  return {t0: c.times[0], i0, j0, nlat: i1 - i0, nlon: j1 - j0, n, vals: pngGray(j1 - j0, n*(i1 - i0), out).toString('base64')};
+}
 // Pilvikerrokset (2026-10-24): HARMONIE/ICON-EU -metassa layerFiles, kerrokset
 // omissa tiedostoissaan. Synteettiset kentät: matalat = kokonaispilvisyyden
 // länsiosa, keskikorkeat = vyö, yläpilvet = laaja harso idempänä.
@@ -179,7 +186,13 @@ export function e7dFixture(r, c){
     t2m.fill(Math.round((-4 + 5*Math.cos((hr - 13)/24*2*Math.PI) + 60) * 2), s*N, (s+1)*N);
     ws.fill(Math.round((4 + (night % 4)*1.5) * 4), s*N, (s+1)*N);
   });
-  return JSON.stringify({run, generated: now, source: 'offline-test', lat0: 55 + r*2.5, lon0: -30 + c*2.5, d: 0.25, n,
+  // Yhdistetty ennuste (päätös 185): +36 h alkaen, ECMWF:stä poikkeava arvo (+7), 4 mallia 120 h asti, sitten 3
+  const medFrom = steps.findIndex(h => run + h*H >= now + 36*H), med = Buffer.from(tcc.subarray(medFrom*N).map(v => v + 7));
+  const medN = steps.slice(medFrom).map(h => h <= 120 ? 4 : 3);
+  // Mallien oma jatko (päätös 186): ECMWF:stä poikkeavat arvot, ICON-EU 120 h asti
+  const own = (d, end) => ({from: medFrom, tcc: Buffer.from(tcc.subarray(medFrom*N, steps.filter(h => h <= end).length*N).map(v => v + d)).toString('base64')});
+  const models = {gfs: own(3, 999), edited: own(5, 999), icon_eu: own(9, 120)};
+  return JSON.stringify({models, medFrom, medN, med: med.toString('base64'), run, generated: now, source: 'offline-test', lat0: 55 + r*2.5, lon0: -30 + c*2.5, d: 0.25, n,
     times: steps.map(h => run + h*H), t2mOff: 60, t2mScale: 2, wsScale: 4,
     tcc: tcc.toString('base64'), t2m: t2m.toString('base64'), ws: ws.toString('base64')});
 }

@@ -163,8 +163,25 @@ function lensState(redraw) {
 // ── Kytkin [role=switch] + .sw-track > .sw-knob ──
 // Lasitilassa ura 63 x 28 ja nuppi 37 x 24 (Applen mitat, CSS html.glass). Valinta: napautus vaihtaa, veto uran
 // päältä vaihtaa sormen kohdan mukaan; valinta tehdään koodista el.click():llä ja selaimen oma click estetään (blockClick).
-export function bindSwitch(el0, blockClick) {
+// Ote ei irtoa (Pekka 25.12.2026, video): kytkimellä on touch-action pan-y, ja kun lista on vieritettävä, vinosti kulkeva
+// veto muuttui vieritykseksi -> pointercancel ja kytkin palasi. Uran päältä alkanut veto pidetään siksi itsellä
+// (touchmove + preventDefault). Vain selvästi pystysuora, heti alkava pyyhkäisy (GRAB) luovutetaan vieritykselle.
+const GRAB = { px: 6, ratio: 1.5, holdMs: 250 };
+const COLOR_TICK = 0.08;   // värinä, kun väri vaihtuu keskikohdassa; hystereesi, ettei keskellä värise edestakaisin
+let grab = null;           // käynnissä oleva uran päältä alkanut kosketus { x, y, t, mode: "" | "h" | "v", release }
+function grabMove(e) {
+  const g = grab; if (!g || g.mode === "v" || !e.touches.length) return;
+  if (!g.mode) {
+    const p = e.touches[0], dx = Math.abs(p.clientX - g.x), dy = Math.abs(p.clientY - g.y);
+    if (e.timeStamp - g.t >= GRAB.holdMs) g.mode = "h";
+    else if (Math.max(dx, dy) >= GRAB.px) g.mode = dy > GRAB.ratio * dx ? "v" : "h";
+    if (g.mode === "v") { g.release(); return; }
+  }
+  if (e.cancelable) e.preventDefault();
+}
+export function bindSwitch(el0, blockClick, hap) {
   if (el0.dataset.lgsw) return; el0.dataset.lgsw = "1";
+  el0.addEventListener("touchmove", grabMove, { passive: false });   // kosketuksen kohde pysyy samana, vaikka rivi piirretään uudelleen
   el0.addEventListener("pointerdown", (e) => {
     let el = el0;
     if (e.button > 0 || el.disabled || el.getAttribute("aria-disabled") === "true") return;
@@ -214,7 +231,7 @@ export function bindSwitch(el0, blockClick) {
     const relink = () => {
       const hit = document.elementFromPoint(cx, cy), n = hit && hit.closest('[role="switch"]'), t = n && n.querySelector(".sw-track");
       if (!t || n === el) return false;
-      el.classList.remove("lg-act"); el = n; track = t; el.dataset.lgsw || bindSwitch(el, blockClick); el.classList.add("lg-act"); return true;
+      el.classList.remove("lg-act"); el = n; track = t; el.dataset.lgsw || bindSwitch(el, blockClick, hap); el.classList.add("lg-act"); return true;
     };
     let shrinkAt = false;
     const sx = mkSpring(() => x, (v) => { x = v; if (shrinkAt && Math.abs(sx.target - x) < travel * 0.04) { shrinkAt = false; L.shrink(finish); } redraw(); }, 700, 53);
@@ -222,17 +239,22 @@ export function bindSwitch(el0, blockClick) {
     try { paint(); } catch (err) { window.__lgErr = String(err && err.stack || err); finish(); return; }
     L.press();
     const inTrack = e.clientX > tr.left - 8 && e.clientX < tr.right + 8 && e.clientY > tr.top - 10 && e.clientY < tr.bottom + 10;
-    const px0 = e.clientX, s0 = x; let moved = false, lt = performance.now(), lx = x, vel = 0;
+    const px0 = e.clientX, s0 = x; let side = on; const tick = () => { const h = hap && hap(); h && h.selection && h.selection(); };
+    const myGrab = grab = inTrack && e.pointerType === "touch" ? { x: e.clientX, y: e.clientY, t: e.timeStamp, mode: "",
+      release: () => { blockClick(el); end({ pointerId: e.pointerId, type: "pointercancel" }); } } : null;
+    let moved = false, lt = performance.now(), lx = x, vel = 0;
     const mv = (ev) => {
       if (ev.pointerId !== e.pointerId || !inTrack) return; const d = ev.clientX - px0;
       if (!moved && Math.abs(d) < 3) return; if (!moved) { moved = true; sx.stop(); dragging = true; }
       let n = s0 + d; if (n < 0) n = -rubber(-n, 11); else if (n > travel) n = travel + rubber(n - travel, 11);
       const now = performance.now(), dt = Math.max(1, now - lt); vel = 0.7 * vel + 0.3 * ((n - lx) / dt) * 1000; lt = now; lx = n;
       x = n; redraw();
+      const p = n / travel; if (side ? p < 0.5 - COLOR_TICK : p > 0.5 + COLOR_TICK) { side = !side; tick(); }
     };
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return; ended = true;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
+      if (myGrab && grab === myGrab && ev.type === "pointerup") grab = null;
       const was = on;
       if (ev.type === "pointerup") {
         on = moved ? x + vel * 0.08 > travel / 2 : !on;
@@ -240,7 +262,14 @@ export function bindSwitch(el0, blockClick) {
         // kameroiden latausta, hälytykset luvan): lasi jatkaa valittuun tilaan ja odottaa lopussa sovelluksen tilaa.
         // Jos sovellus vaihtoi tilan heti toiseksi (esim. Pro-lukitus piirsi kytkimen pois-tilaan), seurataan sitä.
         const pro0 = document.body.classList.contains("pro-sheet");
-        blockClick(el); if (on !== was) el.click();
+        blockClick(el);
+        // Veto antoi jo iskun värin vaihtuessa -> clickin oma valintaisku (installHaptics) ohitetaan. Haptiikkakytkin itse: isku
+        // vasta, kun se on päällä. Nopea heitto voi vaihtaa puolen vasta irrotuksessa -> isku silloin.
+        if (on !== was) {
+          const h = moved && side === on && el.id !== "hapticsSwitch" ? hap && hap() : null, s = h && h.selection;
+          if (s) h.selection = () => {};
+          try { el.click(); } finally { if (s) h.selection = s; }
+        } else if (moved && side !== on) tick();
         const gone = !el.isConnected; if (gone) relink();
         const a = el.getAttribute("aria-checked");
         if (gone || a !== String(was) || (!pro0 && document.body.classList.contains("pro-sheet"))) on = a === "true" ? true : a === "false" ? false : on;

@@ -370,3 +370,46 @@ test('enemmistö (24.12.2026): kun malli puuttuu kohdasta, yli puolet muista mal
   assert.equal(run(2, true).length, 0);
   assert.equal(run(3, true)[0].nMin, 4);
 });
+
+test('ei alueita: syy (24.12.2026)', () => {
+  const why = (c, s = {}) => { const r = A.guideAreasAnalyze(ROV, opts({cloudMax: 50}), NOW2, {...src(c), ...s}, null); return [r.areas.length, r.why]; };
+  assert.deepEqual(why(() => 100), [0, 'none']);
+  assert.deepEqual(why((lat, lon) => Math.abs(lon - (ROV.lon - 0.6)) < 0.05 && Math.abs(lat - ROV.lat) < 0.03 ? 0 : 100), [0, 'small']);
+  assert.deepEqual(why(() => 0, {land: () => false}), [0, 'water']);
+  // kapea (n. 6 km) kaista siirtyy tunnissa n. 4,5 km itään: eri kohdat alittavat rajan eri tunteina
+  const h = at => (new Date(at).getHours() + 24 - 12) % 24;
+  assert.deepEqual(why((lat, lon, at) => Math.abs((lon - ROV.lon) * 44.3 + 25 - (h(at) - 5) * 4.5) < 5.5 ? 0 : 100), [0, 'moving']);
+  assert.equal(why(() => 0)[1], null);
+});
+
+// 25.12.2026 (Xperia: Analysoi jumitti pääsäikeen): laskenta paloina, valmisteltu näytteistys ja askelten ennakkotarkistus.
+test('valmisteltu pilvinäytteistys = hourCloudPct, myös reunoilla ja puuttuvassa datassa', () => {
+  const times = [0, 1, 2, 3].map(h => new Date(NOW2.getTime() + h * 3600e3)), nlat = 23, nlon = 31, steps = new Map();
+  times.forEach((t, k) => { if(k === 3) return; const b = new Uint8Array(nlat * nlon); for(let i = 0; i < b.length; i++) b[i] = (i * 37 + k * 11) % 101; b[200] = 255; steps.set(k, {vals: A.fieldFromGray(b, 255)}); });
+  const g = {times, steps, nlat, nlon, lat0: 65, lat1: 67.2, lon0: 24, lon1: 27, dlat: 0.1, dlon: 0.1};
+  const get = i => A.resolveStep(g, i), has = i => steps.has(i), seen = new Set();
+  for(const m of [-10, 0, 25, 90, 119, 150, 200]){
+    const at = new Date(NOW2.getTime() + m * 60e3), f = A.hourCloudSampler(g, get, has, at);
+    for(let la = 64.9; la < 67.4; la += 0.037) for(let lo = 23.9; lo < 27.2; lo += 0.041){ const v = f(la, lo); assert.ok(Object.is(v, A.hourCloudPct(g, get, has, la, lo, at)), [m, la, lo] + ''); seen.add(v == null ? String(v) : 'n'); }
+    for(const q of [[65, 24], [67.2, 27], [65, 27], [67.2, 24]]) assert.ok(Object.is(f(...q), A.hourCloudPct(g, get, has, ...q, at)));
+  }
+  assert.deepEqual([...seen].sort(), ['n', 'null', 'undefined']);
+});
+
+test('paloittainen laskenta = guideAreasAnalyze ja palasia on paljon', () => {
+  const s = src((lat, lon, at, m) => 50 + 45 * Math.sin(lat * 5 + m * 0.1) * Math.cos(lon * 2)), o = opts({driveMin: 120, fillHoles: true, majority: true});
+  const it = A.guideAreasSteps(ROV, o, NOW2, s);
+  let n = 0, x; while(!(x = it.next()).done) n++;
+  assert.ok(n > 500, 'paloja ' + n);
+  assert.ok(x.value.areas.length > 0);
+  assert.deepEqual(x.value, A.guideAreasAnalyze(ROV, o, NOW2, s));
+});
+
+test('askelten ennakkotarkistus: käy jokaisen tunnin läpi ja vain ajosäteen sisällä', () => {
+  const at = new Set(); let far = 0, n = 0;
+  const s = load => ({cloudsAt: (lat, lon, t) => { n++; at.add(+t); far = Math.max(far, A.distKm(ROV.lat, ROV.lon, lat, lon)); return {vals: [10], loading: load(t)}; }});
+  assert.equal(A.guideAreasReady(ROV, opts(), NOW2, s(() => false)), true);
+  assert.equal(at.size, 13);
+  assert.ok(n < 1500 && far <= 60 / 60 * A.GUIDE.crudeKmh * 1.02, n + ' ' + far);
+  assert.equal(A.guideAreasReady(ROV, opts(), NOW2, s(t => +t === Math.max(...at))), false);
+});

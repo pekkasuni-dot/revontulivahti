@@ -90,6 +90,12 @@ jobs:
           done
           cat data/clouds-gfs-meta.json | head -c 400; echo
 
+      # Päätös 187: pienet aluetiedostot (kaikki tunnit) Tänä yönä- ja 7 vrk -välilehdille. Virhe ei estä julkaisua:
+      # ilman metan tiles-kenttää sovellus lukee askeltiedostot kuten ennen.
+      - name: Aluetiedostot (scripts/cloud_tiles.py)
+        if: ${{ !cancelled() }}
+        run: python3 scripts/cloud_tiles.py gfs || echo "::warning title=Aluetiedostot::gfs - sovellus käyttää askeltiedostoja"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
@@ -97,6 +103,7 @@ jobs:
           name: clouds-gfs
           path: |
             data/clouds-gfs-meta.json
+            data/clouds-gfs-tile-*.json
             data/clouds-gfs-step*.json
             data/clouds-gfs-layers-step*.json
           retention-days: 1

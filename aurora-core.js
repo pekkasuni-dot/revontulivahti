@@ -519,11 +519,70 @@ function hourCloud(g, getStep, has, lat, lon, date){
   return pct == null || f == null ? null : {pct, factor: f};
 }
 
+// Aluetiedosto (päätös 187, scripts/cloud_tiles.py): mallin KAIKKI tunnit pieneltä alueelta. g.tiles = {lat, lon} (asteina).
+// Avain "r-c" pisteelle, null = ei aluetiedostoja tai piste mallin alueen ulkopuolella.
+function cloudTileKey(g, lat, lon){
+  const T = g && g.tiles;
+  if(!T || !(T.lat > 0 && T.lon > 0) || !cloudCovers(g, lat, lon)) return null;
+  const k = (v, a, b, s) => Math.max(0, Math.min(Math.ceil((b - a)/s - 1e-9) - 1, Math.floor((v - a)/s)));
+  return k(lat, g.lat0, g.lat1, T.lat) + '-' + k(lon, g.lon0, g.lon1, T.lon);
+}
+// Ruudun sisältö d + purettu kenttä (d.n * d.nlat riviä) -> hila, jonka sampleGridField lukee kuten koko mallin hilan.
+// Reunassa 2 pistettä ylimääräistä, joten arvo on sama kuin koko hilasta. Väärä koko -> null.
+function cloudTileGrid(g, d, field){
+  if(!d || !field || d.n !== g.times.length || field.length !== d.n*d.nlat*d.nlon || d.i0 + d.nlat > g.nlat || d.j0 + d.nlon > g.nlon) return null;
+  const N = d.nlat*d.nlon, steps = new Map();
+  for(let i = 0; i < d.n; i++){ const vals = field.subarray(i*N, (i + 1)*N); vals.lut = field.lut; steps.set(i, {vals}); }
+  const at = (a, step, i) => a + i*step;
+  return {times: g.times, steps, model: g.model, nlat: d.nlat, nlon: d.nlon, dlat: g.dlat, dlon: g.dlon,
+    lat0: at(g.lat0, g.dlat, d.i0), lon0: at(g.lon0, g.dlon, d.j0),
+    // Mallin oma reuna täsmälleen metan arvona, jotta reunapiste kuuluu ruutuun.
+    lat1: d.i0 + d.nlat === g.nlat ? g.lat1 : at(g.lat0, g.dlat, d.i0 + d.nlat - 1),
+    lon1: d.j0 + d.nlon === g.nlon ? g.lon1 : at(g.lon0, g.dlon, d.j0 + d.nlon - 1)};
+}
+
 // ECMWF 7 vrk -ruudun (e7d) pilvisyys-% -> sama {pct, factor} kuin mallin askeleesta (hourCloud): kerroin AINA
 // cloudTransmit-käyrältä (päätös 34). 1.0.1 (2.12.2026): 7 vrk -ruuduissa oli vielä vanha 1 - pilvisyys.
 function tileCloud(pct){
   if(pct == null || !Number.isFinite(pct)) return null;
   return {pct: Math.round(pct), factor: cloudTransmit(pct)};
+}
+// Yhdistetty ennuste 7 vrk -ruudusta (päätös 185, scripts/week_median.py): T.med = pilvisyys % askeleesta T.medFrom
+// alkaen, T.medN = mallien määrä askelittain (0 = ei laskettu), 255 = ei dataa. Bilineaarinen paikassa, lineaarinen
+// ajassa. -> {pct, n} (n = pienempi viereisten askelten mallimääristä) tai null (sovellus näyttää silloin ECMWF:n).
+function tileMedian(T, lat, lon, ms){
+  if(!T || !T.med || !T.medN) return null;
+  const r = tileSeries(T, T.med, T.medFrom, lat, lon, ms, s => T.medN[s] > 0);
+  return r && {pct: r.pct, n: Math.min(...r.steps.map(s => T.medN[s]))};
+}
+// Valitun säämallin oma jatko 7 vrk -ruudusta (päätös 186): T.models[malli] = {from, tcc}, samat tavut kuin T.med.
+// -> pilvisyys % tai null (malli loppunut, puuttuu ruudusta tai pisteestä: sovellus näyttää ECMWF:n).
+function tileModel(T, model, lat, lon, ms){
+  const m = T && T.models && T.models[model], r = m ? tileSeries(T, m.tcc, m.from, lat, lon, ms) : null;
+  return r && r.pct;
+}
+// Tavusarja a (0-100 %, 255 = ei dataa) askeleesta from alkaen -> {pct, steps (käytetyt askeleet sarjan alusta)} tai null.
+function tileSeries(T, a, from, lat, lon, ms, stepOk){
+  const ts = T.times, n = T.n, last = from + a.length/(n*n) - 1;
+  if(!(ms >= ts[from] && ms <= ts[last])) return null;
+  let k = from;
+  while(k < last && ts[k + 1] <= ms) k++;
+  const f = k < last ? (ms - ts[k]) / (ts[k + 1] - ts[k]) : 0;
+  const lim = v => Math.max(0, Math.min(n - 1, v)), y = lim((lat - T.lat0) / T.d), x = lim((lon - T.lon0) / T.d);
+  const i0 = Math.min(Math.floor(y), n - 2), j0 = Math.min(Math.floor(x), n - 2), fy = y - i0, fx = x - j0;
+  let pct = 0; const steps = [];
+  for(const [s, wt] of [[k - from, 1 - f], [k + 1 - from, f]]){
+    if(wt <= 0) continue;
+    if(stepOk && !stepOk(s)) return null;
+    steps.push(s);
+    for(const [i, j, w] of [[i0, j0, (1 - fy)*(1 - fx)], [i0, j0 + 1, (1 - fy)*fx], [i0 + 1, j0, fy*(1 - fx)], [i0 + 1, j0 + 1, fy*fx]]){
+      if(w <= 1e-9) continue;
+      const v = a[s*n*n + i*n + j];
+      if(v > 100) return null;
+      pct += v * w * wt;
+    }
+  }
+  return {pct, steps};
 }
 
 // Kuten hourCloud, mutta puuttuva hilapiste (NaN; meteorologien ennusteen vinon
@@ -545,6 +604,41 @@ function hourCloudPct(g, getStep, has, lat, lon, date){
   if(!h0 || !h1) return undefined;
   const v = sampleGridField(g, getStep, 'vals', lat, lon, date);
   return v == null || !Number.isFinite(v) ? null : Math.round(v*100);
+}
+
+/* Sama kuin hourCloudPct, mutta yhdelle hetkelle valmisteltuna: palauttaa (lat, lon) -> % | null | undefined. Aikaindeksi ja askeleet
+   haetaan kerran, joten Pilvianalyysin kymmenet tuhannet pisteet eivät toista niitä (25.12.2026, Xperia). Sama laskujärjestys kuin
+   sampleGridField, tulos täsmälleen sama (tests/guide-alueet.test.mjs). has kutsutaan vasta ensimmäisestä katetusta pisteestä.
+   Voimassa vain niin kauan kuin askeleet pysyvät muistissa -> luo uusi joka laskentapalaan. */
+function hourCloudSampler(g, getStep, has, date){
+  if(!g) return () => undefined;
+  if(date < g.times[0] || date > g.times[g.times.length-1]) return (lat, lon) => null;
+  const tf = timeFloatInArray(g.times, date), i0 = Math.floor(tf), i1 = Math.min(i0+1, g.times.length-1), ta = tf-i0;
+  const {nlat, nlon, lat0, lon0, dlat, dlon} = g;
+  let st = 0, a0, a1, L0, L1;   // st: 0 = ei haettu, 1 = valmis, 2 = latautuu, 3 = ei dataa
+  const one = (a, L, r0, r1, r2, r3, c0, c1, c2, c3, cf, rf) => {
+    const v = L ? k => L[a[k]] : k => a[k];
+    return clamp(catmullRom(catmullRom(v(r0+c0), v(r0+c1), v(r0+c2), v(r0+c3), cf), catmullRom(v(r1+c0), v(r1+c1), v(r1+c2), v(r1+c3), cf),
+      catmullRom(v(r2+c0), v(r2+c1), v(r2+c2), v(r2+c3), cf), catmullRom(v(r3+c0), v(r3+c1), v(r3+c2), v(r3+c3), cf), rf), 0, 1);
+  };
+  return (lat, lon) => {
+    if(!cloudCovers(g, lat, lon)) return null;
+    if(!st){
+      const h0 = has(i0), h1 = has(i1);
+      if(!h0 || !h1) st = 2;
+      else{
+        const s0 = getStep(i0), s1 = getStep(i1);
+        a0 = s0 && s0.data.vals; a1 = s1 && s1.data.vals;
+        if(a0 && a1){ st = 1; L0 = a0.lut; L1 = a1.lut; } else st = 3;
+      }
+    }
+    if(st !== 1) return st === 2 ? undefined : null;
+    const fr = clamp((lat-lat0)/dlat, 0, nlat-1), fc = clamp((lon-lon0)/dlon, 0, nlon-1), row = Math.floor(fr), col = Math.floor(fc), R = nlat-1, C = nlon-1;
+    const r0 = Math.max(row-1, 0)*nlon, r1 = row*nlon, r2 = Math.min(row+1, R)*nlon, r3 = Math.min(row+2, R)*nlon;
+    const c0 = Math.max(col-1, 0), c2 = Math.min(col+1, C), c3 = Math.min(col+2, C), cf = fc-col, rf = fr-row;
+    const v = one(a0, L0, r0, r1, r2, r3, c0, col, c2, c3, cf, rf)*(1-ta) + one(a1, L1, r0, r1, r2, r3, c0, col, c2, c3, cf, rf)*ta;
+    return Number.isFinite(v) ? Math.round(v*100) : null;
+  };
 }
 
 /* ── Kuu (matalan tarkkuuden kaavat, Meeus / Astronomical Almanac) ── */
@@ -2504,7 +2598,22 @@ function guideAreaPointClouds(g, lat, lon){
   }
   return out;
 }
-function guideAreasAnalyze(origin, o, now, src, iso){
+function guideAreasAnalyze(...a){ const g = guideAreasSteps(...a); for(;;){ const x = g.next(); if(x.done) return x.value; } }
+/* Ovatko laskennan pilviaskeleet muistissa? Harva pisteistö (9 × 9 ajosäteen ympyrässä) × tunnit: pyytää puuttuvat askeleet (src.cloudsAt)
+   ilman koko laskentaa. Ennen 25.12.2026 ensimmäinen koko laskenta tehtiin vain askelten pyytämiseksi (Xperialla 0,9 s). */
+function guideAreasReady(origin, o, now, src){
+  const win = guideWindow(o.window, now, origin.lat, origin.lon, o.day);
+  if(!win) return true;
+  const km = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]) / 60 * GUIDE.crudeKmh, kLon = 111.195 * Math.cos(origin.lat * Math.PI / 180);
+  let ready = true;
+  for(const at of guideTimes(win, now)) for(let j = -4; j <= 4; j++) for(let i = -4; i <= 4; i++){
+    if(Math.hypot(i, j) > 4) continue;
+    if(src.cloudsAt(origin.lat + j / 4 * km / 111.195, origin.lon + i / 4 * km / kLon, at).loading) ready = false;
+  }
+  return ready;
+}
+// Laskenta paloina: yield kohdissa, joissa pääsäie voi välillä piirtää (sovellus ajaa ~10 ms kerrallaan, guideComputeAreasAsync).
+function* guideAreasSteps(origin, o, now, src, iso){
   const A = GUIDE_AREA, win = guideWindow(o.window, now, origin.lat, origin.lon, o.day);
   if(!win) return {kind: 'nowindow'};
   const limit = clamp(+o.driveMin || 0, GUIDE.driveMin[0], GUIDE.driveMin[1]), watch = A.watchMin.includes(+o.watch) ? +o.watch : A.watchDef;
@@ -2521,6 +2630,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   for(let j = 0; j < N; j++) for(let i = 0; i < N; i++){
     const km = Math.hypot(i - half, j - half) * cell;
     if(km > maxKm) continue;
+    if(i % 8 === 0) yield;
     const p = toLL(i, j), r = reach(p.lat, p.lon, km), idx = j * N + i;
     if(!r) continue;
     drive[idx] = i === half && j === half ? 0 : r.min; estAt[idx] = r.est && !(i === half && j === half) ? 1 : 0;   // lähtöpaikassa ollaan jo
@@ -2574,12 +2684,18 @@ function guideAreasAnalyze(origin, o, now, src, iso){
     }
     return n;
   };
+  let onlyWater = false;   // leveydeltään kelpaava alue karsiutui, koska siinä ei ole maata
   // Alueet ruudukosta w jaksolle S (1 = kelpaa, 0 = ei, -1 = ei ehdi tai komponentin ulkopuolella).
-  const areasFrom = (w, S, bs) => {
+  const areasFrom = function*(w, S, bs){
     const areas = [];
+    yield;
     const dist = guideEdt(w, N, N);
-    const wPolys = guidePolys(guideContours(w, N, N, 0.5)), filled = fillHoles(wPolys, w);
+    yield;
+    const wPolys = guidePolys(guideContours(w, N, N, 0.5));
+    yield;
+    const filled = fillHoles(wPolys, w);
     for(const poly of wPolys){
+      yield;
       const km2 = polyKm2(poly);
       if(km2 < minKm2) continue;
       const pc = cellsIn(poly, w);
@@ -2589,13 +2705,15 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       const dep = new Map(pc.map(idx => [idx, Math.max(0, dist[idx] - 0.5) * cell]));
       if(Math.max(...dep.values()) < A.minWidthKm / 2) continue;
       // Maalla (Pekka 15.12.2026): reitin kohde vain maalla olevista solmuista; alue ilman maata pois (src.land puuttuu -> ei tarkistusta)
-      const at = src.land ? pc.filter(isLand) : pc;
-      if(!at.length) continue;
+      let at = pc;
+      if(src.land){ at = []; let k = 0; for(const idx of pc){ if(isLand(idx)) at.push(idx); if(++k % 64 === 0) yield; } }
+      if(!at.length){ onlyWater = true; continue; }
       let dMin = Infinity, dEst = false;
       for(const idx of at) if(drive[idx] < dMin){ dMin = drive[idx]; dEst = !!estAt[idx]; }
       const cand = at.map(idx => ({idx, d: dep.get(idx), m: drive[idx]})), deep = cand.filter(c => c.d >= A.insideKm);
       const pick = deep.length ? deep.sort((a, b) => a.m - b.m || b.d - a.d)[0] : cand.sort((a, b) => b.d - a.d)[0], tgt = pick.idx;
       const tp = toLL(tgt % N, Math.floor(tgt / N));
+      yield;
       const ev = moonEvents(tp.lat, tp.lon, win.from, win.to).events.filter(e => e.t.getTime() >= S.s - 3600e3 && e.t.getTime() <= S.e + 3600e3);
       const ll = r => guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; });
       const geo = poly.map(r => { const g = ll(r); g.push(g[0]); return g; });
@@ -2617,6 +2735,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         const q = idx * T + h; if(!Number.isNaN(med[q])){ mSum += med[q]; mCnt++; if(med[q] > peak) peak = med[q]; if(cnt[q] < nMin) nMin = cnt[q]; }
         const c = CS[idx] && CS[idx][h]; if(c) c.mv.forEach((x, m) => { if(x != null && m < n){ sum[m] += x; cM[m]++; } });
       }
+      yield;
       const mv = sum.map((x, m) => cM[m] ? x / cM[m] : null), vals = mv.filter(x => x != null);
       const hmaxOf = cs => { const o = []; for(let h = 0; h < T; h++){ let m = null; for(const idx of cs){ const x = med[idx * T + h]; if(!Number.isNaN(x) && (m == null || x > m)) m = x; } o.push(m); } return o; };
       /* Hyvä aika -alue (Pekka 22.12.2026, välilehti Hyvä aika): alueen solmut, jotka kelpaavat KOKO hyvän ajan (a0..a1) jokaisella
@@ -2650,10 +2769,12 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       /* Vyöhykkeet (Pekka 22.12.2026): alueen sisällä osat, joissa mallien mediaanipilvisyys on koko suositellun ajan (hJ0..hJ1, Pekka 23.12.; ennen paras jakso) enintään
          zoneFrac × raja. Vyöhyke vain, jos siihen mahtuu minWidthKm-ympyrä (kuten alueeseen); pieni alue jää yhdeksi luokaksi. Jos koko
          alue mahtuu tiukempaan luokkaan, alueen luokka (lim) laskee eikä sisälle piirretä päällekkäistä viivaa. Luvut = vyöhykkeen yläraja. */
+      yield;
       const pmax = new Map(pc.map(idx => { let m = -Infinity; for(let h = hJ0; h <= hJ1; h++){ const x = med[idx * T + h]; m = Math.max(m, Number.isNaN(x) ? Infinity : x); } return [idx, m]; }));
       let lim = cloudMax, outer = null;
       const zones = [], zg = [], zdd = [];
       for(const f of A.zoneFrac){
+        yield;
         const thr = Math.floor(cloudMax * f);   // alaspäin: luku lupaa vähintään sen, mitä näyttää
         if(thr >= lim || thr < 1) continue;
         const z = new Float32Array(N * N).fill(-1);
@@ -2663,7 +2784,9 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         if(!ones) break;
         const zd = guideEdt(z, N, N), zp = [], zcs = [];
         let zk = 0, zat = null, zbest = -1;
+        yield;
         const zPolys = guidePolys(guideContours(z, N, N, 0.5));
+        yield;
         fillHoles(zPolys, z);
         for(const zpoly of zPolys){
           const k2 = polyKm2(zpoly);
@@ -2681,6 +2804,7 @@ function guideAreasAnalyze(origin, o, now, src, iso){
         zones.push({lim: thr, km2: Math.round(zk), polys: zp, atIdx: zat, cells: zcs, hmax: hmaxOf(zcs.flat())});
       }
       // Luvun paikka: vyöhykkeen syvin kohta seuraavan (tiukemman) vyöhykkeen ulkopuolella, jotta luvut eivät osu päällekkäin.
+      yield;
       zones.forEach((zo, k) => {
         let at = zo.atIdx;
         if(zg[k + 1]){ let bd = -1; for(const idx of pc) if(zg[k][idx] === 1 && zg[k + 1][idx] !== 1 && zdd[k][idx] > bd){ bd = zdd[k][idx]; at = idx; } }
@@ -2708,18 +2832,23 @@ function guideAreasAnalyze(origin, o, now, src, iso){
   // kokeillaan seuraavaa.
   const ok = new Uint8Array(N * N * ns), v = new Float32Array(N * N).fill(-1);
   for(let idx = 0; idx < N * N; idx++){
+    if(idx % N === 0) yield;
     if(Number.isNaN(drive[idx])) continue;
     v[idx] = 0;
     for(let s = 0; s < ns; s++) if(okAt(idx, starts[s])){ ok[idx * ns + s] = 1; v[idx] = 1; }
   }
   const moonAlt = starts.map(S => moonPos(new Date((S.s + S.e) / 2), origin.lat, origin.lon).alt);
   const areas = [];
-  for(const comp of guidePolys(guideContours(v, N, N, 0.5))){
+  yield;
+  const comps = guidePolys(guideContours(v, N, N, 0.5));   // myös skannauksen pilviaukot
+  for(const comp of comps){
     if(polyKm2(comp) < minKm2) continue;
+    yield;
     const cells = cellsIn(comp, v);
     if(!cells.length) continue;
     const score = new Array(ns).fill(Infinity);
     for(let s = 0; s < ns; s++){
+      yield;
       const S = starts[s];
       let sum = 0, c = 0;
       for(const idx of cells) if(ok[idx * ns + s]) for(let h = S.j0; h <= S.j1; h++){ const q = idx * T + h; if(!Number.isNaN(med[q])){ sum += med[q]; c++; } }
@@ -2733,23 +2862,35 @@ function guideAreasAnalyze(origin, o, now, src, iso){
       if(low.length) ts = low;
       const bs = ts[0], w = new Float32Array(N * N).fill(-1);
       for(const idx of cells) w[idx] = ok[idx * ns + bs];
-      const got = areasFrom(w, starts[bs], bs);
+      const got = yield* areasFrom(w, starts[bs], bs);
       if(got.length){ areas.push(...got); break; }
       left.delete(bs);
     }
   }
+  yield;
   areas.sort((a, b) => b.here - a.here || a.driveMin - b.driveMin || b.km2 - a.km2);
   const shown = areas.slice(0, A.maxAreas);
   // Skannauksen pilviaukot (18.12.2026, Pekka): KAIKKI ajoajan sisällä olevat yhtenäiset alueet, joissa mallien mediaanipilvisyys on
   // enintään ylärajan jollain jaksolla (myös kapeat ja pienet, joita ei tarjota kohteiksi), samoin ääriviivoin kuin alueet.
   const gaps = [];
-  for(const comp of guidePolys(guideContours(v, N, N, 0.5))){
+  for(const comp of comps){
     if(gaps.length >= A.gapMax) break;
+    yield;
     gaps.push(comp.map(r => { const g = guideChaikin(r, A.smooth).map(q => { const p = toLL(q[0], q[1]); return [+p.lon.toFixed(4), +p.lat.toFixed(4)]; }); g.push(g[0]); return g; }));
+  }
+  /* Miksi yhtään aluetta ei ehdoteta (24.12.2026, Pekka): lähimpänä onnistumista ollut syy. water = riittävän leveä alue vain veden päällä,
+     moving = aukko on riittävän leveä vain eri aikoina laskettuna yhteen (eri kohdat alittavat rajan eri jaksoilla), small = kaikki aukot
+     alle minWidthKm leveitä, none = raja ei alitu missään ajoajan sisällä. Sovellus lisää syyn road, kun reitti karsi kaikki alueet. */
+  let why = null;
+  if(!areas.length){
+    let ones = false, wide = false;
+    const vd = guideEdt(v, N, N);
+    for(let q = 0; q < N * N; q++) if(v[q] === 1){ ones = true; if((vd[q] - 0.5) * cell >= A.minWidthKm / 2){ wide = true; break; } }
+    why = onlyWater ? 'water' : wide ? 'moving' : ones ? 'small' : 'none';
   }
   // Pisteen pilvisyys tunneittain lippuun (Pekka 22.12.2026): mallien mediaani hilassa, tunnit ikkunan alusta (guideAreaPointClouds)
   const grid = {N, half, cell, lat0: origin.lat, lon0: origin.lon, kmLat, kmLon, T, t0, hours: [...win.hours, win.extra].map(t => t.getTime()), med};
-  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, grid, ...guideAreaDots(v, N, half, cell, toLL)};
+  return {kind: 'ok', ...base, models: n, est, areas: shown, polys: areas.map(a => a.poly), gaps, why, grid, ...guideAreaDots(v, N, half, cell, toLL)};
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -3285,13 +3426,13 @@ root.AuroraCore = {
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
   ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
   ALERT_SENS, alertLevel, alertLevelsFrom, nowLevel, bzLevel, levelAtLeast,
-  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, tileCloud, KP_SAT, kpSatMargin, kpSaturation,
+  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, cloudTileKey, cloudTileGrid, tileCloud, tileMedian, tileModel, KP_SAT, kpSatMargin, kpSaturation,
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,
   GUIDE, guideBearing, guideDir, guideMoonFactor, guideDriveEstMin, guideReachKm, guideRouteStitch, guideRouteRetry, GUIDE_ROUTE_RETRY, guideParking, guideGlowClass, guideWindow, guideWindowRange, guideParsePlaces, guideHours, guideBestArrival, guideAnalyze,
   guideDest, guideTimes, guideSky, guideCloudMax, guidePlaceSky, guidePlan, guideRegionHour, GUIDE_DIR8, guideBlocks, guideFirstHour, guideUnanimous, guideHead,
-  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideMedianMaj, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreaPointClouds,
+  GUIDE_AREA, guideGeoInPoly, guideGeoPolyKm, guideRouteClipArea, guideAreaRoadCands, guideAreaNeed, guideAreaStarts, guideAreaDots, guideClipSector, guideMedianLow, guideMedianMaj, guideEdt, guideInRing, guideInPoly, guideIsoReach, guideContours, guideRingArea, guidePolys, guideChaikin, guideAreasAnalyze, guideAreasSteps, guideAreasReady, hourCloudSampler, guideAreaPointClouds,
   VIEW, tm35fin, viewDest, viewFrame, viewDirDeg, viewBBox, parseGeoTiff, parseGeoTiffAsync, viewGround, viewTree, viewProfile, viewOpen, viewSectors, viewSectorsFull, viewDirCount, viewWidest,
   viewFixed, viewOnWater, viewAnalyze, viewSectorRing, viewArc, viewFilter, viewReach, viewReachRings, viewSeparators, viewRingLines, viewAngleIdx, viewAngles, VIEW_OPEN_M, viewWcsUrl,
   AERIAL_NODATA, aerialNoData, pointInPoly, tileInsidePoly, aerialOceanTile, oceanRingsPx, ringsHitTile,

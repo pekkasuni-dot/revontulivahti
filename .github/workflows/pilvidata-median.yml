@@ -88,6 +88,12 @@ jobs:
           FORCE: ${{ inputs.force && '1' || '0' }}
         run: python3 scripts/fetch-clouds-median.py
 
+      # Päätös 187: pienet aluetiedostot (kaikki tunnit) Tänä yönä- ja 7 vrk -välilehdille. Virhe ei estä julkaisua:
+      # ilman metan tiles-kenttää sovellus lukee askeltiedostot kuten ennen.
+      - name: Aluetiedostot (scripts/cloud_tiles.py)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
+        run: python3 scripts/cloud_tiles.py median || echo "::warning title=Aluetiedostot::median - sovellus käyttää askeltiedostoja"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
         if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
@@ -95,6 +101,7 @@ jobs:
           name: clouds-median
           path: |
             data/clouds-median-meta.json
+            data/clouds-median-tile-*.json
             data/clouds-median-step*.json
           retention-days: 1   # vain fetch -> publish -siirto saman ajon sisällä (2026-11-04)
           if-no-files-found: ignore   # samat lähdeajot -> ei tiedostoja, ei julkaisua

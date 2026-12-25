@@ -785,3 +785,19 @@ GitHub Pages pakkaa JSONin gzipillä, joten siirretty määrä oli jo ennestää
 **Siirtymä:** sync-pages julkaisee sovelluksen heti, kun haara yhdistetään, ja data päivittyy seuraavalla ajolla.
 - Uusi sovellus vanhalla datalla (ei `layerFiles`): kerrosvalinnat näkyvät himmeinä ("Ei tällä mallilla"), kunnes uusi ajo on julkaistu.
 - Vanha välimuistissa oleva sovellus uudella datalla: näkyvyys voi näyttää "–", kunnes päivitys ladataan, koska vanha koodi etsii kerroksia askeltiedostosta.
+
+## Säämallin vaihto: aluetiedostot (25.12.2026, päätös 187)
+
+Tänä yönä ja 7 vrk tarvitsevat yhden paikan pilvisyyden noin 40 tunnilta. Ennen jokainen tunti haettiin koko mallin alueen tiedostona.
+
+| Malli | Ennen | Aluetiedostolla |
+|---|---|---|
+| ICON-EU | 3,4 s (40 tiedostoa) | 1,0 s (3 + 1) |
+| HARMONIE | 2,8 s (41) | 1,1 s (2 + 1) |
+| GFS | 1,6 s (40) | 1,1 s (3 + 1) |
+| IL | 1,5 s (41) | 0,8 s (3 + 1) |
+| Yhdistetty | 1,6 s (40) | 0,7 s (3 + 1) |
+
+- Simulaatio (`NET_SIM=1`: 10 Mbit/s yhteinen kaista + 80 ms viive, 360 x 640, julkaistu data 25.12.), ei puhelinmittaus. Tulokset samat molemmilla tavoilla kaikille öille.
+- 3 askelta = kartan oma pilvitaso. Paluu edelliseen malliin 0,01 s (muistista).
+- Aluetiedostoja 200, keskimäärin 17–110 kt mallin mukaan, suurin 165 kt.

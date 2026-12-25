@@ -24,6 +24,11 @@ litteana data/-kansioon (publish-pages kopioi vain data/*.json).
 Koodaus (tavu per arvo, base64, jarjestys [askel][rivi S->N][sarake W->E]):
   tcc: 0..100 (%)       t2m: (C + 60) * 2  -> -60..+67,5 C, 0,5 C tarkkuus
   ws:  m/s * 4 -> 0..63,75 m/s, 0,25 m/s tarkkuus
+  med: yhdistetty ennuste (mallien mediaani, paatos 185, week_median.py) 0..100 %, 255 = ei dataa; askeleet
+       medFrom.. (indeksi times-taulukkoon), medN = mallien maara askelittain (0 = ei laskettu). Vain ruuduissa,
+       joissa on dataa (58-70,5 N, 4-35 E); vanha sovellus ohittaa kentat.
+  models: {gfs | edited | icon_eu: {from, tcc}} (paatos 186): mallin oma pilvisyys kuten med, askeleet from.. mallin
+       ennusteen loppuun. Vain ruuduissa, joissa mallilla on dataa.
 Vaatii: ecmwf-opendata, cfgrib, xarray, numpy.
 """
 
@@ -32,6 +37,7 @@ import numpy as np
 from model_areas import ECMWF_LON0, ECMWF_LAT0, ECMWF_LON1, ECMWF_LAT1
 import run_guard   # keskeneräinen ajo (KATSELMOINTI 1.13)
 import data_schema   # kenttä schema (päätös 126)
+import week_median   # yhdistetty ennuste samoihin ruutuihin (päätös 185)
 
 STEPS = list(range(0, 145, 3)) + list(range(150, 217, 6))   # 49 + 12 = 61 askelta
 TILE = 2.5
@@ -66,7 +72,7 @@ def encode(tcc, t2m_k, ws):
     return b_tcc, b_t2m, b_ws
 
 
-def write_tiles(b_tcc, b_t2m, b_ws, lats, lons, times_ms, run_ms, src, outdir="data"):
+def write_tiles(b_tcc, b_t2m, b_ws, lats, lons, times_ms, run_ms, src, outdir="data", med=None):
     """b_*: (step, lat S->N, lon W->E) tavuina. Kirjoittaa kaikki ruudut."""
     nlat, nlon = len(lats), len(lons)
     if abs(lats[0] - ECMWF_LAT0) > 1e-6 or abs(lons[0] - ECMWF_LON0) > 1e-6:
@@ -90,6 +96,16 @@ def write_tiles(b_tcc, b_t2m, b_ws, lats, lons, times_ms, run_ms, src, outdir="d
                 "t2m": base64.b64encode(np.ascontiguousarray(b_t2m[sl]).tobytes()).decode("ascii"),
                 "ws": base64.b64encode(np.ascontiguousarray(b_ws[sl]).tobytes()).decode("ascii"),
             }
+            if med is not None:
+                m = med["med"][sl] if med["med"] is not None else None
+                if m is not None and (m != week_median.MISSING).any():
+                    tile.update(medFrom=med["from"], medN=med["n"],
+                                med=base64.b64encode(np.ascontiguousarray(m).tobytes()).decode("ascii"))
+                own = {k: a[sl] for k, a in med["models"].items()}
+                own = {k: {"from": med["from"], "tcc": base64.b64encode(np.ascontiguousarray(a).tobytes()).decode("ascii")}
+                       for k, a in own.items() if (a != week_median.MISSING).any()}
+                if own:
+                    tile["models"] = own
             path = os.path.join(outdir, f"e7d-{r}-{c}.json")
             with open(path, "w") as f:
                 json.dump(tile, f, separators=(",", ":"))
@@ -162,7 +178,13 @@ def main():
         tcc = tcc / 100.0
     ws = np.hypot(u, v)
     times_ms = [run_ms + s * 3_600_000 for s in STEPS]
-    write_tiles(*encode(tcc, t2m, ws), lats, lons, times_ms, run_ms, src_used)
+    # Yhdistetty ennuste ei saa kaataa ECMWF-dataa: virhe -> ruudut ilman med-kenttää (sovellus näyttää ECMWF:n).
+    try:
+        med = week_median.build(tcc * 100.0, times_ms, lats, lons)
+    except Exception as e:
+        print(f"::warning title=Yhdistetty ennuste 7 vrk::ei laskettu: {type(e).__name__}: {str(e)[:200]}")
+        med = None
+    write_tiles(*encode(tcc, t2m, ws), lats, lons, times_ms, run_ms, src_used, med=med)
 
 
 if __name__ == "__main__":

@@ -35,6 +35,18 @@ function rimCss(k, pri) {
     `-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)`;
 }
 
+// Lepotilan valoreuna (Applen nappi, Pekka 25.12.): valo vain ylhäällä ja alhaalla. Samat arvot kuin index.html --rest-rim;
+// painettaessa voimistuu, jotta reuna ei hyppää painalluksen alussa eikä lopussa.
+function restRimBg(k) {
+  const f = 1 + 0.9 * Math.max(0, k), a = (v) => `rgba(255,255,255,${Math.min(1, v * f).toFixed(3)})`;
+  return `linear-gradient(180deg,${a(0.32)},${a(0.1)} 9%,${a(0.05)} 16%,transparent 30%,transparent 70%,${a(0.05)} 84%,${a(0.12)} 91%,${a(0.4)})`;
+}
+function restRim(k) {
+  return "position:absolute;pointer-events:none;padding:1px;box-sizing:border-box;" +
+    `background:${restRimBg(k)};` +
+    "-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)";
+}
+
 // segmentin linssin reuna: vasen-oikea symmetrinen, kirkkain ylhäällä, hieman himmeämpi alhaalla, kyljet himmeät
 function segRimCss(k) {
   const hi = (0.6 + 0.25 * k).toFixed(2), lo = (0.16).toFixed(2), bo = (Number(hi) * 0.75).toFixed(2);
@@ -100,11 +112,39 @@ function mapSource(cv, el, CW, CH, onDraw) {
   return () => { alive = false; map.off("render", draw); };
 }
 
+// X, takaisin ja järjestysnappi: tausta on tasavärinen, joten linssi on pelkkä värillinen ympyrä ILMAN suotimia, clip-pathia ja
+// maskia. iPhonella (Pekan video 25.12.) ne piirtyivät sumennetun ikkunan sisällä mustana neliönä aina, kun linssi kasvoi tai kutistui.
+// Väri = sama kuin ennen suotimilla: brightness(1.15 + 1.5k), saturate(1 - 0.25k), päällä maitolasi.
+function discColor(bg, k) {
+  const n = parseInt(bg.slice(1), 16), b = 1.15 + 1.5 * k, s = 1 - 0.25 * k, m = MILK + 0.04 * k;
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.min(255, v * b)), l = 0.213 * c[0] + 0.715 * c[1] + 0.072 * c[2];
+  return `rgb(${c.map((v) => Math.round((l + (v - l) * s) * (1 - m) + 255 * m)).join(",")})`;
+}
+function discLens(el, W0, H0, opts) {
+  const c = document.createElement("div"); c.className = "lg-lens";
+  c.style.cssText = "position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:-1";
+  const disc = document.createElement("div"); c.append(disc);
+  if (getComputedStyle(el).position === "static") el.style.position = "relative";
+  el.prepend(c);
+  let gx = 0.5, gy = 0.35;
+  return {
+    set(k) {
+      const kp = Math.max(0, k), w = W0 + GROW * k, h = H0 + GROW * k, col = discColor(opts.bg || "#16244A", kp), flat = `linear-gradient(${col},${col})`;
+      const gl = `radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
+      // reuna (restRimBg) näkyy vain 1 px:n reunuksen kohdalla: sisäosan kerrokset peittävät sen
+      disc.style.cssText = `position:absolute;box-sizing:border-box;border:1px solid transparent;left:${-w / 2}px;top:${-h / 2}px;width:${w}px;height:${h}px;border-radius:${h / 2}px;` +
+        `background:${gl} border-box padding-box,${flat} border-box padding-box,${restRimBg(kp)} border-box,${gl} border-box,${flat} border-box`;
+    },
+    glint(x, y) { gx = x; gy = y; }, destroy() { c.remove(); } };
+}
+
 let iconSeq = 0;   // linssin kuvakekopioiden omat tunnukset
-// Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x | fab | pri | sec | play
+// Yksi lasilinssi napin sisään (painalluksen ajaksi). kind: x (discLens) | fab | pri | sec | play
 function lens(el, kind, W0, H0, opts) {
+  if (kind === "x") return discLens(el, W0, H0, opts);
   const pill = kind === "pri" || kind === "sec";
-  const GX = pill ? (W0 + 15) / W0 : (W0 + GROW) / W0, GY = pill ? GX : (H0 + GROW) / H0;
+  const grow = opts.grow || GROW;
+  const GX = pill ? (W0 + 15) / W0 : (W0 + grow) / W0, GY = pill ? GX : (H0 + grow) / H0;
   const pad = 22, CW = Math.ceil(W0 * GX) + 2 * pad, CH = Math.ceil(H0 * GY) + 2 * pad;
   const c = document.createElement("div"); c.className = "lg-lens";
   c.style.cssText = `position:absolute;left:50%;top:${opts.cy != null ? opts.cy + "px" : "50%"};width:${CW}px;height:${CH}px;margin:${-CH / 2}px 0 0 ${-CW / 2}px;pointer-events:none;z-index:${opts.z != null ? opts.z : -1}`;
@@ -113,10 +153,14 @@ function lens(el, kind, W0, H0, opts) {
   // Kuten vertailusivulla: huurre ja kirkastus kopioon (src), EI filtered-elementtiin, jonka suotimen moottori omistaa
   // (22.12.: blur filtered-elementissä korvasi taittuman, iPhonella näkyi neliön muotoinen alue).
   const src = document.createElement("div"); src.style.cssText = `position:absolute;inset:-24px;background:${opts.bg || "#16244A"}`; filtered.appendChild(src);
-  let stopSrc = () => {};
+  let stopSrc = () => {}, ready = !opts.map, onReady = null, readyT = 0;
   if (opts.map) { const m = 24, cv = document.createElement("canvas"); cv.width = (CW + 2 * m) * 2; cv.height = (CH + 2 * m) * 2; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; src.appendChild(cv);
     // 22.12. video: linssi näkyi ensimmäisissä ruuduissa tyhjänä tummana kiekkona ennen kartan kopiota -> näkyviin vasta kun kopio on piirretty
-    c.style.opacity = "0"; stopSrc = mapSource(cv, el, CW + 2 * m, CH + 2 * m, () => { c.style.opacity = ""; }); }
+    c.style.opacity = "0";
+    // Kopio valmistuu 2–3 ruudun päästä. Napin oma ulkoasu pysyy näkyvissä siihen asti (bindPress odottaa whenReady:tä); ennen nappi
+    // katosi heti ja koko palkki välähti pois (Pekan video 25.12.). Kartta ei piirrä 150 ms:ssa -> linssi ilman kopiota.
+    const show = () => { if (ready) return; ready = true; clearTimeout(readyT); c.style.opacity = ""; if (onReady) onReady(); };
+    readyT = setTimeout(show, 150); stopSrc = mapSource(cv, el, CW + 2 * m, CH + 2 * m, show); }
   if (opts.img) { const im = opts.img.cloneNode(); const r = opts.img.getBoundingClientRect(), er = el.getBoundingClientRect();
     im.style.cssText = `position:absolute;object-fit:cover;max-width:none;left:${24 + r.left - (er.left + er.width / 2 - CW / 2)}px;top:${24 + r.top - (er.top + (opts.cy != null ? opts.cy : er.height / 2) - CH / 2)}px;width:${r.width}px;height:${r.height}px`;
     src.appendChild(im);
@@ -134,8 +178,8 @@ function lens(el, kind, W0, H0, opts) {
     // Kopion sisäiset tunnukset (liukuvärit, rajaukset) omiksi: sama id kahdesti ja kopion poisto voi rikkoa napin oman kuvakkeen (24.12.)
     if (sv.querySelector("[id]")) { const n = "lgc" + (++iconSeq) + "-"; sv.innerHTML = sv.innerHTML.replace(/ id="/g, ` id="${n}`).replace(/url\((&quot;|")?#/g, (m) => m + n); }
     const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
-    if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; sv.style.flex = "none"; }
-    icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
+    if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; for (const q of ["fontFamily", "fontSize", "fontWeight", "letterSpacing"]) sv.style[q] = ic[q]; sv.style.flex = "none"; }
+    icon.appendChild(sv); c.appendChild(icon); if (ready) iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
   // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
   let layer = null, followId = 0;
@@ -174,19 +218,22 @@ function lens(el, kind, W0, H0, opts) {
   const RAD = (h) => opts.r ? Math.min(h / 2, opts.r * h / H0) : h / 2;
   let gx = 0.5, gy = 0.35;
   if (opts.r) engine.setOptions({ radius: RAD(H0 * GY) });
+  // Pikavalikon nappi (Pekka 24.12., Applen napin mukaan): levossa tummansininen lasi (80 %, sama kuin index.html html.glass .fab),
+  // painettuna kirkkaampi sininen (78 %), jonka läpi kartta näkyy terävänä; ei valopilkkua. Muut lasinapit kirkastuvat kuten ennen.
+  const fab = kind === "fab";
   const set = (k) => {
     const kp = Math.max(0, k);
-    src.style.filter = kind === "pri" ? "" : `blur(${opts.map || opts.img ? FROST : 0}px) brightness(${(1.15 + 1.5 * kp).toFixed(3)}) saturate(${(opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
+    src.style.filter = kind === "pri" ? "" : `blur(${fab ? Math.max(0.5, 1.5 - kp).toFixed(2) : opts.map || opts.img ? FROST : 0}px) brightness(${(fab ? 1 + 0.15 * kp : 1.15 + 1.5 * kp).toFixed(3)}) saturate(${(fab ? 0.4 + 0.2 * kp : opts.map || opts.img ? 1 + 0.3 * kp : 1 - 0.25 * kp).toFixed(3)})`;
     const w = W0 * (1 + (GX - 1) * k), h = H0 * (1 + (GY - 1) * k), lx = (CW - w) / 2, ly = (CH - h) / 2;
     c.style.clipPath = `inset(${ly}px ${lx}px round ${RAD(h)}px)`;
     const box = `left:${lx}px;top:${ly}px;width:${w}px;height:${h}px;border-radius:${RAD(h)}px;`;
-    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : kind === "fab" ? `rgba(16,28,54,${(0.56 - 0.45 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
+    const tb = kind === "pri" ? `color-mix(in srgb,${opts.fill || "#3DF2A0"} ${Math.round(95 - 15 * k)}%,transparent)` : fab ? `rgba(${Math.round(15 + 29 * kp)},${Math.round(30 + 40 * kp)},${Math.round(70 + 58 * kp)},${(0.8 - 0.02 * kp).toFixed(3)})` : `rgba(255,255,255,${(MILK + 0.04 * kp).toFixed(3)})`;
     const on = kind === "fab" && (el.classList.contains("on") || el.classList.contains("active"));   // valovanne (päätös 181): samat muuttujat kuin index.html html.glass .fab.on
     tint.style.cssText = `position:absolute;pointer-events:none;${box}background:${tb};box-shadow:${on ? "var(--on-inner)," : ""}0 ${2 + 4 * k}px ${6 + 10 * k}px rgba(0,0,0,.3)`;
     const onMask = "radial-gradient(farthest-side,transparent calc(100% - 1.7px),#000 calc(100% - 1.1px))";
-    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : rimCss(k, kind === "pri") + ";" + box;
+    rim.style.cssText = on ? `position:absolute;pointer-events:none;${box}background:var(--on-rim);-webkit-mask:${onMask};mask:${onMask}` : (fab ? restRim(k) : rimCss(k, kind === "pri")) + ";" + box;
     if (icon) { icon.classList.toggle("lg-ico-on", on); icon.style.color = getComputedStyle(opts.iconEl ? iconSrc : el).color; icon.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * 0.6 * k})`; }
-    glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${(0.35 * kp).toFixed(3)}),transparent 60%)`;
+    glint.style.cssText = `position:absolute;pointer-events:none;${box}background:radial-gradient(circle at ${gx * 100}% ${gy * 100}%,rgba(255,255,255,${((fab ? 0.06 : 0.35) * kp).toFixed(3)}),transparent ${fab ? 100 : 60}%)`;
     // 23.12. Pekan video: koon muutos joka ruudulla rakensi taittumakartan uudelleen (canvas -> data-URL -> feImage, iPhonella
     // asynkroninen) -> kasvun ajan linssi ilman karttaa (sininen), sitten kartan kanssa (harmaa), ja raskas pääsäie viivästi
     // valinnan. Kartta rakennetaan nyt KERRAN täyteen kokoon (alla), ruudulla muuttuu vain voimakkuus (nopea polku).
@@ -194,26 +241,41 @@ function lens(el, kind, W0, H0, opts) {
     if (st !== lastSt) { lastSt = st; engine.setOptions({ strength: st }); }
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
-  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { cancelAnimationFrame(followId); stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
+  return { set, map: !!opts.map, whenReady(cb) { if (ready) cb(); else onReady = cb; }, hideSrc() { if (iconSrc) iconSrc.style.visibility = "hidden"; },
+    glint(x, y) { gx = x; gy = y; }, destroy() { cancelAnimationFrame(followId); clearTimeout(readyT); onReady = null; stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
 }
 
 // Painalluksen elinkaari yhdelle napille
 function bindPress(el, kind, cfg) {
   let L = null, k = 0, stop = null, canceled = false;
+  // Kartan kopiota käyttävä linssi: kasvu alkaa vasta kun linssi näkyy, ja irrotus odottaa kasvun loppuun (nopea napautus)
+  let growing = false, upEv = null;
+  const grow = () => { const f = k; growing = true; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); },
+    () => { growing = false; if (upEv) { const e = upEv; upEv = null; up(e); } }); };
   const down = (e) => {
     if (e.button > 0) return;
     canceled = false;
     el._lgT = performance.now();
     const r = el.getBoundingClientRect();
     const W0 = cfg.w ? cfg.w(el) : r.width, H0 = cfg.h ? cfg.h(el) : r.height;
+    const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0);
+    // Uusi painallus kesken irrotuksen: sama linssi kasvaa uudelleen (uusi kopio jättäisi napin hetkeksi pois näkyvistä)
+    if (L && L.map) { upEv = null; if (!growing) { stop && stop(); g(); grow(); } return; }
     if (L) { stop && stop(); L.destroy(); L = null; }
     try { L = lens(el, cfg.kind ? cfg.kind(el) : kind, W0, H0, cfg.opts ? cfg.opts(el) : {}); } catch (err) { L = null; window.__lgErr = String(err && err.stack || err); return; }
-    el.classList.add("lg-pressed");
-    const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0); g();
-    const f = k; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); });
+    g(); L.set(k);
+    if (L.map) {
+      const me = L; growing = true; upEv = null;
+      // Napin oma ulkoasu pois vasta ruutua myöhemmin kuin linssi näkyy: välissä ei ole yhtään tyhjää ruutua
+      me.whenReady(() => { if (L !== me) return; grow(); requestAnimationFrame(() => { if (L === me) { me.hideSrc(); el.classList.add("lg-pressed"); } }); });
+      return;
+    }
+    el.classList.add("lg-pressed"); grow();
   };
   const up = (e) => {
-    if (!L) return; const f = k; stop && stop();
+    if (!L) return;
+    if (L.map && growing) { upEv = e || {}; return; }
+    const f = k; stop && stop(); growing = false; upEv = null;
     // Vieritys vie kosketuksen (pointercancel): linssi pois nopeasti ilman joustoa, ettei se näy liikkuvan listan päällä
     const scrolled = kind === "play" && e && e.type === "pointercancel";
     if (scrolled) canceled = true;
@@ -407,14 +469,27 @@ function bindSeg(seg) {
       moveTo = to; stopMv && stopMv();
       stopMv = tween(dur, (u) => 0.5 - 0.5 * Math.cos(Math.PI * u), (u) => { st = (SEG.stretch || 0) * Math.sin(Math.PI * Math.min(1, (u))); x = from + (to - from) * u; place(); if (u >= SEG.shrinkAt) shrink(); }, () => { stopMv = null; st = 0; x = to; place(); if (k <= 0.001) bounce(); else shrink(); });
     };
-    const haptic = () => { const h = hap(); h && h.selection && h.selection(); };
+    let ticked = false;
+    const haptic = () => { ticked = true; const h = hap(); h && h.selection && h.selection(); };
+    // Yksi napautus = yksi isku (Pekka 24.12.2026): linssi antoi jo iskun -> napin oman käsittelijän sama valintaisku ohitetaan tämän clickin ajan.
+    const pick = (b) => {
+      const h = ticked ? hap() : null; if (!h || !h.selection) { b.click(); return; }
+      const s = h.selection; h.selection = () => {};
+      try { b.click(); } finally { h.selection = s; }
+    };
     seg.classList.add("lg-segpress");
     place(); grow();
     { const b = at(e.clientX); if (b && b !== target) { target = b; haptic(); } }
     const minX = lefts[0], maxX = lefts[lefts.length - 1];
     let moved = false; const px0 = e.clientX, s0 = x;
+    // Pystyveto kuuluu ikkunalle tai vieritykselle, ei segmentille (Pekka 25.12.2026: infoikkunan veto alas sijaintikytkimen
+    // päältä jätti linssin leijumaan). Suunta ratkaistaan kuten ikkunan vedossa (index.html INFO_DRAG_START 10 px):
+    // pystyyn -> linssi pois heti ilman valintaa, vaakaan -> linssi seuraa sormea loppuun asti.
+    let axis = false;
+    const off = () => { removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true); };
     const mv = (ev) => {
-      if (ev.pointerId !== e.pointerId) return; const d = ev.clientX - px0;
+      if (ev.pointerId !== e.pointerId) return; const d = ev.clientX - px0, dy = Math.abs(ev.clientY - e.clientY);
+      if (!axis && Math.max(Math.abs(d), dy) >= 10) { axis = true; if (dy >= Math.abs(d)) { off(); done(); return; } }
       if (!moved && Math.abs(d) < 4) return; moved = true;
       let n = s0 + d; if (n < minX) n = minX - rubber(minX - n, 10); else if (n > maxX) n = maxX + rubber(n - maxX, 10);
       spr.to(n);
@@ -422,10 +497,12 @@ function bindSeg(seg) {
     };
     const end = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
-      removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
+      off();
+      if (ev.type === "pointercancel") { done(); return; }   // vieritys vei kosketuksen: linssi ei vieri mukana
       if (!moved && ev.type === "pointerup") { const b = at(ev.clientX); if (b && b !== target) { target = b; haptic(); } }
       // Valinta AINA koodista (22.12. Pekka: iPhonella valinta ei vaihtunut napautuksesta); selaimen oma click estetään.
-      if (ev.type === "pointerup") { blockClick(seg); if (target && target !== sel) target.click(); }
+      if (ev.type === "pointerup") { blockClick(seg); // data-again: jo valitun napautus on oma toimintonsa (Pilvianalyysin "Valitse kartalta" = uusi piste; Pekka 24.12.: ei tapahtunut mitään)
+        if (target && (target !== sel || (!moved && sel.dataset.again))) pick(target); }
       held = false; settle();
     };
     addEventListener("pointermove", mv, true); addEventListener("pointerup", end, true); addEventListener("pointercancel", end, true);
@@ -653,6 +730,7 @@ function bindRange(el) {
       if (ev.pointerId !== e.pointerId) return;
       removeEventListener("pointermove", mv, true); removeEventListener("pointerup", end, true); removeEventListener("pointercancel", end, true);
       // lopuksi selaimen säätimen todellinen arvo (sovellus voi rajata)
+      if (ev.type === "pointercancel") { finish(); return; }   // vieritys vei kosketuksen: lasi ei vieri mukana
       idx = Math.round(((Number(el.value) - mn) / ((mx - mn) || 1)) * n);
       sp2.to(idx * sp); pressAnim(false);
     };
@@ -856,6 +934,9 @@ const BTN = [
   [".sheet-close,.sc-back,.lm-back,.panel-close.gbtn-sm,.rv-cam-sortbtn", "x", { w: () => 40, h: () => 40, opts: (el) => ({ bg: el.closest("#placeDlg") ? "#16244A" : "#14213F" }) }],
   // pikapalkki ja ☰ kartan päällä: kartan kopio linssiin
   [".fab,#menuBtn,.menu-opt", "fab", { opts: (el) => ({ map: true, icon: true, layer: !el.matches(".menu-opt") }) }],
+  // Alapalkki (Pekka 25.12.): sama tummansininen lasi kuin pikavalikossa; kapseli kasvaa vähemmän, arvot kopiona linssin päällä
+  ["#infoBar", "fab", { w: (el) => el.querySelector(".ib-pill").getBoundingClientRect().width, h: (el) => el.querySelector(".ib-pill").getBoundingClientRect().height,
+    opts: (el) => ({ map: true, layer: true, grow: 10, iconEl: el.querySelector(".ib-pill") }) }],
   // Pilvianalyysin Analysoi, Vahvista lähtöpaikka ja Navigoi: lasikapseli kuten Peruuta (22.12. Pekka)
   ["#guideRun,#guidePickOk,.gd-navb", "sec", { opts: () => ({ bg: "#14213F" }) }],
   ["#placeDlgCancel", "sec", { opts: () => ({ bg: "#16244A" }) }],
@@ -870,7 +951,7 @@ const BTN = [
   // Tasovalikon pillerit ja säämallin pilleri (23.12. Pekka, vaihtoehto B): valittu = vihreä lasi (pri), muut huurrelasi (sec);
   // linssi napin omalla kulmasäteellä
   ['.al-btn[data-alert="__sensReset"]', "sec", { opts: () => ({ bg: "#14213F" }) }],
-  [".lm-pill,.nt-pill", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
+  [".lm-pill,.nt-pill,#langPickBtn", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
     opts: (el) => ({ bg: "#14213F", fill: "#3DF2A0", r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }) }],
 ];
 
@@ -878,7 +959,7 @@ function scan(root) {
   for (const [sel, kind, cfg] of BTN) root.querySelectorAll(sel).forEach((el) => { if (el.dataset.lg) return; el.dataset.lg = kind; bindPress(el, kind, cfg); });
   root.querySelectorAll(".seg").forEach(bindSeg);
   // kytkimet: WebGL-lasi (gl-controls.js); liukusäätimet ja kaksikahvainen säädin: vertailusivun B-säädin; ei aikajanaa
-  root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick); });
+  root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick, hap); });
   root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range], #viewPanel input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
   root.querySelectorAll(".gd-dual").forEach(bindDual);
   // kameroiden toistonappi (Kaikki kamerat, videokamerat): kolmio lasikiekossa, linssissä kuva tummennettuna

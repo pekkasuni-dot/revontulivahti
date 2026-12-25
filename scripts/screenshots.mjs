@@ -3174,6 +3174,30 @@ const STATES = {
     if(q.asked !== 1 || q.mode !== 'near' || q.first !== 'kilpisjarvi') throw new Error('ruudukko-lahin: sijainnin kysely ' + JSON.stringify(q));
     console.log('ruudukko-lahin: sijainnin kysely OK ' + JSON.stringify(q)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
+  // Tasot-sivu (25.12.2026, Pekka): kaikki mahtuu yhdelle sivulle ilman vieritystä myös pisimmillään
+  // (Pohjakartta-ryhmä + "Ylätuulet: ei saatavilla" -rivi + "Ei saatavilla" -alarivit), napautusalueet >= 44 px.
+  'tasot-mahtuu': async page => {
+    const fail = m => { throw new Error('tasot-mahtuu ' + LANG + ': ' + m); };
+    await glassMap(page);
+    await page.evaluate(() => { setProTestMode('guide'); switchCloudModel('edited'); }); await page.waitForTimeout(800);
+    await openLayers(page); await page.waitForTimeout(500);
+    // Pienen puhelimen ajossa myös välikoot (iPhone SE, matala Android) samalla sivulla.
+    const S = page.__size, sizes = [[S.w, S.h], ...(S.id === 'pieni-puhelin' ? [[375, 667], [360, 740]] : [])];
+    for(const [w, hh] of sizes){
+    if(hh !== S.h){ await page.setViewportSize({width: w, height: hh}); await page.waitForTimeout(500); }
+    const m = await page.evaluate(() => { const v = $('lmMain'), h = e => Math.round(e.getBoundingClientRect().height * 10) / 10;
+      return {over: v.scrollHeight - v.clientHeight, free: Math.round(v.getBoundingClientRect().bottom - parseFloat(getComputedStyle(v).paddingBottom) - $('lmBody').getBoundingClientRect().bottom),
+        groups: document.querySelectorAll('#lmBody .lm-group').length, note: document.querySelectorAll('#lmBody .lm-na').length, na: document.querySelectorAll('#lmBody .lm-pill-sub').length,
+        tap: Math.min(...[...document.querySelectorAll('#lmBody :is(.lm-swbtn,.lm-pill,.lm-foot .lm-row)')].map(h)),
+        clip: [...document.querySelectorAll('#lmBody .lm-pills.grid .lm-pill')].filter(e => e.scrollHeight > e.clientHeight + 1).length}; });
+    console.log('tasot-mahtuu ' + LANG + ' ' + w + 'x' + hh + ' ' + JSON.stringify(m));
+    await page.screenshot({path: page.__shot('sivu-' + hh)});
+    if(m.groups !== 5 || m.note !== 1 || m.na < 4) fail('pisin tilanne ei toteutunut ' + JSON.stringify(m));
+    if(m.over > 0) fail(w + 'x' + hh + ' ei mahdu, yli ' + m.over + ' px');
+    if(m.tap < 44) fail('napautusalue ' + m.tap + ' px');
+    if(m.clip) fail('ruudukon teksti leikkautuu');
+    }
+  },
   // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
   'ikkunat-111': async page => {
     const fail = m => { throw new Error('ikkunat-111 ' + LANG + ': ' + m); }, ev = (f, a) => page.evaluate(f, a);
@@ -3325,6 +3349,47 @@ const STATES = {
     await touch('touchEnd'); await page.waitForTimeout(1500);
     const h = await st(); if(h.mode !== 'point' || h.host) fail('vaakaveto ei valinnut ' + JSON.stringify(h));
     console.log('lasi-segmentti-veto: OK');
+  },
+  // Lasikytkin (Pekka 25.12.2026): vino veto edestakaisin ei muutu listan vieritykseksi, värinä joka värin vaihdossa, irrotus
+  // ei anna toista iskua; selvä pystypyyhkäisy kytkimen päältä vierittää listaa eikä vaihda tilaa; napautus = yksi isku.
+  'lasi-kytkin-veto': async page => {
+    const fail = m => { throw new Error('lasi-kytkin-veto: ' + m); };
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    const sel = '#lmMain [role=switch][data-act="aurora"]';
+    await page.evaluate(() => { openMenu('layerMenu'); $('lmMain').style.maxHeight = '300px'; $('lmMain').style.overflowY = 'auto';
+      window.__n = 0; haptic.selection = () => { window.__n++; };
+      window.__cancel = 0; addEventListener('pointercancel', () => window.__cancel++, true); });
+    await page.waitForTimeout(1200);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y, timestamp) => cdp.send('Input.dispatchTouchEvent', {type, timestamp, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    const st = () => page.evaluate(s => ({on: document.querySelector(s).getAttribute('aria-checked'), n: window.__n, cancel: window.__cancel,
+      top: $('lmMain').scrollTop, room: $('lmMain').scrollHeight - $('lmMain').clientHeight, act: document.querySelectorAll('.lg-act').length}), sel);
+    const box = () => page.locator(sel + ' .sw-track').boundingBox();
+    const reset = async on => { await page.evaluate(([s, on]) => { if(document.querySelector(s).getAttribute('aria-checked') !== on) document.querySelector(s).click(); $('lmMain').scrollTop = 0; }, [sel, on]);
+      await page.waitForTimeout(500); await page.evaluate(() => { window.__n = 0; window.__cancel = 0; }); };
+    await reset('false');
+    if((await st()).room < 60) fail('lista ei ole vieritettävä, testi ei todista mitään');
+    // Vino veto (alku ~51° alas, jolloin selain muuten aloittaa vierityksen): oikealle ja samalla alas, sitten takaisin ja taas oikealle = 3 värin vaihtoa
+    let b = await box(), x = b.x + 16, y = b.y + b.height / 2;
+    await touch('touchStart', x, y); await page.waitForTimeout(30);
+    let i = 0; for(const [a, z] of [[0, 30], [30, 0], [0, 30]]) for(let k = 1; k <= 10; k++){ i++; await touch('touchMove', x + a + (z - a) * k / 10, y + Math.min(44, i * 3.7)); await page.waitForTimeout(16); }
+    let s = await st();
+    if(s.cancel || s.top) fail('ote irtosi: lista vieri ' + JSON.stringify(s));
+    if(s.n !== 3) fail('värinöitä 3 värin vaihdosta: ' + s.n);
+    await touch('touchEnd'); await page.waitForTimeout(1500); s = await st();
+    if(s.on !== 'true' || s.n !== 3 || s.act) fail('irrotus: ' + JSON.stringify(s));
+    // Napautus: yksi isku
+    await reset('false'); b = await box();
+    await touch('touchStart', b.x + 30, b.y + 14); await page.waitForTimeout(60); await touch('touchEnd'); await page.waitForTimeout(1500); s = await st();
+    if(s.on !== 'true' || s.n !== 1) fail('napautus: ' + JSON.stringify(s));
+    // Pystypyyhkäisy kytkimen päältä vierittää
+    await reset('false'); b = await box(); x = b.x + 30; y = b.y + 14;
+    const t0 = Date.now() / 1000;   // tapahtumien omat ajat: hidas testikone ei muuta pyyhkäisyä pidoksi
+    await touch('touchStart', x, y, t0); for(let k = 1; k <= 10; k++){ await touch('touchMove', x + k * 0.3, y - k * 8, t0 + k * 0.016); await page.waitForTimeout(16); }
+    await touch('touchEnd'); await page.waitForTimeout(1200); s = await st();
+    if(s.on !== 'false' || s.n || s.act) fail('pystypyyhkäisy vaihtoi tilan: ' + JSON.stringify(s));
+    if(!s.top) fail('pystypyyhkäisy ei vierittänyt');
+    console.log('lasi-kytkin-veto: OK');
   },
   // Infoikkuna auki + kartan napautus -> ikkuna pysyy auki ja vaihtuu Valittu piste -tilaan (säilytettävä toiminta).
   'ikkuna-karttanapautus': async page => { await glassMap(page); await openSheet(page, 'info', false);
@@ -5920,7 +5985,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -6142,7 +6207,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });
@@ -6365,7 +6430,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'aikajana-lasi'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

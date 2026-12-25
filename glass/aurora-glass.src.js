@@ -959,7 +959,7 @@ function scan(root) {
   for (const [sel, kind, cfg] of BTN) root.querySelectorAll(sel).forEach((el) => { if (el.dataset.lg) return; el.dataset.lg = kind; bindPress(el, kind, cfg); });
   root.querySelectorAll(".seg").forEach(bindSeg);
   // kytkimet: WebGL-lasi (gl-controls.js); liukusäätimet ja kaksikahvainen säädin: vertailusivun B-säädin; ei aikajanaa
-  root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick); });
+  root.querySelectorAll('[role="switch"]').forEach((el) => { if (el.querySelector(".sw-track")) bindSwitch(el, blockClick, hap); });
   root.querySelectorAll("#guideBody input[type=range], #alertsBody input[type=range], #viewPanel input[type=range]").forEach((el) => { if (!el.closest(".gd-dual")) bindRange(el); });
   root.querySelectorAll(".gd-dual").forEach(bindDual);
   // kameroiden toistonappi (Kaikki kamerat, videokamerat): kolmio lasikiekossa, linssissä kuva tummennettuna

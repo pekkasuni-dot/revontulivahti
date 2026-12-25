@@ -951,7 +951,7 @@ const BTN = [
   // Tasovalikon pillerit ja säämallin pilleri (23.12. Pekka, vaihtoehto B): valittu = vihreä lasi (pri), muut huurrelasi (sec);
   // linssi napin omalla kulmasäteellä
   ['.al-btn[data-alert="__sensReset"]', "sec", { opts: () => ({ bg: "#14213F" }) }],
-  [".lm-pill,.nt-pill", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
+  [".lm-pill,.nt-pill,#langPickBtn", "sec", { kind: (el) => (el.classList.contains("sel") ? "pri" : "sec"),
     opts: (el) => ({ bg: "#14213F", fill: "#3DF2A0", r: parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 }) }],
 ];
 

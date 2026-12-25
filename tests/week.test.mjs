@@ -131,6 +131,22 @@ test('tileCloud: sama pilvisyys antaa saman kertoimen mallin askeleesta ja 7 vrk
   assert.doesNotMatch(fn, /1 - v\/100/);
 });
 
+// Päätös 185 (25.12.2026): yhdistetty ennuste koko viikolle ruudun mediaanista.
+test('tileMedian: paikka, aika, mallien määrä ja puuttuva data', () => {
+  const H = 3600e3, n = 2, T = {lat0: 65, lon0: 25, d: 0.25, n, times: [0, 3*H, 6*H, 9*H, 15*H], medFrom: 1, medN: [4, 4, 3, 0],
+    med: Uint8Array.from([0, 40, 80, 100,  20, 20, 20, 20,  60, 60, 60, 255,  9, 9, 9, 9])};
+  assert.equal(C.tileMedian(T, 65, 25, 0), null, 'ennen ensimmäistä askelta');
+  assert.deepEqual(C.tileMedian(T, 65, 25.25, 3*H), {pct: 40, n: 4});
+  assert.equal(C.tileMedian(T, 65.125, 25.125, 3*H).pct, 55);
+  assert.equal(C.tileMedian(T, 65, 25, 4.5*H).pct, 10);
+  const m = C.tileMedian(T, 65, 25, 7.5*H); assert.equal(m.pct, 40); assert.equal(m.n, 3, 'pienempi mallimäärä');
+  assert.equal(C.tileMedian(T, 65.25, 25.25, 9*H), null, 'puuttuva piste');
+  assert.deepEqual(C.tileMedian(T, 65, 25, 9*H), {pct: 60, n: 3}, 'nollapainoinen puuttuva piste ei haittaa');
+  assert.equal(C.tileMedian(T, 65, 25, 12*H), null, 'seuraava askel laskematta');
+  assert.equal(C.tileMedian(T, 65, 25, 16*H), null);
+  assert.equal(C.tileMedian({...T, med: undefined}, 65, 25, 3*H), null, 'vanha ruutu');
+});
+
 test('27 vrk:n ennuste ja 7 vrk -ruudut: haku netSWR:llä ja mukana mallidatan päivityksessä (1.0.1)', async () => {
   const {readFileSync} = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

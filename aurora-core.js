@@ -525,6 +525,32 @@ function tileCloud(pct){
   if(pct == null || !Number.isFinite(pct)) return null;
   return {pct: Math.round(pct), factor: cloudTransmit(pct)};
 }
+// Yhdistetty ennuste 7 vrk -ruudusta (päätös 185, scripts/week_median.py): T.med = pilvisyys % askeleesta T.medFrom
+// alkaen, T.medN = mallien määrä askelittain (0 = ei laskettu), 255 = ei dataa. Bilineaarinen paikassa, lineaarinen
+// ajassa. -> {pct, n} (n = pienempi viereisten askelten mallimääristä) tai null (sovellus näyttää silloin ECMWF:n).
+function tileMedian(T, lat, lon, ms){
+  if(!T || !T.med || !T.medN) return null;
+  const ts = T.times, n = T.n, from = T.medFrom;
+  if(!(ms >= ts[from] && ms <= ts[ts.length - 1])) return null;
+  let k = from;
+  while(k < ts.length - 1 && ts[k + 1] <= ms) k++;
+  const f = k < ts.length - 1 ? (ms - ts[k]) / (ts[k + 1] - ts[k]) : 0;
+  const lim = v => Math.max(0, Math.min(n - 1, v)), y = lim((lat - T.lat0) / T.d), x = lim((lon - T.lon0) / T.d);
+  const i0 = Math.min(Math.floor(y), n - 2), j0 = Math.min(Math.floor(x), n - 2), fy = y - i0, fx = x - j0;
+  let pct = 0, cnt = Infinity;
+  for(const [s, wt] of [[k, 1 - f], [k + 1, f]]){
+    if(wt <= 0) continue;
+    if(!T.medN[s - from]) return null;
+    cnt = Math.min(cnt, T.medN[s - from]);
+    for(const [i, j, w] of [[i0, j0, (1 - fy)*(1 - fx)], [i0, j0 + 1, (1 - fy)*fx], [i0 + 1, j0, fy*(1 - fx)], [i0 + 1, j0 + 1, fy*fx]]){
+      if(w <= 1e-9) continue;
+      const v = T.med[(s - from)*n*n + i*n + j];
+      if(v > 100) return null;
+      pct += v * w * wt;
+    }
+  }
+  return {pct, n: cnt};
+}
 
 // Kuten hourCloud, mutta puuttuva hilapiste (NaN; meteorologien ennusteen vinon
 // malli-alueen kulmat, 2026-10-26/27) interpoloinnin naapurustossa -> null (ei dataa).
@@ -3296,7 +3322,7 @@ root.AuroraCore = {
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
   ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
   ALERT_SENS, alertLevel, alertLevelsFrom, nowLevel, bzLevel, levelAtLeast,
-  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, tileCloud, KP_SAT, kpSatMargin, kpSaturation,
+  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, tileCloud, tileMedian, KP_SAT, kpSatMargin, kpSaturation,
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,

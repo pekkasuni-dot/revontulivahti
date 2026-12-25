@@ -2927,7 +2927,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.696';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.697';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -15318,6 +15318,9 @@ function weekTileLoad(key){
     const dec = k => { const b = typeof d[k] === 'string' ? base64ToUint8(d[k]) : null; return b && b.length === S*n*n ? b : null; };
     const T = {lat0: d.lat0, lon0: d.lon0, d: d.d, n, times: d.times, run: d.run, tcc: dec('tcc'), t2m: dec('t2m'), ws: dec('ws'),
                t2mOff: d.t2mOff, t2mScale: d.t2mScale, wsScale: d.wsScale};
+    // Yhdistetty ennuste (päätös 185): vain osassa ruutuja; puuttuva tai väärän kokoinen -> ECMWF kuten ennen.
+    const med = typeof d.med === 'string' && Array.isArray(d.medN) ? base64ToUint8(d.med) : null;
+    if(med && med.length === d.medN.length*n*n && d.medFrom + d.medN.length === S){ T.med = med; T.medN = d.medN; T.medFrom = d.medFrom; }
     if(!(T.tcc && T.t2m && T.ws)) throw new Error('7 vrk -ruutu ' + key + ': tuntematon muoto');
     week.tiles.set(key, T);
     renderWeek();   // myös taustayrityksen onnistuessa (netRevalidate kutsuu tätä)
@@ -15348,7 +15351,7 @@ function weekTileAt(T, lat, lon, date, field){
   return field === 'tcc' ? raw : field === 't2m' ? raw / T.t2mScale - T.t2mOff : raw / T.wsScale;
 }
 // Pilvet tunnille: valittu malli (sama kuin Tänä yönä), sen ennusteen tai
-// alueen ulkopuolella ECMWF-ruutu. undefined = latautuu, null = ei dataa.
+// alueen ulkopuolella ECMWF-ruutu (Yhdistetty ennuste: ruudun mediaani, päätös 185). undefined = latautuu, null = ei dataa.
 function weekCloud(lat, lon, date, tile, k){
   const g = state.cloudGrid;
   if(!g) return undefined;
@@ -15363,6 +15366,11 @@ function weekCloud(lat, lon, date, tile, k){
     return c ? {...c, src: state.cloudModel} : c;
   }
   if(!tile) return tile;
+  // Yhdistetty ennuste jatkuu koko viikon niillä malleilla, joilla tunti on (päätös 185); nm = mallien määrä.
+  if(state.cloudModel === 'median'){
+    const m = AuroraCore.tileMedian(tile, lat, lon, date.getTime());
+    if(m) return {...AuroraCore.tileCloud(m.pct), src: 'median', nm: m.n};
+  }
   const c = AuroraCore.tileCloud(weekTileAt(tile, lat, lon, date, 'tcc'));   // sama läpäisykäyrä kuin mallin askeleilla (1.0.1)
   return c ? {...c, src: 'ecmwf', e7d: true} : null;
 }
@@ -15585,6 +15593,11 @@ function weekSrcMark(n){
   // Yön tunneissa käytetyt mallit: valittu malli, ennusteen jälkeen ECMWF (7 vrk -ruudut).
   const k = weekSrcKind(n), m = modelShort(CLOUD_MODELS[state.cloudModel]), e = modelShort(CLOUD_MODELS.ecmwf);
   // Pekka 16.12.2026 (V11): kaksi mallia kahdelle riville (pitkä "FMI (edited) / ECMWF" ulottui Mahdollisuus-sarakkeeseen).
+  // Päätös 185: yhdistetyssä ennusteessa mallien määrä toisella rivillä ("4 mallia"; kartan mediaani = aina 5).
+  if(state.cloudModel === 'median' && k === 'model'){
+    const ns = n.hours.filter(h => h.cloud).map(h => h.cloud.nm || 5), a = Math.min(...ns), b = Math.max(...ns);
+    return '<small class="wk-src two"><span>' + escHtml(m) + '</span><span>' + escHtml(t('week.nModels', {n: a === b ? a : a + '–' + b})) + '</span></small>';
+  }
   if(V11.on() && k === 'mix' && m !== e) return '<small class="wk-src two"><span>' + escHtml(m) + '</span><span>' + escHtml(e) + '</span></small>';
   const txt = k === 'e7d' ? e : k === 'mix' && m !== e ? m + ' / ' + e : m;
   return '<small class="wk-src">' + escHtml(txt) + '</small>';

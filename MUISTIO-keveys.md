@@ -157,5 +157,7 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
 - **Tulos 25.12.2026, Pekan iPhone 13 mini -kokoinen näyttö (375 × 812 × 3), v1.700, lasinapit ja lasiaikajana päällä, ei tuulta:** kartan siirto 60 ruutua/s
   kaikilla mitatuilla tasoilla, hitaita 0–1 %, pisin 32 ms, suoritin 2–3 ms; aikajana 26 ms; ikkunat alkavat 27–55 ms, 58–61 ruutua/s;
   tasovalikko 52 ms, ilman sumennuksia 18 ms. Kartta valmis 1,7 s. Vertailukohta Xperian mittaukselle.
+- **Oman käytön nauhoitus, sama iPhone (60 s):** 59 ruutua/s, 4 pysähdystä: Analysoi 3 kpl (pisin 320 ms), Pilvianalyysi-nappi 1 (108 ms);
+  muut hitaimmat kosketukset 48–96 ms. Nauhoitus paljasti myös puuttuvat käännökset `model.name.median` ja `model.name.gfs` (vain ruudunlukijan teksti, korjattu v1.702).
 
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.

@@ -452,6 +452,45 @@ async function opastus(page, mode){
   console.log('opastus: OK');
 }
 const STATES = {
+  // Päätös 188: pudotusvalikot lasina. Oikea reuna = napin näkyvä oikea reuna, leveys sisällön mukaan, valintamerkki
+  // vasemmalla, mahtuu näyttöön. Ajo: --states=pudotusvalikot (lasi aina päällä), myös --lang ja --sizes=360x640.
+  'pudotusvalikot': async page => {
+    const fail = m => { throw new Error('pudotusvalikot: ' + m); };
+    await page.waitForFunction(() => document.documentElement.classList.contains('glass'));
+    await page.evaluate(() => { setProTestMode('pro'); if($('dbgPanel')) $('dbgPanel').style.display = 'none'; });
+    const check = async (name, menu, btn, inset = 0) => {
+      await page.waitForTimeout(500);
+      const m = await page.evaluate(async ([menu, btn, inset]) => {
+        const q = document.querySelector(menu); await Promise.all(q.getAnimations().map(a => a.finished));
+        const r = q.getBoundingClientRect(), b = layoutRect(document.querySelector(btn));
+        const it = [...q.querySelectorAll('.opt-item')], sel = q.querySelector('[aria-selected="true"]');
+        const used = Math.max(...it.map(e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect().right; }));
+        return {w: Math.round(r.width), edge: +(r.right - (b.right - inset)).toFixed(1), left: r.left, top: r.top, bottom: innerHeight - r.bottom, spare: Math.round(r.right - used),
+          check: sel.querySelector('.oi-check').getBoundingClientRect().left < sel.querySelector('span').getBoundingClientRect().left,
+          clip: it.some(e => e.scrollWidth > e.clientWidth + 1), rows: it.map(e => Math.round(e.getBoundingClientRect().height))};
+      }, [menu, btn, inset]);
+      console.log(name, JSON.stringify(m));
+      await page.screenshot({path: page.__shot(name)});
+      if(Math.abs(m.edge) > .6) fail(name + ' oikea reuna ' + m.edge);
+      if(m.left < 7 || m.top < 0 || m.bottom < 0 || m.clip) fail(name + ' ei mahdu');
+      if(!m.check) fail(name + ' valintamerkki ei vasemmalla');
+      if(m.spare > 40) fail(name + ' tarpeettoman leveä ' + m.spare);
+    };
+    await cloudsOn(page);
+    await page.click('#modelSrcBtn'); await check('malli', '#modelQuick', '#modelSrcBtn');
+    await page.evaluate(() => { setModelQuickOpen(false); setInfoOpen(true); }); await page.waitForTimeout(600);
+    await page.click('#tabBtnNight'); await page.waitForTimeout(900);
+    await page.click('#nightSum .nt-src-btn'); await check('yo', '#modelQuick', '#nightSum .nt-src-btn');
+    await page.evaluate(() => { setModelQuickOpen(false); setInfoOpen(false); }); await page.waitForTimeout(500);
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(500);
+    await page.click('#langPickBtn'); await check('kieli', '#langList', '#langPickBtn');
+    await page.click('#langList .opt-item[aria-selected="true"]'); await page.waitForTimeout(200);
+    if(await page.evaluate(() => $('langList').offsetWidth)) fail('kielivalikko ei sulkeutunut');
+    await page.evaluate(() => closeMenu()); await page.waitForTimeout(500);
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    await page.click('#camSortBtn'); await check('kamerat', '#camSortList', '#camSortBtn', 2);
+    console.log('pudotusvalikot: OK');
+  },
   kartta:    async () => {},
   opastus: async page => { await opastus(page); },
   'opastus-asetukset': async page => { await opastus(page, 'asetukset'); },
@@ -3367,7 +3406,7 @@ const STATES = {
     }
   },
   // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
-  // Päätös 188 (25.12.2026): Nyt-kortti (luku + asteikko + pilvisyys + pimeä aika) ja kartan lipussa NOAA:n oma %.
+  // Päätös 189 (25.12.2026): Nyt-kortti (luku + asteikko + pilvisyys + pimeä aika) ja kartan lipussa NOAA:n oma %.
   'nyt-kortti': async page => {
     const fail = m => { throw new Error('nyt-kortti: ' + m); };
     const flag = await page.evaluate(() => { setPoint(69, 20); updateFlag();
@@ -6460,7 +6499,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'pudotusvalikot' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

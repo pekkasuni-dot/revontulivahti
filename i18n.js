@@ -840,7 +840,7 @@ const I18N = {
     'gl.idx': 'Todennäköisyys nähdä revontulia tältä paikalta tämän tunnin aikana. Pilvisyys ja pimeys ovat mukana.',   // päätös 167 (V11): kalibroitu merkitys
     'gl.aurora.v10': 'Revontulet % – NOAA:n OVATION-mallin todennäköisyys revontulille tämän paikan yläpuolella seuraavan noin tunnin aikana. Tulevat tunnit ja yöt arvioidaan Kp-ennusteesta ja paikan geomagneettisesta leveysasteesta.',
     'gl.aurora': 'Mahdollisuus nähdä revontulia selkeällä ja pimeällä taivaalla. Perustuu Yhdysvaltain sää- ja valtameriviranomaisen NOAA:n dataan. Kartan lipussa on NOAA:n oma luku.',   // päätös 167 (V11)
-    'gl.auroraNoaa': 'NOAA:n arvio siitä, kuinka todennäköisesti taivaalla on revontulia paikan yllä seuraavan noin tunnin aikana. Näkyy kartan lipussa ja kartan väreissä. Pilvet ja valoisuus eivät ole mukana. Oman mahdollisuutesi näet alapalkista ja Nyt-välilehdeltä.',   // päätös 188 (V111)
+    'gl.auroraNoaa': 'NOAA:n arvio siitä, kuinka todennäköisesti taivaalla on revontulia paikan yllä seuraavan noin tunnin aikana. Näkyy kartan lipussa ja kartan väreissä. Pilvet ja valoisuus eivät ole mukana. Oman mahdollisuutesi näet alapalkista ja Nyt-välilehdeltä.',   // päätös 189 (V111)
     'gl.clouds': 'Kuinka suuri osa taivaasta on pilvessä valitun säämallin mukaan.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',
@@ -1749,7 +1749,7 @@ const I18N = {
     'gl.idx': 'The probability of seeing auroras from this place during this hour. Cloud cover and darkness are included.',   // päätös 167 (V11): kalibroitu merkitys
     'gl.aurora.v10': 'Aurora % – the NOAA OVATION model’s probability of auroras overhead at this place within roughly the next hour. Later hours and nights are estimated from the Kp forecast and the place’s geomagnetic latitude.',
     'gl.aurora': 'The chance of seeing auroras with a clear, dark sky. Based on data from NOAA, the US weather and ocean agency. The map flag shows NOAA’s own figure.',   // päätös 167 (V11)
-    'gl.auroraNoaa': 'NOAA’s estimate of how likely auroras are in the sky above this place within roughly the next hour. Shown in the map flag and in the map colours. Clouds and daylight are not included. For your own chance of seeing them, check the bottom bar and the Now tab.',   // päätös 188 (V111)
+    'gl.auroraNoaa': 'NOAA’s estimate of how likely auroras are in the sky above this place within roughly the next hour. Shown in the map flag and in the map colours. Clouds and daylight are not included. For your own chance of seeing them, check the bottom bar and the Now tab.',   // päätös 189 (V111)
     'gl.clouds': 'How much of the sky is covered by clouds according to the selected weather model.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',
@@ -2658,7 +2658,7 @@ const I18N = {
     'gl.idx': '本小时内从此地看到极光的概率，已计入云量和天黑程度。',   // päätös 167 (V11): kalibroitu merkitys
     'gl.aurora.v10': '极光 %——NOAA OVATION 模型给出的未来约一小时内此地上空出现极光的概率。之后的小时和夜晚根据 Kp 预报和此地的地磁纬度估算。',
     'gl.aurora': '在晴朗、黑暗的天空下看到极光的机会。数据来自美国气象与海洋机构 NOAA。地图标签显示的是 NOAA 的原始数值。',   // päätös 167 (V11)
-    'gl.auroraNoaa': 'NOAA 估算的未来约一小时内此地上空出现极光的概率，显示在地图标签和地图颜色中，未计入云量和天光。你实际看到极光的机会请查看底部栏和“现在”页。',   // päätös 188 (V111)
+    'gl.auroraNoaa': 'NOAA 估算的未来约一小时内此地上空出现极光的概率，显示在地图标签和地图颜色中，未计入云量和天光。你实际看到极光的机会请查看底部栏和“现在”页。',   // päätös 189 (V111)
     'gl.clouds': '根据所选天气模型，天空被云覆盖的比例。',
     'alert.report.bz10': 'Bz（10 分钟）',
     'gl.bz10.t': 'Bz（10 分钟）',
@@ -3567,7 +3567,7 @@ const I18N = {
     'gl.idx': 'La probabilidad de ver auroras desde este lugar durante esta hora. Incluye la nubosidad y la oscuridad.',   // päätös 167 (V11): kalibroitu merkitys
     'gl.aurora.v10': 'Auroras (%): probabilidad, según el modelo OVATION de la NOAA, de que haya auroras sobre este lugar en aproximadamente la próxima hora. Las horas y noches siguientes se estiman a partir de la previsión Kp y la latitud geomagnética del lugar.',
     'gl.aurora': 'La posibilidad de ver auroras con el cielo despejado y oscuro. Basado en datos de la NOAA, la agencia meteorológica y oceánica de EE. UU. La etiqueta del mapa muestra el valor propio de la NOAA.',   // päätös 167 (V11)
-    'gl.auroraNoaa': 'Estimación de la NOAA de la probabilidad de que haya auroras en el cielo sobre este lugar en aproximadamente la próxima hora. Se muestra en la etiqueta y en los colores del mapa. No incluye las nubes ni la luz del día. Tu posibilidad real de verlas está en la barra inferior y en la pestaña Ahora.',   // päätös 188 (V111)
+    'gl.auroraNoaa': 'Estimación de la NOAA de la probabilidad de que haya auroras en el cielo sobre este lugar en aproximadamente la próxima hora. Se muestra en la etiqueta y en los colores del mapa. No incluye las nubes ni la luz del día. Tu posibilidad real de verlas está en la barra inferior y en la pestaña Ahora.',   // päätös 189 (V111)
     'gl.clouds': 'Qué parte del cielo está cubierta de nubes según el modelo meteorológico seleccionado.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',
@@ -4476,7 +4476,7 @@ const I18N = {
     'gl.idx': 'La probabilité de voir des aurores depuis cet endroit pendant cette heure. La nébulosité et l’obscurité sont prises en compte.',   // päätös 167 (V11): kalibroitu merkitys
     'gl.aurora.v10': 'Aurores % – probabilité, selon le modèle OVATION de la NOAA, d’aurores au-dessus de cet endroit dans l’heure à venir environ. Les heures et nuits suivantes sont estimées à partir de la prévision Kp et de la latitude géomagnétique du lieu.',
     'gl.aurora': 'Les chances de voir des aurores par ciel dégagé et sombre. D’après les données de la NOAA, l’agence américaine de la météo et des océans. L’étiquette de la carte affiche la valeur propre de la NOAA.',   // päätös 167 (V11)
-    'gl.auroraNoaa': 'Estimation par la NOAA de la probabilité d’aurores dans le ciel au-dessus de cet endroit dans l’heure à venir environ. Affichée dans l’étiquette et les couleurs de la carte. Les nuages et la lumière du jour ne sont pas pris en compte. Vos chances réelles d’en voir figurent dans la barre du bas et l’onglet Maintenant.',   // päätös 188 (V111)
+    'gl.auroraNoaa': 'Estimation par la NOAA de la probabilité d’aurores dans le ciel au-dessus de cet endroit dans l’heure à venir environ. Affichée dans l’étiquette et les couleurs de la carte. Les nuages et la lumière du jour ne sont pas pris en compte. Vos chances réelles d’en voir figurent dans la barre du bas et l’onglet Maintenant.',   // päätös 189 (V111)
     'gl.clouds': 'La part du ciel couverte de nuages selon le modèle météo sélectionné.',
     'alert.report.bz10': 'Bz (10 min)',
     'gl.bz10.t': 'Bz (10 min)',

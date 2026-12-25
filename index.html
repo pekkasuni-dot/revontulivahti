@@ -1314,6 +1314,34 @@
   html.v111 #modelQuick .opt-item{min-height:40px}
   html.v111 #modelQuick .mq-head{height:28px;margin:4px 0 0}
   html.v111 #modelQuick .mq-info{height:28px}
+  /* PUDOTUSVALIKOT LASINA (päätös 188, Pekan valinta A 25.12.2026; vain html.glass, vanha ulkoasu säilyy): säämalli, kieli ja
+     kameroiden järjestys. Valintamerkki vasemmalla, valittu valkoinen ja lihavampi. Oikea reuna = napin oikea reuna (menuEdge),
+     leveys sisällön mukaan, avautuu kasvamalla napista (--mo). Ikkunan sisällä (.opt-pop) peittävä: sisäkkäinen
+     backdrop-filter ei sumenna Chromessa/Androidilla. Vieritys listassa, jotta valoreuna (::after) pysyy paikallaan. */
+  html.glass :is(#modelQuick,.opt-pop){min-width:0;width:max-content;border:0;border-radius:26px;padding:6px;overflow:hidden;color:var(--ink);
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(15,30,70,.78);
+    -webkit-backdrop-filter:blur(18px) saturate(1.1) brightness(.8);backdrop-filter:blur(18px) saturate(1.1) brightness(.8);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 14px 38px rgba(0,0,0,.5);transform-origin:var(--mo,100% 0)}
+  html.glass .opt-pop{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgb(19,33,72);-webkit-backdrop-filter:none;backdrop-filter:none}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ html.glass #modelQuick{background:rgb(27,41,79)} }
+  html.glass :is(#modelQuick,.opt-pop)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 30%,rgba(255,255,255,.08) 68%,rgba(255,255,255,.42));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  html.glass #modelQuick .mq-head{flex:none;padding-left:39px;font-size:12px;letter-spacing:0;text-transform:none}
+  html.glass body.mq-open #modelQuick{display:flex;flex-direction:column}
+  html.glass #mqList{min-height:0;overflow-y:auto}
+  html.glass .opt-list{gap:0}
+  html.glass .opt-item{gap:10px;padding:0 16px 0 12px;border-radius:20px;font-size:15px;white-space:nowrap;text-shadow:none}
+  html.glass #modelQuick .opt-item{text-shadow:none;flex:none}
+  html.glass .opt-item .oi-check{order:-1;margin:0;width:17px;flex:none;filter:none}
+  html.glass .opt-item[aria-selected="true"]{color:var(--ink);font-weight:600}
+  html.glass .opt-item:active{background:rgba(255,255,255,.14)}
+  html.glass #langPickBtn{min-height:32px;margin-right:0;padding:0 12px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.25)}
+  html.glass #langPickBtn::after{content:"";position:absolute;inset:-6px -4px}   /* napautusalue 44 px */
+  @keyframes menuGrow{from{opacity:0;transform:scale(.25)}35%{opacity:1}to{opacity:1;transform:none}}
+  html.glass .opt-pop.open,html.glass body.mq-open #modelQuick{animation:menuGrow .34s cubic-bezier(.3,1.28,.5,1)}
+  @media (prefers-reduced-motion:reduce){ html.glass .opt-pop.open,html.glass body.mq-open #modelQuick{animation:none} }
   /* Alapalkki (2026-10): aina näkyvä pieni tumma pilleri alareunan keskellä
      (kotipalkin yläpuolella, tekstirivin alla): näkyvyysindeksi, Kp, Bz
      NYKYHETKELTÄ ja infoikkunan sijainnilta. Napautus tai veto ylös avaa
@@ -1603,7 +1631,7 @@
   .sw-cell .sw-sub{display:block;font-size:11px;color:var(--dim);min-height:15px;white-space:normal;line-height:1.3}   /* päätös 69: pidemmät kielet rivittyvät, ei katkaisua */
   .sw-cell.stale b{opacity:.45}
   .sw-stale{margin-top:8px;font-size:12px;color:var(--info)}
-  /* Nyt-kortti ja dataruudut tummansinisenä lasina (päätös 188, Pekka 25.12.2026, versio 1.1.1): sama täyttö ja valoreuna
+  /* Nyt-kortti ja dataruudut tummansinisenä lasina (päätös 189, Pekka 25.12.2026, versio 1.1.1): sama täyttö ja valoreuna
      kortissa ja kaikissa ruuduissa (Nyt, Tänä yönä, yön tuntinäkymä). Ruudut eivät ole nappeja -> ei vaaleaa lasia. */
   .now-scale{display:none}
   html.v111 :is(.now-card,.sw-cell){position:relative;border:1px solid transparent;
@@ -2746,7 +2774,7 @@
       <!-- Selitysrivi "Kartta näyttää klo …" poistettu 2026-11-07 (päätös 35): aikajana näyttää valitun kellonajan. -->
       <!-- Otsikko + säämallin valitsin kuten Tänä yönä (2026-11-11, käyttäjän päätös); "Näkyvyys" siirretty luvun alta tähän. -->
       <div class="nt-head now-head"><p class="nt-best" data-i18n="info.index">Mahdollisuus</p><span id="nowModelPill"></span></div>
-      <!-- 25.12.2026 (päätös 188, V111): luku, asteikko, pilvisyys ja pimeä aika yhtenä korttina (#nowCard, html.v111); NOAA:n raaka-% vain kartan lipussa. -->
+      <!-- 25.12.2026 (päätös 189, V111): luku, asteikko, pilvisyys ja pimeä aika yhtenä korttina (#nowCard, html.v111); NOAA:n raaka-% vain kartan lipussa. -->
       <div class="now-card" id="nowCard">
       <div class="now-idx">
         <div class="now-idx-num"><b id="idxNum">–</b></div>
@@ -2975,7 +3003,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.707';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.708';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10381,7 +10409,7 @@ function updateFlag(flagPct){
   cloudRow.querySelector('.cf-title').textContent = unavail ? t('cloud.layer.unavail', {name: t('cloud.layer.' + state.cloudLayer + '.long')})
     : fogRow ? '' : t('cloud.layer.' + state.cloudLayer + '.long');
   aurRow.querySelector('.cf-title').textContent = t(state.hour !== 0 ? 'flag.auroraNow' : 'flag.aurora');
-  // Päätös 188 (Pekka 25.12.2026, EI lipun takana): lipussa NOAA:n oma nowcast-% = kartan väri. Kalibroitu luku ilman pilviä
+  // Päätös 189 (Pekka 25.12.2026, EI lipun takana): lipussa NOAA:n oma nowcast-% = kartan väri. Kalibroitu luku ilman pilviä
   // (päätös 167) antoi 93 %, kun alapalkin mahdollisuus oli pilvien takia 0 %. Mahdollisuus: alapalkki ja Nyt-välilehti.
   aurRow.querySelector('.cf-pct').textContent = p == null ? NO_DATA() : Math.round(p) + '%';
   updateFlagStar();
@@ -10677,6 +10705,14 @@ function renderLangList(){
 // suljetaan (closeMenu). Vain yksi auki kerrallaan.
 const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}, camSortList:{btn:'camSortBtn', render:()=>renderCamSortList()}};
 let openPopId = null;
+// Lasivalikot (päätös 188): napin NÄKYVÄ oikea reuna (lasikiekko on 2 px napin 44 px alueen sisällä) ja kasvun lähtöpiste
+// (napin keskikohta valikon koordinaateissa) CSS-muuttujaan --mo. layoutRect: painettuna kasvanut nappi (scale) ei siirrä valikkoa.
+const glassMenus = () => document.documentElement.classList.contains('glass');
+function menuEdge(btn){ return layoutRect(btn).right - (btn.classList.contains('gbtn-sm') ? 2 : 0); }
+function menuOrigin(menu, btn, up){
+  const b = layoutRect(btn);
+  menu.style.setProperty('--mo', Math.max(0, Math.round(menu.offsetWidth - b.width / 2)) + 'px ' + (up ? '100%' : '0'));
+}
 function openPop(id){
   closePop();
   const p = POPS[id], btn = $(p.btn), list = $(id);
@@ -10684,6 +10720,11 @@ function openPop(id){
   list.style.top = (btn.offsetTop + btn.offsetHeight + 4) + 'px';
   list.style.right = '10px';
   list.classList.add('open');
+  if(glassMenus()){
+    const box = list.offsetParent;
+    list.style.right = (box.getBoundingClientRect().left + box.clientLeft + box.clientWidth - menuEdge(btn)) + 'px';
+    menuOrigin(list, btn, false);
+  }
   btn.setAttribute('aria-expanded', 'true');
   openPopId = id;
   (list.querySelector('[aria-selected="true"]') || list.firstChild).focus();
@@ -14373,10 +14414,15 @@ function setModelQuickOpen(open, focusBtn, anchor){
   $('modelSrcBtn').setAttribute('aria-expanded', String(open));
   if(open && mqAnchor){
     const r = mqAnchor.getBoundingClientRect(), w = q.offsetWidth, h = q.offsetHeight, vw = innerWidth, vh = innerHeight;
-    q.style.right = 'auto'; q.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + 'px';
+    q.style.right = 'auto'; q.style.left = (glassMenus() ? Math.max(8, menuEdge(mqAnchor) - w) : Math.max(8, Math.min(r.left, vw - w - 8))) + 'px';
     if(r.bottom + 6 + h <= vh - 8){ q.style.bottom = 'auto'; q.style.top = (r.bottom + 6) + 'px'; }
     else { q.style.top = 'auto'; q.style.bottom = Math.max(8, vh - r.top + 6) + 'px'; }
     mqAnchor.setAttribute('aria-expanded', 'true');
+  }
+  if(open && glassMenus()){
+    const b = mqAnchor || $('modelSrcBtn');
+    if(!mqAnchor) q.style.right = Math.max(0, innerWidth - menuEdge(b)) + 'px';
+    menuOrigin(q, b, !mqAnchor || q.style.top === 'auto');
   }
   if(open) (q.querySelector('[aria-selected="true"]') || q.querySelector('.opt-item')).focus();
   else {
@@ -14543,7 +14589,7 @@ const escHtml = x => String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replac
 // Nyt-välilehti: näkyvyysindeksi, revontulet, pilvisyys ja pimeys
 // NYKYHETKELLE. Indeksin kaava ennallaan (ks. MUISTIO-infoikkuna.md):
 //   idx = OVATION% /100 * pilvikerroin * pimeyskerroin * 100
-// Nyt-kortti (päätös 188, V111). Asteikko: kolme osaa kalibroiduilla luokkarajoilla (CAL_CLASSES 20 / 50), täyttö luvun
+// Nyt-kortti (päätös 189, V111). Asteikko: kolme osaa kalibroiduilla luokkarajoilla (CAL_CLASSES 20 / 50), täyttö luvun
 // mukaan, vihreä Hyvästä. idx null = ei dataa -> tyhjä asteikko, sama korkeus.
 function renderNowScale(idx){
   if(!V111.on()) return;

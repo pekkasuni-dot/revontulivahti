@@ -2012,7 +2012,7 @@
     transform:translateX(calc(100% + 14px));transition:transform .24s ease,visibility 0s linear .24s}
   .layer-menu.open{visibility:visible;transform:none;transition:transform .24s ease}
   /* Esilämmitys (V111, 23.12.2026, lmWarmUp): ruudulla kolme ruutua lähes näkymättömänä -> WebKit piirtää sisällön ja lasin kerran */
-  .layer-menu.lm-warm,body.lm-sheet .layer-menu.lm-warm{visibility:visible;transform:none;transition:none;opacity:.01;pointer-events:none}
+  .layer-menu.lm-warm,body.lm-sheet .layer-menu.lm-warm,#info.lm-warm{visibility:visible;transform:none;transition:none;opacity:.01;pointer-events:none}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .layer-menu{background:var(--glass-bg-solid)} }
   /* Alaikkunana (2026-10-28, body.lm-sheet, puhelinleveys): alhaalta nouseva, korkeus puolikas (--lm-half) tai
      koko näyttö (.full), veto kahvasta / otsikkoriviltä (lmSheetDrag*), alas = sulje. Lasi samoista muuttujista. */
@@ -2938,7 +2938,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.702';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.703';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11218,10 +11218,14 @@ function guideGridList(){ return guideGridIds().map(id => id === state.cloudMode
 // Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
 function guideCloudsAt(lat, lon, at){
-  const vals = [];
-  let loading = false;
-  for(const g of guide.gridsNow){
-    const c = AuroraCore.hourCloudPct(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, lat, lon, at);
+  const vals = [], key = at.getTime();
+  let loading = false, smp = guide.smp && guide.smp.get(key);
+  if(!smp){
+    smp = guide.gridsNow.map(g => AuroraCore.hourCloudSampler(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, at));
+    if(guide.smp) guide.smp.set(key, smp);   // vain yhden laskentapalan ajan (guideSlice)
+  }
+  for(const f of smp){
+    const c = f(lat, lon);
     if(c === undefined){ loading = true; vals.push(null); } else vals.push(c == null ? null : c);
   }
   return {vals, loading};
@@ -11459,8 +11463,8 @@ async function guideRun(){
     guideProgPhase(prog, 'steps');
     // Mallien pilviaskeleet latautuvat (enintään 60 s). 18.12.2026 (Pekka: säde tökki): uusi laskentayritys vasta, kun kaikki pyydetyt
     // askeleet ovat tulleet, eikä 250 ms välein: jokainen yritys varaa pääsäikeen (puhelimella satoja ms) ja pysäytti tutkasäteen.
-    for(const end = Date.now() + 60e3; Date.now() < end && !(done = guideCompute());) await guideStepsIdle(end);
-    if(!done) done = guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
+    for(const end = Date.now() + 60e3; Date.now() < end && !(done = ar ? await guideComputeAreasAsync() : guideCompute());) await guideStepsIdle(end);
+    if(!done) done = ar ? await guideComputeAreasAsync(true) : guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
     if(done && ar && guide.res && guide.res.kind === 'ok'){ st.textContent = t('guide.area.routing'); guideProgPhase(prog, 'route'); await guideAreasRouteTimes(guide.res); }
     guide.wait = performance.now() - w0;
     if(!done){ st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
@@ -12158,21 +12162,46 @@ function guideLandFn(o){
   if(!d || !AuroraCore.kuntaAt(d, o.lat, o.lon)) return null;
   return (lat, lon) => !!AuroraCore.kuntaAt(d, lat, lon);
 }
-function guideComputeAreas(partial){
-  const o = guideOrigin();
-  if(!o) return true;
-  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
-  if(!guide.gridsNow.length) return false;
-  const t0 = performance.now();
-  nightPinning = true;
-  let r;
-  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, watch: AuroraCore.GUIDE_AREA.watchDef, partial: !!partial, fillHoles: V111.on(), majority: V111.on()}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt, land: guideLandFn(o)}, guide.iso && guide.iso.r); }
-  finally{ nightPinning = false; }
+// Yksi yhtenäinen laskentapala: yön askeleet pysyvät muistissa ja saman tunnin näytteistin (guideCloudsAt) käytetään uudelleen.
+function guideSlice(fn){
+  nightPinning = true; guide.smp = new Map();
+  try{ return fn(); }finally{ nightPinning = false; guide.smp = null; }
+}
+function guideAreasGen(o, partial){
+  return AuroraCore.guideAreasSteps(o, guideAreasOpt(partial), new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt, land: guideLandFn(o)}, guide.iso && guide.iso.r);
+}
+function guideAreasOpt(partial){ return {...guide.o, watch: AuroraCore.GUIDE_AREA.watchDef, partial: !!partial, fillHoles: V111.on(), majority: V111.on()}; }
+function guideAreasDone(r, o, t0){
   if(r.kind === 'loading') return false;
   r.origin = o; r.iso = guide.iso;
   guideAreasPlaces(r);
   guide.res = r; guide.resAt = Date.now(); guide.ms = performance.now() - t0;
   return true;
+}
+function guideComputeAreas(partial){
+  const o = guideOrigin();
+  if(!o) return true;
+  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
+  if(!guide.gridsNow.length) return false;
+  const t0 = performance.now(), it = guideAreasGen(o, partial);
+  return guideAreasDone(guideSlice(() => { for(;;){ const x = it.next(); if(x.done) return x.value; } }), o, t0);
+}
+/* Analysoi-napin laskenta (25.12.2026, Pekan mittaus vanhalla Xperialla: pääsäie jumissa 0,9 s + 1,4 s): ensin vain tarkistus, ovatko
+   askeleet muistissa (guideAreasReady pyytää puuttuvat), sitten laskenta GUIDE_SLICE_MS:n paloina, joiden välissä selain piirtää.
+   Tulos on sama kuin guideComputeAreas. */
+const GUIDE_SLICE_MS = 10;
+async function guideComputeAreasAsync(partial){
+  const o = guideOrigin();
+  if(!o) return true;
+  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
+  if(!guide.gridsNow.length) return false;
+  if(!partial && !guideSlice(() => AuroraCore.guideAreasReady(o, guideAreasOpt(), new Date(), {cloudsAt: guideCloudsAt}))) return false;
+  const t0 = performance.now(), it = guideAreasGen(o, partial);
+  for(;;){
+    const x = guideSlice(() => { const end = performance.now() + GUIDE_SLICE_MS; let y; do y = it.next(); while(!y.done && performance.now() < end); return y; });
+    if(x.done) return guideAreasDone(x.value, o, t0);
+    await new Promise(ok => setTimeout(ok, 0));
+  }
 }
 // Alueet näennäispaikoiksi (merkit, selaus, lista).
 function guideAreasPlaces(r){
@@ -17102,29 +17131,41 @@ function fadeInHillshade(){
    (myös lasinapit pois päältä), toinen avaus sujuva. Valikko on piilossa (visibility:hidden) ensimmäiseen avaukseen asti,
    joten iPhone piirtää sen sisällön, kuvat ja sumennetun lasin ensimmäistä kertaa kesken nousun. Piirretään valikko
    kerran joutoaikana lähes näkymättömänä (.lm-warm, 3 ruutua), kun kartta on valmis. */
+/* 25.12.2026 (Pekka: ensimmäinen avaus hidas molemmilla puhelimilla): sama myös infoikkunalle (Nyt-välilehti; muut välilehdet hakisivat
+   ennustedataa), ja esilämmitys alkaa heti, kun kartta on piirtynyt (ennen vasta 2,5 s käynnistyksestä). */
+const WARM = {firstMs: 1000, retryMs: 400, tries: 100};
 function lmWarmUp(tries){
   tries = tries || 0;
   if(!V111.on() || lmWarmUp.done) return;
   const m = $('layerMenu');
-  if(!m || !map || !map.loaded() || !LM_READY){ if(tries < 20) setTimeout(() => lmWarmUp(tries + 1), 1500); return; }
-  if(state.openMenu === 'layerMenu' || !lmSheetActive()) return;
+  if(!m || !map || !map.loaded() || !LM_READY){ if(tries < WARM.tries) setTimeout(() => lmWarmUp(tries + 1), WARM.retryMs); return; }
+  if(!lmSheetActive()) return;
   lmWarmUp.done = true;
+  const menuOpen = () => state.openMenu === 'layerMenu', infoOpen = () => state.infoOpen || $('info').classList.contains('dragging');
+  const info = () => { if(!infoOpen() && !menuOpen()){ renderInfo(); warmSheet($('info'), infoOpen); } };
+  if(menuOpen() || infoOpen()) return info();
   setLmView('lmMain');
-  m.classList.add('full', 'lm-warm');   // .full jää päälle: valikko avautuu aina täyteen korkeuteen (openMenu), ja korkeuden vaihto avauksessa piirsi koko valikon uudelleen (mitattu 23.12.) m.setAttribute('aria-hidden', 'true');
+  warmSheet(m, menuOpen, () => setTimeout(info, 150));   // yksi kerrallaan, ettei käynnistyksen ruutu veny
+}
+// Piirtää suljetun alaikkunan kolmen ruudun ajan lähes näkymättömänä. .full jää päälle: ikkuna avautuu aina täyteen korkeuteen
+// (openMenu, setInfoOpen), ja korkeuden vaihto avauksessa piirsi koko sisällön uudelleen (mitattu 23.12.).
+function warmSheet(m, isOpen, then){
+  m.classList.add('full', 'lm-warm');
   let n = 0;
   const step = () => {
-    if(++n < 3 && state.openMenu !== 'layerMenu') return requestAnimationFrame(step);
-    // pois ilman siirtymää: muuten valikko liukuisi näkyvänä alas (transform- ja visibility-siirtymä)
-    const opening = state.openMenu === 'layerMenu';
+    if(++n < 3 && !isOpen()) return requestAnimationFrame(step);
+    // pois ilman siirtymää: muuten ikkuna liukuisi näkyvänä alas (transform- ja visibility-siirtymä)
+    const opening = isOpen();
     if(!opening){ m.style.transition = 'none'; m.style.visibility = 'hidden'; }
-    m.classList.remove('lm-warm'); m.removeAttribute('aria-hidden');
+    m.classList.remove('lm-warm');
     if(!opening){ void m.offsetHeight; requestAnimationFrame(() => { m.style.transition = ''; m.style.visibility = ''; }); }
+    if(then) then();
   };
   requestAnimationFrame(step);
 }
 function lmWarmUpLater(){
   const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
-  setTimeout(() => idle(() => lmWarmUp(), {timeout: 3000}), 2500);
+  setTimeout(() => idle(() => lmWarmUp(), {timeout: 1500}), WARM.firstMs);
 }
 
 /* ── käynnistys ──────────────────────────────────────────────── */

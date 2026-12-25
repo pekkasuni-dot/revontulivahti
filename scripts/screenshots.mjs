@@ -4142,6 +4142,7 @@ const STATES = {
   // Tasovalikon esilämmitys (V111, 23.12.2026): valikko piirretään kerran lähes näkymättömänä joutoaikana -> 1. avaus ei tökkää.
   // .full jää päälle: jos korkeus vaihtuu avauksessa, koko valikko piirretään uudelleen (mitattu: 1. avaus 36 ms -> 3 ms).
   'tasovalikko-esilammitys': async page => {
+    await page.evaluate(() => { new MutationObserver(() => { if($('info').classList.contains('lm-warm')) window.__infoWarm = true; }).observe($('info'), {attributes: true}); });
     await page.evaluate(() => { window.__lmw = []; const m = document.getElementById('layerMenu'); let seen = false;
       const f = () => { const w = m.classList.contains('lm-warm'), cs = getComputedStyle(m); if(w) seen = true;
         if(w || seen) window.__lmw.push([Math.round(performance.now()), w, cs.visibility, cs.opacity, Math.round(m.getBoundingClientRect().top)]);
@@ -4157,6 +4158,14 @@ const STATES = {
     await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700);
     const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity, h: m.offsetHeight}; });
     console.log('  avaus jälkeen:', JSON.stringify(o), 'korkeus ennen', h0, o.open && o.vis === 'visible' && o.op === '1' && o.h === h0 ? 'OK' : 'VIRHE');
+    // Infoikkuna (25.12.2026): sama esilämmitys; avaus ei muuta korkeutta eikä jätä luokkaa
+    await page.evaluate(() => closeMenu()); await page.waitForTimeout(400);
+    const i0 = await page.evaluate(() => { const e = $('info'), c = getComputedStyle(e); return {seen: window.__infoWarm, cls: e.className, vis: c.visibility, h: e.offsetHeight, open: state.infoOpen}; });
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(700);
+    const i1 = await page.evaluate(() => { const e = $('info'), c = getComputedStyle(e); return {vis: c.visibility, op: c.opacity, h: e.offsetHeight, top: Math.round(e.getBoundingClientRect().bottom - innerHeight)}; });
+    const iok = i0.seen && !/lm-warm/.test(i0.cls) && /\bfull\b/.test(i0.cls) && i0.vis === 'hidden' && !i0.open && i1.vis === 'visible' && i1.op === '1' && i1.h === i0.h && i1.top === 0;
+    console.log('  infoikkunan esilämmitys:', JSON.stringify([i0, i1]), iok ? 'OK' : 'VIRHE');
+    if(!ok || !iok) throw new Error('esilämmitys');
   },
   // Lasi-aikajana (päätös 182, 24.12.2026): 1.1.1:n ainoa aikajana, rullaus valitsee tunnin, muut elementit eivät liiku.
   'aikajana-lasi': async page => {

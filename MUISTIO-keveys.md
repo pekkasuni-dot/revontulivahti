@@ -165,5 +165,10 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
   2. ajo `guideStepsIdle`n jälkeen laskee tuloksen. Profiili (Node, synteettiset 5 mallia, 60 min): noin 31 000 pistekutsua, yli puolet ajasta pilviarvon
   näytteistykseen (`hourCloudPct`/`sampleGridField`). Ehdotus: 1. ajo pyytää vain askeleet, näytteistys tunneittain esilasketuilla indekseillä, laskenta paloissa
   tai Web Workerissa; tulos bitilleen sama. Pienemmät: `guideZoneLabelsSync` 80 ms, ilmakuvan tiilet pääsäikeessä 28–39 ms/kutsu, lasinapin 1. painallus 47 ms.
+- **Toteutettu v1.703 (Pekan valinta 25.12.2026):** `guideAreasReady` (harva pisteistö pyytää askeleet ilman laskentaa), `hourCloudSampler` (tunnin indeksit kerran),
+  `guideAreasSteps` (generaattori) + `guideComputeAreasAsync` (10 ms:n palat). Tulos täsmälleen sama (27 vertailua vanhaan + 1 milj. pistettä). Suoritin 6x hidastettuna,
+  2 h ajoaika: pisin jumi 2,54 s -> 0,19 s, tulos 6,0 s -> 4,5 s. Puhelimella mittaamatta.
+- **Infoikkunan esilämmitys v1.703 (V111):** `warmSheet` piirtää tasovalikon ja sen jälkeen infoikkunan kerran heti, kun kartta on valmis (ennen vain tasovalikko, 2,5 s
+  käynnistyksestä). Ei logoruudun aikana: käyttöjärjestelmän logoruutu poistuu ennen kuin kartta ja ikkunat ovat olemassa, ja sen pidentäminen hidastaisi käynnistystä. Puhelimella testaamatta.
 
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.

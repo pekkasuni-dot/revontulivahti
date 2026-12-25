@@ -2435,6 +2435,7 @@ const STATES = {
     const hold = async (sel, name) => {
       const b = await page.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width, r.height]; }, sel);
       await page.mouse.move(b[0], b[1]); await page.mouse.down(); await page.waitForTimeout(260);
+      await page.waitForFunction(q => { const e = document.querySelector(q); return e.dataset.lg !== 'fab' || e.classList.contains('lg-pressed'); }, sel, {timeout: 3000}).catch(() => {});   // linssi näkyy vasta kartan kopion jälkeen
       const ic = await page.evaluate(s => { const c = document.querySelector('.lg-lens'), e = document.querySelector(s); return e.dataset.lg !== 'fab' ? null : [!!(c && c.querySelector('svg')), (e.querySelector(':scope > svg') || {}).style?.visibility]; }, sel);
       if(ic && (!ic[0] || ic[1] !== 'hidden')) fail(name + ': ikoni ei linssin päällä ' + JSON.stringify(ic));
       if(ic){   // pikavalikon nappi: painettuna sininen lasi, ei kirkastu valkoiseksi (päätös 181 täydennys)
@@ -2457,7 +2458,7 @@ const STATES = {
     { const bb = await page.evaluate(() => { const r = document.querySelector('#cloudsBtn').getBoundingClientRect(); return [r.left - 8, r.top + r.height / 2]; });
       // Hitaalla testikoneella painallus venyy yli 550 ms:n ja kartta tulkitsisi sen pitkäksi painallukseksi (Tallenna paikka)
       await page.evaluate(() => { LONG_PRESS.ms0 = LONG_PRESS.ms; LONG_PRESS.ms = 60000; });
-      await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForTimeout(200);
+      await page.mouse.move(bb[0], bb[1]); await page.mouse.down(); await page.waitForFunction(() => document.querySelector('#cloudsBtn').classList.contains('lg-pressed'), null, {timeout: 3000}).catch(() => {});
       const ok = await page.evaluate(() => !!document.querySelector('.lg-lens') && document.querySelector('#cloudsBtn').classList.contains('lg-pressed'));
       if(!ok) fail('pikanapin vierestä painettu: ei efektiä');
       await page.screenshot({path: page.__shot('pikapalkki-ohi-painettu')});
@@ -2466,7 +2467,7 @@ const STATES = {
       await page.evaluate(() => { LONG_PRESS.ms = LONG_PRESS.ms0; }); }
     // click ilman omaa painallusta (iOS:n kosketus kauempana napista) näyttää efektin silti
     { const ok = await page.evaluate(async () => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click();
-        await new Promise(r => setTimeout(r, 60)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });
+        for(let i = 0; i < 60 && !b.classList.contains('lg-pressed'); i++) await new Promise(r => setTimeout(r, 16)); return !!document.querySelector('.lg-lens') && b.classList.contains('lg-pressed'); });
       if(!ok) fail('pelkkä click: ei efektiä');
       await page.waitForFunction(() => !document.querySelector('.lg-lens'), null, {timeout: 4000}).catch(() => fail('click: linssi jäi'));
       await page.evaluate(() => { const b = document.querySelector('#cloudsBtn'); b._lgT = 0; b.click(); });
@@ -2722,11 +2723,20 @@ const STATES = {
     const rest = await page.evaluate(() => { const p = document.querySelector('.ib-pill'), c = getComputedStyle(p), r = p.getBoundingClientRect(); return {bg: c.backgroundColor, x: r.left + r.width / 2, y: r.top + r.height / 2, h: r.height, tap: $('infoBar').getBoundingClientRect().height}; });
     await page.screenshot({path: page.__shot ? page.__shot('levossa') : undefined}).catch(() => {});
     if(!/0\.8\)/.test(rest.bg)) fail('lepotila ' + JSON.stringify(rest));
-    await page.mouse.move(rest.x, rest.y); await page.mouse.down(); await page.waitForTimeout(500);
+    // Joka ruudulla näkyy joko napin oma ulkoasu tai linssi (Pekan video 25.12.: palkki katosi 2–3 ruuduksi painalluksen alussa)
+    const watch = () => page.evaluate(() => { const w = window.__lgw = {n: 0, blank: 0, lens: 0, on: true}; const f = () => { if(!w.on) return; w.n++;
+      const L = document.querySelector('.lg-fablayer .lg-lens'), seen = !!L && getComputedStyle(L).opacity === '1' && /inset/.test(L.style.clipPath); if(seen) w.lens++;
+      const gone = [[$('infoBar'), document.querySelector('.ib-pill')], [$('cloudsBtn'), document.querySelector('#cloudsBtn > svg')]].some(([b, i]) => b.classList.contains('lg-pressed') || i.style.visibility === 'hidden');
+      if(gone && !seen) w.blank++; requestAnimationFrame(f); }; requestAnimationFrame(f); });
+    const checkWatch = async name => { const w = await page.evaluate(() => { window.__lgw.on = false; return window.__lgw; }); console.log('  ' + name + ':', JSON.stringify(w)); if(w.blank || !w.lens) fail(name + ' katoaa painettaessa ' + JSON.stringify(w)); };
+    await page.locator('#cloudsBtn').scrollIntoViewIfNeeded(); await watch(); await page.click('#cloudsBtn'); await page.waitForTimeout(1200); await checkWatch('pikanappi');
+    await page.click('#cloudsBtn'); await page.waitForTimeout(1200);
+    await watch(); await page.mouse.move(rest.x, rest.y); await page.mouse.down(); await page.waitForTimeout(700);
     const r = await page.evaluate(() => { const L = document.querySelector('.lg-fablayer .lg-lens'); if(!L) return {err: window.__lgErr}; const q = L.getBoundingClientRect(); return {x: q.left + q.width / 2, y: q.top + q.height / 2, op: getComputedStyle(L).opacity, fs: ['fontSize', 'fontWeight', 'fontFamily'].every(q => getComputedStyle(L.querySelector('.ib-pill'))[q] === getComputedStyle(document.querySelector('#infoBar .ib-pill'))[q]) && L.querySelector('.ib-pill').scrollWidth <= L.querySelector('.ib-pill').clientWidth + 1, txt: L.querySelector('.ib-pill').textContent.trim(), org: document.querySelector('#infoBar .ib-pill').textContent.trim()}; });
     await page.screenshot({path: page.__shot ? page.__shot('painettu') : undefined}).catch(() => {});
     await page.mouse.up(); await page.waitForTimeout(900);
     if(r.x == null || Math.abs(r.x - rest.x) > 1 || Math.abs(r.y - rest.y) > 1 || +r.op !== 1 || !r.fs || r.txt !== r.org) fail('linssi ' + JSON.stringify({r, rest}));
+    await checkWatch('alapalkki');
     const end = await page.evaluate(() => ({open: state.infoOpen, left: !!document.querySelector('.lg-fablayer'), vis: document.querySelector('.ib-pill').style.visibility}));
     if(!end.open || end.left || end.vis) fail('lopputila ' + JSON.stringify(end));
     await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500);

@@ -153,10 +153,14 @@ function lens(el, kind, W0, H0, opts) {
   // Kuten vertailusivulla: huurre ja kirkastus kopioon (src), EI filtered-elementtiin, jonka suotimen moottori omistaa
   // (22.12.: blur filtered-elementissä korvasi taittuman, iPhonella näkyi neliön muotoinen alue).
   const src = document.createElement("div"); src.style.cssText = `position:absolute;inset:-24px;background:${opts.bg || "#16244A"}`; filtered.appendChild(src);
-  let stopSrc = () => {};
+  let stopSrc = () => {}, ready = !opts.map, onReady = null, readyT = 0;
   if (opts.map) { const m = 24, cv = document.createElement("canvas"); cv.width = (CW + 2 * m) * 2; cv.height = (CH + 2 * m) * 2; cv.style.cssText = "position:absolute;inset:0;width:100%;height:100%"; src.appendChild(cv);
     // 22.12. video: linssi näkyi ensimmäisissä ruuduissa tyhjänä tummana kiekkona ennen kartan kopiota -> näkyviin vasta kun kopio on piirretty
-    c.style.opacity = "0"; stopSrc = mapSource(cv, el, CW + 2 * m, CH + 2 * m, () => { c.style.opacity = ""; }); }
+    c.style.opacity = "0";
+    // Kopio valmistuu 2–3 ruudun päästä. Napin oma ulkoasu pysyy näkyvissä siihen asti (bindPress odottaa whenReady:tä); ennen nappi
+    // katosi heti ja koko palkki välähti pois (Pekan video 25.12.). Kartta ei piirrä 150 ms:ssa -> linssi ilman kopiota.
+    const show = () => { if (ready) return; ready = true; clearTimeout(readyT); c.style.opacity = ""; if (onReady) onReady(); };
+    readyT = setTimeout(show, 150); stopSrc = mapSource(cv, el, CW + 2 * m, CH + 2 * m, show); }
   if (opts.img) { const im = opts.img.cloneNode(); const r = opts.img.getBoundingClientRect(), er = el.getBoundingClientRect();
     im.style.cssText = `position:absolute;object-fit:cover;max-width:none;left:${24 + r.left - (er.left + er.width / 2 - CW / 2)}px;top:${24 + r.top - (er.top + (opts.cy != null ? opts.cy : er.height / 2) - CH / 2)}px;width:${r.width}px;height:${r.height}px`;
     src.appendChild(im);
@@ -175,7 +179,7 @@ function lens(el, kind, W0, H0, opts) {
     if (sv.querySelector("[id]")) { const n = "lgc" + (++iconSeq) + "-"; sv.innerHTML = sv.innerHTML.replace(/ id="/g, ` id="${n}`).replace(/url\((&quot;|")?#/g, (m) => m + n); }
     const ir = iconSrc.getBoundingClientRect(); sv.style.width = ir.width + "px"; sv.style.height = ir.height + "px";
     if (opts.iconEl) { const ic = getComputedStyle(iconSrc); sv.style.boxSizing = ic.boxSizing; sv.style.padding = ic.padding; for (const q of ["fontFamily", "fontSize", "fontWeight", "letterSpacing"]) sv.style[q] = ic[q]; sv.style.flex = "none"; }
-    icon.appendChild(sv); c.appendChild(icon); iconSrc.style.visibility = "hidden"; } }
+    icon.appendChild(sv); c.appendChild(icon); if (ready) iconSrc.style.visibility = "hidden"; } }
   // Pikapalkki ja ☰ (position:fixed, pieni oma kerros): linssi koko näytön kerrokseen napin kohdalle, kuten alivalikon napit
   // (#menus, inset 0). 22.12. Pekka: iPhonella linssin sisällä näkyi siirtynyt neliö vain pikapalkin napeissa.
   let layer = null, followId = 0;
@@ -237,26 +241,41 @@ function lens(el, kind, W0, H0, opts) {
     if (st !== lastSt) { lastSt = st; engine.setOptions({ strength: st }); }
     if (opts.label) opts.label.style.transform = `scale(${1 + (Math.min(GX, GY) - 1) * (pill ? 1 : 0.6) * k})`;
   };
-  return { set, glint(x, y) { gx = x; gy = y; }, destroy() { cancelAnimationFrame(followId); stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
+  return { set, map: !!opts.map, whenReady(cb) { if (ready) cb(); else onReady = cb; }, hideSrc() { if (iconSrc) iconSrc.style.visibility = "hidden"; },
+    glint(x, y) { gx = x; gy = y; }, destroy() { cancelAnimationFrame(followId); clearTimeout(readyT); onReady = null; stopSrc(); engine.destroy(); c.remove(); if (iconSrc) iconSrc.style.visibility = ""; if (layer) layer.remove(); if (opts.label) opts.label.style.transform = ""; } };
 }
 
 // Painalluksen elinkaari yhdelle napille
 function bindPress(el, kind, cfg) {
   let L = null, k = 0, stop = null, canceled = false;
+  // Kartan kopiota käyttävä linssi: kasvu alkaa vasta kun linssi näkyy, ja irrotus odottaa kasvun loppuun (nopea napautus)
+  let growing = false, upEv = null;
+  const grow = () => { const f = k; growing = true; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); },
+    () => { growing = false; if (upEv) { const e = upEv; upEv = null; up(e); } }); };
   const down = (e) => {
     if (e.button > 0) return;
     canceled = false;
     el._lgT = performance.now();
     const r = el.getBoundingClientRect();
     const W0 = cfg.w ? cfg.w(el) : r.width, H0 = cfg.h ? cfg.h(el) : r.height;
+    const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0);
+    // Uusi painallus kesken irrotuksen: sama linssi kasvaa uudelleen (uusi kopio jättäisi napin hetkeksi pois näkyvistä)
+    if (L && L.map) { upEv = null; if (!growing) { stop && stop(); g(); grow(); } return; }
     if (L) { stop && stop(); L.destroy(); L = null; }
     try { L = lens(el, cfg.kind ? cfg.kind(el) : kind, W0, H0, cfg.opts ? cfg.opts(el) : {}); } catch (err) { L = null; window.__lgErr = String(err && err.stack || err); return; }
-    el.classList.add("lg-pressed");
-    const g = () => L && L.glint(0.5 + (e.clientX - r.left - r.width / 2) / W0, 0.5 + (e.clientY - r.top - r.height / 2) / H0); g();
-    const f = k; stop = tween(reduce() ? 1 : 110, EASE_OUT, (t) => { k = f + (1 - f) * t; L && L.set(k); });
+    g(); L.set(k);
+    if (L.map) {
+      const me = L; growing = true; upEv = null;
+      // Napin oma ulkoasu pois vasta ruutua myöhemmin kuin linssi näkyy: välissä ei ole yhtään tyhjää ruutua
+      me.whenReady(() => { if (L !== me) return; grow(); requestAnimationFrame(() => { if (L === me) { me.hideSrc(); el.classList.add("lg-pressed"); } }); });
+      return;
+    }
+    el.classList.add("lg-pressed"); grow();
   };
   const up = (e) => {
-    if (!L) return; const f = k; stop && stop();
+    if (!L) return;
+    if (L.map && growing) { upEv = e || {}; return; }
+    const f = k; stop && stop(); growing = false; upEv = null;
     // Vieritys vie kosketuksen (pointercancel): linssi pois nopeasti ilman joustoa, ettei se näy liikkuvan listan päällä
     const scrolled = kind === "play" && e && e.type === "pointercancel";
     if (scrolled) canceled = true;

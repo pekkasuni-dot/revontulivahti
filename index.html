@@ -3003,7 +3003,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.708';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.709';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10107,7 +10107,10 @@ function auroraProbAt(lat, lon){
 }
 
 // Pyöristää nykyhetken täyteen tuntiin (alas) ja lisää slider-offsetin
+// Nyt-kohdassa (hour 0) kartta ja lippu näyttävät TÄMÄN hetken, eivät kuluvan tunnin alkua (Pekka 25.12.2026, päätös 190,
+// V111): klo 23.49 lippu näytti klo 23.00:n pilvisyyden 58 %, kun Nyt-välilehdellä oli 69 %. Muut kohdat tasatunteja.
 function targetTime(){
+  if(state.hour === 0 && V111.on()) return new Date();
   return new Date(Math.floor(Date.now()/3600e3)*3600e3 + state.hour*3600e3);
 }
 
@@ -17391,6 +17394,14 @@ function lmWarmUpLater(){
     if(age >= 60e3) refreshAurora();
     else { clearTimeout(auroraTimer); auroraTimer = setTimeout(refreshAurora, 5*60*1000 - age); }
   });
+  // Nyt-hetki kulkee: lippu, ajankohta, pilvikartta ja avoin infoikkuna minuutin välein yhdessä (päätös 190).
+  const nowTick = () => {
+    if(document.hidden || state.hour !== 0 || !V111.on()) return;
+    update(); renderClouds();
+    if(state.infoOpen) scheduleRenderInfo();
+  };
+  setInterval(nowTick, 60e3);
+  document.addEventListener('visibilitychange', nowTick);
   update();
   renderInfo();
 })();

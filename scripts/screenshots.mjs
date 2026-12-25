@@ -3406,6 +3406,22 @@ const STATES = {
     }
   },
   // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
+  // Päätös 190 (25.12.2026): Nyt-kohdassa lipun pilvisyys = Nyt-välilehden pilvisyys (sama hetki), seuraava viiva = seuraava tasatunti.
+  'nyt-hetki': async page => {
+    const fail = m => { throw new Error('nyt-hetki: ' + m); };
+    await page.evaluate(() => { if(!state.cloudsOn) toggleClouds(); setPoint(67.92, 21.01); }); await page.waitForTimeout(2000);
+    const get = () => page.evaluate(() => { const d = targetTime(), n = new Date(); renderInfo(); update();
+      const top = state.cloudGrid && cloudGridPctAt(67.92, 21.01, new Date(Math.floor(n / 3600e3) * 3600e3));
+      return {h: state.hour, min: n.getMinutes(), dMin: d.getMinutes(), diff: d - n, flag: document.querySelector('.rv-cloudflag [data-row="cloud"] .cf-pct').textContent.trim(),
+        tab: $('fCloud').firstChild.textContent.trim(), tasatunti: top, lbl: $('timeTxt').textContent}; });
+    const a = await get(); console.log('Nyt', JSON.stringify(a));
+    if(Math.abs(a.diff) > 2000 || parseInt(a.flag) !== parseInt(a.tab) || !/\d/.test(a.flag)) fail('lippu ja Nyt-välilehti eri hetkeltä ' + JSON.stringify(a));
+    await page.screenshot({path: page.__shot('nyt-hetki-0')});
+    await page.evaluate(() => setHour(1)); await page.waitForTimeout(800);
+    const b = await get(); console.log('+1', JSON.stringify(b));
+    if(b.dMin !== 0 || b.diff <= 0 || b.diff > 3600e3) fail('seuraava viiva ei ole seuraava tasatunti ' + JSON.stringify(b));
+    await page.screenshot({path: page.__shot('nyt-hetki-1')});
+  },
   // Päätös 189 (25.12.2026): Nyt-kortti (luku + asteikko + pilvisyys + pimeä aika) ja kartan lipussa NOAA:n oma %.
   'nyt-kortti': async page => {
     const fail = m => { throw new Error('nyt-kortti: ' + m); };
@@ -6276,7 +6292,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'nyt-kortti', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'nyt-kortti', 'nyt-hetki', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

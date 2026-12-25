@@ -174,3 +174,8 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.
 - **Puhelintesti 25.12.2026 klo 21.54 (iPhone, v1.703):** infoikkuna avautuu nopeasti, samoin tasovalikko (Pekka). Xperian testi ja Analysoi vielä kuittaamatta.
 - **Korjaus v1.704 (25.12.2026):** v1.703:n laskentapala `guideSlice(fn)` korvasi samannimisen reitin piirtofunktion -> animaatio kaatui reitin alkaessa ja reitti näkyi vasta kosketuksesta (Pekka, iPhone). Nimi nyt `guideCalcSlice`; testit `funktionimet.test.mjs` ja `guide-alueet` (reitti piirtyy ilman kosketusta).
+
+### Xperia v1.704, oman käytön nauhoitus 25.12.2026 klo 22.10 (Pekka)
+Analysoin pisin jumi 1360 ms -> 213 ms ja pysähdykset 8 -> 5 kpl (pisin 1340 -> 198 ms); 51 -> 54 ruutua/s, yli 80 ms pysähdyksiä 16 -> 14.
+Kahden nauhoituksen välillä käytettiin eri näkymiä, joten muut luvut ovat vain suuntaa antavia. Pisimmät jäljellä olevat: `guideZoneLabelsSync` 62–81 ms,
+Kaikki kamerat -ruudukko 115–171 ms, 7 vrk:n yön avaus 184 ms (piirtoa), `rebuildCoastLines` 61 ms, lasinapin ensimmäinen painallus 95 ms.

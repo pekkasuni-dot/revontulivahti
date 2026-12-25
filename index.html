@@ -2941,7 +2941,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.704';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.705';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -12732,7 +12732,8 @@ function guidePtFlag(lat, lon, c){
     }
   }
   const vals = [];
-  for(let h = 0; h < g.T - 1; h++) if(g.hours[h + 1] > g.t0) vals.push({t: g.hours[h], v: hm[h], h});
+  // Palkki = tilanne tasatunnilla. Myös aikaikkunan viimeinen hetki (Pekka 25.12.2026): 4.00–5.00 kelpaa vain, jos raja täyttyy klo 4 ja klo 5.
+  for(let h = 0; h < g.T; h++) if(h === g.T - 1 ? g.hours[h] <= r.win.to.getTime() : g.hours[h + 1] > g.t0) vals.push({t: g.hours[h], v: hm[h], h});
   if(!vals.length) return;
   if(guide.ptHl) guideAreasDraw();
   const n = vals.length, X = P.axisW, H = P.h, ly = H - lim / 100 * H, [cj0, cj1] = a.clearH || [-1, -2];

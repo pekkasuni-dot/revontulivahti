@@ -4579,6 +4579,22 @@ const STATES = {
     if(pf.none || !pf.bars || pf.w > 185 || pf.lim !== pf.own) fail('kohdan lippu ' + JSON.stringify(pf));
     await shot('kohta');
     await page.evaluate(() => guidePtFlagClear());
+    // Pekka 25.12.2026: suositus aikaikkunan lopussa -> kaaviossa myös ikkunan viimeinen hetki, siniset palkit = suositellun ajan alku ja loppu
+    const pe = await page.evaluate(async () => {
+      const orig = guideCloudsAt, c0 = {lat: 66.62, lon: 26.05}, old = guide.res, sel = guide.sel, end = old.win.to.getTime();
+      guideCloudsAt = (lat, lon, at) => { const v = orig(lat, lon, at), x = AuroraCore.distKm(lat, lon, c0.lat, c0.lon) < 28 && new Date(at).getTime() >= end - 3600e3 ? 40 : 98; return {...v, vals: v.vals.map(q => q == null ? q : x)}; };
+      try{ guideCompute(); }finally{ guideCloudsAt = orig; }
+      guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guideSelect(0); guideAreasDraw();
+      const c = guide.res.places[0]; if(!c) return {none: true};
+      guidePtFlag(c.area.center ? c.area.center.lat : c.lat, c.area.center ? c.area.center.lon : c.lon, c);
+      await new Promise(ok => setTimeout(ok, 700));
+      const rs = [...document.querySelectorAll('.gd-ptf rect')], g = guide.res.grid;
+      const out = {time: fmtClock(c.area.clear.from) + '–' + fmtClock(c.area.clear.to), atEnd: +c.area.clear.to === end, blue: rs.filter(x => x.getAttribute('fill') === '#00c8ff').length, want: c.area.clearH[1] - c.area.clearH[0] + 1, bars: rs.length, T: g.T};
+      window.__peOld = {old, sel}; return out; });
+    console.log('kaavio ikkunan lopussa', JSON.stringify(pe));
+    if(pe.none || !pe.atEnd || pe.blue !== pe.want || pe.blue < 2) fail('kaavio ikkunan lopussa ' + JSON.stringify(pe));
+    await shot('kohta-loppu');
+    await page.evaluate(async () => { guidePtFlagClear(); guide.res = window.__peOld.old; guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guideSelect(window.__peOld.sel); guideAreasDraw(); await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync(); });
     const vg = await page.evaluate(async () => { const c = guide.res.places[guide.sel], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');
       if(!seg) return {seg: false, good: !!c.area.good};
       seg.querySelectorAll('button')[1].click(); await new Promise(ok => setTimeout(ok, 400)); return {seg: true, same: !!c.area.good.same, km2: c.area.good.km2, all: c.area.km2}; });

@@ -1314,6 +1314,34 @@
   html.v111 #modelQuick .opt-item{min-height:40px}
   html.v111 #modelQuick .mq-head{height:28px;margin:4px 0 0}
   html.v111 #modelQuick .mq-info{height:28px}
+  /* PUDOTUSVALIKOT LASINA (päätös 188, Pekan valinta A 25.12.2026; vain html.glass, vanha ulkoasu säilyy): säämalli, kieli ja
+     kameroiden järjestys. Valintamerkki vasemmalla, valittu valkoinen ja lihavampi. Oikea reuna = napin oikea reuna (menuEdge),
+     leveys sisällön mukaan, avautuu kasvamalla napista (--mo). Ikkunan sisällä (.opt-pop) peittävä: sisäkkäinen
+     backdrop-filter ei sumenna Chromessa/Androidilla. Vieritys listassa, jotta valoreuna (::after) pysyy paikallaan. */
+  html.glass :is(#modelQuick,.opt-pop){min-width:0;width:max-content;border:0;border-radius:26px;padding:6px;overflow:hidden;color:var(--ink);
+    background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgba(15,30,70,.78);
+    -webkit-backdrop-filter:blur(18px) saturate(1.1) brightness(.8);backdrop-filter:blur(18px) saturate(1.1) brightness(.8);
+    box-shadow:0 0 0 .5px rgba(0,0,0,.4),0 14px 38px rgba(0,0,0,.5);transform-origin:var(--mo,100% 0)}
+  html.glass .opt-pop{background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.03)),rgb(19,33,72);-webkit-backdrop-filter:none;backdrop-filter:none}
+  @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ html.glass #modelQuick{background:rgb(27,41,79)} }
+  html.glass :is(#modelQuick,.opt-pop)::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
+    background:linear-gradient(160deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 30%,rgba(255,255,255,.08) 68%,rgba(255,255,255,.42));
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+  html.glass #modelQuick .mq-head{flex:none;padding-left:39px;font-size:12px;letter-spacing:0;text-transform:none}
+  html.glass body.mq-open #modelQuick{display:flex;flex-direction:column}
+  html.glass #mqList{min-height:0;overflow-y:auto}
+  html.glass .opt-list{gap:0}
+  html.glass .opt-item{gap:10px;padding:0 16px 0 12px;border-radius:20px;font-size:15px;white-space:nowrap;text-shadow:none}
+  html.glass #modelQuick .opt-item{text-shadow:none;flex:none}
+  html.glass .opt-item .oi-check{order:-1;margin:0;width:17px;flex:none;filter:none}
+  html.glass .opt-item[aria-selected="true"]{color:var(--ink);font-weight:600}
+  html.glass .opt-item:active{background:rgba(255,255,255,.14)}
+  html.glass #langPickBtn{min-height:32px;margin-right:0;padding:0 12px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 2px 6px rgba(0,0,0,.25)}
+  html.glass #langPickBtn::after{content:"";position:absolute;inset:-6px -4px}   /* napautusalue 44 px */
+  @keyframes menuGrow{from{opacity:0;transform:scale(.25)}35%{opacity:1}to{opacity:1;transform:none}}
+  html.glass .opt-pop.open,html.glass body.mq-open #modelQuick{animation:menuGrow .34s cubic-bezier(.3,1.28,.5,1)}
+  @media (prefers-reduced-motion:reduce){ html.glass .opt-pop.open,html.glass body.mq-open #modelQuick{animation:none} }
   /* Alapalkki (2026-10): aina näkyvä pieni tumma pilleri alareunan keskellä
      (kotipalkin yläpuolella, tekstirivin alla): näkyvyysindeksi, Kp, Bz
      NYKYHETKELTÄ ja infoikkunan sijainnilta. Napautus tai veto ylös avaa
@@ -2941,7 +2969,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.706';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.707';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -10643,6 +10671,14 @@ function renderLangList(){
 // suljetaan (closeMenu). Vain yksi auki kerrallaan.
 const POPS = {langList:{btn:'langPickBtn', render:()=>renderLangList()}, camSortList:{btn:'camSortBtn', render:()=>renderCamSortList()}};
 let openPopId = null;
+// Lasivalikot (päätös 188): napin NÄKYVÄ oikea reuna (lasikiekko on 2 px napin 44 px alueen sisällä) ja kasvun lähtöpiste
+// (napin keskikohta valikon koordinaateissa) CSS-muuttujaan --mo. layoutRect: painettuna kasvanut nappi (scale) ei siirrä valikkoa.
+const glassMenus = () => document.documentElement.classList.contains('glass');
+function menuEdge(btn){ return layoutRect(btn).right - (btn.classList.contains('gbtn-sm') ? 2 : 0); }
+function menuOrigin(menu, btn, up){
+  const b = layoutRect(btn);
+  menu.style.setProperty('--mo', Math.max(0, Math.round(menu.offsetWidth - b.width / 2)) + 'px ' + (up ? '100%' : '0'));
+}
 function openPop(id){
   closePop();
   const p = POPS[id], btn = $(p.btn), list = $(id);
@@ -10650,6 +10686,11 @@ function openPop(id){
   list.style.top = (btn.offsetTop + btn.offsetHeight + 4) + 'px';
   list.style.right = '10px';
   list.classList.add('open');
+  if(glassMenus()){
+    const box = list.offsetParent;
+    list.style.right = (box.getBoundingClientRect().left + box.clientLeft + box.clientWidth - menuEdge(btn)) + 'px';
+    menuOrigin(list, btn, false);
+  }
   btn.setAttribute('aria-expanded', 'true');
   openPopId = id;
   (list.querySelector('[aria-selected="true"]') || list.firstChild).focus();
@@ -14339,10 +14380,15 @@ function setModelQuickOpen(open, focusBtn, anchor){
   $('modelSrcBtn').setAttribute('aria-expanded', String(open));
   if(open && mqAnchor){
     const r = mqAnchor.getBoundingClientRect(), w = q.offsetWidth, h = q.offsetHeight, vw = innerWidth, vh = innerHeight;
-    q.style.right = 'auto'; q.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + 'px';
+    q.style.right = 'auto'; q.style.left = (glassMenus() ? Math.max(8, menuEdge(mqAnchor) - w) : Math.max(8, Math.min(r.left, vw - w - 8))) + 'px';
     if(r.bottom + 6 + h <= vh - 8){ q.style.bottom = 'auto'; q.style.top = (r.bottom + 6) + 'px'; }
     else { q.style.top = 'auto'; q.style.bottom = Math.max(8, vh - r.top + 6) + 'px'; }
     mqAnchor.setAttribute('aria-expanded', 'true');
+  }
+  if(open && glassMenus()){
+    const b = mqAnchor || $('modelSrcBtn');
+    if(!mqAnchor) q.style.right = Math.max(0, innerWidth - menuEdge(b)) + 'px';
+    menuOrigin(q, b, !mqAnchor || q.style.top === 'auto');
   }
   if(open) (q.querySelector('[aria-selected="true"]') || q.querySelector('.opt-item')).focus();
   else {

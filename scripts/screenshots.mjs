@@ -3457,6 +3457,38 @@ const STATES = {
     if(nd.i != null || nd.on) fail('ei dataa ' + JSON.stringify(nd));
     await page.screenshot({path: page.__shot('nyt-kortti-eidataa')});
   },
+  // Päätös 191 (26.12.2026): jokaisella alaikkunan sivulla sisältö alkaa vähintään 12 px takaisin- ja X-nappien alareunasta.
+  // Mitattu näkyvästä yläreunasta: tekstillä ison kirjaimen yläreuna, ruudulla ja napilla reunus.
+  'otsikkovali': async page => {
+    const fail = m => { throw new Error('otsikkovali: ' + m); };
+    const gap = (sel, x) => page.evaluate(([sel, x]) => {
+      const root = document.querySelector(sel), btn = document.querySelector(x).getBoundingClientRect(), cv = document.createElement('canvas').getContext('2d');
+      let best = {top: Infinity, what: '-'};
+      const put = (top, what) => { if(top < best.top) best = {top, what}; };
+      const vis = e => e.checkVisibility({visibilityProperty: true, opacityProperty: true});
+      for(const e of root.querySelectorAll('*')){ if(!vis(e)) continue;
+        const r = e.getBoundingClientRect(), c = getComputedStyle(e); if(r.width < 2 || r.height < 2) continue;
+        if(e.tagName === 'svg' || parseFloat(c.borderTopWidth) > 0 && c.borderTopColor !== 'rgba(0, 0, 0, 0)' || !/, 0\)$|transparent/.test(c.backgroundColor)) put(r.top, e.id || e.className || e.tagName);
+        for(const n of e.childNodes) if(n.nodeType === 3 && n.textContent.trim()){
+          const g = document.createRange(); g.selectNodeContents(n); const q = g.getClientRects()[0]; if(!q) continue;
+          cv.font = c.fontWeight + ' ' + c.fontSize + ' ' + c.fontFamily; const m = cv.measureText('H');
+          put(q.top + (q.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent - m.actualBoundingBoxAscent, n.textContent.trim().slice(0, 24)); } }
+      return {gap: Math.round((best.top - btn.bottom) * 10) / 10, what: String(best.what && best.what.baseVal || best.what)}; }, [sel, x]);
+    const out = [], add = async (n, sel, x) => { await page.waitForTimeout(700); out.push([n, await gap(sel, x)]); await page.screenshot({path: page.__shot(n)}); };
+    await page.evaluate(() => { state.ownLoc = {lat: 64.40, lon: 24.10}; setInfoOpen(true); });
+    await add('nyt', '#info > .is-body', '#infoClose');
+    for(const k of ['kp', 'bz', 'bt', 'speed', 'density', 'power', 'clouds']){ if(!await page.evaluate(k => { if(!SW_CHARTS[k]) return false; openSwChart(k); return true; }, k)) continue;
+      await add('kaavio-' + k, '#swChart > .sc-box', '#scClose'); await page.click('#scBack'); await page.waitForTimeout(400); }
+    await page.evaluate(() => openGlossary()); await add('selitykset', '#glBody', '#glClose'); await page.click('#glBack'); await page.waitForTimeout(400);
+    await page.click('#tabBtn7d'); await page.waitForTimeout(900);
+    const k0 = await page.evaluate(() => (week.nights || []).findIndex(n => n && n.kind === 'ok'));
+    if(k0 >= 0){ await page.evaluate(k => openNightDetail(k), k0); await add('yo-tunnit', '#ndBox', '#ndClose'); }
+    await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500); await openLayers(page);
+    for(const v of await page.evaluate(() => LM_VIEWS)){ await page.evaluate(v => setLmView(v), v); await add('valikko-' + v, '#' + v, '#lmClose'); }
+    for(const [n, g] of out) console.log('  ' + n.padEnd(24) + String(g.gap).padStart(6) + ' px  ' + g.what);
+    const bad = out.filter(([n, g]) => /^(kaavio|yo|selitykset|valikko-proView)/.test(n) && g.gap < 12);
+    if(bad.length) fail('sisältö liian lähellä nappeja: ' + bad.map(([n, g]) => n + ' ' + g.gap));
+  },
   'ikkunat-111': async page => {
     const fail = m => { throw new Error('ikkunat-111 ' + LANG + ': ' + m); }, ev = (f, a) => page.evaluate(f, a);
     const phone = page.__size.w < 700, shot = n => page.screenshot({path: page.__shot(n)});
@@ -6294,7 +6326,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'nyt-kortti', 'nyt-hetki', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['otsikkovali', 'guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'nyt-kortti', 'nyt-hetki', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;

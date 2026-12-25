@@ -147,6 +147,17 @@ test('tileMedian: paikka, aika, mallien määrä ja puuttuva data', () => {
   assert.equal(C.tileMedian({...T, med: undefined}, 65, 25, 3*H), null, 'vanha ruutu');
 });
 
+// Päätös 186 (25.12.2026): valittu säämalli jatkuu ruudusta niin pitkälle kuin se ulottuu.
+test('tileModel: mallin oma jatko, loppu, puuttuva malli ja piste', () => {
+  const H = 3600e3, n = 2, T = {lat0: 65, lon0: 25, d: 0.25, n, times: [0, 3*H, 6*H, 9*H, 15*H],
+    models: {icon_eu: {from: 1, tcc: Uint8Array.from([0, 40, 80, 100,  20, 20, 20, 255])}}};
+  const at = (lat, lon, h, m = 'icon_eu') => C.tileModel(T, m, lat, lon, h*H);
+  assert.equal(at(65, 25, 1), null); assert.equal(at(65, 25.25, 3), 40); assert.equal(at(65, 25, 4.5), 10);
+  assert.equal(at(65, 25, 6), 20, 'viimeinen askel'); assert.equal(at(65, 25, 6.5), null, 'malli loppunut');
+  assert.equal(at(65.2, 25.2, 6), null, 'puuttuva piste');
+  assert.equal(at(65, 25, 3, 'gfs'), null); assert.equal(C.tileModel({...T, models: undefined}, 'gfs', 65, 25, 3*H), null, 'vanha ruutu');
+});
+
 test('27 vrk:n ennuste ja 7 vrk -ruudut: haku netSWR:llä ja mukana mallidatan päivityksessä (1.0.1)', async () => {
   const {readFileSync} = await import('node:fs');
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');

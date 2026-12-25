@@ -11,6 +11,9 @@ Askel lasketaan vain, kun malleja on vähintään MIN_MODELS (medN muuten 0 -> s
 Mallimäärä on sama koko askeleella: jos askeleen malli puuttuu pisteestä (IL:n vino alue), piste = MISSING.
 Yhden mallin haun virhe EI kaada 7 vrk -hakua: malli jää pois ja lokiin tulee ::warning.
 
+Samat haetut kentät tallennetaan myös malleittain (päätös 186): ruudun kenttä models = {malli: {from, tcc}}, jotta
+valittu säämalli jatkuu 7 vrk -välilehdellä niin pitkälle kuin se ulottuu. Ei uusia hakuja eikä uusia tiedostoja.
+
 Testit tests/test_week_median.py.
 """
 import datetime
@@ -76,6 +79,20 @@ def combine(ecmwf, others):
         med[k][ok] = np.clip(np.round(m[ok]), 0, 100).astype(np.uint8)
         counts.append(len(layers))
     return med, counts
+
+
+def model_layers(others, shape):
+    """{malli: {askel: (lat, lon) %}} -> {malli: uint8 (askel, lat, lon)}, viimeiseen askeleeseen asti; puuttuva = MISSING."""
+    out = {}
+    for name, o in others.items():
+        if not o:
+            continue
+        a = np.full((max(o) + 1,) + tuple(shape), MISSING, np.uint8)
+        for k, v in o.items():
+            ok = np.isfinite(v)
+            a[k][ok] = np.clip(np.round(v[ok]), 0, 100).astype(np.uint8)
+        out[name] = a
+    return out
 
 
 # --- mallien haut: {askeleen indeksi: (lat, lon) %} kohdehilassa ------------------------------------------------
@@ -174,7 +191,8 @@ FETCHERS = {"gfs": fetch_gfs, "edited": fetch_il, "icon_eu": fetch_icon}
 
 
 def build(tcc_pct, times_ms, lats, lons, now_ms=None, fetchers=None):
-    """tcc_pct (askel, lat S->N, lon W->E) % -> {"from", "n", "med"(askel - from, lat, lon)} tai None."""
+    """tcc_pct (askel, lat S->N, lon W->E) % -> {"from", "n", "med"(askel - from, lat, lon),
+    "models" {malli: (askel - from, lat, lon)}} tai None. Alle MIN_MODELS mallia: "med" None, mallit silti mukana."""
     now_ms = now_ms or int(time.time() * 1000)
     k0 = first_step(times_ms, now_ms)
     times = times_ms[k0:]
@@ -188,12 +206,15 @@ def build(tcc_pct, times_ms, lats, lons, now_ms=None, fetchers=None):
             print(f"  {name}: {len(others[name])}/{len(times)} askelta, {time.time() - t0:.0f} s")
         except Exception as e:
             print(f"::warning title=Yhdistetty ennuste 7 vrk::{name} jää pois: {type(e).__name__}: {str(e)[:200]}")
+    models = model_layers(others, tcc_pct.shape[1:])
+    if not models:
+        return None
     med, n = combine(tcc_pct[k0:], others)
     # Alueen ulkopuolella ei yhdistettyä ennustetta (sama alue kuin kartalla).
     la, lo = np.asarray(lats), np.asarray(lons)
     med[:, (la < AREA["lat0"] - 1e-6) | (la > AREA["lat1"] + 1e-6), :] = MISSING
     med[:, :, (lo < AREA["lon0"] - 1e-6) | (lo > AREA["lon1"] + 1e-6)] = MISSING
     if not any(n):
-        return None
+        return {"from": k0, "n": None, "med": None, "models": models}
     print(f"Yhdistetty ennuste: {dt(times[0]):%d.%m. %H}Z - {dt(times[-1]):%d.%m. %H}Z, mallien määrä askelittain {n}")
-    return {"from": k0, "n": n, "med": med}
+    return {"from": k0, "n": n, "med": med, "models": models}

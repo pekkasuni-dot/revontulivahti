@@ -3164,6 +3164,30 @@ const STATES = {
     if(q.asked !== 1 || q.mode !== 'near' || q.first !== 'kilpisjarvi') throw new Error('ruudukko-lahin: sijainnin kysely ' + JSON.stringify(q));
     console.log('ruudukko-lahin: sijainnin kysely OK ' + JSON.stringify(q)); },
   // Infoikkunan päälle avautuvat näkymät (2026-10-31): samassa ikkunassa, taaksepäin = edellinen, X = kaikki kiinni.
+  // Tasot-sivu (25.12.2026, Pekka): kaikki mahtuu yhdelle sivulle ilman vieritystä myös pisimmillään
+  // (Pohjakartta-ryhmä + "Ylätuulet: ei saatavilla" -rivi + "Ei saatavilla" -alarivit), napautusalueet >= 44 px.
+  'tasot-mahtuu': async page => {
+    const fail = m => { throw new Error('tasot-mahtuu ' + LANG + ': ' + m); };
+    await glassMap(page);
+    await page.evaluate(() => { setProTestMode('guide'); switchCloudModel('edited'); }); await page.waitForTimeout(800);
+    await openLayers(page); await page.waitForTimeout(500);
+    // Pienen puhelimen ajossa myös välikoot (iPhone SE, matala Android) samalla sivulla.
+    const S = page.__size, sizes = [[S.w, S.h], ...(S.id === 'pieni-puhelin' ? [[375, 667], [360, 740]] : [])];
+    for(const [w, hh] of sizes){
+    if(hh !== S.h){ await page.setViewportSize({width: w, height: hh}); await page.waitForTimeout(500); }
+    const m = await page.evaluate(() => { const v = $('lmMain'), h = e => Math.round(e.getBoundingClientRect().height * 10) / 10;
+      return {over: v.scrollHeight - v.clientHeight, free: Math.round(v.getBoundingClientRect().bottom - parseFloat(getComputedStyle(v).paddingBottom) - $('lmBody').getBoundingClientRect().bottom),
+        groups: document.querySelectorAll('#lmBody .lm-group').length, note: document.querySelectorAll('#lmBody .lm-na').length, na: document.querySelectorAll('#lmBody .lm-pill-sub').length,
+        tap: Math.min(...[...document.querySelectorAll('#lmBody :is(.lm-swbtn,.lm-pill,.lm-foot .lm-row)')].map(h)),
+        clip: [...document.querySelectorAll('#lmBody .lm-pills.grid .lm-pill')].filter(e => e.scrollHeight > e.clientHeight + 1).length}; });
+    console.log('tasot-mahtuu ' + LANG + ' ' + w + 'x' + hh + ' ' + JSON.stringify(m));
+    await page.screenshot({path: page.__shot('sivu-' + hh)});
+    if(m.groups !== 5 || m.note !== 1 || m.na < 4) fail('pisin tilanne ei toteutunut ' + JSON.stringify(m));
+    if(m.over > 0) fail(w + 'x' + hh + ' ei mahdu, yli ' + m.over + ' px');
+    if(m.tap < 44) fail('napautusalue ' + m.tap + ' px');
+    if(m.clip) fail('ruudukon teksti leikkautuu');
+    }
+  },
   // Päätös 180 (24.12.2026): täysleveät ikkunat, vain kytkin kytkee tason, koordinaatit otsikkorivillä, kaikki mahtuu iPhone 13 miniin.
   'ikkunat-111': async page => {
     const fail = m => { throw new Error('ikkunat-111 ' + LANG + ': ' + m); }, ev = (f, a) => page.evaluate(f, a);
@@ -5951,7 +5975,7 @@ async function liukunapit(page, on){
 }
 
 const V11_STATES = new Set(['yo-aamu', 'kp-v11-24h', 'kp-v11-3d', 'liukunapit', 'viikko-malli-vaihtuu', 'paatos-122', 'paatos-170', 'ovaali', 'v11-paalla', 'pilleri-leveys']);
-const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
+const V111_STATES = new Set(['guide-ei-alueita', 'haptiikka-yksi', 'guide-edistys', 'herkkyys-valitsin', 'segmentit-32', 'latausmerkki', 'latausmerkit', 'tasovalikko-esilammitys', 'paikka-kuvake-seg', 'kamera-pisara', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi']);   // ?v111 (versio 1.1.1 Dev-lipun takana)
 const PAGE_QS = args.ilme ? '?ilme=' + encodeURIComponent(args.ilme) : '';
 
 let sizes = SIZES;
@@ -6396,7 +6420,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'aikajana-lasi'];
+    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

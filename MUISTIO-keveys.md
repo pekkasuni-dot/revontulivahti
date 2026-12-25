@@ -159,5 +159,11 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
   tasovalikko 52 ms, ilman sumennuksia 18 ms. Kartta valmis 1,7 s. Vertailukohta Xperian mittaukselle.
 - **Oman käytön nauhoitus, sama iPhone (60 s):** 59 ruutua/s, 4 pysähdystä: Analysoi 3 kpl (pisin 320 ms), Pilvianalyysi-nappi 1 (108 ms);
   muut hitaimmat kosketukset 48–96 ms. Nauhoitus paljasti myös puuttuvat käännökset `model.name.median` ja `model.name.gfs` (vain ruudunlukijan teksti, korjattu v1.702).
+- **Xperia (H8324, Android 10, v1.702, lasinapit päällä), 25.12.2026:** automaattinen mittaus 60 ruutua/s kaikilla tasoilla, suoritin ~10 ms/ruutu (iPhone 2–3),
+  sumennusten poisto ei auta. Oma käyttö: 51 ruutua/s, 16 pysähdystä, kosketukset 104–152 ms. **Selvä syy Pilvianalyysin Analysoi: pääsäie jumissa 0,9 s + 1,36 s.**
+  Kumpikin on koko `guideAreasAnalyze`: 1. ajo heti isokronin jälkeen (`guideRun` -> `guideCompute`) palauttaa vain 'loading' (pyytää pilviaskeleet),
+  2. ajo `guideStepsIdle`n jälkeen laskee tuloksen. Profiili (Node, synteettiset 5 mallia, 60 min): noin 31 000 pistekutsua, yli puolet ajasta pilviarvon
+  näytteistykseen (`hourCloudPct`/`sampleGridField`). Ehdotus: 1. ajo pyytää vain askeleet, näytteistys tunneittain esilasketuilla indekseillä, laskenta paloissa
+  tai Web Workerissa; tulos bitilleen sama. Pienemmät: `guideZoneLabelsSync` 80 ms, ilmakuvan tiilet pääsäikeessä 28–39 ms/kutsu, lasinapin 1. painallus 47 ms.
 
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.

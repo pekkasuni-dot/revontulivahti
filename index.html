@@ -1527,6 +1527,9 @@
   .is-grip-zone{position:absolute;top:0;left:50%;transform:translateX(-50%);width:96px;height:44px;cursor:pointer;   /* 44 px (päätös 28) */
     display:flex;justify-content:center;align-items:flex-start}
   .is-grip-zone:focus-visible{outline:2px solid var(--aurora);outline-offset:-4px;border-radius:12px}
+  /* Kohdistuskehys vain näppäimistöllä (25.12.2026, Pekka: vihreä kehys kahvan ympärillä iPhonella): ikkunan avaus siirtää kohdistuksen
+     kahvaan tai takaisin-nappiin ruudunlukijaa varten, ja iPhone tulkitsee sen :focus-visible-tilaksi. html.kbd = nuoli- tai sarkainnäppäin. */
+  html:not(.kbd) :focus-visible:not(textarea,input:not([type=range])),html:not(.kbd) #infoBar:focus-visible .ib-pill{outline:none!important}
   .is-grip{width:36px;height:5px;margin-top:5px;border-radius:3px;background:var(--line)}
   .is-head > .sheet-head{margin:0 -16px}
   /* Sijaintikytkin (2026-10): "Oma sijainti | Valittu piste" + koordinaatit
@@ -2012,7 +2015,7 @@
     transform:translateX(calc(100% + 14px));transition:transform .24s ease,visibility 0s linear .24s}
   .layer-menu.open{visibility:visible;transform:none;transition:transform .24s ease}
   /* Esilämmitys (V111, 23.12.2026, lmWarmUp): ruudulla kolme ruutua lähes näkymättömänä -> WebKit piirtää sisällön ja lasin kerran */
-  .layer-menu.lm-warm,body.lm-sheet .layer-menu.lm-warm{visibility:visible;transform:none;transition:none;opacity:.01;pointer-events:none}
+  .layer-menu.lm-warm,body.lm-sheet .layer-menu.lm-warm,#info.lm-warm{visibility:visible;transform:none;transition:none;opacity:.01;pointer-events:none}
   @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){ .layer-menu{background:var(--glass-bg-solid)} }
   /* Alaikkunana (2026-10-28, body.lm-sheet, puhelinleveys): alhaalta nouseva, korkeus puolikas (--lm-half) tai
      koko näyttö (.full), veto kahvasta / otsikkoriviltä (lmSheetDrag*), alas = sulje. Lasi samoista muuttujista. */
@@ -2341,6 +2344,13 @@
       <span class="sw-txt">Lasinapit (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
+    <!-- Nopeusmittaus 25.12.2026 (Pekka: hidas vanhalla Androidilla; kääntämätön testiteksti, vain DEV_TOOLS): lib/aurora-perf.js laiskasti. -->
+    <div id="perfRows" hidden>
+      <div class="set-label">Nopeusmittaus (testi)</div>
+      <button class="set-row al-nav" id="perfRunRow" type="button"><span class="al-nav-l">Mittaa nopeus (noin 2 min)</span></button>
+      <button class="set-row al-nav" id="perfRecRow" type="button"><span class="al-nav-l">Nauhoita: käytä itse 60 s</span></button>
+      <button class="set-row al-nav" id="perfShowRow" type="button"><span class="al-nav-l">Näytä tulokset</span></button>
+    </div>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2931,7 +2941,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.699';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.705';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4821,6 +4831,7 @@ function initMap(){
       // (--sheet-h, ks. placeLocate).
       attributionControl: false
     });
+    map.once('load', () => performance.mark('rv-map')); map.once('idle', () => performance.mark('rv-idle'));
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.on('click', e=>{
@@ -7555,6 +7566,16 @@ if(GLASS.on()){
   sc.onerror = () => { document.documentElement.classList.remove('glass'); console.warn('Lasinapit: lib/aurora-glass.js ei latautunut'); };
   document.head.appendChild(sc);
 }
+// Nopeusmittaus (25.12.2026): lib/aurora-perf.js ladataan vasta riviltä, vain DEV_TOOLS. Käynnistyksen hetket performance.mark 'rv-*'.
+function perfLoad(){
+  if(window.AuroraPerf) return Promise.resolve(window.AuroraPerf);
+  return new Promise((res, rej) => { const sc = document.createElement('script');
+    sc.src = new URL('lib/aurora-perf.js?v=' + APP_VERSION, document.baseURI).href;
+    sc.onload = () => res(window.AuroraPerf); sc.onerror = () => rej(new Error('lib/aurora-perf.js ei latautunut')); document.head.appendChild(sc); });
+}
+$('perfRows').hidden = !DEV_TOOLS;
+for(const [id, fn] of [['perfRunRow', 'run'], ['perfRecRow', 'record'], ['perfShowRow', 'show']])
+  $(id).addEventListener('click', () => { if(DEV_TOOLS) perfLoad().then(p => p[fn]()).catch(e => note(String(e.message || e), true)); });
 $('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
@@ -11200,10 +11221,14 @@ function guideGridList(){ return guideGridIds().map(id => id === state.cloudMode
 // Pilvisyys-% malleittain pisteessä, SAMASSA JÄRJESTYKSESSÄ joka kutsulla (guide.gridsNow; malli ilman dataa = null, päätös 153: varapaikat
 // lasketaan malleittain); loading = jonkin mallin askel latautuu vielä.
 function guideCloudsAt(lat, lon, at){
-  const vals = [];
-  let loading = false;
-  for(const g of guide.gridsNow){
-    const c = AuroraCore.hourCloudPct(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, lat, lon, at);
+  const vals = [], key = at.getTime();
+  let loading = false, smp = guide.smp && guide.smp.get(key);
+  if(!smp){
+    smp = guide.gridsNow.map(g => AuroraCore.hourCloudSampler(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, at));
+    if(guide.smp) guide.smp.set(key, smp);   // vain yhden laskentapalan ajan (guideCalcSlice)
+  }
+  for(const f of smp){
+    const c = f(lat, lon);
     if(c === undefined){ loading = true; vals.push(null); } else vals.push(c == null ? null : c);
   }
   return {vals, loading};
@@ -11441,8 +11466,8 @@ async function guideRun(){
     guideProgPhase(prog, 'steps');
     // Mallien pilviaskeleet latautuvat (enintään 60 s). 18.12.2026 (Pekka: säde tökki): uusi laskentayritys vasta, kun kaikki pyydetyt
     // askeleet ovat tulleet, eikä 250 ms välein: jokainen yritys varaa pääsäikeen (puhelimella satoja ms) ja pysäytti tutkasäteen.
-    for(const end = Date.now() + 60e3; Date.now() < end && !(done = guideCompute());) await guideStepsIdle(end);
-    if(!done) done = guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
+    for(const end = Date.now() + 60e3; Date.now() < end && !(done = ar ? await guideComputeAreasAsync() : guideCompute());) await guideStepsIdle(end);
+    if(!done) done = ar ? await guideComputeAreasAsync(true) : guideCompute(true);                                        // sen jälkeen lasketaan niillä malleilla, jotka saatiin
     if(done && ar && guide.res && guide.res.kind === 'ok'){ st.textContent = t('guide.area.routing'); guideProgPhase(prog, 'route'); await guideAreasRouteTimes(guide.res); }
     guide.wait = performance.now() - w0;
     if(!done){ st.className = 'gd-status err'; st.textContent = t('guide.cloudErr'); }
@@ -12140,21 +12165,46 @@ function guideLandFn(o){
   if(!d || !AuroraCore.kuntaAt(d, o.lat, o.lon)) return null;
   return (lat, lon) => !!AuroraCore.kuntaAt(d, lat, lon);
 }
-function guideComputeAreas(partial){
-  const o = guideOrigin();
-  if(!o) return true;
-  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
-  if(!guide.gridsNow.length) return false;
-  const t0 = performance.now();
-  nightPinning = true;
-  let r;
-  try{ r = AuroraCore.guideAreasAnalyze(o, {...guide.o, watch: AuroraCore.GUIDE_AREA.watchDef, partial: !!partial, fillHoles: V111.on(), majority: V111.on()}, new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt, land: guideLandFn(o)}, guide.iso && guide.iso.r); }
-  finally{ nightPinning = false; }
+// Yksi yhtenäinen laskentapala: yön askeleet pysyvät muistissa ja saman tunnin näytteistin (guideCloudsAt) käytetään uudelleen.
+function guideCalcSlice(fn){
+  nightPinning = true; guide.smp = new Map();
+  try{ return fn(); }finally{ nightPinning = false; guide.smp = null; }
+}
+function guideAreasGen(o, partial){
+  return AuroraCore.guideAreasSteps(o, guideAreasOpt(partial), new Date(), {cloudsAt: guideCloudsAt, kpBlockAt: kpNightBlockAt, land: guideLandFn(o)}, guide.iso && guide.iso.r);
+}
+function guideAreasOpt(partial){ return {...guide.o, watch: AuroraCore.GUIDE_AREA.watchDef, partial: !!partial, fillHoles: V111.on(), majority: V111.on()}; }
+function guideAreasDone(r, o, t0){
   if(r.kind === 'loading') return false;
   r.origin = o; r.iso = guide.iso;
   guideAreasPlaces(r);
   guide.res = r; guide.resAt = Date.now(); guide.ms = performance.now() - t0;
   return true;
+}
+function guideComputeAreas(partial){
+  const o = guideOrigin();
+  if(!o) return true;
+  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
+  if(!guide.gridsNow.length) return false;
+  const t0 = performance.now(), it = guideAreasGen(o, partial);
+  return guideAreasDone(guideCalcSlice(() => { for(;;){ const x = it.next(); if(x.done) return x.value; } }), o, t0);
+}
+/* Analysoi-napin laskenta (25.12.2026, Pekan mittaus vanhalla Xperialla: pääsäie jumissa 0,9 s + 1,4 s): ensin vain tarkistus, ovatko
+   askeleet muistissa (guideAreasReady pyytää puuttuvat), sitten laskenta GUIDE_SLICE_MS:n paloina, joiden välissä selain piirtää.
+   Tulos on sama kuin guideComputeAreas. */
+const GUIDE_SLICE_MS = 10;
+async function guideComputeAreasAsync(partial){
+  const o = guideOrigin();
+  if(!o) return true;
+  guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
+  if(!guide.gridsNow.length) return false;
+  if(!partial && !guideCalcSlice(() => AuroraCore.guideAreasReady(o, guideAreasOpt(), new Date(), {cloudsAt: guideCloudsAt}))) return false;
+  const t0 = performance.now(), it = guideAreasGen(o, partial);
+  for(;;){
+    const x = guideCalcSlice(() => { const end = performance.now() + GUIDE_SLICE_MS; let y; do y = it.next(); while(!y.done && performance.now() < end); return y; });
+    if(x.done) return guideAreasDone(x.value, o, t0);
+    await new Promise(ok => setTimeout(ok, 0));
+  }
 }
 // Alueet näennäispaikoiksi (merkit, selaus, lista).
 function guideAreasPlaces(r){
@@ -12682,7 +12732,8 @@ function guidePtFlag(lat, lon, c){
     }
   }
   const vals = [];
-  for(let h = 0; h < g.T - 1; h++) if(g.hours[h + 1] > g.t0) vals.push({t: g.hours[h], v: hm[h], h});
+  // Palkki = tilanne tasatunnilla. Myös aikaikkunan viimeinen hetki (Pekka 25.12.2026): 4.00–5.00 kelpaa vain, jos raja täyttyy klo 4 ja klo 5.
+  for(let h = 0; h < g.T; h++) if(h === g.T - 1 ? g.hours[h] <= r.win.to.getTime() : g.hours[h + 1] > g.t0) vals.push({t: g.hours[h], v: hm[h], h});
   if(!vals.length) return;
   if(guide.ptHl) guideAreasDraw();
   const n = vals.length, X = P.axisW, H = P.h, ly = H - lim / 100 * H, [cj0, cj1] = a.clearH || [-1, -2];
@@ -16021,6 +16072,9 @@ function ensureOwnLocation(){
       .catch(go);
   } else go();
 }
+// Kohdistuskehys näkyviin vasta näppäimistön käytöstä, pois kosketuksesta (html.kbd, tyyli .is-grip-zone:n jäljessä).
+document.addEventListener('keydown', e => { if(e.key === 'Tab' || /^Arrow/.test(e.key)) document.documentElement.classList.add('kbd'); }, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 // noFocus (11.11.2026): ilmoituksen napautuksesta avattaessa ei kohdisteta kahvaan - ilman sivun kosketusta selain
 // näytti kohdistuskehyksen (:focus-visible, vihreä suorakulmio kahvan ympärillä).
 function setInfoOpen(open, noFocus){
@@ -17084,33 +17138,46 @@ function fadeInHillshade(){
    (myös lasinapit pois päältä), toinen avaus sujuva. Valikko on piilossa (visibility:hidden) ensimmäiseen avaukseen asti,
    joten iPhone piirtää sen sisällön, kuvat ja sumennetun lasin ensimmäistä kertaa kesken nousun. Piirretään valikko
    kerran joutoaikana lähes näkymättömänä (.lm-warm, 3 ruutua), kun kartta on valmis. */
+/* 25.12.2026 (Pekka: ensimmäinen avaus hidas molemmilla puhelimilla): sama myös infoikkunalle (Nyt-välilehti; muut välilehdet hakisivat
+   ennustedataa), ja esilämmitys alkaa heti, kun kartta on piirtynyt (ennen vasta 2,5 s käynnistyksestä). */
+const WARM = {firstMs: 1000, retryMs: 400, tries: 100};
 function lmWarmUp(tries){
   tries = tries || 0;
   if(!V111.on() || lmWarmUp.done) return;
   const m = $('layerMenu');
-  if(!m || !map || !map.loaded() || !LM_READY){ if(tries < 20) setTimeout(() => lmWarmUp(tries + 1), 1500); return; }
-  if(state.openMenu === 'layerMenu' || !lmSheetActive()) return;
+  if(!m || !map || !map.loaded() || !LM_READY){ if(tries < WARM.tries) setTimeout(() => lmWarmUp(tries + 1), WARM.retryMs); return; }
+  if(!lmSheetActive()) return;
   lmWarmUp.done = true;
+  const menuOpen = () => state.openMenu === 'layerMenu', infoOpen = () => state.infoOpen || $('info').classList.contains('dragging');
+  const info = () => { if(!infoOpen() && !menuOpen()){ renderInfo(); warmSheet($('info'), infoOpen); } };
+  if(menuOpen() || infoOpen()) return info();
   setLmView('lmMain');
-  m.classList.add('full', 'lm-warm');   // .full jää päälle: valikko avautuu aina täyteen korkeuteen (openMenu), ja korkeuden vaihto avauksessa piirsi koko valikon uudelleen (mitattu 23.12.) m.setAttribute('aria-hidden', 'true');
+  warmSheet(m, menuOpen, () => setTimeout(info, 150));   // yksi kerrallaan, ettei käynnistyksen ruutu veny
+}
+// Piirtää suljetun alaikkunan kolmen ruudun ajan lähes näkymättömänä. .full jää päälle: ikkuna avautuu aina täyteen korkeuteen
+// (openMenu, setInfoOpen), ja korkeuden vaihto avauksessa piirsi koko sisällön uudelleen (mitattu 23.12.).
+function warmSheet(m, isOpen, then){
+  m.classList.add('full', 'lm-warm');
   let n = 0;
   const step = () => {
-    if(++n < 3 && state.openMenu !== 'layerMenu') return requestAnimationFrame(step);
-    // pois ilman siirtymää: muuten valikko liukuisi näkyvänä alas (transform- ja visibility-siirtymä)
-    const opening = state.openMenu === 'layerMenu';
+    if(++n < 3 && !isOpen()) return requestAnimationFrame(step);
+    // pois ilman siirtymää: muuten ikkuna liukuisi näkyvänä alas (transform- ja visibility-siirtymä)
+    const opening = isOpen();
     if(!opening){ m.style.transition = 'none'; m.style.visibility = 'hidden'; }
-    m.classList.remove('lm-warm'); m.removeAttribute('aria-hidden');
+    m.classList.remove('lm-warm');
     if(!opening){ void m.offsetHeight; requestAnimationFrame(() => { m.style.transition = ''; m.style.visibility = ''; }); }
+    if(then) then();
   };
   requestAnimationFrame(step);
 }
 function lmWarmUpLater(){
   const idle = window.requestIdleCallback || (cb => setTimeout(cb, 1));
-  setTimeout(() => idle(() => lmWarmUp(), {timeout: 3000}), 2500);
+  setTimeout(() => idle(() => lmWarmUp(), {timeout: 1500}), WARM.firstMs);
 }
 
 /* ── käynnistys ──────────────────────────────────────────────── */
 (async ()=>{
+  performance.mark('rv-start');   // käynnistyksen hetket nopeusmittaukselle (lib/aurora-perf.js)
   lmWarmUpLater();
   LM_READY = true;
   rcInit();   // maksut (päätös 68): vasta kun valikot ja kartan tila ovat valmiita (proStateChanged piirtää ne)
@@ -17125,7 +17192,7 @@ function lmWarmUpLater(){
   // kutsussa; myöhemmin saapuva data piirretään saapuessaan.
   const libP = loadMapLib();
   const cloudsP = loadCloudGrid()
-    .then(()=>{ if(map) renderClouds(); })
+    .then(()=>{ performance.mark('rv-clouds'); if(map) renderClouds(); })
     .catch(e=>{
       console.warn(e);
       const st = (String(e.message).match(/(\d{3})$/)||[])[1] || '?';

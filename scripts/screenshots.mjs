@@ -1199,6 +1199,41 @@ const STATES = {
   // Asetukset + Kehittäjä-näkymä (11.11.2026): päänäkymässä ei kehitysrivejä eikä Näkymä-otsikkoa; Kehittäjä › viimeisenä
   // (PRO_TEST_UI); alanäkymässä siirretyt rivit, Lähde valintariveinä (simuloitu Dev-latain, 5 haaraa), takaisin = Asetukset,
   // X = kaikki kiinni; rivit >= 44 px; haptiikkatesti kirjaa kutsut.
+  // Nopeusmittaus (25.12.2026, lib/aurora-perf.js): kierros läpi, alkutila palautuu, tulosteksti ja kopiointi; nauhoitus.
+  // PERF_CPU=4 = hidastettu suoritin. Luvut ovat ohjelmallisen piirron lukuja, eivät puhelimen.
+  nopeusmittaus: async page => {
+    const fail = m => { throw new Error('nopeusmittaus: ' + m); };
+    if(+process.env.PERF_CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.PERF_CPU});
+    await page.evaluate(() => { openMenu('layerMenu'); setLmView('devView'); $('perfRows').scrollIntoView({block: 'center'}); }); await page.waitForTimeout(700);
+    await page.screenshot({path: page.__shot('rivit')});
+    // Yhdistetty ennuste (ei tuulta): mittaus vaihtaa mallin ajaksi ja palauttaa sen, tuuli piirtyy.
+    await page.evaluate(() => switchCloudModel('median')); await page.waitForTimeout(800);
+    const snap = () => page.evaluate(() => JSON.stringify([state.cloudModel, localStorage.getItem('rv-cloud-model'), state.cloudsOn, state.auroraOn, state.windOn, state.hour, map.getZoom().toFixed(3), map.getCenter().lng.toFixed(3), map.getPixelRatio(), hapticsOn, Object.prototype.hasOwnProperty.call(map, '_render'), !!document.querySelector('html.tlglass')]));
+    const a = await snap();
+    await page.click('#perfRunRow'); await page.waitForSelector('#perfBar'); await page.waitForTimeout(12000);
+    await page.screenshot({path: page.__shot('kaynnissa')});
+    await page.waitForSelector('#perfResult', {timeout: 400000}); await page.waitForTimeout(1200);
+    const txt = await page.textContent('#perfText'), b = await snap();
+    console.log(txt);
+    if(/KESKEYTYI/.test(txt) || /NaN|undefined|Infinity/.test(txt)) fail('tulos vajaa');
+    if((txt.match(/ruutua\/s/g) || []).length < 18) fail('rivejä puuttuu');
+    if(/EI PIIRTYNYT/.test(txt) || !/\+ tuuli: .*tuulihiukkasia [1-9]/.test(txt)) fail('tuuli ei piirtynyt');
+    if(a !== b) fail('alkutila ei palautunut: ' + a + ' -> ' + b);
+    await page.screenshot({path: page.__shot('tulos')});
+    await page.click('#perfCopy'); await page.waitForTimeout(300);
+    if(await page.textContent('#perfCopy') !== 'Kopioitu') fail('kopiointi');
+    await page.click('#perfClose');
+    await page.evaluate(() => { window.__rec = AuroraPerf.record(7); }); await page.waitForTimeout(500); await page.screenshot({path: page.__shot('nauhoitus')});
+    await page.click('#infoBar'); await page.waitForTimeout(900); await page.click('#tabBtn7d'); await page.waitForTimeout(700); await page.click('#infoClose');
+    await page.waitForSelector('#perfResult', {timeout: 30000});
+    const rec = (await page.textContent('#perfText')).split('NOPEUSMITTAUS')[0]; console.log(rec);
+    if(!/OMAN KÄYTÖN/.test(rec) || /NaN|undefined/.test(rec)) fail('nauhoitus');
+    // Keskeytys palauttaa alkutilan
+    await page.click('#perfClose'); const c = await snap();
+    await page.evaluate(() => { AuroraPerf.run(); }); await page.waitForTimeout(6000); await page.click('#perfBar button');
+    await page.waitForSelector('#perfResult', {timeout: 60000}); await page.waitForTimeout(1200);
+    if(!/KESKEYTYI: keskeytetty/.test(await page.textContent('#perfText')) || c !== await snap()) fail('keskeytys: ' + c + ' -> ' + await snap());
+  },
   kehittaja: async page => {
     const fail = m => { throw new Error('kehittaja: ' + m); };
     page.setDefaultTimeout(8000);
@@ -4107,6 +4142,7 @@ const STATES = {
   // Tasovalikon esilämmitys (V111, 23.12.2026): valikko piirretään kerran lähes näkymättömänä joutoaikana -> 1. avaus ei tökkää.
   // .full jää päälle: jos korkeus vaihtuu avauksessa, koko valikko piirretään uudelleen (mitattu: 1. avaus 36 ms -> 3 ms).
   'tasovalikko-esilammitys': async page => {
+    await page.evaluate(() => { new MutationObserver(() => { if($('info').classList.contains('lm-warm')) window.__infoWarm = true; }).observe($('info'), {attributes: true}); });
     await page.evaluate(() => { window.__lmw = []; const m = document.getElementById('layerMenu'); let seen = false;
       const f = () => { const w = m.classList.contains('lm-warm'), cs = getComputedStyle(m); if(w) seen = true;
         if(w || seen) window.__lmw.push([Math.round(performance.now()), w, cs.visibility, cs.opacity, Math.round(m.getBoundingClientRect().top)]);
@@ -4122,6 +4158,29 @@ const STATES = {
     await page.evaluate(() => openMenu('layerMenu')); await page.waitForTimeout(700);
     const o = await page.evaluate(() => { const m = document.getElementById('layerMenu'); return {open: m.classList.contains('open'), full: m.classList.contains('full'), vis: getComputedStyle(m).visibility, op: getComputedStyle(m).opacity, h: m.offsetHeight}; });
     console.log('  avaus jälkeen:', JSON.stringify(o), 'korkeus ennen', h0, o.open && o.vis === 'visible' && o.op === '1' && o.h === h0 ? 'OK' : 'VIRHE');
+    // Infoikkuna (25.12.2026): sama esilämmitys; avaus ei muuta korkeutta eikä jätä luokkaa
+    await page.evaluate(() => closeMenu()); await page.waitForTimeout(400);
+    const i0 = await page.evaluate(() => { const e = $('info'), c = getComputedStyle(e); return {seen: window.__infoWarm, cls: e.className, vis: c.visibility, h: e.offsetHeight, open: state.infoOpen}; });
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(700);
+    const i1 = await page.evaluate(() => { const e = $('info'), c = getComputedStyle(e); return {vis: c.visibility, op: c.opacity, h: e.offsetHeight, top: Math.round(e.getBoundingClientRect().bottom - innerHeight)}; });
+    const iok = i0.seen && !/lm-warm/.test(i0.cls) && /\bfull\b/.test(i0.cls) && i0.vis === 'hidden' && !i0.open && i1.vis === 'visible' && i1.op === '1' && i1.h === i0.h && i1.top === 0;
+    console.log('  infoikkunan esilämmitys:', JSON.stringify([i0, i1]), iok ? 'OK' : 'VIRHE');
+    if(!ok || !iok) throw new Error('esilämmitys');
+  },
+  // Kohdistuskehys (25.12.2026): ikkunan avaus ei näytä vihreää kehystä kahvassa eikä takaisin-napissa; sarkainnäppäin näyttää, kosketus piilottaa.
+  'kohdistuskehys': async page => {
+    const fail = m => { throw new Error('kohdistuskehys: ' + m); };
+    const f = () => page.evaluate(() => { const a = document.activeElement; return {id: a.id, fv: a.matches(':focus-visible'), o: getComputedStyle(a).outlineStyle}; });
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(700);
+    const a = await f(); if(a.id !== 'infoGrip' || !a.fv || a.o !== 'none') fail('kahva ' + JSON.stringify(a));
+    await page.evaluate(() => openSwChart('kp')); await page.waitForTimeout(500);
+    const b = await f(); if(b.id !== 'scBack' || b.o !== 'none') fail('takaisin-nappi ' + JSON.stringify(b));
+    await page.keyboard.press('Tab');
+    const c = await f(); if(c.o === 'none') fail('näppäimistöllä ei kehystä ' + JSON.stringify(c));
+    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})));
+    const d = await f(); if(d.o !== 'none') fail('kosketus ei piilota ' + JSON.stringify(d));
+    console.log('  kohdistuskehys: OK', JSON.stringify([a, b, c, d]));
+    await page.evaluate(() => closeSwChart()); await page.waitForTimeout(400);
   },
   // Lasi-aikajana (päätös 182, 24.12.2026): 1.1.1:n ainoa aikajana, rullaus valitsee tunnin, muut elementit eivät liiku.
   'aikajana-lasi': async page => {
@@ -4379,6 +4438,17 @@ const STATES = {
     const here = await page.evaluate(() => guide.res.places[0].area.here);
     if(!here) await page.waitForFunction(() => { const c = guide.res.places[0]; return c.route && c.route.c; }, null, {timeout: 8000}).catch(() => fail('reittiä ei haettu'));
     await page.waitForTimeout(400);
+    // 25.12.2026 (Pekka: reitti piirtyi vasta kosketuksesta): paljastuskierros tiereitillä piirtää reitin ja päättyy itsestään
+    const rib = await page.evaluate(async () => {
+      const c = guide.res.places[0], o = guide.res.origin, keep = {here: c.area.here, route: c.route}, cuts = [];
+      c.area.here = false; c.route = {c: [[o.lon, o.lat], [o.lon + .2, o.lat + .05], [o.lon + .4, o.lat + .1]]};
+      guideScanResult(guideScanStart(o, 60));
+      const end = Date.now() + 9000, n = () => { const x = map.getSource('guide-areas')._data.features.find(q => q.properties.kind === 'route'); return x ? x.geometry.coordinates.at(-1)[0] : null; };
+      while(guideAnim && Date.now() < end){ const v = n(); if(v != null) cuts.push(v); await new Promise(ok => setTimeout(ok, 30)); }
+      const r = {stuck: !!guideAnim, part: cuts.some(v => v < o.lon + .39), full: Math.abs((n() || 0) - o.lon - .4) < 1e-6};
+      guideAnimStop(); Object.assign(c, {route: keep.route}); c.area.here = keep.here; guideAreasDraw(); return r; });
+    if(rib.stuck || !rib.part || !rib.full) fail('reitti ei piirtynyt ilman kosketusta ' + JSON.stringify(rib));
+    console.log('  reitti piirtyy ilman kosketusta: OK');
     await shot('tulokset');
     await page.evaluate(() => document.querySelector('#guideReport .gd-rowh').click()); await page.waitForTimeout(500);
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,
@@ -4509,6 +4579,22 @@ const STATES = {
     if(pf.none || !pf.bars || pf.w > 185 || pf.lim !== pf.own) fail('kohdan lippu ' + JSON.stringify(pf));
     await shot('kohta');
     await page.evaluate(() => guidePtFlagClear());
+    // Pekka 25.12.2026: suositus aikaikkunan lopussa -> kaaviossa myös ikkunan viimeinen hetki, siniset palkit = suositellun ajan alku ja loppu
+    const pe = await page.evaluate(async () => {
+      const orig = guideCloudsAt, c0 = {lat: 66.62, lon: 26.05}, old = guide.res, sel = guide.sel, end = old.win.to.getTime();
+      guideCloudsAt = (lat, lon, at) => { const v = orig(lat, lon, at), x = AuroraCore.distKm(lat, lon, c0.lat, c0.lon) < 28 && new Date(at).getTime() >= end - 3600e3 ? 40 : 98; return {...v, vals: v.vals.map(q => q == null ? q : x)}; };
+      try{ guideCompute(); }finally{ guideCloudsAt = orig; }
+      guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guideSelect(0); guideAreasDraw();
+      const c = guide.res.places[0]; if(!c) return {none: true};
+      guidePtFlag(c.area.center ? c.area.center.lat : c.lat, c.area.center ? c.area.center.lon : c.lon, c);
+      await new Promise(ok => setTimeout(ok, 700));
+      const rs = [...document.querySelectorAll('.gd-ptf rect')], g = guide.res.grid;
+      const out = {time: fmtClock(c.area.clear.from) + '–' + fmtClock(c.area.clear.to), atEnd: +c.area.clear.to === end, blue: rs.filter(x => x.getAttribute('fill') === '#00c8ff').length, want: c.area.clearH[1] - c.area.clearH[0] + 1, bars: rs.length, T: g.T};
+      window.__peOld = {old, sel}; return out; });
+    console.log('kaavio ikkunan lopussa', JSON.stringify(pe));
+    if(pe.none || !pe.atEnd || pe.blue !== pe.want || pe.blue < 2) fail('kaavio ikkunan lopussa ' + JSON.stringify(pe));
+    await shot('kohta-loppu');
+    await page.evaluate(async () => { guidePtFlagClear(); guide.res = window.__peOld.old; guideSetMode('results'); renderGuideReport(); guideMarkersDraw(); guideSelect(window.__peOld.sel); guideAreasDraw(); await new Promise(ok => setTimeout(ok, 700)); guideZoneLabelsSync(); });
     const vg = await page.evaluate(async () => { const c = guide.res.places[guide.sel], seg = document.querySelector('#guideReport .gd-det:not([hidden]) .gd-atabs');
       if(!seg) return {seg: false, good: !!c.area.good};
       seg.querySelectorAll('button')[1].click(); await new Promise(ok => setTimeout(ok, 400)); return {seg: true, same: !!c.area.good.same, km2: c.area.good.km2, all: c.area.km2}; });
@@ -6498,7 +6584,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
+    const DEV_STATES = ['nopeusmittaus', 'liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

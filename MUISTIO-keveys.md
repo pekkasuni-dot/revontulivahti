@@ -135,3 +135,47 @@ tunnit näkyvät.
 4. Pilvet, sumu ja IL:n puuttuva alue näyttävät samalta kuin ennen; lipun prosentit samat.
 5. Lentokonetila sovelluksen ollessa auki: jo nähdyt tunnit selautuvat yhä (välimuistista).
 6. iPhone: sama selaus; Worker toimii WKWebViewssä (Kehittäjä-näkymä / konsoli: ei "PNG-Worker ei toimi").
+
+# Nopeusmittaus puhelimella (25.12.2026, Pekka: hidas vanhalla Xperialla)
+
+Pekan havainto: Aurora Dev toimii hitaasti vanhalla Xperialla, sekä lasinapeilla että ilman. Aiemmat mittaukset ovat simuloituja
+(ohjelmallinen piirto), joten syytä ei voi päätellä niistä. **Nopeutuksia ehdotetaan vasta puhelimen mittaustulosten perusteella.**
+Tavoitetasoa (kuinka vanhoille puhelimille sovellus tehdään kevyeksi) ei ole päätetty.
+
+`lib/aurora-perf.js`, vain Dev (Kehittäjä > Nopeusmittaus (testi), ladataan laiskasti; kauppaversiossa ei rivejä eikä latausta).
+Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mitään ei lähetetä; käyttäjä kopioi tekstin.
+- **Mittaa nopeus** (~1,5–2 min, 21 kohtaa): sama kartan siirto eri tasoilla, sitten yksi asia kerrallaan pois (tarkkuus 1x, sumennukset,
+  napit ja tekstit, lasiaikajana), aikajana 12 h kahdesti, ikkunat ja välilehdet. Alkutila palautetaan, myös keskeytyksessä.
+- **Nauhoita: käytä itse 60 s:** hitaimmat kosketukset (odotus / koodi / piirto) ja jumit.
+- **Tulkinta:** tarkkuus 1x nopeuttaa selvästi -> näytönohjaimen täyttö rajoittaa. "Suoritin" lähellä ruudun kestoa -> pääsäie rajoittaa.
+  Ilman sumennuksia nopeampi -> `backdrop-filter`. "Pisimmät jumit" nimeää funktion (Chrome 123+). GPU-aika vain, jos puhelin antaa sen.
+- Käynnistyksen hetket: `performance.mark` `rv-start`, `rv-map`, `rv-clouds`, `rv-idle`. Dev-versiossa luvut sisältävät sovelluksen
+  latauksen verkosta, joten ne eivät kuvaa kauppaversion käynnistystä.
+- Testi: `screenshots.mjs --offline --states=nopeusmittaus` (`PERF_CPU=4` hidastaa suoritinta).
+- Malli ilman tuulta (Yhdistetty ennuste): mittaus vaihtaa ECMWF:n mittauksen ajaksi ja palauttaa valinnan; kartan riveillä tuulihiukkasten
+  määrä tai "TUULI EI PIIRTYNYT" (korjaus 25.12., v1.701: Pekan iPhone-mittauksessa tuuli jäi mittaamatta).
+- **Tulos 25.12.2026, Pekan iPhone 13 mini -kokoinen näyttö (375 × 812 × 3), v1.700, lasinapit ja lasiaikajana päällä, ei tuulta:** kartan siirto 60 ruutua/s
+  kaikilla mitatuilla tasoilla, hitaita 0–1 %, pisin 32 ms, suoritin 2–3 ms; aikajana 26 ms; ikkunat alkavat 27–55 ms, 58–61 ruutua/s;
+  tasovalikko 52 ms, ilman sumennuksia 18 ms. Kartta valmis 1,7 s. Vertailukohta Xperian mittaukselle.
+- **Oman käytön nauhoitus, sama iPhone (60 s):** 59 ruutua/s, 4 pysähdystä: Analysoi 3 kpl (pisin 320 ms), Pilvianalyysi-nappi 1 (108 ms);
+  muut hitaimmat kosketukset 48–96 ms. Nauhoitus paljasti myös puuttuvat käännökset `model.name.median` ja `model.name.gfs` (vain ruudunlukijan teksti, korjattu v1.702).
+- **Xperia (H8324, Android 10, v1.702, lasinapit päällä), 25.12.2026:** automaattinen mittaus 60 ruutua/s kaikilla tasoilla, suoritin ~10 ms/ruutu (iPhone 2–3),
+  sumennusten poisto ei auta. Oma käyttö: 51 ruutua/s, 16 pysähdystä, kosketukset 104–152 ms. **Selvä syy Pilvianalyysin Analysoi: pääsäie jumissa 0,9 s + 1,36 s.**
+  Kumpikin on koko `guideAreasAnalyze`: 1. ajo heti isokronin jälkeen (`guideRun` -> `guideCompute`) palauttaa vain 'loading' (pyytää pilviaskeleet),
+  2. ajo `guideStepsIdle`n jälkeen laskee tuloksen. Profiili (Node, synteettiset 5 mallia, 60 min): noin 31 000 pistekutsua, yli puolet ajasta pilviarvon
+  näytteistykseen (`hourCloudPct`/`sampleGridField`). Ehdotus: 1. ajo pyytää vain askeleet, näytteistys tunneittain esilasketuilla indekseillä, laskenta paloissa
+  tai Web Workerissa; tulos bitilleen sama. Pienemmät: `guideZoneLabelsSync` 80 ms, ilmakuvan tiilet pääsäikeessä 28–39 ms/kutsu, lasinapin 1. painallus 47 ms.
+- **Toteutettu v1.703 (Pekan valinta 25.12.2026):** `guideAreasReady` (harva pisteistö pyytää askeleet ilman laskentaa), `hourCloudSampler` (tunnin indeksit kerran),
+  `guideAreasSteps` (generaattori) + `guideComputeAreasAsync` (10 ms:n palat). Tulos täsmälleen sama (27 vertailua vanhaan + 1 milj. pistettä). Suoritin 6x hidastettuna,
+  2 h ajoaika: pisin jumi 2,54 s -> 0,19 s, tulos 6,0 s -> 4,5 s. Puhelimella mittaamatta.
+- **Infoikkunan esilämmitys v1.703 (V111):** `warmSheet` piirtää tasovalikon ja sen jälkeen infoikkunan kerran heti, kun kartta on valmis (ennen vain tasovalikko, 2,5 s
+  käynnistyksestä). Ei logoruudun aikana: käyttöjärjestelmän logoruutu poistuu ennen kuin kartta ja ikkunat ovat olemassa, ja sen pidentäminen hidastaisi käynnistystä. Puhelimella testaamatta.
+
+**Avoinna:** tavoitelaitteet (vanhat vai uudemmat puhelimet) päättämättä.
+- **Puhelintesti 25.12.2026 klo 21.54 (iPhone, v1.703):** infoikkuna avautuu nopeasti, samoin tasovalikko (Pekka). Klo 22.16 Pekka vahvisti loput: reitti piirtyy ilman kosketusta, vihreä kehys poissa, kaavion klo 5 palkki näkyy; Analysoi Xperialla mitattu (alla).
+- **Korjaus v1.704 (25.12.2026):** v1.703:n laskentapala `guideSlice(fn)` korvasi samannimisen reitin piirtofunktion -> animaatio kaatui reitin alkaessa ja reitti näkyi vasta kosketuksesta (Pekka, iPhone). Nimi nyt `guideCalcSlice`; testit `funktionimet.test.mjs` ja `guide-alueet` (reitti piirtyy ilman kosketusta).
+
+### Xperia v1.704, oman käytön nauhoitus 25.12.2026 klo 22.10 (Pekka)
+Analysoin pisin jumi 1360 ms -> 213 ms ja pysähdykset 8 -> 5 kpl (pisin 1340 -> 198 ms); 51 -> 54 ruutua/s, yli 80 ms pysähdyksiä 16 -> 14.
+Kahden nauhoituksen välillä käytettiin eri näkymiä, joten muut luvut ovat vain suuntaa antavia. Pisimmät jäljellä olevat: `guideZoneLabelsSync` 62–81 ms,
+Kaikki kamerat -ruudukko 115–171 ms, 7 vrk:n yön avaus 184 ms (piirtoa), `rebuildCoastLines` 61 ms, lasinapin ensimmäinen painallus 95 ms.

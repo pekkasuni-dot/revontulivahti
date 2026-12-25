@@ -3316,6 +3316,47 @@ const STATES = {
     const h = await st(); if(h.mode !== 'point' || h.host) fail('vaakaveto ei valinnut ' + JSON.stringify(h));
     console.log('lasi-segmentti-veto: OK');
   },
+  // Lasikytkin (Pekka 25.12.2026): vino veto edestakaisin ei muutu listan vieritykseksi, värinä joka värin vaihdossa, irrotus
+  // ei anna toista iskua; selvä pystypyyhkäisy kytkimen päältä vierittää listaa eikä vaihda tilaa; napautus = yksi isku.
+  'lasi-kytkin-veto': async page => {
+    const fail = m => { throw new Error('lasi-kytkin-veto: ' + m); };
+    await page.waitForFunction(() => window.AuroraGlass && document.documentElement.classList.contains('glass'));
+    const sel = '#lmMain [role=switch][data-act="aurora"]';
+    await page.evaluate(() => { openMenu('layerMenu'); $('lmMain').style.maxHeight = '300px'; $('lmMain').style.overflowY = 'auto';
+      window.__n = 0; haptic.selection = () => { window.__n++; };
+      window.__cancel = 0; addEventListener('pointercancel', () => window.__cancel++, true); });
+    await page.waitForTimeout(1200);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y, timestamp) => cdp.send('Input.dispatchTouchEvent', {type, timestamp, touchPoints: type === 'touchEnd' ? [] : [{x, y}]});
+    const st = () => page.evaluate(s => ({on: document.querySelector(s).getAttribute('aria-checked'), n: window.__n, cancel: window.__cancel,
+      top: $('lmMain').scrollTop, room: $('lmMain').scrollHeight - $('lmMain').clientHeight, act: document.querySelectorAll('.lg-act').length}), sel);
+    const box = () => page.locator(sel + ' .sw-track').boundingBox();
+    const reset = async on => { await page.evaluate(([s, on]) => { if(document.querySelector(s).getAttribute('aria-checked') !== on) document.querySelector(s).click(); $('lmMain').scrollTop = 0; }, [sel, on]);
+      await page.waitForTimeout(500); await page.evaluate(() => { window.__n = 0; window.__cancel = 0; }); };
+    await reset('false');
+    if((await st()).room < 60) fail('lista ei ole vieritettävä, testi ei todista mitään');
+    // Vino veto (alku ~51° alas, jolloin selain muuten aloittaa vierityksen): oikealle ja samalla alas, sitten takaisin ja taas oikealle = 3 värin vaihtoa
+    let b = await box(), x = b.x + 16, y = b.y + b.height / 2;
+    await touch('touchStart', x, y); await page.waitForTimeout(30);
+    let i = 0; for(const [a, z] of [[0, 30], [30, 0], [0, 30]]) for(let k = 1; k <= 10; k++){ i++; await touch('touchMove', x + a + (z - a) * k / 10, y + Math.min(44, i * 3.7)); await page.waitForTimeout(16); }
+    let s = await st();
+    if(s.cancel || s.top) fail('ote irtosi: lista vieri ' + JSON.stringify(s));
+    if(s.n !== 3) fail('värinöitä 3 värin vaihdosta: ' + s.n);
+    await touch('touchEnd'); await page.waitForTimeout(1500); s = await st();
+    if(s.on !== 'true' || s.n !== 3 || s.act) fail('irrotus: ' + JSON.stringify(s));
+    // Napautus: yksi isku
+    await reset('false'); b = await box();
+    await touch('touchStart', b.x + 30, b.y + 14); await page.waitForTimeout(60); await touch('touchEnd'); await page.waitForTimeout(1500); s = await st();
+    if(s.on !== 'true' || s.n !== 1) fail('napautus: ' + JSON.stringify(s));
+    // Pystypyyhkäisy kytkimen päältä vierittää
+    await reset('false'); b = await box(); x = b.x + 30; y = b.y + 14;
+    const t0 = Date.now() / 1000;   // tapahtumien omat ajat: hidas testikone ei muuta pyyhkäisyä pidoksi
+    await touch('touchStart', x, y, t0); for(let k = 1; k <= 10; k++){ await touch('touchMove', x + k * 0.3, y - k * 8, t0 + k * 0.016); await page.waitForTimeout(16); }
+    await touch('touchEnd'); await page.waitForTimeout(1200); s = await st();
+    if(s.on !== 'false' || s.n || s.act) fail('pystypyyhkäisy vaihtoi tilan: ' + JSON.stringify(s));
+    if(!s.top) fail('pystypyyhkäisy ei vierittänyt');
+    console.log('lasi-kytkin-veto: OK');
+  },
   // Infoikkuna auki + kartan napautus -> ikkuna pysyy auki ja vaihtuu Valittu piste -tilaan (säilytettävä toiminta).
   'ikkuna-karttanapautus': async page => { await glassMap(page); await openSheet(page, 'info', false);
     await page.evaluate(() => { state.infoMode = 'own'; renderInfo(); });
@@ -6132,7 +6173,7 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });

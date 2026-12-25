@@ -101,6 +101,12 @@ jobs:
         run: |
           python3 scripts/fetch-clouds-icon_eu.py
 
+      # Päätös 187: pienet aluetiedostot (kaikki tunnit) Tänä yönä- ja 7 vrk -välilehdille. Virhe ei estä julkaisua:
+      # ilman metan tiles-kenttää sovellus lukee askeltiedostot kuten ennen.
+      - name: Aluetiedostot (scripts/cloud_tiles.py)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
+        run: python3 scripts/cloud_tiles.py icon_eu || echo "::warning title=Aluetiedostot::icon_eu - sovellus käyttää askeltiedostoja"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
         if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
@@ -108,6 +114,7 @@ jobs:
           name: clouds-icon_eu
           path: |
             data/clouds-icon_eu-meta.json
+            data/clouds-icon_eu-tile-*.json
             data/clouds-icon_eu-step*.json
             data/clouds-icon_eu-layers-step*.json
             data/clouds-icon_eu-fog-step*.json

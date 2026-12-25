@@ -30,6 +30,13 @@ export function cloudsFixture(){
 // ECMWF askeltiedostot (2026-10-22): meta + yksi tiedosto per aika-askel.
 export function cloudsMeta(c){ const {vals, ...m} = c; return {...m, run: c.times[0], hasLayers: false, stepCount: c.times.length}; }
 export function cloudsStep(c, i){ const N = c.nlat*c.nlon; return {vals: c.vals.slice(i*N, (i+1)*N)}; }
+// Aluetiedosto (päätös 187): sama leikkaus kuin scripts/cloud_tiles.py (MARGIN 2), rivit askel kerrallaan.
+export function cloudsTile(c, size, r, k){
+  const span = (n, d, s, i) => [Math.max(0, Math.floor(i*s/d + 1e-9) - 1), Math.min(n, Math.floor((i + 1)*s/d + 1e-9) + 3)];
+  const [i0, i1] = span(c.nlat, c.dlat, size, r), [j0, j1] = span(c.nlon, c.dlon, size, k), n = c.times.length, N = c.nlat*c.nlon, out = [];
+  for(let s = 0; s < n; s++) for(let i = i0; i < i1; i++) for(let j = j0; j < j1; j++) out.push(c.vals[s*N + i*c.nlon + j]);
+  return {t0: c.times[0], i0, j0, nlat: i1 - i0, nlon: j1 - j0, n, vals: pngGray(j1 - j0, n*(i1 - i0), out).toString('base64')};
+}
 // Pilvikerrokset (2026-10-24): HARMONIE/ICON-EU -metassa layerFiles, kerrokset
 // omissa tiedostoissaan. Synteettiset kentät: matalat = kokonaispilvisyyden
 // länsiosa, keskikorkeat = vyö, yläpilvet = laaja harso idempänä.

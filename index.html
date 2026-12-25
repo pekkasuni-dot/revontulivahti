@@ -2941,7 +2941,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.705';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.706';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -5820,7 +5820,7 @@ function cloudGridMetaBase(d, model){
     // Mallien mediaani (päätös 179): t0 = meta.generated (sama tuntiakseli, uudet arvot lähteen päivittyessä).
     runKey: model.id === 'median' ? d.generated : model.id === 'edited' ? d.run : model.id === 'harmonie' && d.run ? new Date(d.run).getTime() : undefined,
     legacyT0: model.id === 'harmonie',   // siirtymä 2026-11-12: vanha HARMONIE-askel (t0 = 1. aika-askel) kelpaa uuden metan kanssa
-    model: model.id,
+    model: model.id, tiles: V111.on() && d.tiles || null,   // aluetiedostot (päätös 187)
     ...AuroraCore.gridGeom(d)   // arvo hilapisteessä, väli rajoista (aurora-core.js)
   };
 }
@@ -5865,6 +5865,9 @@ function applyStaticGridMeta(d, model){
 // tulkitsee raa'an JSON-vastauksen hilan omaan muotoon (tai palauttaa
 // null jos data on viallinen - talloin askelta EI tallenneta, yritetaan
 // uudelleen seuraavalla pyynnolla).
+const stepRunId = g => g.runKey != null ? g.runKey : g.times[0].getTime();
+const stepRunOk = (g, d) => d.t0 == null || (d.t0Kind === 'run' ? g.runKey != null && d.t0 === g.runKey
+  : d.t0 === stepRunId(g) || (g.legacyT0 && d.t0 === g.times[0].getTime()));   // t0Kind 'run' = uusi HARMONIE-muoto: vain sama ajo
 function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
   if(!g || !g.isLazy) return;
   if(idx<0 || idx>=g.times.length) return;
@@ -5881,7 +5884,7 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
   // ajon tunnisteella (1. aika-askel), jolloin tallennettu askel on aina saman
   // ajon kuin näytetty meta ja kelpaa sellaisenaan (cacheFirst).
   // Ajon tunniste: g.runKey (editoitu ennuste: origintime), muuten 1. aika-askel.
-  const runId = g.runKey != null ? g.runKey : g.times[0].getTime();
+  const runId = stepRunId(g);
   const key = netKey(new URL(g.stepFile(idx), document.baseURI).href + '?run=' + runId);
   // HUOM (2026-10, PNG-pilvikentat): decode() voi nyt palauttaa joko
   // suoran arvon TAI Promisen (ICON-EU:n PNG-kentat puretaan asynkronisesti
@@ -5892,9 +5895,7 @@ function ensureLazyStepLoaded(g, idx, kind, decode, onReady){
   // Ajon tunniste (2026-10-22, KATSELMOINTI 1.3): askel kelpaa vain, jos sen t0
   // = metan times[0]. Vanhat tiedostot ilman t0:aa kelpaavat (siirtymävaihe).
   // HARMONIE (2026-11-12): t0 = ajo (runKey); siirtymässä myös vanha askel (t0 = 1. aika-askel) uuden metan kanssa.
-  const t0 = runId, first = g.times[0].getTime(),
-    check = d => !d || d.t0 == null || (d.t0Kind === 'run' ? g.runKey != null && d.t0 === g.runKey
-      : d.t0 === t0 || (g.legacyT0 && d.t0 === first));   // t0Kind 'run' = uusi HARMONIE-muoto: vain sama ajo
+  const t0 = runId, check = d => !d || stepRunOk(g, d);
   const src = kind === 'tuuli' ? 'wind' : 'clouds';
   const fo = {key, cacheFirst: true, check, src, statusKey: 'step'};
   fetchJSON(url, fo)
@@ -6165,6 +6166,27 @@ function ensureCloudStepLoaded(g, idx){
       return vals ? {vals} : null;   // kerrokset omissa tiedostoissaan (ensureLayerStepLoaded)
     },
     (g) => { if(state.cloudGrid === g){ renderClouds(); update(); scheduleRenderInfo(); } else if(state.nightGrid === g) scheduleRenderInfo(); });
+}
+// Aluetiedosto (päätös 187, V111): Tänä yönä ja 7 vrk lukevat yhden pienen tiedoston (kaikki tunnit) noin 36 askeltiedoston
+// sijaan. -> hila, undefined = latautuu, null = ei käytettävissä (kutsuja lukee askeltiedostot kuten ennen).
+function cloudTileFor(g, lat, lon){
+  const key = AuroraCore.cloudTileKey(g, lat, lon);
+  if(!key) return null;
+  const m = (g.tileGrids ||= new Map()), c = m.get(key);
+  if(c !== undefined) return c === 'loading' ? undefined : c;
+  m.set(key, 'loading');
+  const file = g.stepFile(0).replace('-step00.', '-tile-' + key + '.');
+  fetchJSON(file + '?v=' + Math.floor(Date.now()/600e3), {key: netKey(new URL(file, document.baseURI).href + '?run=' + stepRunId(g)),
+    cacheFirst: true, check: d => !!d && d.t0 != null && stepRunOk(g, d)})
+    .then(async d => AuroraCore.cloudTileGrid(g, d, await decodePngField(d.vals, d.n*d.nlat, d.nlon, g.missing)))
+    .then(tg => { if(!tg) throw new Error('väärä koko'); m.set(key, tg); })
+    .catch(e => {
+      m.set(key, null);   // askeltiedostot hoitavat omat uudelleenyrityksensä
+      if(e && e.mismatch && e.data && e.data.t0 > stepRunId(g)) return reloadModelGrid('pilvi');
+      console.warn('Aluetiedosto ' + file + ' ei kelpaa, luetaan askeltiedostot:', e && e.message);
+    })
+    .then(() => { if(state.cloudGrid === g || state.nightGrid === g) scheduleRenderInfo(); });
+  return undefined;
 }
 // Pilvikerrokset (2026-10-24): VAIN kartalle ja lipulle, ei näkyvyyteen.
 const CLOUD_LAYER_FIELD = {low:'valsLow', mid:'valsMid', high:'valsHigh'};
@@ -14348,20 +14370,34 @@ window.addEventListener('resize', () => { if(modelQuickOpen) setModelQuickOpen(f
 function renderModelRun(){ if(modelQuickOpen) renderModelQuick(); }
 
 let cloudModelLoadSeq = 0;
+// Edellinen malli muistissa (päätös 187, V111): paluu juuri katsottuun malliin näkyy heti, meta tarkistetaan taustalla
+// (uusi ajo korvaa hilan). Vain yksi malli, kartan askeleista enintään PREV_GRID.steps, ei ilman verkkoyhteyttä.
+const PREV_GRID = {g: null, at: 0, maxAgeMs: 30*60e3, steps: 4};
+function prevGridKeep(){
+  const g = state.cloudGrid;
+  if(!V111.on()) return null;
+  const old = PREV_GRID.g && Date.now() - PREV_GRID.at < PREV_GRID.maxAgeMs && !netLooksOffline() ? PREV_GRID.g : null;
+  if(!g || !g.isLazy) return old;   // malli vaihtui ennen kuin edellinen ehti latautua
+  g.pin = null; stepsTrim(g, PREV_GRID.steps); stepsFree(g.layerGrid); stepsFree(g.fogGrid);
+  PREV_GRID.g = g; PREV_GRID.at = Date.now();
+  return old;
+}
 // opt.persist false = valinta vain näytölle, tallennettu malli säilyy (Pron päättyminen, V5).
 async function switchCloudModel(id, opt = {}){
   if(!CLOUD_MODELS[id]) return;
   if(!proGate(Features.modelFeature(id), () => switchCloudModel(id))) return;
   if(id === state.cloudModel && state.cloudGrid) return;
+  const kept = prevGridKeep(), back = kept && kept.model === id ? kept : null;
   state.cloudModel = id;
   if(opt.persist !== false) saveCloudModel(id);
   renderModelList();
-  state.cloudGrid = null;
+  state.cloudGrid = back;
   populateCloudLayerPanel();   // malli ilman kerroksia (ECMWF) -> takaisin kokonaispilvisyyteen
   renderModelRun();
   const seq = ++cloudModelLoadSeq;
-  noteSlow(t('clouds.loading', {model: modelLabel(CLOUD_MODELS[id])}));
-  ldModel = true; ldSync();
+  if(back){ applyTimelineBounds(back.times, CLOUD_MODELS[id], back.nlat + 'x' + back.nlon); renderClouds(); update(); renderInfo(); }
+  noteSlow(back ? '' : t('clouds.loading', {model: modelLabel(CLOUD_MODELS[id])}));
+  ldModel = !back; ldSync();
   try{
     await loadCloudGrid();
     if(seq !== cloudModelLoadSeq) return;   // käyttäjä vaihtoi jo toiseen malliin kesken haun
@@ -14371,7 +14407,7 @@ async function switchCloudModel(id, opt = {}){
     if(seq !== cloudModelLoadSeq) return;
     ldModel = false; ldSync(); clearTimeout(noteSlowTimer);
     console.warn(e);
-    netErr('clouds', t('clouds.failed', {model: modelLabel(CLOUD_MODELS[id])}));
+    if(!state.cloudGrid) netErr('clouds', t('clouds.failed', {model: modelLabel(CLOUD_MODELS[id])}));
   }
   if(seq !== cloudModelLoadSeq) return;
   // Tuuli SEURAA pilvimallia (ks. WIND_SOURCES) - vaihda tuulidata samaan
@@ -14781,6 +14817,9 @@ function moonPhaseKey(m){
 // ilmainen: meteorologien ennuste. Oma hila state.nightGrid, kun malli ei ole kartan malli; meteorologien
 // ennusteen ulkopuolella (alue, tunti, vino reuna) kartan malli. Tulos sisältää src = käytetty malli.
 function gridHourCloud(g, lat, lon, date){
+  // Päätös 187: pieni aluetiedosto; sen latautuessa tunnit, joiden askeleet ovat jo muistissa kartan takia (sama arvo).
+  const tg = cloudTileFor(g, lat, lon);
+  if(tg !== null){ const s = tg || g; return AuroraCore.editedHourCloud(s, i => resolveStep(s, i), i => s.steps.has(i), lat, lon, date); }
   // editedHourCloud = hourCloud + puuttuva piste (NaN) -> null (meteorologien ennusteen vino alue).
   // Vaihe 4 (2.16): Tänä yönä -laskennan (computeNight) tunnit kiinni muistiin (g.pin), muistiraja ei vapauta niitä.
   return AuroraCore.editedHourCloud(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i);

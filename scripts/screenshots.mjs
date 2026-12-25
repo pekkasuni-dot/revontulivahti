@@ -3055,6 +3055,72 @@ const STATES = {
     await page.evaluate(() => { V111.on = V111.onX; renderWeek(); });
     await page.waitForTimeout(300);
   },
+  // Päätös 187: mallin vaihto lukee Tänä yönä / 7 vrk -tunnit yhdestä aluetiedostosta, tulos sama kuin askeltiedostoista;
+  // paluu edelliseen malliin heti muistista; viallinen aluetiedosto -> askeltiedostot. --data=<kansio>: oikea data ja
+  // NET_SIM=1: yhteinen kaista 10 Mbit/s + 80 ms viive (gzip-koot) -> vaihdon kesto vanhalla ja uudella tavalla.
+  'mallinvaihto': async page => {
+    const fail = m => { throw new Error('mallinvaihto: ' + m); }, DIR = args.data && String(args.data), seen = [], SIZE = 10;
+    let bad = false, noTiles = false, free = 0;
+    const {gzipSync} = await import('node:zlib');
+    await page.route(/\/data\/(clouds|e7d)-/, async route => {
+      const f = new URL(route.request().url()).pathname.split('/').pop();
+      let body = null; const tm = f.match(/^clouds-(\w+?)-tile-(\d+)-(\d+)\.json$/), me = /^clouds-\w+?-meta\.json$/.test(f);
+      if(DIR){ const q = path.join(DIR, f); if(fs.existsSync(q)) body = fs.readFileSync(q, 'utf8'); }
+      else if(tm) body = JSON.stringify(fx.cloudsTile(clouds, SIZE, +tm[2], +tm[3]));
+      else if(me && !/edited/.test(f)) body = JSON.stringify({...fx.cloudsMetaLayers(clouds), tiles: {lat: SIZE, lon: SIZE}});
+      seen.push(f);
+      if(body && me && noTiles) body = JSON.stringify({...JSON.parse(body), tiles: undefined});
+      if(tm && bad) return route.fulfill({body: '{"t0":1}', contentType: 'application/json'});
+      if(!body) return route.fallback();
+      if(process.env.NET_SIM){
+        const now = Date.now(), ms = gzipSync(body).length / 1250;   // 10 Mbit/s
+        free = Math.max(free, now + 80) + ms; await new Promise(r => setTimeout(r, free - now));
+      }
+      return route.fulfill({body, contentType: 'application/json'});
+    });
+    const POS = [65.01, 25.47], MODELS = DIR ? ['icon_eu', 'harmonie', 'gfs', 'edited', 'median'] : ['gfs', 'harmonie', 'icon_eu'];
+    const start = async tiles => {
+      noTiles = !tiles;
+      await page.goto(BASE + 'index.html?debug&v111&x=' + tiles); await page.waitForTimeout(3500);
+      await page.evaluate(async () => { for(const k of await caches.keys()) await caches.delete(k); setProTestMode('pro'); $('dbgPanel').style.display = 'none'; });
+      await openWeek(page); await page.evaluate(p => setPoint(...p), POS); await page.waitForTimeout(1500);
+    };
+    // Vaihto ja odotus, kunnes jokaisella yöllä on tulos.
+    const sw = async id => {
+      seen.length = 0;
+      const r = await page.evaluate(async id => {
+        const t = performance.now(); switchCloudModel(id);
+        for(;;){ const n = week.nights || [];
+          if(state.cloudModel === id && state.cloudGrid && n.length === 7 && n.every(x => x.kind !== 'ok' || !x.loading) && n.some(x => x.kind === 'ok' && x.srcs.includes(id))) break;
+          if(performance.now() - t > 60000) throw new Error('ei valmistunut ' + id);
+          await new Promise(requestAnimationFrame); }
+        return {ms: Math.round(performance.now() - t), hours: week.nights.map(n => (n.hours || []).map(h => h.cloud ? h.cloud.src + h.cloud.pct : null))};
+      }, id);
+      await page.waitForTimeout(600);
+      return {...r, steps: seen.filter(f => /-step\d/.test(f)).length, tiles: seen.filter(f => /-tile-/.test(f)).length};
+    };
+    const res = {};
+    for(const tiles of [0, 1]){
+      await start(tiles); if(await page.evaluate(() => state.cloudModel) !== 'ecmwf') await sw('ecmwf');   // lähtömalli
+      for(const id of MODELS) (res[id] ||= []).push(await sw(id));
+      await sw('ecmwf');   // tallennettu malli seuraavaan käynnistykseen: mitattavia ei ladata valmiiksi
+    }
+    for(const [id, [a, b]] of Object.entries(res)){
+      console.log('mallinvaihto', id, 'ennen', a.ms, 'ms /', a.steps, 'askelta; nyt', b.ms, 'ms /', b.steps, 'askelta +', b.tiles, 'alue');
+      if(JSON.stringify(a.hours) !== JSON.stringify(b.hours)) fail(id + ' eri tulos aluetiedostosta:\n' + JSON.stringify(a.hours) + '\n' + JSON.stringify(b.hours));
+      if(b.tiles !== 1 || b.steps > 3) fail(id + ': askeltiedostoja ladattiin yhä ' + b.steps + ', aluetiedostoja ' + b.tiles);
+    }
+    const ids = Object.keys(res), last = ids[ids.length - 1], back = await sw(last);   // edellinen ennen ECMWF:ää
+    console.log('mallinvaihto paluu', last, back.ms, 'ms /', seen.join(' '));
+    if(back.steps || back.tiles || JSON.stringify(back.hours) !== JSON.stringify(res[last][1].hours)) fail('paluu edelliseen malliin');
+    if(!DIR){   // viallinen aluetiedosto -> askeltiedostot, sama tulos
+      await start(1); bad = true;
+      const id = ids[0], r = await sw(id);
+      if(r.steps < 5 || JSON.stringify(r.hours) !== JSON.stringify(res[id][0].hours)) fail('varapolku: ' + r.steps + ' askelta');
+      await page.evaluate(() => { V111.on = () => false; }); bad = false;
+      const o = await sw('harmonie'); if(o.tiles) fail('V111 pois: aluetiedosto ladattiin');
+    }
+  },
   'viikko-malli-vaihtuu':     async page => { await model(page, 'harmonie'); await openWeek(page); await page.evaluate(() => { $('info').classList.add('full'); week.nights[1].e7dShare = 0.4; $('weekList').querySelector('.wk-row[data-k="1"] .wk-cl small').outerHTML = weekSrcMark(week.nights[1]); }); await page.waitForTimeout(300); },
   viikko:          async page => { await openWeek(page); },
   // Tänä yönä V2-kaavio (2026-10-24, selitteet kaavion vasemmassa reunassa).

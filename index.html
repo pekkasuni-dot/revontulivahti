@@ -104,6 +104,9 @@
     /* 2026-12-20 (Pekka): sormen pito ei saa valita tekstiä eikä avata iOS:n Kopioi / Katso lisää -valikkoa.
        Tekstikentät ja erikseen valittaviksi merkityt (inline user-select:text) toimivat yhä. */
     -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+    /* 25.12. (Pekka, Android): pidetyn napin alueelle ilmestyi neliö = selaimen oma napautuskorostus (WebView: sininen
+       suorakulmio). Periytyy kaikkiin nappeihin, riveihin ja linkkeihin; oma painallusefekti hoitaa palautteen. */
+    -webkit-tap-highlight-color:transparent;
   }
   :is(input,textarea,[contenteditable]){-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
   #map{position:fixed;inset:0;background:var(--night)}
@@ -805,7 +808,8 @@
   html.glass .lg-pressed::before,html.glass .lg-pressed::after{opacity:0}
   html.glass .lg-pressed > svg{position:relative;z-index:1}
   html.glass :is(#guideRun,#guidePickOk,.gd-navb).gb-press,html.glass :is(#proSheetTry,#proView .pv-btn,#introNext,#introSheetShow,#introSheetSkip,#introSkip,.ps-retry):active{transform:none !important}   /* lasikapseli kasvaa linssinä (aurora-glass.js), ei CSS-skaalaa */
-  html.glass .lg-pressed > span{position:relative;z-index:1}
+  html.glass .lg-pressed > span:not(.pro-b){position:relative;z-index:1}
+  html.glass .lg-pressed > .pro-b{z-index:1}   /* PRO-merkki pysyy kulmassa (25.12.) */
   html.glass .pl-dlg-btns button{border-radius:999px;padding:0 20px}
   html.glass #placeDlgChoices button{border-radius:999px;padding:0 20px;text-align:center;border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
   html.glass :is(#introSheetSkip,.ps-retry){border-color:transparent;background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
@@ -2927,7 +2931,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.698';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.699';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.

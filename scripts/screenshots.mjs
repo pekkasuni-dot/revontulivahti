@@ -2953,6 +2953,27 @@ const STATES = {
   'sumu-valittu-ecmwf-valikko': async page => { await fogView(page); await model(page, 'ecmwf'); await openLayers(page); },
   // 7 vrk (2026-10): lista ja yön 2 / yön 5 tuntinäkymä.
   'viikko-malli': async page => { await model(page, 'harmonie'); await openWeek(page); await page.evaluate(() => { $('info').classList.add('full'); renderWeek(); }); await page.waitForTimeout(500); },
+  // Päätös 185: yhdistetty ennuste koko viikolle, mallien määrä prosentin alla (?debug = DEV_BUILD, muuten median puuttuu).
+  'viikko-yhdistetty': async page => {
+    const fail = m => { throw new Error('viikko-yhdistetty: ' + m); };
+    await page.goto(BASE + 'index.html?debug&v111'); await page.waitForTimeout(3500);
+    await page.evaluate(() => { document.querySelectorAll('#debugPanel, .debug-panel').forEach(e => e.style.display = 'none'); });
+    await model(page, 'median'); await openWeek(page);
+    const read = () => page.evaluate(() => [...document.querySelectorAll('#weekList .wk-row')].map(r => {
+      const m = r.querySelector('.wk-src'), c = m && m.getBoundingClientRect(), v = r.querySelector('.wk-vis, .wk-ch');
+      return {t: m ? [...m.children].map(x => x.textContent) : null, cl: r.querySelector('.wk-cl') && r.querySelector('.wk-cl').firstChild.textContent, left: c && c.left, h: r.getBoundingClientRect().height};
+    }));
+    const r = await read(), short = await page.evaluate(() => modelShort(CLOUD_MODELS.median));
+    console.log('viikko-yhdistetty', JSON.stringify(r));
+    if(r.length !== 7 || r.some(x => !x.t || x.t[0] !== short)) fail('kaikki 7 yötä eivät ole yhdistettyjä');
+    if(!/5/.test(r[0].t[1]) || !/3/.test(r[6].t[1])) fail('mallien määrä ' + JSON.stringify([r[0].t, r[6].t]));
+    // Vanha ruutu ilman med-kenttää ja muut mallit: ECMWF-jatko kuten ennen.
+    await page.evaluate(() => { for(const T of week.tiles.values()) if(T.med){ T.medX = T.med; T.med = null; } renderWeek(); });
+    const o = await read(), ec = await page.evaluate(() => modelShort(CLOUD_MODELS.ecmwf));
+    if(await page.evaluate(() => $('weekList').querySelectorAll('.wk-row')[5].querySelector('.wk-src').textContent) !== ec) fail('ilman med-kenttää ei ECMWF: ' + JSON.stringify(o[5]));
+    await page.evaluate(() => { for(const T of week.tiles.values()) if(T.medX) T.med = T.medX; renderWeek(); });
+    await page.waitForTimeout(300);
+  },
   'viikko-malli-vaihtuu':     async page => { await model(page, 'harmonie'); await openWeek(page); await page.evaluate(() => { $('info').classList.add('full'); week.nights[1].e7dShare = 0.4; $('weekList').querySelector('.wk-row[data-k="1"] .wk-cl small').outerHTML = weekSrcMark(week.nights[1]); }); await page.waitForTimeout(300); },
   viikko:          async page => { await openWeek(page); },
   // Tänä yönä V2-kaavio (2026-10-24, selitteet kaavion vasemmassa reunassa).
@@ -6128,6 +6149,7 @@ function routeOffline(route){
   if(/\/data\/wind-(ecmwf|icon_eu|harmonie|edited|gfs)-/.test(url)) return json(b.wind);
   if(/\/data\/clouds-(ecmwf|icon_eu|harmonie)\.json/.test(url)) return json(b.clouds);
   if(/\/data\/clouds-(icon_eu|harmonie)-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaFog(clouds)));
+  if(/\/data\/clouds-median-meta\.json/.test(url)) return json(JSON.stringify({...fx.cloudsMetaLayers(clouds), layerFiles: false}));
   if(/\/data\/clouds-(ecmwf|gfs)-meta\.json/.test(url)) return json(JSON.stringify(fx.cloudsMetaLayers(clouds)));
   const cf = url.match(/\/data\/clouds-(?:icon_eu|harmonie)-fog-step(\d+)\.json/);
   if(cf) return json(JSON.stringify(fx.cloudsFogStep(clouds, +cf[1])));
@@ -6135,7 +6157,7 @@ function routeOffline(route){
   if(/\/data\/clouds-icon_eu-layers-step/.test(url)) return route.fulfill({status: 404, body: ''});
   const cl = url.match(/\/data\/clouds-(?:ecmwf|harmonie|gfs)-layers-step(\d+)\.json/);
   if(cl) return json(JSON.stringify(fx.cloudsLayerStep(clouds, +cl[1])));
-  const cs = url.match(/\/data\/clouds-(?:ecmwf|icon_eu|harmonie|gfs)-step(\d+)\.json/);
+  const cs = url.match(/\/data\/clouds-(?:ecmwf|icon_eu|harmonie|gfs|median)-step(\d+)\.json/);
   if(cs) return json(JSON.stringify(fx.cloudsStep(clouds, +cs[1])));
   if(SAT_WORKER && url.includes('auroraawesome-satelliitti.pekka-suni.workers.dev/sat/ir105/')){
     if(SAT_WORKER === 'down') return route.abort('failed');

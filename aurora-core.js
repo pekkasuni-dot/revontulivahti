@@ -519,6 +519,28 @@ function hourCloud(g, getStep, has, lat, lon, date){
   return pct == null || f == null ? null : {pct, factor: f};
 }
 
+// Aluetiedosto (päätös 187, scripts/cloud_tiles.py): mallin KAIKKI tunnit pieneltä alueelta. g.tiles = {lat, lon} (asteina).
+// Avain "r-c" pisteelle, null = ei aluetiedostoja tai piste mallin alueen ulkopuolella.
+function cloudTileKey(g, lat, lon){
+  const T = g && g.tiles;
+  if(!T || !(T.lat > 0 && T.lon > 0) || !cloudCovers(g, lat, lon)) return null;
+  const k = (v, a, b, s) => Math.max(0, Math.min(Math.ceil((b - a)/s - 1e-9) - 1, Math.floor((v - a)/s)));
+  return k(lat, g.lat0, g.lat1, T.lat) + '-' + k(lon, g.lon0, g.lon1, T.lon);
+}
+// Ruudun sisältö d + purettu kenttä (d.n * d.nlat riviä) -> hila, jonka sampleGridField lukee kuten koko mallin hilan.
+// Reunassa 2 pistettä ylimääräistä, joten arvo on sama kuin koko hilasta. Väärä koko -> null.
+function cloudTileGrid(g, d, field){
+  if(!d || !field || d.n !== g.times.length || field.length !== d.n*d.nlat*d.nlon || d.i0 + d.nlat > g.nlat || d.j0 + d.nlon > g.nlon) return null;
+  const N = d.nlat*d.nlon, steps = new Map();
+  for(let i = 0; i < d.n; i++){ const vals = field.subarray(i*N, (i + 1)*N); vals.lut = field.lut; steps.set(i, {vals}); }
+  const at = (a, step, i) => a + i*step;
+  return {times: g.times, steps, model: g.model, nlat: d.nlat, nlon: d.nlon, dlat: g.dlat, dlon: g.dlon,
+    lat0: at(g.lat0, g.dlat, d.i0), lon0: at(g.lon0, g.dlon, d.j0),
+    // Mallin oma reuna täsmälleen metan arvona, jotta reunapiste kuuluu ruutuun.
+    lat1: d.i0 + d.nlat === g.nlat ? g.lat1 : at(g.lat0, g.dlat, d.i0 + d.nlat - 1),
+    lon1: d.j0 + d.nlon === g.nlon ? g.lon1 : at(g.lon0, g.dlon, d.j0 + d.nlon - 1)};
+}
+
 // ECMWF 7 vrk -ruudun (e7d) pilvisyys-% -> sama {pct, factor} kuin mallin askeleesta (hourCloud): kerroin AINA
 // cloudTransmit-käyrältä (päätös 34). 1.0.1 (2.12.2026): 7 vrk -ruuduissa oli vielä vanha 1 - pilvisyys.
 function tileCloud(pct){
@@ -3404,7 +3426,7 @@ root.AuroraCore = {
   ROAD_SNAP, nearestRoadPoint, kuntaAt, placeNameWithKunta,
   ALERT_CELL, ALERT_REGION, alertCellInRegion, alertInRegion, alertCell, alertLang, alertTopic, parseAlertTopic, alertTopicsFor, alertTopicDiff,
   ALERT_SENS, alertLevel, alertLevelsFrom, nowLevel, bzLevel, levelAtLeast,
-  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, tileCloud, tileMedian, tileModel, KP_SAT, kpSatMargin, kpSaturation,
+  VIS_CLASSES, visClass, CLOUD_TRANSMIT, cloudTransmit, cloudTileKey, cloudTileGrid, tileCloud, tileMedian, tileModel, KP_SAT, kpSatMargin, kpSaturation,
   FI_POLY, cellTimeZone, localParts, ALERT_NIGHT, alertNightKey, cellGridPoints, percentile, cellCloudPct,
   TYPES_ALERT, ALERT_SURVEY, alertSurveyDue, alertSurveyOnTap, alertAnswered, alertSkipSendable, alertNameTable, alertTitleWithNames,
   alertNotifKey, isAlertData, alertPages, alertReportHighlight,

@@ -43,6 +43,13 @@ def encode_masked(pct2d):
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
 
+def encode_raw(u8):
+    """Valmiit tavut (0-100, 255 = ei dataa) sellaisenaan -> base64-PNG (aluetiedostot, cloud_tiles.py)."""
+    buf = io.BytesIO()
+    Image.fromarray(np.ascontiguousarray(u8, dtype=np.uint8), mode="L").save(buf, format="PNG", optimize=True)
+    return base64.b64encode(buf.getvalue()).decode("ascii")
+
+
 def decode(b64):
     """base64-PNG -> 2D uint8-taulukko (testejä ja tarkistuksia varten)."""
     return np.array(Image.open(io.BytesIO(base64.b64decode(b64))), dtype=np.uint8)

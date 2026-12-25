@@ -91,6 +91,12 @@ jobs:
             || { echo "Ei aiempaa julkaisua"; rm -f prev-edited-meta.json; }
           PREV_META=prev-edited-meta.json python3 scripts/fetch-clouds-edited.py
 
+      # Päätös 187: pienet aluetiedostot (kaikki tunnit) Tänä yönä- ja 7 vrk -välilehdille. Virhe ei estä julkaisua:
+      # ilman metan tiles-kenttää sovellus lukee askeltiedostot kuten ennen.
+      - name: Aluetiedostot (scripts/cloud_tiles.py)
+        if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
+        run: python3 scripts/cloud_tiles.py edited || echo "::warning title=Aluetiedostot::edited - sovellus käyttää askeltiedostoja"
+
       - name: Tallenna data artifactiksi (julkaistaan alla)
         if: ${{ !cancelled() && steps.check.outputs.new != 'false' }}
         uses: actions/upload-artifact@v4
@@ -98,6 +104,7 @@ jobs:
           name: clouds-edited
           path: |
             data/clouds-edited-meta.json
+            data/clouds-edited-tile-*.json
             data/clouds-edited-step*.json
             data/wind-edited-surface-meta.json
             data/wind-edited-surface-step*.json

@@ -1527,6 +1527,9 @@
   .is-grip-zone{position:absolute;top:0;left:50%;transform:translateX(-50%);width:96px;height:44px;cursor:pointer;   /* 44 px (päätös 28) */
     display:flex;justify-content:center;align-items:flex-start}
   .is-grip-zone:focus-visible{outline:2px solid var(--aurora);outline-offset:-4px;border-radius:12px}
+  /* Kohdistuskehys vain näppäimistöllä (25.12.2026, Pekka: vihreä kehys kahvan ympärillä iPhonella): ikkunan avaus siirtää kohdistuksen
+     kahvaan tai takaisin-nappiin ruudunlukijaa varten, ja iPhone tulkitsee sen :focus-visible-tilaksi. html.kbd = nuoli- tai sarkainnäppäin. */
+  html:not(.kbd) :focus-visible:not(textarea,input:not([type=range])),html:not(.kbd) #infoBar:focus-visible .ib-pill{outline:none!important}
   .is-grip{width:36px;height:5px;margin-top:5px;border-radius:3px;background:var(--line)}
   .is-head > .sheet-head{margin:0 -16px}
   /* Sijaintikytkin (2026-10): "Oma sijainti | Valittu piste" + koordinaatit
@@ -2938,7 +2941,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.703';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.704';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -11222,7 +11225,7 @@ function guideCloudsAt(lat, lon, at){
   let loading = false, smp = guide.smp && guide.smp.get(key);
   if(!smp){
     smp = guide.gridsNow.map(g => AuroraCore.hourCloudSampler(g, cloudStepGetter(g), i => { if(nightPinning) (g.pin ||= new Set()).add(i); ensureCloudStepLoaded(g, i); return g.steps.has(i); }, at));
-    if(guide.smp) guide.smp.set(key, smp);   // vain yhden laskentapalan ajan (guideSlice)
+    if(guide.smp) guide.smp.set(key, smp);   // vain yhden laskentapalan ajan (guideCalcSlice)
   }
   for(const f of smp){
     const c = f(lat, lon);
@@ -12163,7 +12166,7 @@ function guideLandFn(o){
   return (lat, lon) => !!AuroraCore.kuntaAt(d, lat, lon);
 }
 // Yksi yhtenäinen laskentapala: yön askeleet pysyvät muistissa ja saman tunnin näytteistin (guideCloudsAt) käytetään uudelleen.
-function guideSlice(fn){
+function guideCalcSlice(fn){
   nightPinning = true; guide.smp = new Map();
   try{ return fn(); }finally{ nightPinning = false; guide.smp = null; }
 }
@@ -12184,7 +12187,7 @@ function guideComputeAreas(partial){
   guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
   if(!guide.gridsNow.length) return false;
   const t0 = performance.now(), it = guideAreasGen(o, partial);
-  return guideAreasDone(guideSlice(() => { for(;;){ const x = it.next(); if(x.done) return x.value; } }), o, t0);
+  return guideAreasDone(guideCalcSlice(() => { for(;;){ const x = it.next(); if(x.done) return x.value; } }), o, t0);
 }
 /* Analysoi-napin laskenta (25.12.2026, Pekan mittaus vanhalla Xperialla: pääsäie jumissa 0,9 s + 1,4 s): ensin vain tarkistus, ovatko
    askeleet muistissa (guideAreasReady pyytää puuttuvat), sitten laskenta GUIDE_SLICE_MS:n paloina, joiden välissä selain piirtää.
@@ -12195,10 +12198,10 @@ async function guideComputeAreasAsync(partial){
   if(!o) return true;
   guide.gridsNow = guideGridList(); guide.modelsNow = guideGridIds();
   if(!guide.gridsNow.length) return false;
-  if(!partial && !guideSlice(() => AuroraCore.guideAreasReady(o, guideAreasOpt(), new Date(), {cloudsAt: guideCloudsAt}))) return false;
+  if(!partial && !guideCalcSlice(() => AuroraCore.guideAreasReady(o, guideAreasOpt(), new Date(), {cloudsAt: guideCloudsAt}))) return false;
   const t0 = performance.now(), it = guideAreasGen(o, partial);
   for(;;){
-    const x = guideSlice(() => { const end = performance.now() + GUIDE_SLICE_MS; let y; do y = it.next(); while(!y.done && performance.now() < end); return y; });
+    const x = guideCalcSlice(() => { const end = performance.now() + GUIDE_SLICE_MS; let y; do y = it.next(); while(!y.done && performance.now() < end); return y; });
     if(x.done) return guideAreasDone(x.value, o, t0);
     await new Promise(ok => setTimeout(ok, 0));
   }
@@ -16068,6 +16071,9 @@ function ensureOwnLocation(){
       .catch(go);
   } else go();
 }
+// Kohdistuskehys näkyviin vasta näppäimistön käytöstä, pois kosketuksesta (html.kbd, tyyli .is-grip-zone:n jäljessä).
+document.addEventListener('keydown', e => { if(e.key === 'Tab' || /^Arrow/.test(e.key)) document.documentElement.classList.add('kbd'); }, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('kbd'), true);
 // noFocus (11.11.2026): ilmoituksen napautuksesta avattaessa ei kohdisteta kahvaan - ilman sivun kosketusta selain
 // näytti kohdistuskehyksen (:focus-visible, vihreä suorakulmio kahvan ympärillä).
 function setInfoOpen(open, noFocus){

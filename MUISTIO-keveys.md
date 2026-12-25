@@ -172,3 +172,5 @@ Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mit
   käynnistyksestä). Ei logoruudun aikana: käyttöjärjestelmän logoruutu poistuu ennen kuin kartta ja ikkunat ovat olemassa, ja sen pidentäminen hidastaisi käynnistystä. Puhelimella testaamatta.
 
 **Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.
+- **Puhelintesti 25.12.2026 klo 21.54 (iPhone, v1.703):** infoikkuna avautuu nopeasti, samoin tasovalikko (Pekka). Xperian testi ja Analysoi vielä kuittaamatta.
+- **Korjaus v1.704 (25.12.2026):** v1.703:n laskentapala `guideSlice(fn)` korvasi samannimisen reitin piirtofunktion -> animaatio kaatui reitin alkaessa ja reitti näkyi vasta kosketuksesta (Pekka, iPhone). Nimi nyt `guideCalcSlice`; testit `funktionimet.test.mjs` ja `guide-alueet` (reitti piirtyy ilman kosketusta).

@@ -4167,6 +4167,21 @@ const STATES = {
     console.log('  infoikkunan esilämmitys:', JSON.stringify([i0, i1]), iok ? 'OK' : 'VIRHE');
     if(!ok || !iok) throw new Error('esilämmitys');
   },
+  // Kohdistuskehys (25.12.2026): ikkunan avaus ei näytä vihreää kehystä kahvassa eikä takaisin-napissa; sarkainnäppäin näyttää, kosketus piilottaa.
+  'kohdistuskehys': async page => {
+    const fail = m => { throw new Error('kohdistuskehys: ' + m); };
+    const f = () => page.evaluate(() => { const a = document.activeElement; return {id: a.id, fv: a.matches(':focus-visible'), o: getComputedStyle(a).outlineStyle}; });
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(700);
+    const a = await f(); if(a.id !== 'infoGrip' || !a.fv || a.o !== 'none') fail('kahva ' + JSON.stringify(a));
+    await page.evaluate(() => openSwChart('kp')); await page.waitForTimeout(500);
+    const b = await f(); if(b.id !== 'scBack' || b.o !== 'none') fail('takaisin-nappi ' + JSON.stringify(b));
+    await page.keyboard.press('Tab');
+    const c = await f(); if(c.o === 'none') fail('näppäimistöllä ei kehystä ' + JSON.stringify(c));
+    await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})));
+    const d = await f(); if(d.o !== 'none') fail('kosketus ei piilota ' + JSON.stringify(d));
+    console.log('  kohdistuskehys: OK', JSON.stringify([a, b, c, d]));
+    await page.evaluate(() => closeSwChart()); await page.waitForTimeout(400);
+  },
   // Lasi-aikajana (päätös 182, 24.12.2026): 1.1.1:n ainoa aikajana, rullaus valitsee tunnin, muut elementit eivät liiku.
   'aikajana-lasi': async page => {
     const fail = m => { throw new Error('aikajana-lasi: ' + m); };
@@ -4423,6 +4438,17 @@ const STATES = {
     const here = await page.evaluate(() => guide.res.places[0].area.here);
     if(!here) await page.waitForFunction(() => { const c = guide.res.places[0]; return c.route && c.route.c; }, null, {timeout: 8000}).catch(() => fail('reittiä ei haettu'));
     await page.waitForTimeout(400);
+    // 25.12.2026 (Pekka: reitti piirtyi vasta kosketuksesta): paljastuskierros tiereitillä piirtää reitin ja päättyy itsestään
+    const rib = await page.evaluate(async () => {
+      const c = guide.res.places[0], o = guide.res.origin, keep = {here: c.area.here, route: c.route}, cuts = [];
+      c.area.here = false; c.route = {c: [[o.lon, o.lat], [o.lon + .2, o.lat + .05], [o.lon + .4, o.lat + .1]]};
+      guideScanResult(guideScanStart(o, 60));
+      const end = Date.now() + 9000, n = () => { const x = map.getSource('guide-areas')._data.features.find(q => q.properties.kind === 'route'); return x ? x.geometry.coordinates.at(-1)[0] : null; };
+      while(guideAnim && Date.now() < end){ const v = n(); if(v != null) cuts.push(v); await new Promise(ok => setTimeout(ok, 30)); }
+      const r = {stuck: !!guideAnim, part: cuts.some(v => v < o.lon + .39), full: Math.abs((n() || 0) - o.lon - .4) < 1e-6};
+      guideAnimStop(); Object.assign(c, {route: keep.route}); c.area.here = keep.here; guideAreasDraw(); return r; });
+    if(rib.stuck || !rib.part || !rib.full) fail('reitti ei piirtynyt ilman kosketusta ' + JSON.stringify(rib));
+    console.log('  reitti piirtyy ilman kosketusta: OK');
     await shot('tulokset');
     await page.evaluate(() => document.querySelector('#guideReport .gd-rowh').click()); await page.waitForTimeout(500);
     const det = await page.evaluate(() => ({rows: document.querySelectorAll('#guideReport .gd-det:not([hidden]) tr').length,

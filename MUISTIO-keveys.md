@@ -135,3 +135,22 @@ tunnit näkyvät.
 4. Pilvet, sumu ja IL:n puuttuva alue näyttävät samalta kuin ennen; lipun prosentit samat.
 5. Lentokonetila sovelluksen ollessa auki: jo nähdyt tunnit selautuvat yhä (välimuistista).
 6. iPhone: sama selaus; Worker toimii WKWebViewssä (Kehittäjä-näkymä / konsoli: ei "PNG-Worker ei toimi").
+
+# Nopeusmittaus puhelimella (25.12.2026, Pekka: hidas vanhalla Xperialla)
+
+Pekan havainto: Aurora Dev toimii hitaasti vanhalla Xperialla, sekä lasinapeilla että ilman. Aiemmat mittaukset ovat simuloituja
+(ohjelmallinen piirto), joten syytä ei voi päätellä niistä. **Nopeutuksia ehdotetaan vasta puhelimen mittaustulosten perusteella.**
+Tavoitetasoa (kuinka vanhoille puhelimille sovellus tehdään kevyeksi) ei ole päätetty.
+
+`lib/aurora-perf.js`, vain Dev (Kehittäjä > Nopeusmittaus (testi), ladataan laiskasti; kauppaversiossa ei rivejä eikä latausta).
+Verkkopuolta. Tulokset jäävät puhelimeen (`rv-perf-log`, 4 viimeisintä), mitään ei lähetetä; käyttäjä kopioi tekstin.
+- **Mittaa nopeus** (~1,5–2 min, 21 kohtaa): sama kartan siirto eri tasoilla, sitten yksi asia kerrallaan pois (tarkkuus 1x, sumennukset,
+  napit ja tekstit, lasiaikajana), aikajana 12 h kahdesti, ikkunat ja välilehdet. Alkutila palautetaan, myös keskeytyksessä.
+- **Nauhoita: käytä itse 60 s:** hitaimmat kosketukset (odotus / koodi / piirto) ja jumit.
+- **Tulkinta:** tarkkuus 1x nopeuttaa selvästi -> näytönohjaimen täyttö rajoittaa. "Suoritin" lähellä ruudun kestoa -> pääsäie rajoittaa.
+  Ilman sumennuksia nopeampi -> `backdrop-filter`. "Pisimmät jumit" nimeää funktion (Chrome 123+). GPU-aika vain, jos puhelin antaa sen.
+- Käynnistyksen hetket: `performance.mark` `rv-start`, `rv-map`, `rv-clouds`, `rv-idle`. Dev-versiossa luvut sisältävät sovelluksen
+  latauksen verkosta, joten ne eivät kuvaa kauppaversion käynnistystä.
+- Testi: `screenshots.mjs --offline --states=nopeusmittaus` (`PERF_CPU=4` hidastaa suoritinta).
+
+**Avoinna:** mittaus Xperialla ja vertailu uudempaan puhelimeen.

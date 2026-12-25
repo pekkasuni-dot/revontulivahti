@@ -1199,6 +1199,38 @@ const STATES = {
   // Asetukset + Kehittäjä-näkymä (11.11.2026): päänäkymässä ei kehitysrivejä eikä Näkymä-otsikkoa; Kehittäjä › viimeisenä
   // (PRO_TEST_UI); alanäkymässä siirretyt rivit, Lähde valintariveinä (simuloitu Dev-latain, 5 haaraa), takaisin = Asetukset,
   // X = kaikki kiinni; rivit >= 44 px; haptiikkatesti kirjaa kutsut.
+  // Nopeusmittaus (25.12.2026, lib/aurora-perf.js): kierros läpi, alkutila palautuu, tulosteksti ja kopiointi; nauhoitus.
+  // PERF_CPU=4 = hidastettu suoritin. Luvut ovat ohjelmallisen piirron lukuja, eivät puhelimen.
+  nopeusmittaus: async page => {
+    const fail = m => { throw new Error('nopeusmittaus: ' + m); };
+    if(+process.env.PERF_CPU > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', {rate: +process.env.PERF_CPU});
+    await page.evaluate(() => { openMenu('layerMenu'); setLmView('devView'); $('perfRows').scrollIntoView({block: 'center'}); }); await page.waitForTimeout(700);
+    await page.screenshot({path: page.__shot('rivit')});
+    const snap = () => page.evaluate(() => JSON.stringify([state.cloudsOn, state.auroraOn, state.windOn, state.hour, map.getZoom().toFixed(3), map.getCenter().lng.toFixed(3), map.getPixelRatio(), hapticsOn, Object.prototype.hasOwnProperty.call(map, '_render'), !!document.querySelector('html.tlglass')]));
+    const a = await snap();
+    await page.click('#perfRunRow'); await page.waitForSelector('#perfBar'); await page.waitForTimeout(12000);
+    await page.screenshot({path: page.__shot('kaynnissa')});
+    await page.waitForSelector('#perfResult', {timeout: 400000}); await page.waitForTimeout(1200);
+    const txt = await page.textContent('#perfText'), b = await snap();
+    console.log(txt);
+    if(/KESKEYTYI/.test(txt) || /NaN|undefined|Infinity/.test(txt)) fail('tulos vajaa');
+    if((txt.match(/ruutua\/s/g) || []).length < 18) fail('rivejä puuttuu');
+    if(a !== b) fail('alkutila ei palautunut: ' + a + ' -> ' + b);
+    await page.screenshot({path: page.__shot('tulos')});
+    await page.click('#perfCopy'); await page.waitForTimeout(300);
+    if(await page.textContent('#perfCopy') !== 'Kopioitu') fail('kopiointi');
+    await page.click('#perfClose');
+    await page.evaluate(() => { window.__rec = AuroraPerf.record(7); }); await page.waitForTimeout(500); await page.screenshot({path: page.__shot('nauhoitus')});
+    await page.click('#infoBar'); await page.waitForTimeout(900); await page.click('#tabBtn7d'); await page.waitForTimeout(700); await page.click('#infoClose');
+    await page.waitForSelector('#perfResult', {timeout: 30000});
+    const rec = (await page.textContent('#perfText')).split('NOPEUSMITTAUS')[0]; console.log(rec);
+    if(!/OMAN KÄYTÖN/.test(rec) || /NaN|undefined/.test(rec)) fail('nauhoitus');
+    // Keskeytys palauttaa alkutilan
+    await page.click('#perfClose'); const c = await snap();
+    await page.evaluate(() => { AuroraPerf.run(); }); await page.waitForTimeout(6000); await page.click('#perfBar button');
+    await page.waitForSelector('#perfResult', {timeout: 60000}); await page.waitForTimeout(1200);
+    if(!/KESKEYTYI: keskeytetty/.test(await page.textContent('#perfText')) || c !== await snap()) fail('keskeytys: ' + c + ' -> ' + await snap());
+  },
   kehittaja: async page => {
     const fail = m => { throw new Error('kehittaja: ' + m); };
     page.setDefaultTimeout(8000);
@@ -6475,7 +6507,7 @@ for(const size of sizes){
     await ctx.route('**/*', OFFLINE ? routeOffline : routeOnline);
     // Dev-käännös kehittäjätyökaluilla (--testbuild, pro-*-tilat, kehittaja ym.; 2026-11-15 päätös 53: testinäkymä vain
     // Dev-käännöksessä ja kehittäjätyökalut päällä, data-testbuild ei enää riitä). Natiivi = kauppaversio (dev-testaustila).
-    const DEV_STATES = ['liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
+    const DEV_STATES = ['nopeusmittaus', 'liukunapit', 'liukunapit-pois', 'paikat-raja', 'napautus', 'kehittaja', 'guide', 'guide-nopeus', 'guide-alueet', 'guide-edistys', 'guide-ei-alueita', 'haptiikka-yksi', 'nakyvyys', 'ikkunat-111', 'tasot-mahtuu', 'aikajana-lasi'];
     const asDev = args.testbuild || state.startsWith('pro-') || DEV_STATES.includes(state);
     // Pro-tila Auki kuten ennen (Dev-oletus Ilmainen tarkistetaan pro-toiminnassa ja dev-testaustilassa).
     // Guide-tilat (päätös 150): parhaat paikat -analyysi vain Guide-tasolla -> testitila 'guide' (Guide-tila (testi)).

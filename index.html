@@ -2337,6 +2337,13 @@
       <span class="sw-txt">Lasinapit (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
+    <!-- Nopeusmittaus 25.12.2026 (Pekka: hidas vanhalla Androidilla; kääntämätön testiteksti, vain DEV_TOOLS): lib/aurora-perf.js laiskasti. -->
+    <div id="perfRows" hidden>
+      <div class="set-label">Nopeusmittaus (testi)</div>
+      <button class="set-row al-nav" id="perfRunRow" type="button"><span class="al-nav-l">Mittaa nopeus (noin 2 min)</span></button>
+      <button class="set-row al-nav" id="perfRecRow" type="button"><span class="al-nav-l">Nauhoita: käytä itse 60 s</span></button>
+      <button class="set-row al-nav" id="perfShowRow" type="button"><span class="al-nav-l">Näytä tulokset</span></button>
+    </div>
     <!-- Kehitysversio (2026-10-30, data-dev, scripts/app-dev-loader.html): sovelluksen lähde main / esikatselu. -->
     <div class="set-label" id="devLabel" data-i18n="dev.title" hidden>Kehitysversio</div>
     <!-- Lähde (11.11.2026): valintarivit (yksi haara per rivi, 44 px, main ensin), segmentti ei mahtunut viidellä haaralla. -->
@@ -2927,7 +2934,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.698';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.699';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -4817,6 +4824,7 @@ function initMap(){
       // (--sheet-h, ks. placeLocate).
       attributionControl: false
     });
+    map.once('load', () => performance.mark('rv-map')); map.once('idle', () => performance.mark('rv-idle'));
     map.touchZoomRotate.disableRotation();
     map.keyboard.disableRotation();
     map.on('click', e=>{
@@ -7551,6 +7559,16 @@ if(GLASS.on()){
   sc.onerror = () => { document.documentElement.classList.remove('glass'); console.warn('Lasinapit: lib/aurora-glass.js ei latautunut'); };
   document.head.appendChild(sc);
 }
+// Nopeusmittaus (25.12.2026): lib/aurora-perf.js ladataan vasta riviltä, vain DEV_TOOLS. Käynnistyksen hetket performance.mark 'rv-*'.
+function perfLoad(){
+  if(window.AuroraPerf) return Promise.resolve(window.AuroraPerf);
+  return new Promise((res, rej) => { const sc = document.createElement('script');
+    sc.src = new URL('lib/aurora-perf.js?v=' + APP_VERSION, document.baseURI).href;
+    sc.onload = () => res(window.AuroraPerf); sc.onerror = () => rej(new Error('lib/aurora-perf.js ei latautunut')); document.head.appendChild(sc); });
+}
+$('perfRows').hidden = !DEV_TOOLS;
+for(const [id, fn] of [['perfRunRow', 'run'], ['perfRecRow', 'record'], ['perfShowRow', 'show']])
+  $(id).addEventListener('click', () => { if(DEV_TOOLS) perfLoad().then(p => p[fn]()).catch(e => note(String(e.message || e), true)); });
 $('devNavRow').addEventListener('click', () => { setLmView('devView'); try{ renderDataMirrorDiag(); }catch(e){} });
 $('devRcSwitch').addEventListener('click', () => {
   if(!DEV_LOADER) return;
@@ -17107,6 +17125,7 @@ function lmWarmUpLater(){
 
 /* ── käynnistys ──────────────────────────────────────────────── */
 (async ()=>{
+  performance.mark('rv-start');   // käynnistyksen hetket nopeusmittaukselle (lib/aurora-perf.js)
   lmWarmUpLater();
   LM_READY = true;
   rcInit();   // maksut (päätös 68): vasta kun valikot ja kartan tila ovat valmiita (proStateChanged piirtää ne)
@@ -17121,7 +17140,7 @@ function lmWarmUpLater(){
   // kutsussa; myöhemmin saapuva data piirretään saapuessaan.
   const libP = loadMapLib();
   const cloudsP = loadCloudGrid()
-    .then(()=>{ if(map) renderClouds(); })
+    .then(()=>{ performance.mark('rv-clouds'); if(map) renderClouds(); })
     .catch(e=>{
       console.warn(e);
       const st = (String(e.message).match(/(\d{3})$/)||[])[1] || '?';

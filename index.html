@@ -2405,6 +2405,11 @@
       <span class="sw-txt">Lasinapit (testi)</span>
       <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
     </button>
+    <!-- Pisaravalikko (testi) 26.12.2026 (päätös 192; kääntämätön testiteksti, näkyy vain kun Lasinapit on päällä): DROP.on(), rv-drop '0' = pois. -->
+    <button class="sw-row" id="dropSwitch" type="button" role="switch" aria-checked="false" hidden>
+      <span class="sw-txt">Pisaravalikko (testi)</span>
+      <span class="sw-track" aria-hidden="true"><span class="sw-knob"></span></span>
+    </button>
     <!-- Nopeusmittaus 25.12.2026 (Pekka: hidas vanhalla Androidilla; kääntämätön testiteksti, vain DEV_TOOLS): lib/aurora-perf.js laiskasti. -->
     <div id="perfRows" hidden>
       <div class="set-label">Nopeusmittaus (testi)</div>
@@ -3007,7 +3012,7 @@ function windLevelHeight(lvl){
    leveysaste, näkyvyysindeksi.
    ══════════════════════════════════════════════════════════════ */
 
-const APP_VERSION = 'v1.711';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
+const APP_VERSION = 'v1.712';  // päivitä joka julkaisun yhteydessä (SYNKRONOI sw.js:n CACHE-vakion kanssa!)
 // ── JS-virheraportointi (päätös 84, 22.11.2026) ── VAIN sovelluksessa (data-native): virheteksti, pino, versio ja alusta
 // omalle Workerille (workers/virheet). Ei laitetunnistetta eikä sijaintia; tekstit siistitään (AuroraCore.errSanitize).
 // Rajat laitteessa: 3 / istunto, 10 / vrk (rv-err-day), sama virhe kerran istunnossa; palvelimella IP- ja päiväraja.
@@ -7648,8 +7653,18 @@ function renderGlassSwitch(){
   sw.setAttribute('aria-checked', String(GLASS.on()));
 }
 $('glassSwitch').addEventListener('click', () => { try{ localStorage.setItem(GLASS.key, GLASS.on() ? '0' : '1'); }catch(e){} location.reload(); });
+// Pisaravalikko (testi), päätös 192 (26.12.2026): lasivalikot kasvavat napista pisarana (lib/menu-drop.js, laiskasti). Vaatii lasinapit,
+// vaihto heti ilman uudelleenlatausta. Pois tai tiedosto lataamatta -> päätöksen 188 valikko.
+const DROP = {key: 'rv-drop', on(){ try{ return GLASS.on() && localStorage.getItem(this.key) !== '0'; }catch(e){ return false; } }, ready(){ return !!window.MenuDrop && this.on(); }};
+function renderDropSwitch(){ const sw = $('dropSwitch'); sw.hidden = !GLASS.on(); sw.setAttribute('aria-checked', String(DROP.on())); }
+$('dropSwitch').addEventListener('click', () => { try{ localStorage.setItem(DROP.key, DROP.on() ? '0' : '1'); }catch(e){} renderDropSwitch(); });
+renderDropSwitch();
 if(GLASS.on()){
   document.documentElement.classList.add('glass');
+  const md = document.createElement('script');
+  md.src = new URL('lib/menu-drop.js?v=' + APP_VERSION, document.baseURI).href;
+  md.onerror = () => console.warn('Pisaravalikko: lib/menu-drop.js ei latautunut');
+  document.head.appendChild(md);
   const sc = document.createElement('script');
   sc.src = new URL('lib/aurora-glass.js?v=' + APP_VERSION, document.baseURI).href;   // uusi versio ohittaa välimuistin
   sc.onload = () => { try{ AuroraGlass.init({getMap: () => map, getHaptic: () => haptic}); }catch(e){ console.warn('Lasinapit:', e); } };
@@ -10729,7 +10744,8 @@ function openPop(id){
   list.style.top = (btn.offsetTop + btn.offsetHeight + 4) + 'px';
   list.style.right = '10px';
   list.classList.add('open');
-  if(glassMenus()){
+  if(DROP.ready()) MenuDrop.open(list, btn, {portal: true, inset: btn.classList.contains('gbtn-sm') ? 2 : 0});
+  else if(glassMenus()){
     const box = list.offsetParent;
     list.style.right = (box.getBoundingClientRect().left + box.clientLeft + box.clientWidth - menuEdge(btn)) + 'px';
     menuOrigin(list, btn, false);
@@ -10742,6 +10758,7 @@ function closePop(focusBtn){
   if(!openPopId) return;
   const p = POPS[openPopId];
   $(openPopId).classList.remove('open');
+  if(window.MenuDrop) MenuDrop.close($(openPopId), focusBtn);
   $(p.btn).setAttribute('aria-expanded', 'false');
   if(focusBtn) $(p.btn).focus();
   openPopId = null;
@@ -14421,14 +14438,21 @@ function setModelQuickOpen(open, focusBtn, anchor){
   }
   document.body.classList.toggle('mq-open', open);
   $('modelSrcBtn').setAttribute('aria-expanded', String(open));
-  if(open && mqAnchor){
+  if(DROP.ready() || !open && window.MenuDrop){
+    // Pisaravalikko: nappi muuttuu valikoksi. Aikajanan kupla on piirretty karttaan -> kartta uudelleen, kun nappi piilotetaan tai palaa.
+    if(open){
+      const b = mqAnchor || $('modelSrcBtn');
+      MenuDrop.open(q, b, {up: !mqAnchor, onHide: () => map && map.triggerRepaint()});
+      if(mqAnchor) mqAnchor.setAttribute('aria-expanded', 'true');
+    }else MenuDrop.close(q, focusBtn);
+  }else if(open && mqAnchor){
     const r = mqAnchor.getBoundingClientRect(), w = q.offsetWidth, h = q.offsetHeight, vw = innerWidth, vh = innerHeight;
     q.style.right = 'auto'; q.style.left = (glassMenus() ? Math.max(8, menuEdge(mqAnchor) - w) : Math.max(8, Math.min(r.left, vw - w - 8))) + 'px';
     if(r.bottom + 6 + h <= vh - 8){ q.style.bottom = 'auto'; q.style.top = (r.bottom + 6) + 'px'; }
     else { q.style.top = 'auto'; q.style.bottom = Math.max(8, vh - r.top + 6) + 'px'; }
     mqAnchor.setAttribute('aria-expanded', 'true');
   }
-  if(open && glassMenus()){
+  if(open && glassMenus() && !DROP.ready()){
     const b = mqAnchor || $('modelSrcBtn');
     if(!mqAnchor) q.style.right = Math.max(0, innerWidth - menuEdge(b)) + 'px';
     menuOrigin(q, b, !mqAnchor || q.style.top === 'auto');

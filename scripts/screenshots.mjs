@@ -452,6 +452,66 @@ async function opastus(page, mode){
   console.log('opastus: OK');
 }
 const STATES = {
+  // Päätös 192: pisaravalikko (lib/menu-drop.js). Valikko peittää napin, nappi piilossa auki ollessa ja takaisin suljettaessa, mikään
+  // tilapäinen ei jää. Kuvat myös kasvun ja sulun vaiheista (requestAnimationFrame askelletaan käsin, 1/60 s ruutua kohti).
+  'pisaravalikko': async page => {
+    const fail = m => { throw new Error('pisaravalikko: ' + m); };
+    await page.waitForFunction(() => window.MenuDrop && window.AuroraGlass);
+    await page.evaluate(() => {
+      setProTestMode('pro'); if($('dbgPanel')) $('dbgPanel').style.display = 'none';
+      const raf = window.requestAnimationFrame.bind(window), caf = window.cancelAnimationFrame.bind(window);
+      let q = null, id = 1e9, t = 0;
+      window.requestAnimationFrame = f => { if(!q) return raf(f); q.set(++id, f); return id; };
+      window.cancelAnimationFrame = i => { if(q && q.delete(i)) return; caf(i); };
+      window.__hold = () => { q = new Map(); t = performance.now(); };
+      window.__step = n => { for(let i = 0; i < n; i++){ t += 1000 / 60; const fs = [...q.values()]; q.clear(); fs.forEach(f => f(t)); } };
+      window.__free = () => { const fs = q ? [...q.values()] : []; q = null; fs.forEach(f => raf(f)); };
+    });
+    const film = async (name, steps) => { let n = 0; for(const s of steps){ await page.evaluate(k => __step(k), s - n); n = s; await page.waitForTimeout(60); await page.screenshot({path: page.__shot(name + '-' + String(s).padStart(2, '0'))}); } };
+    const check = async (name, open, menu, btn, inset, close) => {
+      await page.evaluate(() => __hold()); await open(); await film(name + '-auki', [1, 2, 3, 4, 5, 6, 7, 9, 11, 14]);
+      await page.evaluate(() => __free()); await page.waitForTimeout(800); await page.screenshot({path: page.__shot(name)});
+      const m = await page.evaluate(([menu, btn, inset]) => {
+        const q = document.querySelector(menu), r = q.getBoundingClientRect(), b = document.querySelector(btn), a = layoutRect(b), g = document.querySelector('.md-blob').getBoundingClientRect();
+        return {edge: +(r.right - a.right + inset).toFixed(1), covers: r.top <= a.top + inset + 1 && r.bottom >= a.bottom - inset - 1, hidden: getComputedStyle(b).visibility, blob: Math.abs(g.width - r.width) + Math.abs(g.left - r.left) + Math.abs(g.height - r.height),
+          left: r.left, top: r.top, bottom: innerHeight - r.bottom, w: r.width, clip: [...q.querySelectorAll('.opt-item')].some(e => e.scrollWidth > e.clientWidth + 1), style: q.style.filter + q.style.clipPath + q.style.transform,
+          hit: (() => { const i = q.querySelector('.opt-item').getBoundingClientRect(); return !!document.elementFromPoint(i.left + 40, i.top + 20).closest(menu); })()};
+      }, [menu, btn, inset]);
+      console.log(name, JSON.stringify(m));
+      if(Math.abs(m.edge) > 1 || !m.covers) fail(name + ' ei peitä nappia tai reuna väärin');
+      if(m.hidden !== 'hidden') fail(name + ' nappi näkyvissä valikon alla');
+      if(m.blob > 1 || m.style || m.clip || !m.hit || m.left < 7 || m.top < 7 || m.bottom < 0) fail(name + ' lepotila');
+      await page.evaluate(() => __hold()); await close(); await film(name + '-kiinni', [1, 3, 5, 6]);
+      await page.evaluate(() => __free()); await page.waitForTimeout(500);
+      const e = await page.evaluate(([menu, btn]) => { const q = document.querySelector(menu), b = document.querySelector(btn); return {blob: document.querySelectorAll('.md-blob').length, shown: q.offsetWidth, cls: q.className, style: q.getAttribute('style'), parent: q.parentNode === document.body, btn: getComputedStyle(b).visibility}; }, [menu, btn]);
+      console.log(name + ' kiinni', JSON.stringify(e));
+      if(e.blob || e.shown || /md-/.test(e.cls) || e.btn !== 'visible' || (menu !== '#modelQuick' && e.parent)) fail(name + ' jäi jotain sulkeutuessa');
+    };
+    await cloudsOn(page);
+    await check('malli', () => page.evaluate(() => $('modelSrcBtn').click()), '#modelQuick', '#modelSrcBtn', 0, () => page.evaluate(() => setModelQuickOpen(false)));
+    await page.evaluate(() => setInfoOpen(true)); await page.waitForTimeout(600);
+    await page.click('#tabBtnNight'); await page.waitForTimeout(900);
+    await check('yo', () => page.evaluate(() => document.querySelector('#nightSum .nt-src-btn').click()), '#modelQuick', '#nightSum .nt-src-btn', 0, () => page.evaluate(() => setModelQuickOpen(false)));
+    await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500);
+    await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(500);
+    await check('kieli', () => page.evaluate(() => $('langPickBtn').click()), '#langList', '#langPickBtn', 0, () => page.evaluate(() => document.querySelector('#langList .opt-item[aria-selected="true"]').click()));
+    // Oikea napautus (hiiri) ja valinta: asetusikkuna pysyy auki, kieli vaihtuu. Painetun rivin korostus 10 px valikon reunoista.
+    await page.click('#langPickBtn'); await page.waitForTimeout(600);
+    const hb = await page.locator('#langList .opt-item').first().boundingBox(), mb = await page.locator('#langList').boundingBox();
+    await page.mouse.move(hb.x + 60, hb.y + 20); await page.mouse.down(); await page.waitForTimeout(150); await page.screenshot({path: page.__shot('korostus')});
+    const hi = await page.evaluate(() => getComputedStyle(document.querySelector('#langList .opt-item:active') || document.body).backgroundImage);
+    await page.mouse.move(5, 300); await page.mouse.up(); await page.waitForTimeout(500);
+    if(Math.abs(hb.x - mb.x - 10) > 1 || Math.abs(hb.y - mb.y - 10) > 1 || !/gradient/.test(hi)) fail('rivin korostus ' + JSON.stringify([hb, mb, hi]));
+    if(!await page.evaluate(() => $('langList').offsetWidth)) await page.click('#langPickBtn'), await page.waitForTimeout(600); await page.click('#langList .opt-item:not([aria-selected="true"])'); await page.waitForTimeout(700);
+    if(!await page.evaluate(() => state.openMenu === 'layerMenu' && $('langPickBtn').offsetWidth > 0 && getComputedStyle($('langPickBtn')).visibility === 'visible')) fail('asetukset sulkeutuivat kielen valinnasta');
+    await page.evaluate(() => closeMenu()); await page.waitForTimeout(500);
+    await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
+    await check('kamerat', () => page.evaluate(() => $('camSortBtn').click()), '#camSortList', '#camSortBtn', 2, () => page.evaluate(() => closePop(true)));
+    // Kytkin pois: päätöksen 188 valikko napin alle.
+    await page.evaluate(() => { localStorage.setItem('rv-drop', '0'); $('camSortBtn').click(); }); await page.waitForTimeout(500);
+    if(await page.evaluate(() => document.querySelectorAll('.md-blob').length || !$('camSortList').offsetWidth)) fail('kytkin pois ei palauta vanhaa valikkoa');
+    console.log('pisaravalikko: OK');
+  },
   // Päätös 188: pudotusvalikot lasina. Oikea reuna = napin näkyvä oikea reuna, leveys sisällön mukaan, valintamerkki
   // vasemmalla, mahtuu näyttöön. Ajo: --states=pudotusvalikot (lasi aina päällä), myös --lang ja --sizes=360x640.
   'pudotusvalikot': async page => {
@@ -6549,10 +6609,11 @@ for(const size of sizes){
       // Korjaus 13.12.: vanha avain rv-dev-debug = '1' (aiempi kytkentä) ei saa laittaa Debug-tilaa päälle.
       try{ if(!sessionStorage.getItem('rv-test-olddbg')){ sessionStorage.setItem('rv-test-olddbg', '1'); localStorage.setItem('rv-dev-debug', '1'); } }catch(e){}
     }, state === 'dev-testaustila');
-    if(state === 'lasinapit' || state === 'pudotusvalikot' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
+    if(state === 'lasinapit' || state === 'pudotusvalikot' || state === 'pisaravalikko' || state === 'haptiikka-yksi' || state === 'valovanne' || state === 'lasi-segmentti-veto' || state === 'lasi-kytkin-veto' || process.env.LG_GLASS) await ctx.addInitScript(() => {   // LG_GLASS=1: mikä tahansa tila lasinapeilla
       try{ if(!/[?&]debug\b/.test(location.search)) history.replaceState(null, '', location.pathname + '?debug'); }catch(e){}
       try{ localStorage.setItem('rv-glass', '1'); }catch(e){}
     });
+    if(state === 'pudotusvalikot') await ctx.addInitScript(() => { try{ localStorage.setItem('rv-drop', '0'); }catch(e){} });
     if(state === 'kehittaja') await ctx.addInitScript(() => {
       // Dev-latain simuloituna: 5 esikatseluhaaraa, valittuna claude/esim-c; Haptics kirjaa kutsut.
       window.__hap = [];

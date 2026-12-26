@@ -469,8 +469,8 @@ const STATES = {
     });
     const film = async (name, steps) => { let n = 0; for(const s of steps){ await page.evaluate(k => __step(k), s - n); n = s; await page.waitForTimeout(60); await page.screenshot({path: page.__shot(name + '-' + String(s).padStart(2, '0'))}); } };
     const check = async (name, open, menu, btn, inset, close) => {
-      await page.evaluate(() => __hold()); await open(); await film(name + '-auki', [1, 3, 5, 7, 9, 13]);
-      await page.evaluate(() => __free()); await page.waitForTimeout(700); await page.screenshot({path: page.__shot(name)});
+      await page.evaluate(() => __hold()); await open(); await film(name + '-auki', [1, 2, 3, 4, 5, 6, 7, 9, 11, 14]);
+      await page.evaluate(() => __free()); await page.waitForTimeout(800); await page.screenshot({path: page.__shot(name)});
       const m = await page.evaluate(([menu, btn, inset]) => {
         const q = document.querySelector(menu), r = q.getBoundingClientRect(), b = document.querySelector(btn), a = layoutRect(b), g = document.querySelector('.md-blob').getBoundingClientRect();
         return {edge: +(r.right - a.right + inset).toFixed(1), covers: r.top <= a.top + inset + 1 && r.bottom >= a.bottom - inset - 1, hidden: getComputedStyle(b).visibility, blob: Math.abs(g.width - r.width) + Math.abs(g.left - r.left) + Math.abs(g.height - r.height),
@@ -481,7 +481,7 @@ const STATES = {
       if(Math.abs(m.edge) > 1 || !m.covers) fail(name + ' ei peitä nappia tai reuna väärin');
       if(m.hidden !== 'hidden') fail(name + ' nappi näkyvissä valikon alla');
       if(m.blob > 1 || m.style || m.clip || !m.hit || m.left < 7 || m.top < 7 || m.bottom < 0) fail(name + ' lepotila');
-      await page.evaluate(() => __hold()); await close(); await film(name + '-kiinni', [1, 3, 5, 8]);
+      await page.evaluate(() => __hold()); await close(); await film(name + '-kiinni', [1, 3, 5, 6]);
       await page.evaluate(() => __free()); await page.waitForTimeout(500);
       const e = await page.evaluate(([menu, btn]) => { const q = document.querySelector(menu), b = document.querySelector(btn); return {blob: document.querySelectorAll('.md-blob').length, shown: q.offsetWidth, cls: q.className, style: q.getAttribute('style'), parent: q.parentNode === document.body, btn: getComputedStyle(b).visibility}; }, [menu, btn]);
       console.log(name + ' kiinni', JSON.stringify(e));

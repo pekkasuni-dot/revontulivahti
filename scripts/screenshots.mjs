@@ -495,8 +495,14 @@ const STATES = {
     await page.evaluate(() => setInfoOpen(false)); await page.waitForTimeout(500);
     await openLayers(page); await lmClick(page, 'settings'); await page.waitForTimeout(500);
     await check('kieli', () => page.evaluate(() => $('langPickBtn').click()), '#langList', '#langPickBtn', 0, () => page.evaluate(() => document.querySelector('#langList .opt-item[aria-selected="true"]').click()));
-    // Oikea napautus (hiiri) ja valinta: asetusikkuna pysyy auki, kieli vaihtuu.
-    await page.click('#langPickBtn'); await page.waitForTimeout(600); await page.click('#langList .opt-item:not([aria-selected="true"])'); await page.waitForTimeout(700);
+    // Oikea napautus (hiiri) ja valinta: asetusikkuna pysyy auki, kieli vaihtuu. Painetun rivin korostus 10 px valikon reunoista.
+    await page.click('#langPickBtn'); await page.waitForTimeout(600);
+    const hb = await page.locator('#langList .opt-item').first().boundingBox(), mb = await page.locator('#langList').boundingBox();
+    await page.mouse.move(hb.x + 60, hb.y + 20); await page.mouse.down(); await page.waitForTimeout(150); await page.screenshot({path: page.__shot('korostus')});
+    const hi = await page.evaluate(() => getComputedStyle(document.querySelector('#langList .opt-item:active') || document.body).backgroundImage);
+    await page.mouse.move(5, 300); await page.mouse.up(); await page.waitForTimeout(500);
+    if(Math.abs(hb.x - mb.x - 10) > 1 || Math.abs(hb.y - mb.y - 10) > 1 || !/gradient/.test(hi)) fail('rivin korostus ' + JSON.stringify([hb, mb, hi]));
+    if(!await page.evaluate(() => $('langList').offsetWidth)) await page.click('#langPickBtn'), await page.waitForTimeout(600); await page.click('#langList .opt-item:not([aria-selected="true"])'); await page.waitForTimeout(700);
     if(!await page.evaluate(() => state.openMenu === 'layerMenu' && $('langPickBtn').offsetWidth > 0 && getComputedStyle($('langPickBtn')).visibility === 'visible')) fail('asetukset sulkeutuivat kielen valinnasta');
     await page.evaluate(() => closeMenu()); await page.waitForTimeout(500);
     await kokeiluCams(page); await page.evaluate(() => openCameraGrid()); await page.waitForTimeout(1200);
